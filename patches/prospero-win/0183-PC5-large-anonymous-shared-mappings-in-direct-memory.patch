@@ -1,0 +1,493 @@
+From 1ea3998cd795d6b3723de24c97e13004890cc252 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 16:51:06 +0100
+Subject: [PATCH] PC5: back large anonymous shared sections with direct memory
+ (Wine patch 1050)
+
+Large anonymous CreateFileMapping(INVALID_HANDLE_VALUE) sections (such as
+Company of Heroes 3's MemEnv.ini simulation pools: 240+120+32 MiB, #436)
+previously lived in SHM_ANON inside PS5's ~440 MiB flexible memory pool,
+draining flexible memory to 0K and causing later PRX loads (winevulkan.prx)
+to fail with ENOMEM (0x0c).
+
+Wine patch 1050 allocates PS5 direct memory in wineserver for large
+anonymous sections (>= 1 MiB) and passes a 32-byte PS5DMEM1 descriptor via
+SHM_ANON; pw_wine_dmem_ps5.c maps the physical direct memory directly with
+sceKernelMapDirectMemory() + pw_wine_dmem_adopt() so multiple views (RW and
+RO aliases) share the same physical pages with zero flexible memory usage.
+---
+ ...le-mapping-fallback-to-direct-memory.patch |  33 +--
+ ...-anonymous-mappings-in-direct-memory.patch | 268 ++++++++++++++++++
+ wine/ps5/pw_wine_dmem_ps5.c                   |  87 ++++++
+ 3 files changed, 372 insertions(+), 16 deletions(-)
+ create mode 100644 wine/patches/1050-server-ps5-large-anonymous-mappings-in-direct-memory.patch
+
+diff --git a/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch b/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
+index 751e951..53b6a36 100644
+--- a/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
++++ b/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
+@@ -1,25 +1,21 @@
+-From dcab1dc7eec6c7a0a1dbfd75b6e62690ccbf8463 Mon Sep 17 00:00:00 2001
++From 5072ad050885f4a0727f8044e36c765771d542f3 Mon Sep 17 00:00:00 2001
+ From: youss17x <youss17x@users.noreply.github.com>
+-Date: Sat, 28 Nov 2026 15:46:24 +0100
++Date: Sat, 28 Nov 2026 16:51:06 +0100
+ Subject: [PATCH] ntdll: PS5: keep flexible memory headroom for read-only file
+  mappings
+ 
+ On PS5, file-backed mmap() draws from flexible memory (~440 MiB), which
+ must remain available for PRX loading (such as winevulkan.prx), Vulkan/RADV,
+-and thread stacks. Games that MapViewOfFile large read-only archives (such
+-as Company of Heroes 3's .sga files, #436) exhaust flexible memory and then
+-either fail mmap() with ENOMEM or starve later sceKernelLoadStartModule()
+-calls (load_prx failed due to 0x0000000c).
+-
+-For non-writable file mappings, check sceKernelAvailableFlexibleMemorySize()
+-and keep 192 MiB of flexible memory headroom by routing mappings straight to
+-direct memory (mprotect + pread loop). Also keep the ENOMEM fallback path.
++and thread stacks. For non-writable regular file mappings, keep 192 MiB of
++flexible memory headroom by routing mappings straight to direct memory
++(mprotect + pread loop), while letting PS5DMEM1 shared direct-memory
++descriptors go through __wine_ps5_mmap(). Also keep the ENOMEM fallback.
+ ---
+- dlls/ntdll/unix/virtual.c | 70 +++++++++++++++++++++++++++++++++++++++
+- 1 file changed, 70 insertions(+)
++ dlls/ntdll/unix/virtual.c | 75 +++++++++++++++++++++++++++++++++++++++
++ 1 file changed, 75 insertions(+)
+ 
+ diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
+-index 1a63f7d..2806389 100644
++index 1a63f7d..7f84231 100644
+ --- a/dlls/ntdll/unix/virtual.c
+ +++ b/dlls/ntdll/unix/virtual.c
+ @@ -2354,6 +2354,10 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
+@@ -33,7 +29,7 @@ index 1a63f7d..2806389 100644
+  
+      assert( start < view->size );
+      assert( start + size <= view->size );
+-@@ -2379,9 +2383,38 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++@@ -2379,9 +2383,43 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
+      if (map_addr + map_size >= (char *)view->base + view->size) host_size = map_size;
+      else host_size = ROUND_SIZE( 0, map_size, host_page_mask );
+  
+@@ -45,6 +41,11 @@ index 1a63f7d..2806389 100644
+ +    if (!(vprot & VPROT_WRITE))
+ +    {
+ +        static const size_t flex_headroom = (size_t)192 << 20;
+++        uint64_t dmem_magic = 0;
+++        if (pread( fd, &dmem_magic, sizeof(dmem_magic), 0 ) == sizeof(dmem_magic) &&
+++            dmem_magic == 0x505335444D454D31ULL)
+++            use_dmem_direct = FALSE;
+++        else
+ +        size_t flex_avail = 0;
+ +        if (sceKernelAvailableFlexibleMemorySize( &flex_avail ) == 0 &&
+ +            (flex_avail <= flex_headroom || host_size > flex_avail - flex_headroom))
+@@ -72,7 +73,7 @@ index 1a63f7d..2806389 100644
+      {
+          if (mmap( host_addr, host_size, prot, flags, fd, offset ) != MAP_FAILED)
+              return STATUS_SUCCESS;
+-@@ -2402,6 +2435,25 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++@@ -2402,6 +2440,25 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
+          case EPERM:  /* access error, fall back to read() */
+              if (vprot & VPROT_WRITE) return STATUS_ACCESS_DENIED;
+              break;
+@@ -98,7 +99,7 @@ index 1a63f7d..2806389 100644
+          default:
+              ERR( "mmap error %s, range %p-%p, unix_prot %#x\n",
+                   strerror(errno), map_addr, map_addr + map_size, prot );
+-@@ -2415,8 +2467,26 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++@@ -2415,8 +2472,26 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
+          return STATUS_INVALID_PARAMETER;
+      }
+  
+diff --git a/wine/patches/1050-server-ps5-large-anonymous-mappings-in-direct-memory.patch b/wine/patches/1050-server-ps5-large-anonymous-mappings-in-direct-memory.patch
+new file mode 100644
+index 0000000..c790fd1
+--- /dev/null
++++ b/wine/patches/1050-server-ps5-large-anonymous-mappings-in-direct-memory.patch
+@@ -0,0 +1,268 @@
++From 93774f91910711baebec65beda48b6da9eedd5cf Mon Sep 17 00:00:00 2001
++From: youss17x <youss17x@users.noreply.github.com>
++Date: Sat, 28 Nov 2026 16:51:06 +0100
++Subject: [PATCH] server: PS5: back large anonymous mappings with direct memory
++
++On PS5, SHM_ANON shared memory objects (patch 0730) draw from the ~440 MiB
++flexible memory pool. Games that CreateFileMapping(INVALID_HANDLE_VALUE)
++large simulation pools (such as Company of Heroes 3's MemEnv.ini: 240+120+32
++MiB, #436) exhaust flexible memory, starving later PRX loads like
++winevulkan.prx (load_prx 0x0c ENOMEM).
++
++For large anonymous sections (>= 1 MiB, up to 2 GiB; <= 512 MiB for
++SEC_RESERVE), allocate zero-filled PS5 direct memory and store a 32-byte
++PS5DMEM1 descriptor in a tiny SHM_ANON fd. Refcount the physical direct
++memory on both struct mapping and each struct memory_view so it is released
++only after all handles and mapped views are closed.
++---
++ server/mapping.c | 154 +++++++++++++++++++++++++++++++++++++++++++++++
++ 1 file changed, 154 insertions(+)
++
++diff --git a/server/mapping.c b/server/mapping.c
++index a66c23a..9a349c5 100644
++--- a/server/mapping.c
+++++ b/server/mapping.c
++@@ -24,8 +24,10 @@
++ #include <errno.h>
++ #include <fcntl.h>
++ #include <stdarg.h>
+++#include <stdint.h>
++ #include <stdio.h>
++ #include <stdlib.h>
+++#include <string.h>
++ #include <sys/types.h>
++ #include <sys/stat.h>
++ #include <sys/mman.h>
++@@ -92,6 +94,56 @@ static const struct object_ops shared_map_ops =
++ 
++ static struct list shared_map_list = LIST_INIT( shared_map_list );
++ 
+++#ifdef __PROSPERO__
+++extern int sceKernelAllocateMainDirectMemory( size_t bytes, size_t alignment, int type, int64_t *offset );
+++extern int sceKernelMapDirectMemory( void **address, size_t bytes, int protection, int flags,
+++                                     int64_t offset, size_t alignment );
+++extern int sceKernelMunmap( void *address, size_t bytes );
+++extern int sceKernelReleaseDirectMemory( int64_t offset, size_t bytes );
+++
+++#define PS5_DMEM_SHM_MAGIC 0x505335444D454D31ULL  /* "PS5DMEM1" */
+++#define PS5_DMEM_PAGE      0x4000u
+++#define PS5_DMEM_TYPE      0x0c
+++#define PS5_DMEM_MIN_SIZE  ((file_pos_t)1 << 20)  /* 1 MiB */
+++#define PS5_DMEM_MAX_SIZE  ((file_pos_t)2 << 30)  /* 2 GiB */
+++
+++struct ps5_dmem_shm_header
+++{
+++    uint64_t magic;
+++    int64_t  phys_offset;
+++    uint64_t phys_size;
+++    uint64_t logical_size;
+++};
+++
+++/* refcounted direct-memory backing for a large anonymous section */
+++struct ps5_dmem_backing
+++{
+++    struct object obj;
+++    int64_t       offset;
+++    size_t        size;
+++};
+++
+++static void ps5_dmem_backing_dump( struct object *obj, int verbose )
+++{
+++    struct ps5_dmem_backing *dmem = (struct ps5_dmem_backing *)obj;
+++    fprintf( stderr, "PS5 dmem backing offset=%lld size=%zu\n", (long long)dmem->offset, dmem->size );
+++}
+++
+++static void ps5_dmem_backing_destroy( struct object *obj )
+++{
+++    struct ps5_dmem_backing *dmem = (struct ps5_dmem_backing *)obj;
+++    if (dmem->size) sceKernelReleaseDirectMemory( dmem->offset, dmem->size );
+++}
+++
+++static const struct object_ops ps5_dmem_backing_ops =
+++{
+++    .size    = sizeof(struct ps5_dmem_backing),
+++    .type    = &no_type,
+++    .dump    = ps5_dmem_backing_dump,
+++    .destroy = ps5_dmem_backing_destroy,
+++};
+++#endif
+++
++ /* memory view mapped in client address space */
++ struct memory_view
++ {
++@@ -99,6 +151,9 @@ struct memory_view
++     struct fd      *fd;              /* fd for mapped file */
++     struct ranges  *committed;       /* list of committed ranges in this mapping */
++     struct shared_map *shared;       /* temp file for shared PE mapping */
+++#ifdef __PROSPERO__
+++    struct ps5_dmem_backing *dmem;   /* direct memory backing for large anonymous section */
+++#endif
++     struct pe_image_info image;      /* image info (for PE image mapping) */
++     unsigned int    flags;           /* SEC_* flags */
++     client_ptr_t    base;            /* view base address (in process addr space) */
++@@ -132,6 +187,9 @@ struct mapping
++     struct pe_image_info image;      /* image info (for PE image mapping) */
++     struct ranges       *committed;  /* list of committed ranges in this mapping */
++     struct shared_map   *shared;     /* temp file for shared PE mapping */
+++#ifdef __PROSPERO__
+++    struct ps5_dmem_backing *dmem;   /* direct memory backing for large anonymous section */
+++#endif
++     char                *exp_name;   /* export name (for PE image mapping) */
++     void                *ver_res;    /* version resource (for PE image mapping) */
++     data_size_t          exp_len;    /* length of export name (for PE image mapping) */
++@@ -398,6 +456,78 @@ static int create_anonymous_mapping_fd( file_pos_t size )
++     return create_temp_file( size );
++ }
++ 
+++#ifdef __PROSPERO__
+++/* Back a large anonymous section (>= 1 MiB) with PS5 direct memory instead of
+++ * SHM_ANON in the small ~440 MiB flexible pool. The Unix fd is a tiny 32-byte
+++ * SHM_ANON descriptor carrying the physical offset; ntdll's __wine_ps5_mmap()
+++ * maps the physical direct memory directly with sceKernelMapDirectMemory() so
+++ * multiple views (including RW + RO aliases) share the same physical pages
+++ * without using flexible memory. Lifetime is managed by refcounted struct
+++ * ps5_dmem_backing held by both struct mapping and each struct memory_view. */
+++static struct ps5_dmem_backing *create_ps5_dmem_mapping( file_pos_t size, unsigned int flags, int *out_fd )
+++{
+++    static int map_prot = 0x03; /* CPU_READ_WRITE; falls back to 0xf2 if kernel requires GPU bits */
+++    static int logged;
+++    struct ps5_dmem_shm_header hdr;
+++    struct ps5_dmem_backing *dmem;
+++    size_t aligned_size;
+++    int64_t phys_offset = 0;
+++    void *tmp = NULL;
+++    int fd;
+++
+++    if (size < PS5_DMEM_MIN_SIZE || size > PS5_DMEM_MAX_SIZE) return NULL;
+++    if ((flags & SEC_RESERVE) && size > ((file_pos_t)512 << 20)) return NULL;
+++
+++    aligned_size = (size_t)((size + PS5_DMEM_PAGE - 1) & ~(file_pos_t)(PS5_DMEM_PAGE - 1));
+++    if (sceKernelAllocateMainDirectMemory( aligned_size, PS5_DMEM_PAGE, PS5_DMEM_TYPE, &phys_offset ) != 0)
+++        return NULL;
+++
+++    /* Windows guarantees zero-initialized anonymous sections; PS5 direct memory is not pre-zeroed. */
+++    if (sceKernelMapDirectMemory( &tmp, aligned_size, map_prot, 0, phys_offset, PS5_DMEM_PAGE ) != 0 || !tmp)
+++    {
+++        tmp = NULL;
+++        if (map_prot == 0x03 &&
+++            sceKernelMapDirectMemory( &tmp, aligned_size, 0xf2, 0, phys_offset, PS5_DMEM_PAGE ) == 0 && tmp)
+++            map_prot = 0xf2;
+++        else
+++        {
+++            sceKernelReleaseDirectMemory( phys_offset, aligned_size );
+++            return NULL;
+++        }
+++    }
+++    memset( tmp, 0, aligned_size );
+++    sceKernelMunmap( tmp, aligned_size );
+++
+++    if ((fd = shm_open( SHM_ANON, O_RDWR, 0600 )) == -1)
+++    {
+++        sceKernelReleaseDirectMemory( phys_offset, aligned_size );
+++        return NULL;
+++    }
+++    hdr.magic        = PS5_DMEM_SHM_MAGIC;
+++    hdr.phys_offset  = phys_offset;
+++    hdr.phys_size    = aligned_size;
+++    hdr.logical_size = size;
+++    if (ftruncate( fd, sizeof(hdr) ) != 0 || pwrite( fd, &hdr, sizeof(hdr), 0 ) != (ssize_t)sizeof(hdr))
+++    {
+++        close( fd );
+++        sceKernelReleaseDirectMemory( phys_offset, aligned_size );
+++        return NULL;
+++    }
+++    if (!(dmem = alloc_object( &ps5_dmem_backing_ops )))
+++    {
+++        close( fd );
+++        sceKernelReleaseDirectMemory( phys_offset, aligned_size );
+++        return NULL;
+++    }
+++    dmem->offset = phys_offset;
+++    dmem->size   = aligned_size;
+++    *out_fd      = fd;
+++    if (!logged++)
+++        fprintf( stderr, "wine-ps5: large anonymous mappings in direct memory (first: %zu bytes)\n", aligned_size );
+++    return dmem;
+++}
+++#endif
+++
++ /* find a memory view from its base address */
++ struct memory_view *find_mapped_view( struct process *process, client_ptr_t base )
++ {
++@@ -488,6 +618,9 @@ static void free_memory_view( struct memory_view *view )
++     if (view->fd) release_object( view->fd );
++     if (view->committed) release_object( view->committed );
++     if (view->shared) release_object( view->shared );
+++#ifdef __PROSPERO__
+++    if (view->dmem) release_object( view->dmem );
+++#endif
++     list_remove( &view->entry );
++     free( view );
++ }
++@@ -1118,6 +1251,9 @@ static bool mapping_init( struct object *obj, const void *init_data )
++     mapping->fd          = NULL;
++     mapping->shared      = NULL;
++     mapping->committed   = NULL;
+++#ifdef __PROSPERO__
+++    mapping->dmem        = NULL;
+++#endif
++     mapping->exp_name    = NULL;
++     mapping->ver_res     = NULL;
++     mapping->exp_len     = 0;
++@@ -1179,7 +1315,13 @@ static bool mapping_init( struct object *obj, const void *init_data )
++         }
++         if ((data->flags & SEC_RESERVE) && !(mapping->committed = create_ranges())) return false;
++         mapping->size = round_size( mapping->size, page_mask );
+++#ifdef __PROSPERO__
+++        unix_fd = -1;
+++        mapping->dmem = create_ps5_dmem_mapping( mapping->size, data->flags, &unix_fd );
+++        if (unix_fd == -1 && (unix_fd = create_anonymous_mapping_fd( mapping->size )) == -1) goto error;
+++#else
++         if ((unix_fd = create_anonymous_mapping_fd( mapping->size )) == -1) goto error;
+++#endif
++         if (!(mapping->fd = create_anonymous_fd( &mapping_fd_ops, unix_fd, &mapping->obj,
++                                                  FILE_SYNCHRONOUS_IO_NONALERT ))) goto error;
++         allow_fd_caching( mapping->fd );
++@@ -1190,6 +1332,9 @@ static bool mapping_init( struct object *obj, const void *init_data )
++     if (mapping->fd) release_object( mapping->fd );
++     if (mapping->committed) release_object( mapping->committed );
++     if (mapping->shared) release_object( mapping->shared );
+++#ifdef __PROSPERO__
+++    if (mapping->dmem) release_object( mapping->dmem );
+++#endif
++     return false;
++ }
++ 
++@@ -1332,6 +1477,9 @@ static void mapping_destroy( struct object *obj )
++     }
++     if (mapping->committed) release_object( mapping->committed );
++     if (mapping->shared) release_object( mapping->shared );
+++#ifdef __PROSPERO__
+++    if (mapping->dmem) release_object( mapping->dmem );
+++#endif
++     free( mapping->exp_name );
++     free( mapping->ver_res );
++ }
++@@ -1722,6 +1870,9 @@ DECL_HANDLER(map_view)
++         view->fd        = !is_fd_removable( mapping->fd ) ? (struct fd *)grab_object( mapping->fd ) : NULL;
++         view->committed = mapping->committed ? (struct ranges *)grab_object( mapping->committed ) : NULL;
++         view->shared    = NULL;
+++#ifdef __PROSPERO__
+++        view->dmem      = mapping->dmem ? (struct ps5_dmem_backing *)grab_object( mapping->dmem ) : NULL;
+++#endif
++         add_process_view( current, view );
++     }
++ 
++@@ -1759,6 +1910,9 @@ DECL_HANDLER(map_image_view)
++         view->fd        = !is_fd_removable( mapping->fd ) ? (struct fd *)grab_object( mapping->fd ) : NULL;
++         view->committed = NULL;
++         view->shared    = mapping->shared ? (struct shared_map *)grab_object( mapping->shared ) : NULL;
+++#ifdef __PROSPERO__
+++        view->dmem      = NULL;
+++#endif
++         view->image     = mapping->image;
++         if (add_process_view( current, view ))
++         {
++-- 
++2.43.0
++
+diff --git a/wine/ps5/pw_wine_dmem_ps5.c b/wine/ps5/pw_wine_dmem_ps5.c
+index a47fadf..a0eef5a 100644
+--- a/wine/ps5/pw_wine_dmem_ps5.c
++++ b/wine/ps5/pw_wine_dmem_ps5.c
+@@ -19,6 +19,7 @@
+ #include <time.h>
+ #include <unistd.h>
+ #include <sys/mman.h>
++#include <sys/stat.h>
+ 
+ extern int sceKernelReserveVirtualRange(void **address, size_t bytes, int flags, size_t alignment);
+ extern int sceKernelAllocateMainDirectMemory(size_t bytes, size_t alignment, int type, int64_t *offset);
+@@ -418,6 +419,29 @@ void __wine_ps5_dmem_region(void *base, size_t size)
+     }
+ }
+ 
++#define PS5_DMEM_SHM_MAGIC 0x505335444D454D31ULL  /* "PS5DMEM1" */
++
++struct ps5_dmem_shm_header {
++    uint64_t magic;
++    int64_t  phys_offset;
++    uint64_t phys_size;
++    uint64_t logical_size;
++};
++
++static int read_dmem_shm_header(int fd, struct ps5_dmem_shm_header *hdr)
++{
++    struct stat st;
++
++    if (fd < 0 || fstat(fd, &st) != 0 || st.st_size != (off_t)sizeof(*hdr))
++        return 0;
++    if (pread(fd, hdr, sizeof(*hdr), 0) != (ssize_t)sizeof(*hdr))
++        return 0;
++    return hdr->magic == PS5_DMEM_SHM_MAGIC &&
++           hdr->phys_offset >= 0 &&
++           hdr->phys_size >= PAGE &&
++           (hdr->phys_size & (PAGE - 1)) == 0;
++}
++
+ void *__wine_ps5_mmap(void *address, size_t bytes, int protection, int flags, int fd, off_t offset)
+ {
+     uintptr_t at = page_down(address), end = at + page_span(address, bytes);
+@@ -428,8 +452,71 @@ void *__wine_ps5_mmap(void *address, size_t bytes, int protection, int flags, in
+         (!pw_wine_dmem_split(&dmem, at, end - at, &piece) && piece == end - at))
+         return mmap(address, bytes, protection, flags, fd, offset);
+     if (!(flags & MAP_ANON)) {
++        struct ps5_dmem_shm_header hdr;
+         void *mapped;
+ 
++        if (read_dmem_shm_header(fd, &hdr)) {
++            const size_t span = end - at;
++            uintptr_t cur;
++
++            if (offset < 0 || (offset & (PAGE - 1)) || (uint64_t)offset + span > hdr.phys_size) {
++                errno = EINVAL;
++                return MAP_FAILED;
++            }
++            if (flags & MAP_SHARED) {
++                static int logged;
++
++                for (cur = at; cur < end; cur += piece)
++                    if (pw_wine_dmem_split(&dmem, cur, end - cur, &piece))
++                        (void)pw_wine_dmem_replace(&dmem, cur, piece, 0);
++                if (map(NULL, at, span, hdr.phys_offset + offset)) {
++                    errno = ENOMEM;
++                    return MAP_FAILED;
++                }
++                if (((unsigned)protection & 7) != (PROT_READ | PROT_WRITE) &&
++                    protect(NULL, at, span, (unsigned)protection & 7)) {
++                    (void)unmap(NULL, at, span);
++                    (void)reserve(NULL, at, span);
++                    errno = ENOMEM;
++                    return MAP_FAILED;
++                }
++                for (cur = at; cur < end; cur += piece)
++                    if (pw_wine_dmem_split(&dmem, cur, end - cur, &piece))
++                        (void)pw_wine_dmem_adopt(&dmem, cur, piece);
++                if (!logged++)
++                    fprintf(stderr, "wine-ps5: shared anonymous view mapped in direct memory (%zu bytes at %p)\n",
++                            span, address);
++                return address;
++            } else {
++                /* MAP_PRIVATE (copy-on-write) view of a direct-memory anonymous section. */
++                void *tmp = NULL;
++                int mrc = sceKernelMapDirectMemory(&tmp, span, map_protection, 0, hdr.phys_offset + offset, PAGE);
++                if (mrc || !tmp) {
++                    errno = ENOMEM;
++                    return MAP_FAILED;
++                }
++                for (cur = at; cur < end; cur += piece)
++                    if (pw_wine_dmem_split(&dmem, cur, end - cur, &piece))
++                        status |= pw_wine_dmem_replace(&dmem, cur, piece, PROT_READ | PROT_WRITE);
++                    else if (mmap((void *)cur, piece, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0) == MAP_FAILED)
++                        status = -1;
++                if (!status) {
++                    memcpy((void *)at, tmp, span);
++                    if (((unsigned)protection & 7) != (PROT_READ | PROT_WRITE)) {
++                        for (cur = at; cur < end; cur += piece)
++                            if (pw_wine_dmem_split(&dmem, cur, end - cur, &piece))
++                                status |= pw_wine_dmem_protect(&dmem, cur, piece, (unsigned)protection & 7);
++                            else if (mprotect((void *)cur, piece, protection))
++                                status = -1;
++                    }
++                }
++                (void)sceKernelMunmap(tmp, span);
++                if (!status) return address;
++                errno = ENOMEM;
++                return MAP_FAILED;
++            }
++        }
++
+         /* A private file view (an image section) is read into direct
+          * memory instead: ntdll falls back to pread when mmap reports
+          * ENODEV. On the console a fixed file mapping over a reservation
+-- 
+2.43.0
+
