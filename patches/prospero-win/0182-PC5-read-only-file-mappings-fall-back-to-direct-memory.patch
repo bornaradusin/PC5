@@ -1,6 +1,6 @@
-From b944843449206977b58ef4d493f3ce48139aed5d Mon Sep 17 00:00:00 2001
+From 0635711f055b2031ea2d3edecf13463831ea510b Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
-Date: Sat, 28 Nov 2026 15:35:45 +0100
+Date: Sat, 28 Nov 2026 15:46:24 +0100
 Subject: [PATCH] PC5: keep flexible headroom by routing read-only file
  mappings to direct memory (Wine patch 1049)
 
@@ -11,19 +11,19 @@ load_prx 0x0c ENOMEM) to fail. Wine patch 1049 keeps 192 MiB of flexible
 memory headroom by routing non-writable file mappings to direct memory via
 mprotect() + pread(), with an ENOMEM fallback.
 ---
- ...le-mapping-fallback-to-direct-memory.patch | 134 ++++++++++++++++++
- 1 file changed, 134 insertions(+)
+ ...le-mapping-fallback-to-direct-memory.patch | 130 ++++++++++++++++++
+ 1 file changed, 130 insertions(+)
  create mode 100644 wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
 
 diff --git a/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch b/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
 new file mode 100644
-index 0000000..4b4afb8
+index 0000000..751e951
 --- /dev/null
 +++ b/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
-@@ -0,0 +1,134 @@
-+From c640809aea60b10c6ab0e1ac09b28872faffec2f Mon Sep 17 00:00:00 2001
+@@ -0,0 +1,130 @@
++From dcab1dc7eec6c7a0a1dbfd75b6e62690ccbf8463 Mon Sep 17 00:00:00 2001
 +From: youss17x <youss17x@users.noreply.github.com>
-+Date: Sat, 28 Nov 2026 15:35:22 +0100
++Date: Sat, 28 Nov 2026 15:46:24 +0100
 +Subject: [PATCH] ntdll: PS5: keep flexible memory headroom for read-only file
 + mappings
 +
@@ -38,11 +38,11 @@ index 0000000..4b4afb8
 +and keep 192 MiB of flexible memory headroom by routing mappings straight to
 +direct memory (mprotect + pread loop). Also keep the ENOMEM fallback path.
 +---
-+ dlls/ntdll/unix/virtual.c | 74 +++++++++++++++++++++++++++++++++++++++
-+ 1 file changed, 74 insertions(+)
++ dlls/ntdll/unix/virtual.c | 70 +++++++++++++++++++++++++++++++++++++++
++ 1 file changed, 70 insertions(+)
 +
 +diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
-+index 1a63f7d..fe9b797 100644
++index 1a63f7d..2806389 100644
 +--- a/dlls/ntdll/unix/virtual.c
 ++++ b/dlls/ntdll/unix/virtual.c
 +@@ -2354,6 +2354,10 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
@@ -56,7 +56,7 @@ index 0000000..4b4afb8
 + 
 +     assert( start < view->size );
 +     assert( start + size <= view->size );
-+@@ -2379,9 +2383,39 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++@@ -2379,9 +2383,38 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
 +     if (map_addr + map_size >= (char *)view->base + view->size) host_size = map_size;
 +     else host_size = ROUND_SIZE( 0, map_size, host_page_mask );
 + 
@@ -77,8 +77,7 @@ index 0000000..4b4afb8
 ++            {
 ++                logged = 1;
 ++                fprintf( stderr,
-++                         "wine-ps5: file mapping kept in direct memory (%zu bytes at %p, flexible_free=%zuK)
-++",
+++                         "wine-ps5: file mapping kept in direct memory (%zu bytes at %p, flexible_free=%zuK)\n",
 ++                         size, map_addr, flex_avail >> 10 );
 ++            }
 ++            use_dmem_direct = TRUE;
@@ -96,7 +95,7 @@ index 0000000..4b4afb8
 +     {
 +         if (mmap( host_addr, host_size, prot, flags, fd, offset ) != MAP_FAILED)
 +             return STATUS_SUCCESS;
-+@@ -2402,6 +2436,27 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++@@ -2402,6 +2435,25 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
 +         case EPERM:  /* access error, fall back to read() */
 +             if (vprot & VPROT_WRITE) return STATUS_ACCESS_DENIED;
 +             break;
@@ -104,8 +103,7 @@ index 0000000..4b4afb8
 ++        case ENOMEM:  /* PS5 flexible memory exhausted: fall back to direct memory + pread() */
 ++            if (vprot & VPROT_WRITE)
 ++            {
-++                ERR( "mmap error %s, range %p-%p, unix_prot %#x
-++",
+++                ERR( "mmap error %s, range %p-%p, unix_prot %#x\n",
 ++                     strerror(errno), map_addr, map_addr + map_size, prot );
 ++                return STATUS_NO_MEMORY;
 ++            }
@@ -114,8 +112,7 @@ index 0000000..4b4afb8
 ++                if (!logged)
 ++                {
 ++                    logged = 1;
-++                    fprintf( stderr, "wine-ps5: file mapping fell back to direct memory (%zu bytes at %p)
-++",
+++                    fprintf( stderr, "wine-ps5: file mapping fell back to direct memory (%zu bytes at %p)\n",
 ++                             size, map_addr );
 ++                }
 ++            }
@@ -124,15 +121,14 @@ index 0000000..4b4afb8
 +         default:
 +             ERR( "mmap error %s, range %p-%p, unix_prot %#x\n",
 +                  strerror(errno), map_addr, map_addr + map_size, prot );
-+@@ -2415,8 +2470,27 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++@@ -2415,8 +2467,26 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
 +         return STATUS_INVALID_PARAMETER;
 +     }
 + 
 ++#ifdef __PROSPERO__
 ++    if (mprotect( map_addr, map_size, PROT_READ | PROT_WRITE ) == -1)
 ++    {
-++        ERR( "mprotect fallback failed (%s), range %p-%p
-++", strerror(errno), map_addr, map_addr + map_size );
+++        ERR( "mprotect fallback failed (%s), range %p-%p\n", strerror(errno), map_addr, map_addr + map_size );
 ++        return STATUS_NO_MEMORY;
 ++    }
 ++    {
