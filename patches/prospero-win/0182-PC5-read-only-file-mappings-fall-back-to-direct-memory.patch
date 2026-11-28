@@ -1,0 +1,105 @@
+From 449ae5f2cb42f195cf0785806b88f59ec0d1be7d Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 13:53:48 +0100
+Subject: [PATCH] PC5: read-only file mappings fall back to direct memory when
+ flexible memory is full (Wine patch 1049)
+
+When a game maps large read-only files (such as Company of Heroes 3's .sga
+archives, #436) and exhausts PS5 flexible memory, Wine's map_file_into_view()
+returned STATUS_NO_MEMORY even when gigabytes of direct memory were free.
+Wine patch 1049 falls back to mprotect() + pread() into direct memory on ENOMEM
+for non-writable file mappings.
+---
+ ...le-mapping-fallback-to-direct-memory.patch | 80 +++++++++++++++++++
+ 1 file changed, 80 insertions(+)
+ create mode 100644 wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
+
+diff --git a/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch b/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
+new file mode 100644
+index 0000000..cdec048
+--- /dev/null
++++ b/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
+@@ -0,0 +1,80 @@
++From f8b58a6caf654659051aed810f4a1e0a7b69ec27 Mon Sep 17 00:00:00 2001
++From: test <test@test>
++Date: Sat, 28 Nov 2026 13:53:24 +0100
++Subject: [PATCH] ntdll: PS5: fall back to direct memory when read-only file
++ mmap runs out of flexible memory
++
++On PS5, file-backed mmap() draws from flexible memory (~300-450 MiB),
++which is much smaller than direct memory. Games that MapViewOfFile large
++read-only archives (such as Company of Heroes 3's .sga files, #436)
++exhaust flexible memory and fail with ENOMEM before drawing a frame.
++
++When mmap() fails with ENOMEM on a non-writable mapping (read-only or
++copy-on-write), fall back to the existing mprotect() + pread() path so
++the view stays backed by anonymous direct memory instead of failing.
++Loop pread() to handle short reads on large mappings and check mprotect()
++for failure.
++---
++ dlls/ntdll/unix/virtual.c | 37 +++++++++++++++++++++++++++++++++++++
++ 1 file changed, 37 insertions(+)
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++index 1a63f7d..4548a75 100644
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -2402,6 +2402,25 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++         case EPERM:  /* access error, fall back to read() */
++             if (vprot & VPROT_WRITE) return STATUS_ACCESS_DENIED;
++             break;
+++#ifdef __PROSPERO__
+++        case ENOMEM:  /* PS5 flexible memory exhausted: fall back to direct memory + pread() */
+++            if (vprot & VPROT_WRITE)
+++            {
+++                ERR( "mmap error %s, range %p-%p, unix_prot %#x\n",
+++                     strerror(errno), map_addr, map_addr + map_size, prot );
+++                return STATUS_NO_MEMORY;
+++            }
+++            {
+++                static int logged;
+++                if (!logged)
+++                {
+++                    logged = 1;
+++                    fprintf( stderr, "wine-ps5: file mapping fell back to direct memory (%zu bytes at %p)\n",
+++                             size, map_addr );
+++                }
+++            }
+++            break;
+++#endif
++         default:
++             ERR( "mmap error %s, range %p-%p, unix_prot %#x\n",
++                  strerror(errno), map_addr, map_addr + map_size, prot );
++@@ -2415,8 +2434,26 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++         return STATUS_INVALID_PARAMETER;
++     }
++ 
+++#ifdef __PROSPERO__
+++    if (mprotect( map_addr, map_size, PROT_READ | PROT_WRITE ) == -1)
+++    {
+++        ERR( "mprotect fallback failed (%s), range %p-%p\n", strerror(errno), map_addr, map_addr + map_size );
+++        return STATUS_NO_MEMORY;
+++    }
+++    {
+++        size_t done = 0;
+++        while (done < size)
+++        {
+++            ssize_t got = pread( fd, map_addr + done, size - done, offset + (off_t)done );
+++            if (got == -1 && errno == EINTR) continue;
+++            if (got <= 0) break;
+++            done += (size_t)got;
+++        }
+++    }
+++#else
++     mprotect( map_addr, map_size, PROT_READ | PROT_WRITE );
++     pread( fd, map_addr, size, offset );
+++#endif
++     return STATUS_SUCCESS;
++ }
++ 
++-- 
++2.43.0
++
+-- 
+2.43.0
+
