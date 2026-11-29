@@ -46,6 +46,28 @@ int pc5_net_download(void *context, const char *url, const Pc5Sink *sink, int *s
 int pc5_net_download_with(void *context, const char *url, const char *authorization, const char *headers,
                           const Pc5Sink *sink, int *status);
 
+/* A GET or a POST (body of body_size bytes, with "Content-Type: <content_type>" when it isn't
+ * NULL) to url (https:// only, no redirect followed) into out (at most max bytes); *status the
+ * HTTP status; the answer's header_name header (when it isn't NULL) into header_out: "" when it
+ * isn't there, a single byte 1 when it is there twice. 0 when an answer came, -1 when none did. */
+int pc5_net_request(void *context, const char *method, const char *url, const char *content_type, const void *body,
+                    size_t body_size, Pc5Buf *out, size_t max, int *status, const char *header_name, char *header_out,
+                    size_t header_size);
+
+/* A WebSocket (RFC 6455) over TLS: wss://host[:port]/path, checked against the roots like any
+ * other address. One binary message is sent whole; a message read is its frames joined (a ping is
+ * answered, a close or a text message ends it). Each call holds the network's lock only while it
+ * reads or writes, so other requests go on between them. */
+typedef struct Pc5Ws Pc5Ws;
+Pc5Ws *pc5_ws_open(const char *url, char *error, size_t size);
+int pc5_ws_send(Pc5Ws *ws, const void *data, size_t size);
+/* 1 a message (in out, at most max bytes), 0 none came within timeout_ms, -1 closed or failed. */
+int pc5_ws_recv(Pc5Ws *ws, Pc5Buf *out, size_t max, int timeout_ms);
+void pc5_ws_close(Pc5Ws *ws);
+
+/* Random bytes from the TLS's generator, seeded from the console's: 0, or -1. */
+int pc5_net_random(void *data, size_t size);
+
 /* For the tests: parse "https://host[:port]/path". */
 int pc5_url_split(const char *url, char *host, size_t host_size, uint16_t *port, char *path, size_t path_size);
 

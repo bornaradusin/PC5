@@ -35,6 +35,8 @@ void pc5_web_host_init(void);   /* the same */
 #include "pc5_sound.h"
 #include "pc5_steam.h"
 #include "pc5_gog.h"
+#include "pc5_steam_base.h"
+#include "mbedtls/aes.h"
 #include "pc5_tile.h"
 #include "pc5_dds.h"
 #include "pc5_update.h"
@@ -11232,6 +11234,157 @@ static void test_steam_script(void)
     CHECK(pc5_prefix_steam_script(root, "fnv", dir, "C:\\Games\\Fallout New Vegas") == 0, "nothing again");
 }
 
+/* The Steam store's pieces that need no network: protobuf, base64, the chunk checksum, its
+ * decryption and decoding (zstd, LZMA), binary and text KeyValues, an installed game's record. */
+static uint8_t steam_hex_byte(const char *hex)
+{
+    unsigned v = 0;
+    sscanf(hex, "%2x", &v);
+    return (uint8_t)v;
+}
+
+static void test_steam_store(void)
+{
+    char dir[PC5_PATH], file[PC5_PATH], text[600];
+    Pc5Buf buf = { 0 };
+
+    /* protobuf, written and read back */
+    CHECK(!pb_varint(&buf, 1, 300) && !pb_int32(&buf, 2, -1) && !pb_fixed32(&buf, 3, 0xdeadbeef) &&
+          !pb_fixed64(&buf, 4, 0x0110000100000000ull) && !pb_string(&buf, 5, "PC5"),
+          "a protobuf message written");
+    CHECK(buf.len >= 3 && buf.data[0] == 0x08 && buf.data[1] == 0xac && buf.data[2] == 0x02, "300 as a varint: ac 02");
+    PbReader r;
+    PbField f;
+    int seen = 0;
+    pb_reader(&r, buf.data, buf.len);
+    while (pb_next(&r, &f) > 0) {
+        if (f.field == 1 && f.wire == 0 && f.value == 300) seen |= 1;
+        if (f.field == 2 && f.wire == 0 && f.value == UINT64_MAX) seen |= 2;
+        if (f.field == 3 && f.wire == 5 && f.value == 0xdeadbeef) seen |= 4;
+        if (f.field == 4 && f.wire == 1 && f.value == 0x0110000100000000ull) seen |= 8;
+        if (f.field == 5 && f.wire == 2 && f.size == 3 && !memcmp(f.data, "PC5", 3)) seen |= 16;
+    }
+    CHECK(seen == 31, "each field read back: %d", seen);
+    uint8_t broken[] = { 0x0a, 0x05, 'a' };
+    pb_reader(&r, broken, sizeof(broken));
+    CHECK(pb_next(&r, &f) < 0, "bytes longer than the message refused");
+    pc5_buf_free(&buf);
+
+    /* base64 */
+    uint8_t bytes[64];
+    CHECK(!steam_base64((const uint8_t *)"foobar", 6, text, sizeof(text)) && !strcmp(text, "Zm9vYmFy"), "base64: %s", text);
+    CHECK(steam_unbase64("Zm9v\nYmE=", 9, bytes, sizeof(bytes)) == 5 && !memcmp(bytes, "fooba", 5), "base64 read back");
+    CHECK(steam_unbase64url("Zm9vYg", 6, bytes, sizeof(bytes)) == 4 && !memcmp(bytes, "foob", 4), "base64url read back");
+
+    /* the chunk checksum: Adler-32 from 0 */
+    CHECK(pc5_steam_adler0("abc", 3) == 0x024a0126u, "Adler-32 from 0 of abc: %08x", (unsigned)pc5_steam_adler0("abc", 3));
+
+    /* decryption: AES-256-ECB for the IV, then CBC with PKCS#7, as Steam encrypts */
+    {
+        uint8_t key[32], iv[16], iv_copy[16], plain[32] = "Steam depot chunk, 29 bytes!!", padded[32], sealed[48], out[48];
+        mbedtls_aes_context aes;
+        for (int i = 0; i < 32; i++) key[i] = (uint8_t)i;
+        for (int i = 0; i < 16; i++) iv[i] = (uint8_t)(0xa0 + i);
+        memcpy(padded, plain, 29);
+        memset(padded + 29, 3, 3);
+        mbedtls_aes_init(&aes);
+        mbedtls_aes_setkey_enc(&aes, key, 256);
+        mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT, iv, sealed);
+        memcpy(iv_copy, iv, 16);
+        mbedtls_aes_crypt_cbc(&aes, MBEDTLS_AES_ENCRYPT, 32, iv_copy, padded, sealed + 16);
+        mbedtls_aes_free(&aes);
+        long n = pc5_steam_symmetric_decrypt(key, sealed, sizeof(sealed), out);
+        CHECK(n == 29 && !memcmp(out, plain, 29), "decrypted: %ld bytes", n);
+        sealed[47] ^= 0x55;
+        CHECK(pc5_steam_symmetric_decrypt(key, sealed, sizeof(sealed), out) < 0, "bad padding refused");
+    }
+
+    /* decoding: VSZa (zstd, a raw block made by hand) and VZa (LZMA, made by Python's lzma) */
+    {
+        static const uint8_t zstd_frame[] = { 0x28, 0xb5, 0x2f, 0xfd, 0x20, 0x05, 0x29, 0x00, 0x00, 'h', 'e', 'l', 'l', 'o' };
+        uint8_t chunk[64] = { 'V', 'S', 'Z', 'a', 0, 0, 0, 0 }, out[64];
+        size_t n = 8;
+        memcpy(chunk + n, zstd_frame, sizeof(zstd_frame));
+        n += sizeof(zstd_frame);
+        memset(chunk + n, 0, 15);
+        chunk[n + 4] = 5;                        /* the size, at 11 from the end */
+        memcpy(chunk + n + 12, "zsv", 3);
+        n += 15;
+        CHECK(!pc5_steam_chunk_decode(chunk, n, out, 5) && !memcmp(out, "hello", 5), "a VSZa chunk decoded");
+        CHECK(pc5_steam_chunk_decode(chunk, n, out, 6) < 0, "a VSZa chunk of another size refused");
+
+        static const char props[] = "5d00000100", stream[] = "00341949ee8de9509603ac52092ec11387bfffef630000";
+        const char *want = "hello hello hello steam";
+        uint8_t lz[64] = { 'V', 'Z', 'a', 0, 0, 0, 0 };
+        size_t at = 7;
+        for (size_t i = 0; i < 5; i++) lz[at++] = steam_hex_byte(props + i * 2);
+        for (size_t i = 0; i < strlen(stream) / 2; i++) lz[at++] = steam_hex_byte(stream + i * 2);
+        memset(lz + at, 0, 10);
+        lz[at + 4] = (uint8_t)strlen(want);      /* the size, at 6 from the end */
+        lz[at + 8] = 'z';
+        lz[at + 9] = 'v';
+        at += 10;
+        CHECK(!pc5_steam_chunk_decode(lz, at, out, strlen(want)) && !memcmp(out, want, strlen(want)), "a VZa chunk decoded");
+        CHECK(pc5_steam_chunk_decode((const uint8_t *)"nonsense here, not a chunk", 26, out, 4) < 0, "not a chunk refused");
+    }
+
+    /* binary KeyValues: a package's appids */
+    {
+        static const uint8_t pkg[] = { 0, '1', '2', '3', 0, 0, 'a', 'p', 'p', 'i', 'd', 's', 0, 2, '0', 0, 0xb8, 0x01, 0, 0,
+                                       2, '1', 0, 0x3a, 0x02, 0, 0, 8, 1, 'n', 'a', 'm', 'e', 0, 'x', 0, 8, 8 };
+        uint32_t ids[4] = { 0 };
+        int n = bkv_ids(pkg, sizeof(pkg), "appids", ids, 4);
+        CHECK(n == 2 && ids[0] == 440 && ids[1] == 570, "a package's appids: %d %u %u", n, ids[0], ids[1]);
+        CHECK(bkv_ids(pkg, sizeof(pkg) - 3, "appids", ids, 4) < 0, "one cut short refused");
+    }
+
+    /* text VDF: an app's config */
+    {
+        const char *app = "\"appinfo\"\n{\n\t\"common\" { \"name\" \"Game \\\"One\\\"\" }\n\t// a comment\n"
+                          "\t\"config\" { \"installdir\" \"Game One\" \"launch\" { \"0\" { \"executable\" \"bin\\\\game.exe\" } } }\n}\n";
+        Vdf v;
+        CHECK(!vdf_parse(&v, app, strlen(app)), "a VDF parsed");
+        int root = vdf_find(&v, 0, "appinfo");
+        CHECK(root >= 0 && !strcmp(vdf_value(&v, root, "common/name"), "Game \"One\""), "a quoted value: %s",
+              root >= 0 ? vdf_value(&v, root, "common/name") : "");
+        CHECK(!strcmp(vdf_value(&v, root, "CONFIG/InstallDir"), "Game One") &&
+              !strcmp(vdf_value(&v, root, "config/launch/0/executable"), "bin\\game.exe") && !vdf_value(&v, root, "nothing")[0],
+              "names in any case, nested ones, none");
+        vdf_free(&v);
+    }
+
+    /* an installed game's record, and the library as kept */
+    pc5_format(dir, sizeof(dir), "%s/steam-store", work);
+    pc5_steam_store_init(dir, NULL);
+    pc5_format(file, sizeof(file), "%s/game/.pc5-steam/record.txt", dir);
+    pc5_mkdirs(file);
+    rmdir(file);
+    const char *record = "app\t440\nname\tGame One\nlanguage\tenglish\ndepots\t441:123:440\nexecutable\tbin/game.exe\n"
+                         "arguments\t-windowed\nworking\tbin\n";
+    pc5_write_file(file, record, strlen(record));
+    char game[PC5_PATH], path[PC5_PATH], args[200], working[PC5_PATH];
+    pc5_format(game, sizeof(game), "%s/game", dir);
+    CHECK(pc5_steam_installed_app(game) == 440, "the record's app");
+    CHECK(!pc5_steam_launch_option(game, path, sizeof(path), args, sizeof(args), working, sizeof(working)) &&
+          !strcmp(path, "bin/game.exe") && !strcmp(args, "-windowed") && !strcmp(working, "bin"),
+          "the record's launch option: %s %s %s", path, args, working);
+    CHECK(pc5_steam_installed_app(dir) == 0 && pc5_steam_launch_option(dir, path, sizeof(path), args, sizeof(args), working,
+                                                                       sizeof(working)),
+          "no record, no app");
+    pc5_format(file, sizeof(file), "%s/pc5/steam/library.txt", dir);
+    pc5_mkdirs(file);
+    rmdir(file);
+    const char *kept = "440\tGame One\n570\tGame Two\nnonsense\n";
+    pc5_write_file(file, kept, strlen(kept));
+    Pc5SteamLibrary library;
+    CHECK(!pc5_steam_library_cached(&library) && library.count == 2 && library.games[1].appid == 570 &&
+          !strcmp(library.games[1].name, "Game Two"),
+          "the library as kept: %d", library.count);
+    pc5_steam_library_free(&library);
+    CHECK(!pc5_steam_signed_in(NULL, 0), "not signed in without a session");
+    pc5_steam_store_init("", NULL);
+}
+
 int main(int argc, char **argv)
 {
     char fonts[PC5_PATH];
@@ -11288,6 +11441,7 @@ int main(int argc, char **argv)
     test_identity();
     test_steam();
     test_gog();
+    test_steam_store();
     test_dotnet_heap();
     test_steam_script();
     test_unity_direct3d();

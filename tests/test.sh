@@ -56,21 +56,30 @@ cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all 
 "$out/test_ui_rtl" "$out/fonts.bin"
 "$out/test_bidi"
 
+# mbedTLS built for this computer: PC5's Steam code (its AES and RSA) and the HTTPS client's tests.
+mbedtls=$(ls -d "$B"/mbedtls-*/ | head -1)
+config='-DMBEDTLS_USER_CONFIG_FILE="pc5_mbedtls_config.h"'
+mkdir -p "$out/mbedtls" "$out/tls"
+for source in "$mbedtls"/library/*.c; do
+    cc -std=c99 -O1 -I"$mbedtls/include" -I"$mbedtls/library" -Ititle "$config" -c "$source" \
+        -o "$out/mbedtls/$(basename "$source" .c).o"
+done
+ar rcs "$out/libmbedtls-pc5.a" "$out"/mbedtls/*.o
 # PC5's code, with every buffer on the heap so the sanitizers see it, against
 # prospero-win's own profile parser and library loader.
-cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
+cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
     tests/test_pc5.c title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c title/pc5_image.c title/pc5_json.c \
     title/pc5_library.c title/pc5_logs.c title/pc5_matrix.c title/pc5_pe.c title/pc5_settings.c title/pc5_source.c \
     title/pc5_stb.c title/pc5_ui.c title/pc5_update.c title/pc5_home.c title/pc5_psfwd.c title/pc5_zip.c title/pc5_qr.c title/pc5_report.c \
-    title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_identity.c title/pc5_i18n.c title/pc5_child_wire.c tests/pc5_ftp_host.c "${upstream[@]}" "${text_sources[@]}" -lm -lpthread \
+    title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_lzma.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c title/pc5_child_wire.c tests/pc5_ftp_host.c "${upstream[@]}" "${text_sources[@]}" "$out/libmbedtls-pc5.a" -lm -lpthread \
     -o "$out/test_pc5"
 "$out/test_pc5" "$out/work" tests/fixtures "$out/programs" "$out/covers" "$out/fonts.bin"
 # Game maintenance › Clean up, and a game's own pictures going with it: nothing of an installed game goes.
-cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
+cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
     tests/test_cleanup.c title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c title/pc5_image.c title/pc5_json.c \
     title/pc5_library.c title/pc5_logs.c title/pc5_matrix.c title/pc5_pe.c title/pc5_settings.c title/pc5_source.c \
     title/pc5_stb.c title/pc5_ui.c title/pc5_update.c title/pc5_home.c title/pc5_psfwd.c title/pc5_zip.c title/pc5_qr.c title/pc5_report.c \
-    title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_identity.c title/pc5_i18n.c title/pc5_child_wire.c tests/pc5_ftp_host.c "${upstream[@]}" "${text_sources[@]}" -lm -lpthread \
+    title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_lzma.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c title/pc5_child_wire.c tests/pc5_ftp_host.c "${upstream[@]}" "${text_sources[@]}" "$out/libmbedtls-pc5.a" -lm -lpthread \
     -o "$out/test_cleanup"
 "$out/test_cleanup" "$out/work"
 
@@ -83,12 +92,12 @@ python3 tools/make-web-page.py "$out/pc5_web_page.h"
 cmp -s "$out/pc5_web_page.h" title/pc5_web_page.h || { echo "title/pc5_web_page.h is older than its .html: run tools/make-web-page.py" >&2; exit 1; }
 python3 tools/make-loading-art.py "$out/pc5_loading_art.h"
 cmp -s "$out/pc5_loading_art.h" title/pc5_loading_art.h || { echo "title/pc5_loading_art.h is older than art/loading.jpg: run tools/make-loading-art.py" >&2; exit 1; }
-cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_WEB_SERVE tests/pc5_ftp_host.c \
+cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_WEB_SERVE tests/pc5_ftp_host.c \
     title/pc5_web.c title/pc5_ftp.c title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c \
     title/pc5_image.c title/pc5_json.c title/pc5_library.c title/pc5_logs.c title/pc5_matrix.c title/pc5_pe.c title/pc5_settings.c \
     title/pc5_source.c title/pc5_stb.c title/pc5_update.c title/pc5_home.c title/pc5_psfwd.c title/pc5_zip.c title/pc5_qr.c \
     title/pc5_report.c title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c \
-    title/pc5_files.c title/pc5_textdoc.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_identity.c title/pc5_i18n.c "${upstream[@]}" "${text_sources[@]}" -lm -lpthread -o "$out/web-serve"
+    title/pc5_files.c title/pc5_textdoc.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_lzma.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c "${upstream[@]}" "${text_sources[@]}" "$out/libmbedtls-pc5.a" -lm -lpthread -o "$out/web-serve"
 timeout 300 python3 -I tests/test_web.py "$out/web-serve" "$out" "$out/work/data/prospero-win"
 python3 tests/test_arabic_web.py "$out/web-serve" "$out" "$out/work/data/prospero-win" "$out/arabic-web"
 # The zip PC5 wrote (pc5_zip.c) opens as any zip does, with what was put in it.
@@ -101,14 +110,6 @@ for kept in sys.argv[2:]: assert zipfile.ZipFile(kept).testzip() is None" "$out/
 
 # The HTTPS client, with mbedTLS built for this computer, against a local server: a
 # certificate from a test CA (trusted), one from nobody (refused), redirects, chunks.
-mbedtls=$(ls -d "$B"/mbedtls-*/ | head -1)
-config='-DMBEDTLS_USER_CONFIG_FILE="pc5_mbedtls_config.h"'
-mkdir -p "$out/mbedtls" "$out/tls"
-for source in "$mbedtls"/library/*.c; do
-    cc -std=c99 -O1 -I"$mbedtls/include" -I"$mbedtls/library" -Ititle "$config" -c "$source" \
-        -o "$out/mbedtls/$(basename "$source" .c).o"
-done
-ar rcs "$out/libmbedtls-pc5.a" "$out"/mbedtls/*.o
 (
     cd "$out/tls"
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ca.key -out ca.pem -days 2 \
@@ -343,11 +344,11 @@ for file in title/pc5*.c; do
 done
 
 if [[ ${1:-} == --shots ]]; then
-    cc "${common[@]}" -O2 tests/shots.c title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c \
+    cc "${common[@]}" -I"$mbedtls/include" "$config" -O2 tests/shots.c title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c \
         title/pc5_image.c title/pc5_json.c title/pc5_library.c title/pc5_logs.c title/pc5_matrix.c title/pc5_pe.c \
         title/pc5_settings.c title/pc5_source.c title/pc5_stb.c title/pc5_ui.c title/pc5_update.c title/pc5_home.c \
         title/pc5_psfwd.c title/pc5_zip.c title/pc5_qr.c title/pc5_report.c title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c \
-        title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_identity.c title/pc5_i18n.c "${upstream[@]}" "${text_sources[@]}" -lm -lpthread -o "$out/draw-shots"
+        title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_lzma.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c "${upstream[@]}" "${text_sources[@]}" "$out/libmbedtls-pc5.a" -lm -lpthread -o "$out/draw-shots"
     mkdir -p "$out/shots" "$out/shotwork"
     "$out/draw-shots" "$out/shots" "$out/shotwork" "$out/covers" "$out/programs" "$out/fonts.bin"
     python3 -c "import sys, pathlib; from PIL import Image

@@ -211,7 +211,7 @@ src_pw() {
     local id=(-c user.name="PC5 build" -c user.email="pc5@invalid") made want
     want=$(cd "$here" && { echo "$PW_COMMIT"
         sha256sum patches/prospero-win/*.patch title/pc5*.c title/pc5*.h title/child/*.c title/third_party/stb_image.h \
-            title/third_party/stb_image_write.h title/third_party/dr_mp3.h $(find title/third_party/psfwd title/third_party/qrcodegen -type f | sort)
+            title/third_party/stb_image_write.h title/third_party/dr_mp3.h $(find title/third_party/psfwd title/third_party/qrcodegen title/third_party/lzma title/third_party/zstd -type f | sort)
     } | sha256sum | cut -c1-64)
     made=$(git -C "$PW" rev-parse -q --verify HEAD 2>/dev/null || true)
     if [[ -n $made && $(cat "$B/stamps/prospero-win" 2>/dev/null) == "$want $made" ]] && git -C "$PW" diff --quiet HEAD; then
@@ -226,7 +226,7 @@ src_pw() {
     cp "$here"/title/child/*.c "$PW/native/child/"   # pc5child.elf's, not the eboot's
     mkdir -p "$PW/native/third_party"
     cp "$here/title/third_party/stb_image.h" "$here/title/third_party/stb_image_write.h" "$here/title/third_party/dr_mp3.h" "$PW/native/third_party/"
-    cp -r "$here/title/third_party/psfwd" "$here/title/third_party/qrcodegen" "$PW/native/third_party/"
+    cp -r "$here/title/third_party/psfwd" "$here/title/third_party/qrcodegen" "$here/title/third_party/lzma" "$here/title/third_party/zstd" "$PW/native/third_party/"
     git -C "$PW" add native/pc5* native/child native/third_party
     GIT_AUTHOR_DATE="2026-10-22T17:00:00+0100" GIT_COMMITTER_DATE="2026-10-22T17:00:00+0100" \
         git -C "$PW" "${id[@]}" commit -q -m "PC5: its screens (title/ of the PC5 repo)"

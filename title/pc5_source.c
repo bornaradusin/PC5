@@ -5,6 +5,7 @@
 #include "pc5_cover.h"
 #include "pc5_identity.h"
 #include "pc5_gog.h"
+#include "pc5_steam_store.h"
 
 #include <dirent.h>
 #include <math.h>
@@ -467,6 +468,19 @@ int pc5_folder_inspect(const char *path, const char *name, Pc5Folder *folder)
         char task[PC5_PATH], arguments[512], working[PC5_PATH];
         if (!pc5_gog_primary_task(path, folder->gog_id, task, sizeof(task), arguments, sizeof(arguments), working,
                                   sizeof(working)))
+            for (int i = 1; i < folder->exe_count; i++)
+                if (!pc5_casecmp(folder->exes[i].path, task)) {
+                    Pc5Exe chosen = folder->exes[i];
+                    memmove(&folder->exes[1], &folder->exes[0], sizeof(Pc5Exe) * (size_t)i);
+                    folder->exes[0] = chosen;
+                    if (folder->exes[0].score < folder->exes[1].score) folder->exes[0].score = folder->exes[1].score + 1;
+                    break;
+                }
+    }
+    /* A game PC5 downloaded from Steam: the program Steam starts (its launch option) first. */
+    {
+        char task[PC5_PATH], arguments[512], working[PC5_PATH];
+        if (!pc5_steam_launch_option(path, task, sizeof(task), arguments, sizeof(arguments), working, sizeof(working)))
             for (int i = 1; i < folder->exe_count; i++)
                 if (!pc5_casecmp(folder->exes[i].path, task)) {
                     Pc5Exe chosen = folder->exes[i];

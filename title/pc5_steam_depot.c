@@ -1,0 +1,461 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* PC5: a Steam depot's content (pc5_steam_base.h): the content servers (GetServersForSteamPipe), a
+ * depot's key and a manifest's request code through the CM, the manifest (a zip of sections: its
+ * payload's files, chunk by chunk, names decrypted with the depot's key, then checked), and each chunk
+ * fetched, decrypted (AES-256-ECB for the IV, then CBC), decompressed (VZa LZMA, VSZa zstd, or a zip)
+ * and checked (Steam's Adler-32, or SHA-1). After Playden's src/steam/backend (cdn_client,
+ * depot_manifest, depot_chunk; https://github.com/leolobato/playden-ps5, GPL 3.0 or later, Copyright
+ * Playden contributors), written again in C for PC5. */
+#include "pc5_steam_base.h"
+#include <strings.h>
+
+/* ---- servers --------------------------------------------------------------------------------- */
+
+typedef struct Ranked {
+    SteamServer s;
+    int load, https;
+} Ranked;
+
+static int by_load(const void *a, const void *b)
+{
+    const Ranked *x = a, *y = b;
+    if (x->https != y->https) return y->https - x->https;
+    return x->load - y->load;
+}
+
+int steam_servers(SteamServer *servers, int max, char *error, size_t size)
+{
+    Pc5Buf buf = { 0 };
+    Pc5Json json = { 0 };
+    Ranked ranked[64];
+    int status = 0, n = 0;
+    if (steam_net.get(steam_net.context, "https://api.steampowered.com/IContentServerDirectoryService/GetServersForSteamPipe/v1/?cell_id=0&format=json",
+                      &buf, 512 * 1024, &status) ||
+        status != 200 || pc5_buf_terminate(&buf) || pc5_json_parse(&json, (char *)buf.data, buf.len, 100000)) {
+        snprintf(error, size, "%s", "Steam's content servers didn't answer. Try again later.");
+        pc5_buf_free(&buf);
+        pc5_json_free(&json);
+        return -1;
+    }
+    uint32_t list = pc5_json_get(&json, pc5_json_get(&json, 0, "response"), "servers");
+    for (uint32_t i = 0; list && n < 64; i++) {
+        uint32_t s = pc5_json_item(&json, list, i);
+        char type[32] = "", host[256] = "", vhost[256] = "", https[32] = "";
+        if (!s) break;
+        uint32_t t;
+        if ((t = pc5_json_get(&json, s, "type"))) pc5_json_text(&json, t, type, sizeof(type));
+        if ((t = pc5_json_get(&json, s, "host"))) pc5_json_text(&json, t, host, sizeof(host));
+        if ((t = pc5_json_get(&json, s, "vhost"))) pc5_json_text(&json, t, vhost, sizeof(vhost));
+        if ((t = pc5_json_get(&json, s, "https_support"))) pc5_json_text(&json, t, https, sizeof(https));
+        if (strcmp(type, "SteamCache") && strcmp(type, "CDN")) continue;
+        const char *h = vhost[0] ? vhost : host;
+        int ok = h[0] != 0;
+        for (const char *p = h; *p; p++)
+            if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '.' || *p == '-')) ok = 0;
+        if (!ok) continue;
+        pc5_copy(ranked[n].s.host, sizeof(ranked[n].s.host), h);
+        ranked[n].load = (int)pc5_json_number(&json, pc5_json_get(&json, s, "load"), 100);
+        ranked[n].https = strcmp(https, "unavailable") != 0;
+        n++;
+    }
+    pc5_buf_free(&buf);
+    pc5_json_free(&json);
+    qsort(ranked, (size_t)n, sizeof(Ranked), by_load);
+    int count = 0;
+    for (int i = 0; i < n && count < max; i++)
+        if (ranked[i].https) servers[count++] = ranked[i].s;   /* PC5 speaks HTTPS only */
+    if (!count) snprintf(error, size, "%s", "Steam listed no content server PC5 can use.");
+    return count ? count : -1;
+}
+
+/* ---- a depot's key and a manifest's code ------------------------------------------------------ */
+
+typedef struct KeyAnswer {
+    uint32_t depot;
+    int eresult;
+    uint8_t key[32];
+    int have;
+} KeyAnswer;
+
+static int key_answer(void *context, const uint8_t *body, size_t size)
+{
+    KeyAnswer *k = context;
+    PbReader r;
+    PbField f;
+    uint32_t depot = 0;
+    pb_reader(&r, body, size);
+    while (pb_next(&r, &f) > 0) {
+        if (f.field == 1 && f.wire == 0) k->eresult = (int)f.value;
+        else if (f.field == 2 && f.wire == 0) depot = (uint32_t)f.value;
+        else if (f.field == 3 && f.wire == 2 && f.size == 32) { memcpy(k->key, f.data, 32); k->have = 1; }
+    }
+    if (depot != k->depot) k->have = 0;
+    return 1;
+}
+
+int steam_depot_key(Cm *cm, uint32_t app, uint32_t depot, uint8_t key[32], char *error, size_t size)
+{
+    Pc5Buf req = { 0 };
+    KeyAnswer k;
+    int eresult = 0;
+    memset(&k, 0, sizeof(k));
+    k.depot = depot;
+    int failed = pb_varint(&req, 1, depot) || pb_varint(&req, 2, app) ||
+                 cm_job(cm, EMSG_DEPOT_KEY, NULL, &req, key_answer, &k, &eresult, 20000);
+    pc5_buf_free(&req);
+    if (failed || k.eresult != 1 || !k.have) {
+        snprintf(error, size, k.eresult == 15 ? "Steam refused part of the game (depot %u) to this account."
+                                              : "Steam didn't give the key for part of the game (depot %u).",
+                 depot);
+        return k.eresult == 15 ? 1 : -1;
+    }
+    memcpy(key, k.key, 32);
+    return 0;
+}
+
+static int code_answer(void *context, const uint8_t *body, size_t size)
+{
+    uint64_t *code = context;
+    PbReader r;
+    PbField f;
+    pb_reader(&r, body, size);
+    while (pb_next(&r, &f) > 0)
+        if (f.field == 1 && f.wire == 0) *code = f.value;
+    return 1;
+}
+
+int steam_manifest_code(Cm *cm, uint32_t app, uint32_t depot, uint64_t gid, uint64_t *code, char *error, size_t size)
+{
+    Pc5Buf req = { 0 };
+    int eresult = 0;
+    *code = 0;
+    int failed = pb_varint(&req, 1, app) || pb_varint(&req, 2, depot) || pb_varint(&req, 3, gid) ||
+                 pb_string(&req, 4, "public") ||
+                 cm_job(cm, EMSG_SERVICE_CALL, "ContentServerDirectory.GetManifestRequestCode#1", &req, code_answer, code,
+                        &eresult, 20000);
+    pc5_buf_free(&req);
+    if (failed || eresult != 1 || !*code) {
+        snprintf(error, size, "Steam didn't let PC5 download part of the game (depot %u).", depot);
+        return eresult == 15 ? 1 : -1;
+    }
+    return 0;
+}
+
+/* ---- chunks ---------------------------------------------------------------------------------- */
+
+int pc5_steam_chunk_decode(const uint8_t *in, size_t size, uint8_t *out, size_t expected)
+{
+    if (size >= 23 && !memcmp(in, "VSZa", 4) && !memcmp(in + size - 3, "zsv", 3)) {
+        uint32_t declared = (uint32_t)in[size - 11] | (uint32_t)in[size - 10] << 8 | (uint32_t)in[size - 9] << 16 |
+                            (uint32_t)in[size - 8] << 24;
+        if (declared != expected || expected > (64u << 20)) return -1;
+        long made = pc5_zstd_decompress(in + 8, size - 23, out, expected);
+        return made == (long)expected ? 0 : -1;
+    }
+    if (size >= 22 && !memcmp(in, "VZa", 3) && !memcmp(in + size - 2, "zv", 2)) {
+        uint32_t declared = (uint32_t)in[size - 6] | (uint32_t)in[size - 5] << 8 | (uint32_t)in[size - 4] << 16 |
+                            (uint32_t)in[size - 3] << 24;
+        if (declared != expected || expected > (64u << 20)) return -1;
+        if (!expected) return 0;
+        long made = pc5_lzma_raw(in + 7, in + 12, size - 22, out, expected);
+        return made == (long)expected ? 0 : -1;
+    }
+    if (size >= 4 && !memcmp(in, "PK\x03\x04", 4)) {
+        Pc5Buf plain = { 0 };
+        int r = steam_unzip_first(in, size, expected, &plain);
+        int ok = !r && plain.len == expected;
+        if (ok) memcpy(out, plain.data, expected);
+        pc5_buf_free(&plain);
+        return ok ? 0 : -1;
+    }
+    return -1;
+}
+
+typedef struct Collect {
+    Pc5Buf *buf;
+    size_t cap;
+    volatile int *cancel;
+} Collect;
+
+static int collect_write(void *context, const void *data, size_t size)
+{
+    Collect *c = context;
+    if (c->buf->len + size > c->cap) return -1;
+    return pc5_buf_put(c->buf, data, size);
+}
+
+static int collect_stop(void *context)
+{
+    Collect *c = context;
+    return c->cancel && *c->cancel;
+}
+
+/* GET url into out (at most cap bytes): 0 a 200, 1 a 404, -1 otherwise. */
+static int fetch(const char *url, Pc5Buf *out, size_t cap, volatile int *cancel)
+{
+    Collect c = { out, cap, cancel };
+    Pc5Sink sink = { &c, NULL, collect_write, collect_stop };
+    int status = 0;
+    out->len = 0;
+    if (steam_net.download(steam_net.context, url, &sink, &status)) return -1;
+    return status == 200 ? 0 : status == 404 ? 1 : -1;
+}
+
+int steam_chunk_fetch(const SteamServer *servers, int server_count, uint32_t depot, const SteamChunk *chunk,
+                      const uint8_t key[32], uint8_t *out, volatile int *cancel, char *error, size_t size)
+{
+    char hex[41], url[512];
+    Pc5Buf body = { 0 };
+    uint8_t *plain = pc5_alloc((size_t)chunk->compressed + 32);
+    int attempts = 3 * (server_count < 2 ? server_count : 2);
+    steam_hex(chunk->sha, 20, hex);
+    if (!plain) {
+        snprintf(error, size, "%s", "Out of memory.");
+        return -1;
+    }
+    for (int attempt = 0; attempt < attempts; attempt++) {
+        if (attempt && steam_sleep_ms(1000 << (attempt < 3 ? attempt : 3), cancel)) break;
+        snprintf(url, sizeof(url), "https://%s/depot/%u/chunk/%s", servers[attempt % server_count].host, depot, hex);
+        if (fetch(url, &body, (size_t)chunk->compressed + 4096, cancel)) continue;
+        if (body.len > (size_t)chunk->compressed + 16) {
+            /* room for what came, whatever the manifest said */
+            uint8_t *grown = pc5_realloc(plain, body.len + 32);
+            if (!grown) break;
+            plain = grown;
+        }
+        long n = pc5_steam_symmetric_decrypt(key, body.data, body.len, plain);
+        if (n < 0 || pc5_steam_chunk_decode(plain, (size_t)n, out, chunk->original)) continue;
+        if (chunk->crc) {
+            if (pc5_steam_adler0(out, chunk->original) != chunk->crc) continue;
+        } else {
+            uint8_t digest[20];
+            steam_sha1(out, chunk->original, digest);
+            if (memcmp(digest, chunk->sha, 20)) continue;
+        }
+        pc5_buf_free(&body);
+        pc5_free(plain);
+        return 0;
+    }
+    pc5_buf_free(&body);
+    pc5_free(plain);
+    snprintf(error, size, "%s", (cancel && *cancel) ? "Stopped." : "A part of the game didn't come whole from Steam. Try again later.");
+    return -1;
+}
+
+/* ---- manifests ------------------------------------------------------------------------------- */
+
+void steam_manifest_free(SteamManifest *m)
+{
+    for (uint32_t i = 0; i < m->file_count; i++) pc5_free(m->files[i].path);
+    pc5_free(m->files);
+    pc5_free(m->chunks);
+    memset(m, 0, sizeof(*m));
+}
+
+/* A file's name cleaned: '\' as '/', no "." parts. 0, or -1 when it isn't a plain relative path. */
+static int clean_path(const char *raw, size_t n, char *out, size_t size)
+{
+    size_t at = 0;
+    const char *p = raw, *end = raw + n;
+    while (p < end) {
+        const char *part = p;
+        while (p < end && *p != '/' && *p != '\\') p++;
+        size_t len = (size_t)(p - part);
+        if (p < end) p++;
+        if (!len || (len == 1 && part[0] == '.')) continue;
+        if (len == 2 && part[0] == '.' && part[1] == '.') return -1;
+        for (size_t i = 0; i < len; i++)
+            if ((unsigned char)part[i] < 0x20 || part[i] == ':' || part[i] == 0x7f) return -1;
+        if (at + len + 2 > size) return -1;
+        if (at) out[at++] = '/';
+        memcpy(out + at, part, len);
+        at += len;
+    }
+    out[at] = 0;
+    return 0;
+}
+
+static int add_file(SteamManifest *m)
+{
+    if (m->file_count == m->file_cap) {
+        uint32_t cap = m->file_cap ? m->file_cap * 2 : 256;
+        SteamFile *grown = pc5_realloc(m->files, sizeof(SteamFile) * cap);
+        if (!grown) return -1;
+        m->files = grown;
+        m->file_cap = cap;
+    }
+    memset(&m->files[m->file_count], 0, sizeof(SteamFile));
+    return (int)m->file_count++;
+}
+
+static int add_chunk(SteamManifest *m)
+{
+    if (m->chunk_count == m->chunk_cap) {
+        uint32_t cap = m->chunk_cap ? m->chunk_cap * 2 : 1024;
+        SteamChunk *grown = pc5_realloc(m->chunks, sizeof(SteamChunk) * cap);
+        if (!grown) return -1;
+        m->chunks = grown;
+        m->chunk_cap = cap;
+    }
+    memset(&m->chunks[m->chunk_count], 0, sizeof(SteamChunk));
+    return (int)m->chunk_count++;
+}
+
+static int by_offset(const void *a, const void *b)
+{
+    const SteamChunk *x = a, *y = b;
+    return x->offset < y->offset ? -1 : x->offset > y->offset;
+}
+
+/* The payload's mappings into m: 0, or -1. */
+static int read_payload(SteamManifest *m, const uint8_t *data, size_t size, uint32_t depot, int encrypted,
+                        const uint8_t key[32])
+{
+    PbReader r;
+    PbField f;
+    uint32_t first_file = m->file_count;
+    pb_reader(&r, data, size);
+    int got;
+    while ((got = pb_next(&r, &f)) > 0) {
+        if (f.field != 1 || f.wire != 2) continue;
+        PbReader map;
+        PbField g;
+        const uint8_t *name = NULL;
+        size_t name_size = 0;
+        uint64_t file_size = 0;
+        uint32_t flags = 0;
+        uint8_t sha[20] = { 0 };
+        int link = 0;
+        uint32_t chunk_first = m->chunk_count, chunk_count = 0;
+        pb_reader(&map, f.data, f.size);
+        while (pb_next(&map, &g) > 0) {
+            if (g.field == 1 && g.wire == 2) { name = g.data; name_size = g.size; }
+            else if (g.field == 2 && g.wire == 0) file_size = g.value;
+            else if (g.field == 3 && g.wire == 0) flags = (uint32_t)g.value;
+            else if (g.field == 5 && g.wire == 2 && g.size == 20) memcpy(sha, g.data, 20);
+            else if (g.field == 7 && g.wire == 2 && g.size) link = 1;
+            else if (g.field == 6 && g.wire == 2) {
+                PbReader c;
+                PbField h;
+                int k = add_chunk(m);
+                if (k < 0) return -1;
+                SteamChunk *ch = &m->chunks[k];
+                int have_sha = 0;
+                pb_reader(&c, g.data, g.size);
+                while (pb_next(&c, &h) > 0) {
+                    if (h.field == 1 && h.wire == 2 && h.size == 20) { memcpy(ch->sha, h.data, 20); have_sha = 1; }
+                    else if (h.field == 2 && h.wire == 5) ch->crc = (uint32_t)h.value;
+                    else if (h.field == 3 && h.wire == 0) ch->offset = h.value;
+                    else if (h.field == 4 && h.wire == 0) ch->original = (uint32_t)h.value;
+                    else if (h.field == 5 && h.wire == 0) ch->compressed = (uint32_t)h.value;
+                }
+                if (!have_sha || !ch->original || !ch->compressed || ch->original > (64u << 20)) return -1;
+                chunk_count++;
+            }
+        }
+        if (!name || link) {
+            m->chunk_count = chunk_first;   /* links aren't made */
+            continue;
+        }
+        char raw[2048], path[2048];
+        size_t raw_size = name_size;
+        if (encrypted) {
+            uint8_t cipher[2048], plain[2048];
+            long n = steam_unbase64((const char *)name, name_size, cipher, sizeof(cipher));
+            if (n <= 0) return -1;
+            long p = pc5_steam_symmetric_decrypt(key, cipher, (size_t)n, plain);
+            if (p < 0) return -1;
+            while (p && !plain[p - 1]) p--;
+            memcpy(raw, plain, (size_t)p);
+            raw_size = (size_t)p;
+        } else {
+            if (name_size >= sizeof(raw)) return -1;
+            memcpy(raw, name, name_size);
+        }
+        if (clean_path(raw, raw_size, path, sizeof(path))) return -1;
+        if (!path[0]) {
+            m->chunk_count = chunk_first;
+            continue;   /* the root folder */
+        }
+        int i = add_file(m);
+        if (i < 0 || !(m->files[i].path = pc5_alloc(strlen(path) + 1))) return -1;
+        SteamFile *file = &m->files[i];
+        strcpy(file->path, path);
+        file->size = file_size;
+        file->directory = (flags & 64) != 0;
+        file->depot = depot;
+        memcpy(file->sha, sha, 20);
+        file->first_chunk = chunk_first;
+        file->chunks = chunk_count;
+        if (file->directory) continue;
+        /* the chunks tile the file exactly */
+        qsort(m->chunks + chunk_first, chunk_count, sizeof(SteamChunk), by_offset);
+        uint64_t at = 0;
+        for (uint32_t k = 0; k < chunk_count; k++) {
+            if (m->chunks[chunk_first + k].offset != at) return -1;
+            at += m->chunks[chunk_first + k].original;
+        }
+        if (at != file_size) return -1;
+    }
+    (void)first_file;
+    return got < 0 ? -1 : 0;
+}
+
+int steam_manifest_add(SteamManifest *m, const SteamServer *servers, int server_count, uint32_t depot, uint64_t gid,
+                       uint64_t code, const uint8_t key[32], volatile int *cancel, char *error, size_t size)
+{
+    Pc5Buf zip = { 0 }, plain = { 0 };
+    int attempts = server_count * 2 < 4 ? 4 : server_count * 2 > 6 ? 6 : server_count * 2;
+    for (int attempt = 0; attempt < attempts; attempt++) {
+        char url[512];
+        if (attempt && steam_sleep_ms(1000 << (attempt < 3 ? attempt : 3), cancel)) break;
+        snprintf(url, sizeof(url), "https://%s/depot/%u/manifest/%llu/5/%llu", servers[attempt % server_count].host, depot,
+                 (unsigned long long)gid, (unsigned long long)code);
+        if (fetch(url, &zip, 64u << 20, cancel)) continue;
+        if (steam_unzip_first(zip.data, zip.len, 128u << 20, &plain)) continue;
+        /* the sections: payload, metadata, signature (not checked), the end */
+        const uint8_t *p = plain.data, *end = plain.data + plain.len, *payload = NULL, *meta = NULL;
+        size_t payload_size = 0, meta_size = 0;
+        int ok = 0;
+        while (end - p >= 4) {
+            uint32_t magic = (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+            p += 4;
+            if (magic == 0x32C415ABu) { ok = 1; break; }
+            if (end - p < 4) break;
+            uint32_t n = (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+            p += 4;
+            if (n > (size_t)(end - p)) break;
+            if (magic == 0x71F617D0u && !payload) { payload = p; payload_size = n; }
+            else if (magic == 0x1F4812BEu && !meta) { meta = p; meta_size = n; }
+            else if (magic != 0x1B81B817u) break;
+            p += n;
+        }
+        if (!ok || !payload || !meta) continue;
+        PbReader r;
+        PbField f;
+        uint32_t meta_depot = 0;
+        uint64_t meta_gid = 0;
+        int encrypted = 0;
+        pb_reader(&r, meta, meta_size);
+        while (pb_next(&r, &f) > 0) {
+            if (f.field == 1 && f.wire == 0) meta_depot = (uint32_t)f.value;
+            else if (f.field == 2 && f.wire == 0) meta_gid = f.value;
+            else if (f.field == 4 && f.wire == 0) encrypted = f.value != 0;
+        }
+        if (meta_depot != depot || meta_gid != gid) continue;
+        uint32_t files_before = m->file_count, chunks_before = m->chunk_count;
+        if (read_payload(m, payload, payload_size, depot, encrypted, key)) {
+            for (uint32_t i = files_before; i < m->file_count; i++) pc5_free(m->files[i].path);
+            m->file_count = files_before;
+            m->chunk_count = chunks_before;
+            continue;
+        }
+        pc5_buf_free(&zip);
+        pc5_buf_free(&plain);
+        return 0;
+    }
+    pc5_buf_free(&zip);
+    pc5_buf_free(&plain);
+    snprintf(error, size, "%s", (cancel && *cancel) ? "Stopped." : "The game's file list didn't come from Steam. Try again later.");
+    return -1;
+}

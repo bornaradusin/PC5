@@ -10,6 +10,7 @@
 #include "pc5_net.h"
 #include "pc5_settings.h"
 #include "pc5_sound.h"
+#include "pc5_steam_store.h"
 #include "pc5_ui.h"
 #include "pc5_upgrade.h"
 
@@ -84,6 +85,12 @@ static void log_line(void *context, const char *line)
     (void)context;
     if (console->log) console->log(line);
 }
+
+/* Steam's network (pc5_steam_store.h): pc5_net.h's, its WebSocket taken as an opaque one. */
+static void *steam_ws_open(const char *url, char *error, size_t size) { return pc5_ws_open(url, error, size); }
+static int steam_ws_send(void *ws, const void *data, size_t size) { return pc5_ws_send(ws, data, size); }
+static int steam_ws_recv(void *ws, Pc5Buf *out, size_t max, int timeout_ms) { return pc5_ws_recv(ws, out, max, timeout_ms); }
+static void steam_ws_close(void *ws) { pc5_ws_close(ws); }
 
 static void plain_log(const char *line)
 {
@@ -604,6 +611,11 @@ void pc5_console_run(const Pc5Console *config)
     }
 
     watch_for_crashes(config->root);
+    {
+        const Pc5SteamNet steam_net = { NULL, pc5_net_get, pc5_net_request, pc5_net_download, steam_ws_open, steam_ws_send,
+                                        steam_ws_recv, steam_ws_close, pc5_net_random };
+        pc5_steam_store_init(config->root, &steam_net);
+    }
     platform = (Pc5Platform){ NULL, { NULL, pc5_net_get, pc5_net_download, pc5_net_get_authorized, pc5_net_download_with }, clock_text, play, log_line, notify_text,
                               unix_time, enter == 0, restart, sound_try, keyboard_open, keyboard_state, keyboard_close, music_play, music_play_options };
     {

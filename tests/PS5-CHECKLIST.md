@@ -682,6 +682,11 @@ controller's speaker.
 | 440 | An older GOG game (generation 1, before 2018: Monkey Island 2 SE, Jazz Jackrabbit 2) | it downloads and starts | `PC5 GOG plan ... gen=1` |
 | 441 | An installed GOG game with a newer build: its page › Triangle, then Update | "GOG has a newer build", then only the changed files download; saves kept | `PC5 GOG update product=... changed=` |
 | 442 | With PC5's web page on, a game that crashes: its issue zip | the zip's logs show the console's address as 192.168.x.x (or 10.0.x.x), no full home address | `PC5 web ...` lines in the zip's log blanked |
+| 443 | Settings › Game maintenance › Steam games › Steam app (QR code): scan it with the Steam app, approve | the TV shows "Steam games of <name>" and the account's games | `PC5 Steam signed in`; no token or password in any log |
+| 444 | Sign out, then Name and password: type them, then the Steam Guard code (or approve in the app) | signed in again; a wrong code says so and takes another | `PC5 Steam signed in` |
+| 445 | A small Steam game you own without Steamworks DRM: Download and install, leave the screen, come back | the progress goes on; when done PC5 reads the folder, picks Steam's launch program and installs it; the game starts | `PC5 Steam download app=…`, `PC5 Steam downloaded app …`; `.pc5-steam/record.txt` and `steam_appid.txt` in the game's folder |
+| 446 | Stop a Steam download half way (Square), close PC5, open it, download the same game again | it goes on from where it stopped, not from 0 | `.pc5-steam/journal.txt` kept between the two |
+| 447 | An installed Steam game: its page › Triangle, then Update | "This is Steam's newest build" (or a newer one: only the changed files download); saves kept | `PC5 Steam update app … files changed` |
 
 ## Custom media navigation changes (pending on PS5)
 
