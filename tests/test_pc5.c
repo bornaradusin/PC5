@@ -11415,12 +11415,6 @@ static void inno_u32(Pc5Buf *b, uint32_t v)
     pc5_buf_put(b, x, 4);
 }
 
-static void inno_u64(Pc5Buf *b, uint64_t v)
-{
-    inno_u32(b, (uint32_t)v);
-    inno_u32(b, (uint32_t)(v >> 32));
-}
-
 /* a String: its length in bytes, then UTF-16 (the text is ASCII here) */
 static void inno_str(Pc5Buf *b, const char *text)
 {
