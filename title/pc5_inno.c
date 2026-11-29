@@ -71,7 +71,7 @@ static int read_at(int fd, uint64_t at, void *out, size_t n)
 /* The file offset of RT_RCDATA resource id (its first language) in the PE file f, or 0. */
 static uint64_t pe_resource(int f, uint32_t id, uint32_t *size_out)
 {
-    uint8_t h[256], sec[40], dir[16], ent[8];
+    uint8_t h[24 + 112 + 16 * 8], sec[40], dir[16], ent[8];
     if (read_at(f, 0, h, 64) || h[0] != 'M' || h[1] != 'Z') return 0;
     uint32_t pe = le32(h + 0x3c);
     if (read_at(f, pe, h, 24 + 112 + 16 * 8) || memcmp(h, "PE\0\0", 4)) return 0;
