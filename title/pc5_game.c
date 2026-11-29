@@ -836,6 +836,19 @@ static int reg_text(const char *text, char *out, size_t size)
     return 0;
 }
 
+/* 1 when the hive at path holds text (a whole block, longer than file_holds takes), 0 not, -1 unread. */
+static int reg_holds(const char *path, const char *text)
+{
+    Pc5Buf buf = { 0 };
+    if (pc5_read_file(path, &buf, 256u << 20) || pc5_buf_terminate(&buf)) {
+        pc5_buf_free(&buf);
+        return -1;
+    }
+    int held = strstr((const char *)buf.data, text) != NULL;
+    pc5_buf_free(&buf);
+    return held;
+}
+
 /* A value set in the prefix's hive, once: key in the registry's own form ("Software\X"). */
 static void steam_value(SteamScript *s, int machine, int view, const char *key, const char *name, int dword,
                         const char *data)
@@ -867,7 +880,7 @@ static void steam_value(SteamScript *s, int machine, int view, const char *key, 
             s->failures++;
             return;
         }
-        int held = file_holds(file, block);
+        int held = reg_holds(file, block);
         if (held < 0) { s->failures++; return; }
         if (held) continue;
         if (append_text(file, block)) s->failures++;
