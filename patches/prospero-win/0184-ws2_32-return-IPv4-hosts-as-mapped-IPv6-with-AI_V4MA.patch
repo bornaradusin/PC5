@@ -1,0 +1,286 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Leonardo Lobato <leo@lobato.org>
+Date: Thu, 19 Nov 2026 15:03:43 +0100
+Subject: [PATCH 184/186] ws2_32: return IPv4 hosts as mapped IPv6 with
+ AI_V4MAPPED
+
+- A lookup for AF_INET6 with AI_V4MAPPED now gives a host that has only an IPv4 address as `::ffff:a.b.c.d`, as Windows does. Before,
+  the console resolver asked only for an AAAA and the name was not found (WSAHOST_NOT_FOUND).
+- PlayFab Party asks this way from its dual-stack IPv6 socket (AF_INET6, AI_V4MAPPED | AI_ALL, UDP, through GetAddrInfoExW), so
+  Killer Instinct's match search failed at once with "Multiplayer Service Log In Error".
+- The AAAA is asked first, as before. The A is asked when there is no AAAA, or always with AI_ALL, and then comes first. Each family
+  keeps its own entry in the negative cache. A numeric IPv4 address is mapped too, and with AI_ALL a local name also gives
+  `::ffff:127.0.0.1`.
+- `test_v4mapped` covers it, with a backend that answers one family per question as the console's does. On a console, with
+  `ws2_32.prx` rebuilt from kit 0.31's objects and this file, a probe resolved www.playfab.com for AF_INET6 + AI_V4MAPPED (sync,
+  overlapped and ANSI) as `::ffff:a.b.c.d`, and Killer Instinct reached "Finding Opponent".
+
+Fixes leolobato/playden-ps5#1102
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ docs/WINE_PS5_BUILD.md      |  6 ++-
+ tests/test_pw_ws2_32_libc.c | 91 ++++++++++++++++++++++++++++++++++++-
+ wine/ps5/pw_ws2_32_libc.c   | 83 +++++++++++++++++++++++++++++----
+ 3 files changed, 167 insertions(+), 13 deletions(-)
+
+diff --git a/docs/WINE_PS5_BUILD.md b/docs/WINE_PS5_BUILD.md
+index 36426be..e4bfecf 100644
+--- a/docs/WINE_PS5_BUILD.md
++++ b/docs/WINE_PS5_BUILD.md
+@@ -1381,7 +1381,11 @@ The runtime is staged beside the title:
+   does, 5 s and two retries per attempt, so a lookup ends within 15 s per
+   address family; the AAAA question is only asked when IPv6 was asked for
+   or there was no A, and one address per family is returned, so a program
+-  does not fail over between a host's several A records). `gethostname`
++  does not fail over between a host's several A records). IPv6 with
++  `AI_V4MAPPED`, as a dual-stack IPv6 socket asks (PlayFab Party), asks
++  for the AAAA and then the A, and returns the IPv4 answer as
++  `::ffff:a.b.c.d`; without `AI_ALL` only when there is no AAAA, with it
++  first, before the IPv6 one. `gethostname`
+   reports the stable name `PS5`, which resolves to loopback before any
+   resolver is reached: a game's probe of its own host name (GTA IV, tens
+   of thousands of times a minute) stays local and instant. Any other name
+diff --git a/tests/test_pw_ws2_32_libc.c b/tests/test_pw_ws2_32_libc.c
+index 477733f..9c116e0 100644
+--- a/tests/test_pw_ws2_32_libc.c
++++ b/tests/test_pw_ws2_32_libc.c
+@@ -51,15 +51,26 @@ static struct addrinfo hints_of(int family, int socktype, int protocol, int flag
+ }
+ 
+ /* A resolver backend as the console's: example.com has one address per
+- * family; anything else is unknown. Counts its calls, so the names the
+- * stub answers itself are seen to stay away from it. */
++ * family, v4only.example only an IPv4 one; anything else is unknown.
++ * Counts its calls, and keeps the family last asked, so the names the stub
++ * answers itself are seen to stay away from it. */
+ static int backend_calls;
++static int backend_family = -1;
+ static long long fake_now = 1000;
+ static long long fake_clock(void) { return fake_now; }
+ static int fake_resolve(const char *name, int family, struct pw_ws2_address answers[2], int *found)
+ {
+     backend_calls++;
++    backend_family = family;
+     *found = 0;
++    if (!strcmp(name, "v4only.example")) {
++        if (family == AF_INET6)
++            return EAI_NONAME;
++        answers[0].family = AF_INET;
++        memcpy(answers[0].bytes, "\x0a\x14\x1e\x28", 4);     /* 10.20.30.40 */
++        *found = 1;
++        return 0;
++    }
+     if (strcmp(name, "example.com"))
+         return EAI_NONAME;
+     if (family != AF_INET6) {
+@@ -128,6 +139,81 @@ static void test_resolver_backend(void)
+     pw_ws2_32_resolve = NULL;
+ }
+ 
++/* AF_INET6 with AI_V4MAPPED, the way a dual-stack IPv6 socket's owner asks
++ * (PlayFab Party: AF_INET6, AI_V4MAPPED | AI_ALL, UDP): a host with only an
++ * IPv4 address answers ::ffff:a.b.c.d, as on Windows, instead of not found.
++ * Each family is its own question to the backend, as on the console, whose
++ * resolver asks for an AAAA only when there is no A. */
++static void test_v4mapped(void)
++{
++    struct addrinfo hints = hints_of(AF_INET6, SOCK_DGRAM, 0, 0), *info;
++
++    pw_ws2_32_resolve = fake_resolve;
++    pw_ws2_32_now = fake_clock;
++    fake_now = 9000;
++    backend_calls = 0;
++    /* Without AI_V4MAPPED an IPv4-only host is not found for AF_INET6, and
++     * that is remembered for AF_INET6. */
++    assert(getaddrinfo("v4only.example", NULL, &hints, &info) == EAI_NONAME && !info);
++    assert(backend_calls == 1 && backend_family == AF_INET6);
++    /* With it the IPv4 address comes back mapped: the AAAA miss is the
++     * cached one, so only the A question reaches the backend. */
++    hints = hints_of(AF_INET6, SOCK_DGRAM, IPPROTO_UDP, AI_V4MAPPED | AI_ALL);
++    assert(!getaddrinfo("v4only.example", NULL, &hints, &info));
++    assert(count(info) == 1 && info->ai_family == AF_INET6 && !strcmp(text(info), "::ffff:10.20.30.40"));
++    assert(info->ai_addrlen == sizeof(struct sockaddr_in6) && info->ai_socktype == SOCK_DGRAM && port(info) == 0);
++    freeaddrinfo(info);
++    assert(backend_calls == 2 && backend_family == AF_INET);
++    /* AI_V4MAPPED alone gives the same when there is no IPv6 address. */
++    hints = hints_of(AF_INET6, SOCK_STREAM, 0, AI_V4MAPPED);
++    assert(!getaddrinfo("v4only.example", "443", &hints, &info));
++    assert(count(info) == 1 && !strcmp(text(info), "::ffff:10.20.30.40") && port(info) == 443);
++    freeaddrinfo(info);
++    /* A dual-stack host: its IPv6 address alone without AI_ALL, asked only
++     * for the AAAA, as before AI_V4MAPPED counted; both with AI_ALL, IPv4
++     * first. */
++    backend_calls = 0;
++    assert(!getaddrinfo("example.com", NULL, &hints, &info));
++    assert(count(info) == 1 && !strcmp(text(info), "2606:2800::46"));
++    freeaddrinfo(info);
++    assert(backend_calls == 1 && backend_family == AF_INET6);
++    hints.ai_flags = AI_V4MAPPED | AI_ALL;
++    assert(!getaddrinfo("example.com", NULL, &hints, &info));
++    assert(count(info) == 2 && !strcmp(text(info), "::ffff:93.184.216.34"));
++    assert(!strcmp(text(info->ai_next), "2606:2800::46"));
++    freeaddrinfo(info);
++    assert(backend_calls == 3);
++    /* A numeric IPv4 address is mapped too, without the backend. */
++    backend_calls = 0;
++    assert(!getaddrinfo("44.55.66.77", "80", &hints, &info));
++    assert(count(info) == 1 && info->ai_family == AF_INET6 && !strcmp(text(info), "::ffff:44.55.66.77"));
++    freeaddrinfo(info);
++    hints.ai_flags = AI_V4MAPPED | AI_NUMERICHOST;
++    assert(!getaddrinfo("44.55.66.77", NULL, &hints, &info) && !strcmp(text(info), "::ffff:44.55.66.77"));
++    freeaddrinfo(info);
++    /* A local name is ::1, with AI_ALL also ::ffff:127.0.0.1 first. */
++    hints.ai_flags = AI_V4MAPPED;
++    assert(!getaddrinfo("localhost", NULL, &hints, &info));
++    assert(count(info) == 1 && !strcmp(text(info), "::1"));
++    freeaddrinfo(info);
++    hints.ai_flags = AI_V4MAPPED | AI_ALL;
++    assert(!getaddrinfo("PS5", NULL, &hints, &info));
++    assert(count(info) == 2 && !strcmp(text(info), "::ffff:127.0.0.1") && !strcmp(text(info->ai_next), "::1"));
++    freeaddrinfo(info);
++    assert(backend_calls == 0);
++    /* AI_V4MAPPED with any other family changes nothing. */
++    hints = hints_of(AF_INET, SOCK_DGRAM, 0, AI_V4MAPPED);
++    assert(!getaddrinfo("v4only.example", NULL, &hints, &info));
++    assert(count(info) == 1 && info->ai_family == AF_INET && !strcmp(text(info), "10.20.30.40"));
++    freeaddrinfo(info);
++    /* An unknown name is asked once per family, then remembered. */
++    hints = hints_of(AF_INET6, SOCK_DGRAM, 0, AI_V4MAPPED | AI_ALL);
++    backend_calls = 0;
++    assert(getaddrinfo("gone.example", NULL, &hints, &info) == EAI_NONAME && !info && backend_calls == 2);
++    assert(getaddrinfo("gone.example", NULL, &hints, &info) == EAI_NONAME && !info && backend_calls == 2);
++    pw_ws2_32_resolve = NULL;
++}
++
+ /* A name the backend did not know is answered from the negative cache for
+  * PW_WS2_32_NEGATIVE_SECONDS, per family asked, then asked again; the
+  * table holds 16 names and replaces the oldest. */
+@@ -420,6 +506,7 @@ int main(void)
+     test_hostent();
+     test_resolver_backend();
+     test_negative_cache();
++    test_v4mapped();
+     puts("pw_ws2_32_libc: ok");
+     return 0;
+ }
+diff --git a/wine/ps5/pw_ws2_32_libc.c b/wine/ps5/pw_ws2_32_libc.c
+index 38111d8..ef9f353 100644
+--- a/wine/ps5/pw_ws2_32_libc.c
++++ b/wine/ps5/pw_ws2_32_libc.c
+@@ -242,17 +242,80 @@ static int pw_is_local_name(const char *name)
+     return !strcasecmp(name, "localhost") || !strcasecmp(name, pw_hostname);
+ }
+ 
++/* An IPv4 address as the IPv4-mapped IPv6 address ::ffff:a.b.c.d. */
++static void pw_map_v4(struct pw_ws2_address *address)
++{
++    unsigned char v4[4];
++
++    memcpy(v4, address->bytes, sizeof(v4));
++    memset(address->bytes, 0, sizeof(address->bytes));
++    address->bytes[10] = address->bytes[11] = 0xff;
++    memcpy(address->bytes + 12, v4, sizeof(v4));
++    address->family = AF_INET6;
++}
++
++/* NODE asked of the backend for one FAMILY, through the negative cache. */
++static int pw_resolve_family(const char *node, int family, struct pw_ws2_address addresses[2], int *count)
++{
++    int error;
++
++    *count = 0;
++    if (pw_negative_known(node, family))
++        return EAI_NONAME;
++    if ((error = pw_ws2_32_resolve(node, family, addresses, count)) || !*count) {
++        *count = 0;
++        if (!error || error == EAI_NONAME)
++            pw_negative_remember(node, family);
++        return error ? error : EAI_NONAME;
++    }
++    return 0;
++}
++
++/* AF_INET6 with AI_V4MAPPED, as a program with a dual-stack IPv6 socket asks
++ * (PlayFab Party: AF_INET6, AI_V4MAPPED | AI_ALL): the IPv6 answer as
++ * before, and when there is none, or with AI_ALL, the IPv4 one as
++ * ::ffff:a.b.c.d, IPv4 first as everywhere here. A host with only an A
++ * record was not found. Each family is its own question, cached on its own. */
++static int pw_resolve_mapped(const char *node, int flags, struct pw_ws2_address addresses[2], int *count)
++{
++    struct pw_ws2_address v6[2], v4[2];
++    int found6 = 0, found4 = 0, error6, error4;
++
++    memset(v6, 0, sizeof(v6));
++    memset(v4, 0, sizeof(v4));
++    error6 = pw_resolve_family(node, AF_INET6, v6, &found6);
++    *count = 0;
++    if (found6 && !(flags & AI_ALL)) {
++        memcpy(addresses, v6, sizeof(v6));
++        *count = found6;
++        return 0;
++    }
++    error4 = pw_resolve_family(node, AF_INET, v4, &found4);
++    for (int i = 0; i < found4 && *count < 2; i++) {
++        addresses[*count] = v4[i];
++        pw_map_v4(&addresses[(*count)++]);
++    }
++    for (int i = 0; i < found6 && *count < 2; i++)
++        addresses[(*count)++] = v6[i];
++    if (*count)
++        return 0;
++    return error4 && error4 != EAI_NONAME ? error4 : error6 ? error6 : EAI_NONAME;
++}
++
+ /* The addresses NODE stands for in FAMILY, IPv4 first: that is what a
+  * title's sockets use. */
+ static int pw_lookup(const char *node, int family, int flags, struct pw_ws2_address addresses[2], int *count)
+ {
+     int wildcard = !node && (flags & AI_PASSIVE);
++    int mapped = family == AF_INET6 && (flags & AI_V4MAPPED);
+ 
+     memset(addresses, 0, 2 * sizeof(*addresses));
+     *count = 1;
+     if (node) {
+-        if (family != AF_INET6 && inet_pton(AF_INET, node, addresses[0].bytes) == 1) {
++        if ((family != AF_INET6 || mapped) && inet_pton(AF_INET, node, addresses[0].bytes) == 1) {
+             addresses[0].family = AF_INET;
++            if (mapped)
++                pw_map_v4(&addresses[0]);
+             return 0;
+         }
+         if (family != AF_INET && inet_pton(AF_INET6, node, addresses[0].bytes) == 1) {
+@@ -262,21 +325,21 @@ static int pw_lookup(const char *node, int family, int flags, struct pw_ws2_addr
+         if (flags & AI_NUMERICHOST)
+             return EAI_NONAME;
+         if (!pw_is_local_name(node)) {
+-            int error;
+             /* Only a dotted name is asked of the resolver (see the top). */
+             if (!*node || !strchr(node, '.') || !pw_ws2_32_resolve)
+                 return EAI_NONAME;
+-            if (pw_negative_known(node, family))
+-                return EAI_NONAME;
+-            if ((error = pw_ws2_32_resolve(node, family, addresses, count)) || !*count) {
+-                if (!error || error == EAI_NONAME)
+-                    pw_negative_remember(node, family);
+-                return error ? error : EAI_NONAME;
+-            }
+-            return 0;
++            if (mapped)
++                return pw_resolve_mapped(node, flags, addresses, count);
++            return pw_resolve_family(node, family, addresses, count);
+         }
+     }
+     *count = 0;
++    /* A local name's loopback, with AI_ALL also as IPv4-mapped. */
++    if (node && mapped && (flags & AI_ALL)) {
++        addresses[*count].bytes[0] = 127;
++        addresses[*count].bytes[3] = 1;
++        pw_map_v4(&addresses[(*count)++]);
++    }
+     if (family != AF_INET6) {
+         addresses[*count].family = AF_INET;
+         if (!wildcard) {
+-- 
+2.56.1.windows.1
+

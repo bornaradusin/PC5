@@ -1,0 +1,382 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 12:00:00 +0000
+Subject: [PATCH 186/186] PC5: Wine fixes from Playden's prospero-win (Wine
+ patches 1051 to 1054)
+
+leolobato's fork's Wine patches, as tested there on the console:
+- 1051 (its 1038): the title's input sent from one thread at a time, so a
+  key combination keeps its order (Ctrl+S no longer arrives as S, Ctrl);
+  rewritten for PC5's ps5drv.c.
+- 1052 (its 0967): a message sent to the PS5 desktop window no longer waits
+  for its owner (The Evil Within's demo froze past its legal screen).
+- 1053 (its 1039): a message posted to the desktop window is dropped
+  (Slay the Spire closed at the first controller press).
+- 1054 (its 1040): a program's <exe>.local folder is searched first for its
+  DLLs (Fahrenheit Remastered's Qt launcher failed with c0000135).
+---
+ ...send-the-title-input-from-one-thread.patch |  54 ++++++
+ ...ot-wait-for-the-desktop-window-owner.patch |  60 +++++++
+ ...message-posted-to-the-desktop-window.patch |  57 +++++++
+ ...am-s-local-folder-first-for-its-dlls.patch | 157 ++++++++++++++++++
+ 4 files changed, 328 insertions(+)
+ create mode 100644 wine/patches/1051-win32u-ps5-send-the-title-input-from-one-thread.patch
+ create mode 100644 wine/patches/1052-win32u-ps5-do-not-wait-for-the-desktop-window-owner.patch
+ create mode 100644 wine/patches/1053-win32u-ps5-drop-a-message-posted-to-the-desktop-window.patch
+ create mode 100644 wine/patches/1054-ntdll-search-a-program-s-local-folder-first-for-its-dlls.patch
+
+diff --git a/wine/patches/1051-win32u-ps5-send-the-title-input-from-one-thread.patch b/wine/patches/1051-win32u-ps5-send-the-title-input-from-one-thread.patch
+new file mode 100644
+index 0000000..7bf9786
+--- /dev/null
++++ b/wine/patches/1051-win32u-ps5-send-the-title-input-from-one-thread.patch
+@@ -0,0 +1,54 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Fri, 20 Nov 2026 13:00:00 +0100
++Subject: [PATCH] win32u: Send the PS5 title's input from one thread at a time.
++
++Every GUI thread's message wait calls the driver's ProcessEvents, and the
++wake pipe sets QS_DRIVER on all their queues, so several threads take
++events from the title's queue at once. Two events posted together, such
++as the Ctrl and S of one key combination, could then reach the server in
++either order: one thread took Ctrl, another took S and sent it first, and
++the game saw S before Ctrl. Let one thread at a time take and send the
++events; a thread that finds another one sending leaves the queue to it,
++since that one takes every event, in order.
++---
++ dlls/win32u/ps5drv.c | 11 +++++++++++
++ 1 file changed, 11 insertions(+)
++
++diff --git a/dlls/win32u/ps5drv.c b/dlls/win32u/ps5drv.c
++--- a/dlls/win32u/ps5drv.c
+++++ b/dlls/win32u/ps5drv.c
++@@ -1029,6 +1029,12 @@ static void notify_pad_changes(void)
++     NtUserPostMessage( HWND_BROADCAST, WM_DEVICECHANGE, DBT_DEVNODES_CHANGED, 0 );
++ }
++ 
+++/* Every GUI thread's message wait calls ProcessEvents, and several can run it at
+++ * once. Events taken from the queue by two threads could reach the server in
+++ * either order (Ctrl and S of one key combination as S, Ctrl), so one thread
+++ * at a time takes and sends them. */
+++static pthread_mutex_t input_lock = PTHREAD_MUTEX_INITIALIZER;
+++
++ static BOOL ps5_ProcessEvents( DWORD mask )
++ {
++     static const DWORD button_flags[3][2] =
++@@ -1060,6 +1066,9 @@ static BOOL ps5_ProcessEvents( DWORD mask )
++             polled = TRUE;
++         }
++     }
+++    /* A thread that finds another sending leaves the queue to it: that one
+++     * takes every event, in order. */
+++    if (pthread_mutex_trylock( &input_lock )) goto done;
++     while (processed < PS5_INPUT_BATCH && next_input( &event ))
++     {
++         INPUT input = {.type = INPUT_KEYBOARD};
++@@ -1128,6 +1137,8 @@ static BOOL ps5_ProcessEvents( DWORD mask )
++             break;
++         }
++     }
+++    pthread_mutex_unlock( &input_lock );
+++done:
++     notify_pad_changes();
++     /* The wake pipe is every GUI thread's queue fd, so a byte sets QS_DRIVER
++      * on all their queues while one of them drains it and takes the events;
++-- 
++2.43.0
+diff --git a/wine/patches/1052-win32u-ps5-do-not-wait-for-the-desktop-window-owner.patch b/wine/patches/1052-win32u-ps5-do-not-wait-for-the-desktop-window-owner.patch
+new file mode 100644
+index 0000000..79e9d96
+--- /dev/null
++++ b/wine/patches/1052-win32u-ps5-do-not-wait-for-the-desktop-window-owner.patch
+@@ -0,0 +1,60 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 4 Nov 2026 22:00:00 +0100
++Subject: [PATCH] win32u: Don't wait for the PS5 desktop window's owner.
++
++A game that sent a message to the desktop window could stop forever: a
++frozen picture with almost no CPU in use and no crash (The Evil Within).
++
++On a desktop Wine, explorer owns the desktop window and reads its queue.
++On the PS5 the server creates that window and no process serves it. The
++window's handle entry still names the first thread that asked for it,
++so a message sent from any other thread goes to that thread's queue and
++the sender waits for a reply. If that thread never reads its queue, the
++reply never comes. The Evil Within's main thread only waits for the game
++thread, and the game thread calls InvalidateRect(NULL, NULL, TRUE), whose
++RDW_ERASENOW sends WM_ERASEBKGND to the desktop.
++
++If that thread does read its queue the reply is always 0, because this
++process holds no WND for the window: call_window_proc() and
++init_window_call_params() refuse it, so the desktop's window procedure
++never runs here. A sender on another thread now gets that 0 at once. The
++same goes for the message-only window, whose procedure also answers 0.
++
++This holds for every message that waits for a result, such as the
++WM_DISPLAYCHANGE from a display mode change. Notify and callback messages
++do not wait and stay as they were, as does a send from the named thread.
++A WH_CALLWNDPROC hook on the named thread no longer sees these sends.
++---
++
++diff --git a/dlls/win32u/message.c b/dlls/win32u/message.c
++index 8c9a2aa..734b72d 100644
++--- a/dlls/win32u/message.c
+++++ b/dlls/win32u/message.c
++@@ -4422,6 +4422,24 @@ static BOOL process_message( struct send_message_info *info, DWORD_PTR *res_ptr,
++     if (!(info->dest_tid = get_window_thread( info->hwnd, &dest_pid ))) return FALSE;
++     if (is_exiting_thread( info->dest_tid )) return FALSE;
++ 
+++#ifdef WINE_PS5_USER_DRIVER
+++    /* no explorer serves the server-created desktop: its handle still names the
+++     * thread that first asked for it, which may never read its queue. That thread
+++     * could only answer 0, as this process holds no WND for the window, so a
+++     * sender gets the 0 now. A new thread hasn't yet cached the handles that
+++     * is_desktop_window() reads. */
+++    if (info->dest_tid != GetCurrentThreadId() &&
+++        (info->type == MSG_ASCII || info->type == MSG_UNICODE || info->type == MSG_OTHER_PROCESS))
+++    {
+++        cache_thread_desktop_windows();
+++        if (is_desktop_window( info->hwnd ))
+++        {
+++            if (res_ptr) *res_ptr = 0;
+++            return TRUE;
+++        }
+++    }
+++#endif
+++
++     if (info->params && info->dest_tid == GetCurrentThreadId() &&
++         !is_hooked( WH_CALLWNDPROC ) && !is_hooked( WH_CALLWNDPROCRET ) &&
++         thread_info->msg_call_depth <= MAX_WINPROC_RECURSION)
++-- 
++2.43.0
+diff --git a/wine/patches/1053-win32u-ps5-drop-a-message-posted-to-the-desktop-window.patch b/wine/patches/1053-win32u-ps5-drop-a-message-posted-to-the-desktop-window.patch
+new file mode 100644
+index 0000000..a7d0fc5
+--- /dev/null
++++ b/wine/patches/1053-win32u-ps5-drop-a-message-posted-to-the-desktop-window.patch
+@@ -0,0 +1,57 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sat, 21 Nov 2026 10:00:00 +0100
++Subject: [PATCH] win32u: Drop a message posted to the PS5 desktop window.
++
++A game crashed when a controller was first used: Slay the Spire's audio
++thread read a null pointer and the process ended.
++
++DirectInput notes input activity by posting WM_USER, with 0 and 0, to
++the desktop window, at most once a second. On a desktop Wine explorer
++owns that window and reads the message. On the PS5 the server creates
++the window and no process serves it. Its handle still names the first
++thread that asked for it, so the post lands in that thread's queue. In
++Slay the Spire that thread is OpenAL Soft's message thread. Its
++GetMessage takes WM_USER..WM_USER+5 and treats WM_USER as "open a
++device", whose device pointer is lParam: 0.
++
++This process holds no WND for the desktop or the message-only window, so
++nothing here can run their procedures (see patch 0967 for sent
++messages). A message posted to either now goes nowhere and the post
++succeeds, as it would once explorer had read it. Only those two handles
++are matched: a message-only window a program creates (parent
++HWND_MESSAGE) is a window of its own and still gets its messages, as
++does every other window and every thread. The first drop is logged as a
++warning, each one as a trace on the msg channel.
++---
++ dlls/win32u/message.c | 17 +++++++++++++++++
++ 1 file changed, 17 insertions(+)
++
++diff --git a/dlls/win32u/message.c b/dlls/win32u/message.c
++index 734b72df9c..a34e28f00a 100644
++--- a/dlls/win32u/message.c
+++++ b/dlls/win32u/message.c
++@@ -4726,6 +4726,23 @@ BOOL WINAPI NtUserPostMessage( HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
++ 
++     if (!hwnd) return NtUserPostThreadMessage( GetCurrentThreadId(), msg, wparam, lparam );
++ 
+++#ifdef WINE_PS5_USER_DRIVER
+++    /* no explorer serves the server-created desktop or the message-only window:
+++     * their handles still name the thread that first asked for them, so a
+++     * message posted to either reaches that thread's GetMessage, which can take
+++     * it for one of its own. This process holds no WND for them and can't run
+++     * their procedures: the post goes nowhere, as explorer would have read it. */
+++    cache_thread_desktop_windows();
+++    if (get_user_thread_info()->top_window && is_desktop_window( hwnd ))
+++    {
+++        static LONG warned;
+++        if (!InterlockedExchange( &warned, 1 ))
+++            WARN( "dropping messages posted to the desktop window, first %p msg %x\n", hwnd, msg );
+++        TRACE( "dropped hwnd %p msg %x wp %lx lp %lx\n", hwnd, msg, (long)wparam, lparam );
+++        return TRUE;
+++    }
+++#endif
+++
++     if (!(info.dest_tid = get_window_thread( hwnd, NULL ))) return FALSE;
++ 
++     if (is_exiting_thread( info.dest_tid )) return TRUE;
+diff --git a/wine/patches/1054-ntdll-search-a-program-s-local-folder-first-for-its-dlls.patch b/wine/patches/1054-ntdll-search-a-program-s-local-folder-first-for-its-dlls.patch
+new file mode 100644
+index 0000000..98d2969
+--- /dev/null
++++ b/wine/patches/1054-ntdll-search-a-program-s-local-folder-first-for-its-dlls.patch
+@@ -0,0 +1,157 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sat, 21 Nov 2026 12:00:00 +0100
++Subject: [PATCH] ntdll: Search a program's .local folder first for its DLLs.
++
++Windows' DLL redirection ("DotLocal"): when a folder named after the
++program plus ".local" (app.exe.local) sits beside it, a DLL named without
++a path is looked for there before the usual search path. Known DLLs are
++not redirected, and a program with its own manifest ignores the folder.
++Some launchers built with MinGW Qt ship every DLL they import in that
++folder and none beside the program, so without it Wine stops at their
++imports with STATUS_DLL_NOT_FOUND (c0000135).
++
++The folder is found once, after the process activation context is set
++up, and searched in find_dll_file() after the activation context, the
++loaded modules and the known DLLs, under the same WoW64 file system
++redirection as the search path. An image there for another architecture
++gives way to a copy in the search path, or fails as a bad format, as it
++does in the search path. Not covered: a .local file rather than a
++folder, and redirection of a DLL named with a full path.
++---
++ dlls/ntdll/actctx.c     |  7 ++++++
++ dlls/ntdll/loader.c     | 49 +++++++++++++++++++++++++++++++++++++++++
++ dlls/ntdll/ntdll_misc.h |  1 +
++ 3 files changed, 57 insertions(+)
++
++diff --git a/dlls/ntdll/actctx.c b/dlls/ntdll/actctx.c
++--- a/dlls/ntdll/actctx.c
+++++ b/dlls/ntdll/actctx.c
++@@ -5264,6 +5264,13 @@ static const WCHAR *find_app_settings( ACTIVATION_CONTEXT *actctx, const WCHAR *
++     return NULL;
++ }
++ 
+++/* whether the current process started with its own activation context: a manifest
+++ * of its own, embedded or beside it, that Wine could use */
+++BOOL actctx_process_has_manifest(void)
+++{
+++    return process_actctx != &system_actctx;
+++}
+++
++ /* initialize the activation context for the current process */
++ void actctx_init(void)
++ {
++diff --git a/dlls/ntdll/loader.c b/dlls/ntdll/loader.c
++--- a/dlls/ntdll/loader.c
+++++ b/dlls/ntdll/loader.c
++@@ -97,6 +97,7 @@ static UNICODE_STRING dll_directory;  /* extra path for LdrSetDllDirectory */
++ static UNICODE_STRING system_dll_path; /* path to search for system dependency dlls */
++ static DWORD default_search_flags;  /* default flags set by LdrSetDefaultDllDirectories */
++ static WCHAR *default_load_path;    /* default dll search path */
+++static WCHAR *dotlocal_path;        /* the program's <name>.local folder, searched first */
++ static HANDLE known_dlls_ntdir;  /* NT directory containing known dlls sections */
++ 
++ struct dll_dir_entry
++@@ -3296,6 +3297,41 @@ done:
++     return status;
++ }
++ 
+++/***********************************************************************
+++ *	init_dotlocal_path
+++ *
+++ * DLL redirection ("DotLocal"): a folder beside the program named after it
+++ * plus ".local" (app.exe.local) is searched first for a DLL named without a
+++ * path. As on Windows, a program with its own manifest ignores it.
+++ */
+++static void init_dotlocal_path(void)
+++{
+++    const UNICODE_STRING *image = &NtCurrentTeb()->Peb->ProcessParameters->ImagePathName;
+++    ULONG len = image->Length / sizeof(WCHAR);
+++    FILE_BASIC_INFORMATION info;
+++    OBJECT_ATTRIBUTES attr;
+++    UNICODE_STRING nt_name;
+++    NTSTATUS status;
+++    WCHAR *path;
+++
+++    if (!len || actctx_process_has_manifest()) return;
+++    if (!(path = RtlAllocateHeap( GetProcessHeap(), 0, (len + 7) * sizeof(WCHAR) ))) return;
+++    memcpy( path, image->Buffer, len * sizeof(WCHAR) );
+++    wcscpy( path + len, L".local" );
+++    /* search_dll_file() takes a list separated by semicolons */
+++    if (wcschr( path, ';' ) || !RtlDosPathNameToNtPathName_U( path, &nt_name, NULL, NULL )) goto failed;
+++    InitializeObjectAttributes( &attr, &nt_name, OBJ_CASE_INSENSITIVE, 0, NULL );
+++    status = NtQueryAttributesFile( &attr, &info );
+++    RtlFreeUnicodeString( &nt_name );
+++    if (status || !(info.FileAttributes & FILE_ATTRIBUTE_DIRECTORY)) goto failed;
+++    TRACE( "searching %s first\n", debugstr_w(path) );
+++    dotlocal_path = path;
+++    return;
+++
+++failed:
+++    RtlFreeHeap( GetProcessHeap(), 0, path );
+++}
+++
++ /***********************************************************************
++  *	find_dll_file
++  *
++@@ -3308,6 +3344,7 @@ static NTSTATUS find_dll_file( const WCHAR *load_path, const WCHAR *libname, UNI
++     WCHAR *fullname = NULL;
++     NTSTATUS status;
++     ULONG wow64_old_value = 0;
+++    BOOL try_dotlocal = FALSE, dotlocal_image = FALSE;
++ 
++     *pwm = NULL;
++     *redirected = FALSE;
++@@ -3339,15 +3376,25 @@ static NTSTATUS find_dll_file( const WCHAR *load_path, const WCHAR *libname, UNI
++                 return STATUS_DLL_NOT_FOUND;
++             }
++             if (!open_known_dll( libname, nt_name, pwm, mapping, image_info, id )) return STATUS_SUCCESS;
+++            try_dotlocal = dotlocal_path != NULL;
++         }
++     }
++ 
++     /* Win 7/2008R2 and up seem to re-enable WoW64 FS redirection when loading libraries */
++     RtlWow64EnableFsRedirectionEx( 0, &wow64_old_value );
++ 
+++    if (try_dotlocal)
+++    {
+++        status = search_dll_file( dotlocal_path, libname, nt_name, pwm, mapping, image_info, id );
+++        /* an image for another architecture there counts as one found, as in the search path */
+++        if (status == STATUS_NOT_SUPPORTED) dotlocal_image = TRUE;
+++        else if (status != STATUS_DLL_NOT_FOUND) goto done;
+++    }
+++
++     if (RtlDetermineDosPathNameType_U( libname ) == RtlPathTypeRelative)
++     {
++         status = search_dll_file( load_path, libname, nt_name, pwm, mapping, image_info, id );
+++        if (status == STATUS_DLL_NOT_FOUND && dotlocal_image) status = STATUS_NOT_SUPPORTED;
++         switch (status)
++         {
++         case STATUS_NOT_SUPPORTED:
++@@ -3362,6 +3409,7 @@ static NTSTATUS find_dll_file( const WCHAR *load_path, const WCHAR *libname, UNI
++     else if (!(status = RtlDosPathNameToNtPathName_U_WithStatus( libname, nt_name, NULL, NULL )))
++         status = open_dll_file( nt_name, pwm, mapping, image_info, id );
++ 
+++done:
++     if (status == STATUS_NOT_SUPPORTED) status = STATUS_INVALID_IMAGE_FORMAT;
++ 
++     RtlFreeHeap( GetProcessHeap(), 0, fullname );
++@@ -4662,6 +4710,7 @@ void loader_init( CONTEXT *context, void **entry )
++         LdrGetProcedureAddress( kernel32->ldr.DllBase, &ctrl_routine, 0, (void **)&pCtrlRoutine );
++ 
++         actctx_init();
+++        init_dotlocal_path();
++         locale_init();
++         if (needs_elevation())
++             elevate_token();
++diff --git a/dlls/ntdll/ntdll_misc.h b/dlls/ntdll/ntdll_misc.h
++--- a/dlls/ntdll/ntdll_misc.h
+++++ b/dlls/ntdll/ntdll_misc.h
++@@ -83,6 +83,7 @@ extern void set_native_thread_name( DWORD tid, const char *name );
++ extern void loader_init( CONTEXT *context, void **entry );
++ extern void version_init(void);
++ extern void actctx_init(void);
+++extern BOOL actctx_process_has_manifest(void);
++ extern void locale_init(void);
++ extern void init_user_process_params(void);
++ extern ULONG get_resource_lcids( LANGID *langs, ULONG size, LCID lcid );
+-- 
+2.56.1.windows.1
+
