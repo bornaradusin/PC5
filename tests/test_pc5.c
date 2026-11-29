@@ -5018,6 +5018,12 @@ static void test_logs(void)
                                  "<ErrorMessage>EXCEPTION_ACCESS_VIOLATION</ErrorMessage>\n"
                                  "{\"session_id\":\"0000000000000\",\"user_id\": \"0000\",\"level\":3,\"device_id\":null}"),
                   "the IDs blanked, the crash itself kept: %s", crash);
+            char net[] = "PC5 web 192.168.1.20:8125 at 10.0.0.7, gw 172.20.3.4, cgnat 100.70.1.2; public 8.8.8.8 "
+                         "and 172.32.1.1; Windows 10.0.19041.1; 1192.168.1.20; Authorization: Bearer abc.DEF-123 ok";
+            pc5_logs_scrub_ids((unsigned char *)net, strlen(net));
+            CHECK(!strcmp(net, "PC5 web 192.168.x.xx:8125 at 10.0.x.x, gw 172.20.x.x, cgnat 100.70.x.x; public 8.8.8.8 "
+                               "and 172.32.1.1; Windows 10.0.19041.1; 1192.168.1.20; Authorization: Bearer 00000000000 ok"),
+                  "the home network's addresses' last two numbers and a bearer token blanked, the rest kept: %s", net);
         }
         /* A .NET game that needs Managed DirectX, which Wine Mono doesn't have (Ceville, #737). */
         CHECK(CLASSIFY("ceville", "REC seq=1 t=1.0 WINE System.TypeLoadException: Could not load type of field "

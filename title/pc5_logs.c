@@ -887,9 +887,50 @@ static void crash_message(const Pc5Buf *data, Pc5LogIssue *issue)
 /* A game's own files go to GitHub in a report: the IDs they hold for the player's machine or
  * account are zeros there, their length kept. Unreal's crash report's <MachineId>, <LoginId>,
  * <EpicAccountId> and <UserName>, and an analytics log's "session_id", "user_id" and the like. */
+/* A private network's IPv4 address at data[at] (10/8, 172.16/12, 192.168/16, 100.64/10): its
+ * length, its last two numbers' digits blanked to 'x' (what kind of network it was stays). As
+ * Playden's diagnostics/redaction does with the home network's addresses. */
+static size_t scrub_address(unsigned char *data, size_t length, size_t at)
+{
+    unsigned octet[4];
+    size_t start[4], end[4], i = at;
+    if (at && ((data[at - 1] >= '0' && data[at - 1] <= '9') || data[at - 1] == '.')) return 0;
+    for (int k = 0; k < 4; k++) {
+        size_t digits = 0;
+        octet[k] = 0;
+        start[k] = i;
+        while (i < length && data[i] >= '0' && data[i] <= '9' && digits < 4) octet[k] = octet[k] * 10 + (unsigned)(data[i++] - '0'), digits++;
+        if (!digits || digits > 3 || octet[k] > 255) return 0;
+        end[k] = i;
+        if (k < 3) {
+            if (i >= length || data[i] != '.') return 0;
+            i++;
+        }
+    }
+    if (i < length && ((data[i] >= '0' && data[i] <= '9') || (data[i] == '.' && i + 1 < length && data[i + 1] >= '0' && data[i + 1] <= '9')))
+        return 0;
+    int private_net = octet[0] == 10 || (octet[0] == 172 && octet[1] >= 16 && octet[1] <= 31) ||
+                      (octet[0] == 192 && octet[1] == 168) || (octet[0] == 100 && octet[1] >= 64 && octet[1] <= 127);
+    if (!private_net) return 0;
+    for (int k = 2; k < 4; k++)
+        for (size_t j = start[k]; j < end[k]; j++) data[j] = 'x';
+    return i - at;
+}
+
 void pc5_logs_scrub_ids(unsigned char *data, size_t length)
 {
     static const char *const tags[] = { "MachineId", "LoginId", "EpicAccountId", "UserName" };
+    if (data) {
+        /* the home network's addresses, and any bearer token */
+        for (size_t at = 0; at < length; at++) {
+            if (data[at] >= '0' && data[at] <= '9') {
+                size_t n = scrub_address(data, length, at);
+                if (n) at += n - 1;
+            } else if (at + 7 <= length && !memcmp(data + at, "Bearer ", 7)) {
+                for (size_t i = at + 7; i < length && data[i] > ' ' && data[i] != '"'; i++) data[i] = '0';
+            }
+        }
+    }
     static const char *const keys[] = { "session_id", "user_id", "device_id", "machine_id", "account_id",
                                         "android_id", "google_aid", "ios_id", "uuid" };
     char needle[48];
@@ -1109,7 +1150,9 @@ static int keep(const char *root, const char *logs, int session, const char *kin
             Pc5Buf data = { 0 };
             struct stat st;
             if (part_path(logs, session, PARTS[i][0], from, sizeof(from)) || stat(from, &st)) continue;
-            failed = pc5_read_file(from, &data, 64u << 20) || pc5_format(name, sizeof(name), "%s%s.log", base, PARTS[i][1]) ||
+            failed = pc5_read_file(from, &data, 64u << 20);
+            if (!failed) pc5_logs_scrub_ids(data.data, data.len);   /* a report is public: no home network's addresses */
+            failed = failed || pc5_format(name, sizeof(name), "%s%s.log", base, PARTS[i][1]) ||
                      pc5_zip_add(&zip, name, data.data, data.len, (int64_t)st.st_mtime + offset_s);
             pc5_buf_free(&data);
         }
