@@ -490,7 +490,16 @@ step_title() {
 step_radv() {
     src_pw; src_vulkan; src_venv
     cd "$B/PS5_Vulkan"
-    bash tools/setup-native-dependencies.sh
+    local setup=tools/setup-native-dependencies.sh zlib_version zlib_hash
+    zlib_version=$(sed -n 's/^zlib_version="\(.*\)"$/\1/p' "$setup")
+    zlib_hash=$(sed -n 's/^zlib_hash="\(.*\)"$/\1/p' "$setup")
+    if [[ -n $zlib_version && -n $zlib_hash ]]; then
+        mkdir -p .deps/native/zlib
+        download ".deps/native/zlib/zlib-$zlib_version.tar.gz" \
+            "https://github.com/madler/zlib/releases/download/v$zlib_version/zlib-$zlib_version.tar.gz" "$zlib_hash" ||
+            echo "zlib $zlib_version from GitHub didn't come: PS5_Vulkan tries zlib.net" >&2
+    fi
+    bash "$setup"
     # PC5's patches/radv on the pinned revision, as a commit with fixed names and a fixed
     # date, made without a checkout: the same patches always give the same revision, which
     # build-radv.sh (a copy naming it) builds incrementally.

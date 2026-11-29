@@ -1,0 +1,156 @@
+From 0635711f055b2031ea2d3edecf13463831ea510b Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 15:46:24 +0100
+Subject: [PATCH] PC5: keep flexible headroom by routing read-only file
+ mappings to direct memory (Wine patch 1049)
+
+When a game maps large read-only files (such as Company of Heroes 3's .sga
+archives, #436), file-backed mmap() drains PS5 flexible memory to 0K, which
+causes both subsequent mmap() calls and later PRX loads (winevulkan.prx,
+load_prx 0x0c ENOMEM) to fail. Wine patch 1049 keeps 192 MiB of flexible
+memory headroom by routing non-writable file mappings to direct memory via
+mprotect() + pread(), with an ENOMEM fallback.
+---
+ ...le-mapping-fallback-to-direct-memory.patch | 130 ++++++++++++++++++
+ 1 file changed, 130 insertions(+)
+ create mode 100644 wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
+
+diff --git a/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch b/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
+new file mode 100644
+index 0000000..751e951
+--- /dev/null
++++ b/wine/patches/1049-ntdll-ps5-readonly-file-mapping-fallback-to-direct-memory.patch
+@@ -0,0 +1,130 @@
++From dcab1dc7eec6c7a0a1dbfd75b6e62690ccbf8463 Mon Sep 17 00:00:00 2001
++From: youss17x <youss17x@users.noreply.github.com>
++Date: Sat, 28 Nov 2026 15:46:24 +0100
++Subject: [PATCH] ntdll: PS5: keep flexible memory headroom for read-only file
++ mappings
++
++On PS5, file-backed mmap() draws from flexible memory (~440 MiB), which
++must remain available for PRX loading (such as winevulkan.prx), Vulkan/RADV,
++and thread stacks. Games that MapViewOfFile large read-only archives (such
++as Company of Heroes 3's .sga files, #436) exhaust flexible memory and then
++either fail mmap() with ENOMEM or starve later sceKernelLoadStartModule()
++calls (load_prx failed due to 0x0000000c).
++
++For non-writable file mappings, check sceKernelAvailableFlexibleMemorySize()
++and keep 192 MiB of flexible memory headroom by routing mappings straight to
++direct memory (mprotect + pread loop). Also keep the ENOMEM fallback path.
++---
++ dlls/ntdll/unix/virtual.c | 70 +++++++++++++++++++++++++++++++++++++++
++ 1 file changed, 70 insertions(+)
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++index 1a63f7d..2806389 100644
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -2354,6 +2354,10 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++     size_t map_size, host_size;
++     int prot = PROT_READ | PROT_WRITE;
++     unsigned int flags = MAP_FIXED;
+++#ifdef __PROSPERO__
+++    extern int sceKernelAvailableFlexibleMemorySize( size_t *bytes );
+++    BOOL use_dmem_direct = FALSE;
+++#endif
++ 
++     assert( start < view->size );
++     assert( start + size <= view->size );
++@@ -2379,9 +2383,38 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++     if (map_addr + map_size >= (char *)view->base + view->size) host_size = map_size;
++     else host_size = ROUND_SIZE( 0, map_size, host_page_mask );
++ 
+++#ifdef __PROSPERO__
+++    /* On PS5, file-backed mmap() draws from the small flexible memory pool (~440 MiB),
+++     * which must stay available for PRX loading (e.g. winevulkan.prx), Vulkan/RADV,
+++     * and thread stacks. Keep 192 MiB of flexible headroom by reading non-writable
+++     * file mappings straight into direct memory once flexible memory would dip below it. */
+++    if (!(vprot & VPROT_WRITE))
+++    {
+++        static const size_t flex_headroom = (size_t)192 << 20;
+++        size_t flex_avail = 0;
+++        if (sceKernelAvailableFlexibleMemorySize( &flex_avail ) == 0 &&
+++            (flex_avail <= flex_headroom || host_size > flex_avail - flex_headroom))
+++        {
+++            static int logged;
+++            if (!logged)
+++            {
+++                logged = 1;
+++                fprintf( stderr,
+++                         "wine-ps5: file mapping kept in direct memory (%zu bytes at %p, flexible_free=%zuK)\n",
+++                         size, map_addr, flex_avail >> 10 );
+++            }
+++            use_dmem_direct = TRUE;
+++        }
+++    }
+++#endif
+++
++     /* only try mmap if media is not removable (or if we require write access),
++        and if alignment is correct */
+++#ifdef __PROSPERO__
+++    if (!use_dmem_direct && (!removable || (flags & MAP_SHARED)) && host_addr == map_addr && host_size == map_size)
+++#else
++     if ((!removable || (flags & MAP_SHARED)) && host_addr == map_addr && host_size == map_size)
+++#endif
++     {
++         if (mmap( host_addr, host_size, prot, flags, fd, offset ) != MAP_FAILED)
++             return STATUS_SUCCESS;
++@@ -2402,6 +2435,25 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++         case EPERM:  /* access error, fall back to read() */
++             if (vprot & VPROT_WRITE) return STATUS_ACCESS_DENIED;
++             break;
+++#ifdef __PROSPERO__
+++        case ENOMEM:  /* PS5 flexible memory exhausted: fall back to direct memory + pread() */
+++            if (vprot & VPROT_WRITE)
+++            {
+++                ERR( "mmap error %s, range %p-%p, unix_prot %#x\n",
+++                     strerror(errno), map_addr, map_addr + map_size, prot );
+++                return STATUS_NO_MEMORY;
+++            }
+++            {
+++                static int logged;
+++                if (!logged)
+++                {
+++                    logged = 1;
+++                    fprintf( stderr, "wine-ps5: file mapping fell back to direct memory (%zu bytes at %p)\n",
+++                             size, map_addr );
+++                }
+++            }
+++            break;
+++#endif
++         default:
++             ERR( "mmap error %s, range %p-%p, unix_prot %#x\n",
++                  strerror(errno), map_addr, map_addr + map_size, prot );
++@@ -2415,8 +2467,26 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++         return STATUS_INVALID_PARAMETER;
++     }
++ 
+++#ifdef __PROSPERO__
+++    if (mprotect( map_addr, map_size, PROT_READ | PROT_WRITE ) == -1)
+++    {
+++        ERR( "mprotect fallback failed (%s), range %p-%p\n", strerror(errno), map_addr, map_addr + map_size );
+++        return STATUS_NO_MEMORY;
+++    }
+++    {
+++        size_t done = 0;
+++        while (done < size)
+++        {
+++            ssize_t got = pread( fd, map_addr + done, size - done, offset + (off_t)done );
+++            if (got == -1 && errno == EINTR) continue;
+++            if (got <= 0) break;
+++            done += (size_t)got;
+++        }
+++    }
+++#else
++     mprotect( map_addr, map_size, PROT_READ | PROT_WRITE );
++     pread( fd, map_addr, size, offset );
+++#endif
++     return STATUS_SUCCESS;
++ }
++ 
++-- 
++2.43.0
++
+-- 
+2.43.0
+
