@@ -681,6 +681,7 @@ controller's speaker.
 | 439 | A DOSBox game from GOG | it starts in DOSBox with its own config | `launch.txt` beside DOSBOX/dosbox.exe has GOG's `-conf` arguments; `PC5 GOG install script ... values set` |
 | 440 | An older GOG game (generation 1, before 2018: Monkey Island 2 SE, Jazz Jackrabbit 2) | it downloads and starts | `PC5 GOG plan ... gen=1` |
 | 441 | An installed GOG game with a newer build: its page › Triangle, then Update | "GOG has a newer build", then only the changed files download; saves kept | `PC5 GOG update product=... changed=` |
+| 442 | With PC5's web page on, a game that crashes: its issue zip | the zip's logs show the console's address as 192.168.x.x (or 10.0.x.x), no full home address | `PC5 web ...` lines in the zip's log blanked |
 
 ## Custom media navigation changes (pending on PS5)
 
