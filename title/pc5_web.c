@@ -1007,6 +1007,7 @@ static void upload(Conn *c, const char *relative)
 
 #include "pc5_web_localize.h"
 #include "pc5_web_phone.h"
+#include "pc5_web_gog.h"
 #include "pc5_web_library.h"
 
 static void answer(Conn *c)
@@ -1019,6 +1020,7 @@ static void answer(Conn *c)
         else phone_answer(c, p + 7);
         return;
     }
+    if (!strncmp(p, "/gog/", 5)) { gog_answer(c, p + 5); return; }
     if (phone_only()) { respond_text(c, 404, "Not here"); return; }
     if (!strcmp(p, "/") || !strcmp(p, "/index.html")) {
         size_t size = 0;
@@ -1047,7 +1049,8 @@ static void *conn_thread(void *arg)
         int parsed = parse_head(c);
         if (parsed == -2) respond_text(c, 411, "Send it with Content-Length");
         else if (parsed) respond_text(c, 400, "PC5 didn't understand that");
-        else if (strncmp(c->path, "/phone/", 7) && strncmp(c->path, "/appearance/", 12) && !logged_in(c))
+        else if (strncmp(c->path, "/phone/", 7) && strncmp(c->path, "/appearance/", 12) && strncmp(c->path, "/gog/", 5) &&
+                 !logged_in(c))
             send_head(c, 401, "text/plain; charset=utf-8", 0, "WWW-Authenticate: Basic realm=\"PC5\", charset=\"UTF-8\"\r\n");
         else answer(c);
     }

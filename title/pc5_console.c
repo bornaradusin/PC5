@@ -604,7 +604,7 @@ void pc5_console_run(const Pc5Console *config)
     }
 
     watch_for_crashes(config->root);
-    platform = (Pc5Platform){ NULL, { NULL, pc5_net_get, pc5_net_download, pc5_net_get_authorized }, clock_text, play, log_line, notify_text,
+    platform = (Pc5Platform){ NULL, { NULL, pc5_net_get, pc5_net_download, pc5_net_get_authorized, pc5_net_download_with }, clock_text, play, log_line, notify_text,
                               unix_time, enter == 0, restart, sound_try, keyboard_open, keyboard_state, keyboard_close, music_play, music_play_options };
     {
         /* The console's language (SCE_SYSTEM_SERVICE_PARAM_ID_LANG), which PC5 shows unless its

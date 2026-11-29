@@ -92,7 +92,7 @@ msgstr "Šipka doleva"
 msgid "Right arrow"
 msgstr "Šipka doprava"
 
-#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:7882
+#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:7932
 msgid "Nothing"
 msgstr "Nic"
 
@@ -140,7 +140,7 @@ msgstr "Směrové tlačítko doprava"
 msgid "Create"
 msgstr "Create"
 
-#: title/pc5_controls.c:44 title/pc5_ui.c:7857
+#: title/pc5_controls.c:44 title/pc5_ui.c:7907
 msgid "Touchpad"
 msgstr "Dotyková plocha"
 
@@ -233,14 +233,14 @@ msgid "Keys"
 msgstr "Klávesy"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_controls.c:65 title/pc5_ui.c:7347
+#: title/pc5_controls.c:65 title/pc5_ui.c:7397
 msgid "Mouse pointer"
 msgstr "Ukazatel myši"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_controls.c:101 title/pc5_ui.c:2585 title/pc5_ui.c:3102
-#: title/pc5_ui.c:3104 title/pc5_ui.c:7432 title/pc5_ui.c:7453
-#: title/pc5_ui.c:7572
+#: title/pc5_controls.c:101 title/pc5_ui.c:2622 title/pc5_ui.c:3139
+#: title/pc5_ui.c:3141 title/pc5_ui.c:7482 title/pc5_ui.c:7503
+#: title/pc5_ui.c:7622
 msgid "Auto"
 msgstr "Automaticky"
 
@@ -376,41 +376,41 @@ msgstr "PC5 nemůže přesunout %s: %s."
 msgid "PC5 ran out of memory deleting %s."
 msgstr "PC5 došla paměť při odstraňování %s."
 
-#: title/pc5_ftp.c:641 title/pc5_web.c:1107
+#: title/pc5_ftp.c:641 title/pc5_web.c:1110
 msgid "There's no network here."
 msgstr "Není k dispozici žádná síť."
 
-#: title/pc5_ftp.c:643 title/pc5_ui.c:2812
+#: title/pc5_ftp.c:643 title/pc5_ui.c:2849 title/pc5_ui_gog.h:205
 msgid "PC5's INSTALL folder isn't there."
 msgstr "Složka INSTALL aplikace PC5 neexistuje."
 
-#: title/pc5_ftp.c:648 title/pc5_web.c:1113
+#: title/pc5_ftp.c:648 title/pc5_web.c:1116
 #, c-format
 msgid "Port %u is taken, or there's no network."
 msgstr "Port %u je obsazený, nebo není k dispozici síť."
 
-#: title/pc5_ftp.c:662 title/pc5_web.c:1127
+#: title/pc5_ftp.c:662 title/pc5_web.c:1130
 msgid "PC5 can't start it."
 msgstr "PC5 to nemůže spustit."
 
-#: title/pc5_game.c:1724
+#: title/pc5_game.c:1725
 msgid "The app's path is too long."
 msgstr "Cesta k aplikaci je příliš dlouhá."
 
-#: title/pc5_game.c:1730
+#: title/pc5_game.c:1731
 msgid "PC5 can't read the app's .NET runtime."
 msgstr "PC5 nemůže přečíst běhové prostředí .NET aplikace."
 
-#: title/pc5_game.c:1755
+#: title/pc5_game.c:1756
 msgid "A path of the .NET runtime is too long."
 msgstr "Cesta v běhovém prostředí .NET je příliš dlouhá."
 
-#: title/pc5_game.c:1760
+#: title/pc5_game.c:1761
 msgid "PC5 can't make the .NET runtime's folders: is the console full?"
 msgstr ""
 "PC5 nemůže vytvořit složky běhového prostředí .NET: není konzole plná?"
 
-#: title/pc5_game.c:1771
+#: title/pc5_game.c:1772
 #, c-format
 msgid ""
 "The app's .NET runtime has no %.80s. Copy the PPSA11018 folder to the "
@@ -419,11 +419,11 @@ msgstr ""
 "V běhovém prostředí .NET aplikace chybí %.80s. Zkopírujte složku PPSA11018 "
 "do konzole znovu."
 
-#: title/pc5_game.c:1777
+#: title/pc5_game.c:1778
 msgid "PC5 can't copy the .NET runtime: is the console full?"
 msgstr "PC5 nemůže zkopírovat běhové prostředí .NET: není konzole plná?"
 
-#: title/pc5_game.c:1785
+#: title/pc5_game.c:1786
 msgid "PC5 can't finish the .NET runtime's copy."
 msgstr "PC5 nemůže dokončit kopírování běhového prostředí .NET."
 
@@ -574,7 +574,7 @@ msgstr "PC5 nemůže ponechat %s: %s."
 #: title/pc5_library.c:2271 title/pc5_library.c:2321 title/pc5_library.c:2329
 #: title/pc5_library.c:2360 title/pc5_library.c:2380 title/pc5_library.c:2977
 #: title/pc5_library.c:3067 title/pc5_library.c:3103 title/pc5_library.c:3380
-#: title/pc5_library.c:3648 title/pc5_library.c:3702 title/pc5_ui.c:3210
+#: title/pc5_library.c:3648 title/pc5_library.c:3702 title/pc5_ui.c:3247
 msgid "Out of memory."
 msgstr "Nedostatek paměti."
 
@@ -902,7 +902,7 @@ msgid "Console's colour"
 msgstr "Barva konzole"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:17 title/pc5_ui.c:7349
+#: title/pc5_settings.c:17 title/pc5_ui.c:7399
 msgid "Normal"
 msgstr "Normální"
 
@@ -915,15 +915,15 @@ msgid "Extra large"
 msgstr "Extra velká"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:19 title/pc5_settings.c:21 title/pc5_ui.c:357
-#: title/pc5_ui.c:2572 title/pc5_ui.c:2579 title/pc5_ui.c:2602
-#: title/pc5_ui.c:2615 title/pc5_ui.c:2628 title/pc5_ui.c:2660
-#: title/pc5_ui.c:2665 title/pc5_ui.c:2670 title/pc5_ui.c:2675
-#: title/pc5_ui.c:2680 title/pc5_ui.c:2685 title/pc5_ui.c:2690
-#: title/pc5_ui.c:2741 title/pc5_ui.c:2754 title/pc5_ui.c:2793
-#: title/pc5_ui.c:3101 title/pc5_ui.c:3103 title/pc5_ui.c:3104
-#: title/pc5_ui.c:7396 title/pc5_ui.c:7407 title/pc5_ui.c:7414
-#: title/pc5_ui.c:7469 title/pc5_ui.c:7558 title/pc5_ui.c:7572
+#: title/pc5_settings.c:19 title/pc5_settings.c:21 title/pc5_ui.c:361
+#: title/pc5_ui.c:2609 title/pc5_ui.c:2616 title/pc5_ui.c:2639
+#: title/pc5_ui.c:2652 title/pc5_ui.c:2665 title/pc5_ui.c:2697
+#: title/pc5_ui.c:2702 title/pc5_ui.c:2707 title/pc5_ui.c:2712
+#: title/pc5_ui.c:2717 title/pc5_ui.c:2722 title/pc5_ui.c:2727
+#: title/pc5_ui.c:2778 title/pc5_ui.c:2791 title/pc5_ui.c:2830
+#: title/pc5_ui.c:3138 title/pc5_ui.c:3140 title/pc5_ui.c:3141
+#: title/pc5_ui.c:7446 title/pc5_ui.c:7457 title/pc5_ui.c:7464
+#: title/pc5_ui.c:7519 title/pc5_ui.c:7608 title/pc5_ui.c:7622
 msgid "Off"
 msgstr "Vypnuto"
 
@@ -947,29 +947,29 @@ msgstr ""
 msgid "Always"
 msgstr ""
 
-#: title/pc5_source.c:303 title/pc5_source.c:316
+#: title/pc5_source.c:304 title/pc5_source.c:317
 msgid "A path in the folder is too long."
 msgstr "Cesta ve složce je příliš dlouhá."
 
-#: title/pc5_source.c:307
+#: title/pc5_source.c:308
 #, c-format
 msgid "PC5 can't read %.200s."
 msgstr "PC5 nemůže přečíst %.200s."
 
-#: title/pc5_source.c:321
+#: title/pc5_source.c:322
 #, c-format
 msgid "Windows can't use the name \"%.180s\"."
 msgstr "Windows nemůže použít název „%.180s“."
 
-#: title/pc5_source.c:325
+#: title/pc5_source.c:326
 msgid "The folder goes too many levels deep."
 msgstr "Složka je vnořená do příliš mnoha úrovní."
 
-#: title/pc5_source.c:465
+#: title/pc5_source.c:480
 msgid "There is no Windows program in this folder."
 msgstr "V této složce není žádný program pro Windows."
 
-#: title/pc5_source.c:467
+#: title/pc5_source.c:482
 msgid "This folder only has installers and tools, not a game."
 msgstr "Tato složka obsahuje jen instalační programy a nástroje, ne hru."
 
@@ -1121,7 +1121,7 @@ msgstr "PC5 nemůže nahradit dlaždici: %s."
 msgid "PC5 can't put the tile in place: %s."
 msgstr "PC5 nemůže umístit dlaždici: %s."
 
-#: title/pc5_tile.c:639 title/pc5_ui.c:5054
+#: title/pc5_tile.c:639 title/pc5_ui.c:5096
 msgid ""
 "It isn't in PC5 any more. Take the tile off the home screen, or install "
 "the game again."
@@ -1129,7 +1129,7 @@ msgstr ""
 "Hra už v PC5 není. Odeberte dlaždici z domovské obrazovky, nebo hru "
 "nainstalujte znovu."
 
-#: title/pc5_tile.c:702 title/pc5_ui.c:6416
+#: title/pc5_tile.c:702 title/pc5_ui.c:6466
 msgid ""
 "Its program is wrapped in Steam's DRM (SteamStub), which starts only with "
 "Steam running, and Steam doesn't run on the console. A copy of the game "
@@ -1144,301 +1144,301 @@ msgid "PC5 lost its place readying the game."
 msgstr "PC5 se při přípravě hry ztratila."
 
 #. One of the tabs along the top of the screen: one short word.
-#: title/pc5_ui.c:66
+#: title/pc5_ui.c:67
 msgid "Home"
 msgstr "Domů"
 
 #. One of the tabs along the top of the screen: one short word.
-#: title/pc5_ui.c:66
+#: title/pc5_ui.c:67
 msgid "Library"
 msgstr "Knihovna"
 
 #. One of the tabs along the top of the screen: one short word.
-#: title/pc5_ui.c:66
+#: title/pc5_ui.c:67
 msgid "Compatibility"
 msgstr "Kompatibilita"
 
 #. One of the tabs along the top of the screen: one short word.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:66 title/pc5_ui.c:8246 title/pc5_ui.c:9432
+#: title/pc5_ui.c:67 title/pc5_ui.c:8296 title/pc5_ui.c:9487
 msgid "Install"
 msgstr "Instalovat"
 
 #. One of the tabs along the top of the screen: one short word.
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:66 title/pc5_ui.c:134 title/pc5_ui.c:7203 title/pc5_ui.c:7217
+#: title/pc5_ui.c:67 title/pc5_ui.c:137 title/pc5_ui.c:7253 title/pc5_ui.c:7267
 msgid "Settings"
 msgstr "Nastavení"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:69 title/pc5_ui_enhancements_draw.h:57
+#: title/pc5_ui.c:70 title/pc5_ui_enhancements_draw.h:57
 msgid "All"
 msgstr "Vše"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:69
+#: title/pc5_ui.c:70
 msgid "Recently played"
 msgstr "Nedávno hrané"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:69
+#: title/pc5_ui.c:70
 msgid "Favourites"
 msgstr "Oblíbené"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:69 title/pc5_ui.c:7075 title/pc5_ui.c:9225
+#: title/pc5_ui.c:70 title/pc5_ui.c:7125 title/pc5_ui.c:9280
 msgid "USB drive"
 msgstr "USB disk"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:69
+#: title/pc5_ui.c:70
 msgid "Needs attention"
 msgstr "Vyžaduje pozornost"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:134 title/pc5_ui.c:2545
+#: title/pc5_ui.c:137 title/pc5_ui.c:2582
 msgid "In games"
 msgstr "Ve hrách"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:134 title/pc5_ui.c:2555
+#: title/pc5_ui.c:137 title/pc5_ui.c:2592
 msgid "System"
 msgstr "Systém"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:134 title/pc5_ui.c:2550
+#: title/pc5_ui.c:137 title/pc5_ui.c:2587
 msgid "Overlay"
 msgstr "Překryvná vrstva"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:134 title/pc5_ui.c:2563
+#: title/pc5_ui.c:137 title/pc5_ui.c:2600
 msgid "Picture sources"
 msgstr "Zdroje obrázků"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:135 title/pc5_ui.c:2540
+#: title/pc5_ui.c:138 title/pc5_ui.c:2577
 msgid "Game maintenance"
 msgstr "Údržba her"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:135 title/pc5_ui.c:2632
+#: title/pc5_ui.c:138 title/pc5_ui.c:2669
 msgid "Network"
 msgstr "Síť"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:213 title/pc5_ui.c:7352
+#: title/pc5_ui.c:217 title/pc5_ui.c:7402
 msgid "Graphics"
 msgstr "Grafika"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:213 title/pc5_ui.c:7357
+#: title/pc5_ui.c:217 title/pc5_ui.c:7407
 msgid "Appearance"
 msgstr "Vzhled"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:213 title/pc5_ui.c:7362
+#: title/pc5_ui.c:217 title/pc5_ui.c:7412
 msgid "Manage"
 msgstr "Spravovat"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:213 title/pc5_ui.c:7477
+#: title/pc5_ui.c:217 title/pc5_ui.c:7527
 msgid "Background"
 msgstr "Pozadí"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:214 title/pc5_ui.c:7503 title/pc5_ui.c:8551
+#: title/pc5_ui.c:218 title/pc5_ui.c:7553 title/pc5_ui.c:8601
 msgid "Library music"
 msgstr "Hudba v knihovně"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:214 title/pc5_ui.c:7488 title/pc5_ui.c:8551
+#: title/pc5_ui.c:218 title/pc5_ui.c:7538 title/pc5_ui.c:8601
 msgid "Background video"
 msgstr "Video na pozadí"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:215 title/pc5_ui.c:7513
+#: title/pc5_ui.c:219 title/pc5_ui.c:7563
 msgid "Media settings and backup"
 msgstr "Nastavení médií a záloha"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:215 title/pc5_ui.c:4102 title/pc5_ui.c:7524
-#: title/pc5_ui.c:8552
+#: title/pc5_ui.c:219 title/pc5_ui.c:4139 title/pc5_ui.c:7574
+#: title/pc5_ui.c:8602
 msgid "Loading screen"
 msgstr "Načítací obrazovka"
 
 #. a percentage (Vibration 50%); put a space before % where your language does.
-#: title/pc5_ui.c:359 title/pc5_ui.c:7844
+#: title/pc5_ui.c:363 title/pc5_ui.c:7894
 #, c-format
 msgid "%d%%"
 msgstr "%d %%"
 
-#: title/pc5_ui.c:1020
+#: title/pc5_ui.c:1046
 #, c-format
 msgid ""
 "You have %s, the version before: PC5 downloads only what changed (%s)"
 msgstr "Máte %s, předchozí verzi: PC5 stáhne jen změny (%s)"
 
-#: title/pc5_ui.c:1025
+#: title/pc5_ui.c:1051
 #, c-format
 msgid ""
 "You have %s, more than one version behind: PC5 downloads the whole app (%s)"
 msgstr ""
 "Máte %s, o více než jednu verzi starší: PC5 stáhne celou aplikaci (%s)"
 
-#: title/pc5_ui.c:1028
+#: title/pc5_ui.c:1054
 #, c-format
 msgid "You have %s: PC5 downloads the whole app (%s)"
 msgstr "Máte %s: PC5 stáhne celou aplikaci (%s)"
 
-#: title/pc5_ui.c:1691 title/pc5_ui.c:4132 title/pc5_ui.c:5796
-#: title/pc5_ui.c:5805
+#: title/pc5_ui.c:1720 title/pc5_ui.c:4169 title/pc5_ui.c:5839
+#: title/pc5_ui.c:5848
 msgid "PC5 didn't install this game"
 msgstr "Tuto hru neinstalovala PC5"
 
-#: title/pc5_ui.c:1692
+#: title/pc5_ui.c:1721
 msgid ""
 "Its cover can only be changed as in Covers on the wiki: a picture of your "
 "own."
 msgstr ""
 "Její obal lze změnit jen podle stránky Covers na wiki: vlastním obrázkem."
 
-#: title/pc5_ui.c:1693
+#: title/pc5_ui.c:1722
 msgid "Only a game PC5 installed has a tile picture."
 msgstr "Obrázek dlaždice má jen hra, kterou nainstalovala PC5."
 
-#: title/pc5_ui.c:1694
+#: title/pc5_ui.c:1723
 msgid ""
 "Its background can only be changed as in Covers on the wiki: a picture of "
 "your own."
 msgstr ""
 "Její pozadí lze změnit jen podle stránky Covers na wiki: vlastním obrázkem."
 
-#: title/pc5_ui.c:1700
+#: title/pc5_ui.c:1729
 msgid "PC5 ran out of memory"
 msgstr "PC5 došla paměť"
 
-#: title/pc5_ui.c:1700
+#: title/pc5_ui.c:1729
 msgid "Close PC5 and open it again."
 msgstr "Zavřete PC5 a znovu ji otevřete."
 
-#: title/pc5_ui.c:1874
+#: title/pc5_ui.c:1903
 msgid "The cover wasn't changed"
 msgstr "Obal nebyl změněn"
 
-#: title/pc5_ui.c:1875
+#: title/pc5_ui.c:1904
 msgid "The tile picture wasn't changed"
 msgstr "Obrázek dlaždice nebyl změněn"
 
-#: title/pc5_ui.c:1875
+#: title/pc5_ui.c:1904
 msgid "The background wasn't changed"
 msgstr "Pozadí nebylo změněno"
 
-#: title/pc5_ui.c:1877
+#: title/pc5_ui.c:1906
 msgid "PC5 can't write to the game's folder in /data/prospero-win/prefixes."
 msgstr "PC5 nemůže zapisovat do složky hry v /data/prospero-win/prefixes."
 
-#: title/pc5_ui.c:1878
+#: title/pc5_ui.c:1907
 msgid "PC5 couldn't make the card from the game's icon and name."
 msgstr "PC5 nedokázala vytvořit kartu z ikony a názvu hry."
 
-#: title/pc5_ui.c:1951 title/pc5_ui.c:8080
+#: title/pc5_ui.c:1980 title/pc5_ui.c:8130
 #, c-format
 msgid "USB drive %d"
 msgstr "USB disk %d"
 
-#: title/pc5_ui.c:1953
+#: title/pc5_ui.c:1982
 #, c-format
 msgid "Extended storage %d"
 msgstr "Rozšířené úložiště %d"
 
-#: title/pc5_ui.c:1955
+#: title/pc5_ui.c:1984
 msgid "Console storage"
 msgstr "Úložiště konzole"
 
-#: title/pc5_ui.c:1980
+#: title/pc5_ui.c:2009
 #, c-format
 msgid "%s can't be installed"
 msgstr "Nelze nainstalovat: %s"
 
-#: title/pc5_ui.c:2030
+#: title/pc5_ui.c:2059
 #, c-format
 msgid "%s can't be updated"
 msgstr "Nelze aktualizovat: %s"
 
-#: title/pc5_ui.c:2030 title/pc5_ui.c:3339 title/pc5_ui.c:4936
-#: title/pc5_ui.c:5627 title/pc5_ui.c:6357 title/pc5_ui.c:8491
+#: title/pc5_ui.c:2059 title/pc5_ui.c:3376 title/pc5_ui.c:4973
+#: title/pc5_ui.c:5670 title/pc5_ui.c:6407 title/pc5_ui.c:8541
 msgid "The game"
 msgstr "Hra"
 
-#: title/pc5_ui.c:2058 title/pc5_ui.c:2251
+#: title/pc5_ui.c:2087 title/pc5_ui.c:2280
 #, c-format
 msgid "The Windows of %s wasn't reset"
 msgstr ""
 
-#: title/pc5_ui.c:2059 title/pc5_ui.c:2252 title/pc5_ui.c:6093
+#: title/pc5_ui.c:2088 title/pc5_ui.c:2281 title/pc5_ui.c:6136
 #, c-format
 msgid "%s Nothing was changed."
 msgstr "%s Nic se nezměnilo."
 
-#: title/pc5_ui.c:2125
+#: title/pc5_ui.c:2154
 #, c-format
 msgid "Its Windows needs %s and the console has %s free."
 msgstr "Její Windows potřebuje %s a v konzoli je volných %s."
 
-#: title/pc5_ui.c:2125
+#: title/pc5_ui.c:2154
 #, c-format
 msgid "The game needs %s and the console has %s free."
 msgstr "Hra potřebuje %s a v konzoli je volných %s."
 
-#: title/pc5_ui.c:2127 title/pc5_ui.c:5598
+#: title/pc5_ui.c:2156 title/pc5_ui.c:5641
 msgid "Not enough space"
 msgstr "Není dost místa"
 
-#: title/pc5_ui.c:2147
+#: title/pc5_ui.c:2176
 msgid "It has no program to start."
 msgstr "Nemá žádný program ke spuštění."
 
-#: title/pc5_ui.c:2242
+#: title/pc5_ui.c:2271
 #, c-format
 msgid "The Windows of %s is reset"
 msgstr ""
 
-#: title/pc5_ui.c:2243
+#: title/pc5_ui.c:2272
 msgid ""
 "It is a new Windows, as a fresh install has. The game's files, its saves "
 "and PC5's settings for it are as they were; its old registry is kept in "
 "its pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:2247
+#: title/pc5_ui.c:2276
 msgid "Reset stopped"
 msgstr ""
 
-#: title/pc5_ui.c:2248
+#: title/pc5_ui.c:2277
 msgid "The new Windows made so far was deleted: the game is as it was."
 msgstr ""
 
-#: title/pc5_ui.c:2252 title/pc5_ui.c:6168
+#: title/pc5_ui.c:2281 title/pc5_ui.c:6211
 #, c-format
 msgid "%s PC5 finishes it the next time it starts."
 msgstr "%s PC5 to dokončí při příštím spuštění."
 
-#: title/pc5_ui.c:2269
+#: title/pc5_ui.c:2298
 #, c-format
 msgid "%s is partly updated"
 msgstr "Částečně aktualizováno: %s"
 
-#: title/pc5_ui.c:2270
+#: title/pc5_ui.c:2299
 #, c-format
 msgid ""
 "%u of its files couldn't be put in place. %s Update it again; its saves, "
@@ -1447,20 +1447,20 @@ msgstr ""
 "Soubory, které nešlo umístit: %u. %s Aktualizujte ji znovu; její uložené "
 "hry, nastavení a možnosti zůstaly beze změny."
 
-#: title/pc5_ui.c:2274
+#: title/pc5_ui.c:2303
 #, c-format
 msgid "%s is updated"
 msgstr "Aktualizováno: %s"
 
-#: title/pc5_ui.c:2275
+#: title/pc5_ui.c:2304
 msgid "Its saves, settings and options are as they were."
 msgstr "Její uložené hry, nastavení a možnosti zůstaly beze změny."
 
-#: title/pc5_ui.c:2278
+#: title/pc5_ui.c:2307
 msgid "Update stopped"
 msgstr "Aktualizace zastavena"
 
-#: title/pc5_ui.c:2279
+#: title/pc5_ui.c:2308
 msgid ""
 "The copy made so far was deleted: the game is as it was. The USB drive "
 "wasn't changed."
@@ -1468,118 +1468,118 @@ msgstr ""
 "Dosud vytvořená kopie byla odstraněna: hra je jako dřív. USB disk se "
 "nezměnil."
 
-#: title/pc5_ui.c:2282
+#: title/pc5_ui.c:2311
 #, c-format
 msgid "%s wasn't updated"
 msgstr "Neaktualizováno: %s"
 
-#: title/pc5_ui.c:2283
+#: title/pc5_ui.c:2312
 #, c-format
 msgid "%s PC5 finishes the update the next time it starts."
 msgstr "%s PC5 dokončí aktualizaci při příštím spuštění."
 
-#: title/pc5_ui.c:2283
+#: title/pc5_ui.c:2312
 #, c-format
 msgid "%s The game is as it was."
 msgstr "%s Hra je jako dřív."
 
-#: title/pc5_ui.c:2299
+#: title/pc5_ui.c:2328
 #, c-format
 msgid "%s is installed"
 msgstr "Nainstalováno: %s"
 
-#: title/pc5_ui.c:2304
+#: title/pc5_ui.c:2333
 msgid "It's in your library, with the saves and settings it had before."
 msgstr ""
 "Je ve vaší knihovně, s uloženými hrami a nastavením, které měla dříve."
 
-#: title/pc5_ui.c:2305
+#: title/pc5_ui.c:2334
 msgid "It's in your library. Press the button to play it from there."
 msgstr "Je ve vaší knihovně. Stiskněte tlačítko a hrajte ji odtud."
 
-#: title/pc5_ui.c:2309
+#: title/pc5_ui.c:2338
 msgid "Install stopped"
 msgstr "Instalace zastavena"
 
-#: title/pc5_ui.c:2309
+#: title/pc5_ui.c:2338
 #, c-format
 msgid "%s wasn't installed"
 msgstr "Nenainstalováno: %s"
 
-#: title/pc5_ui.c:2310
+#: title/pc5_ui.c:2339
 msgid "Everything copied so far was deleted. The USB drive wasn't changed."
 msgstr "Vše, co se dosud zkopírovalo, bylo odstraněno. USB disk se nezměnil."
 
-#: title/pc5_ui.c:2312
+#: title/pc5_ui.c:2341
 #, c-format
 msgid "%s Nothing was kept."
 msgstr "%s Nic nebylo ponecháno."
 
-#: title/pc5_ui.c:2313
+#: title/pc5_ui.c:2342
 #, c-format
 msgid "%s PC5 tries again the next time it starts."
 msgstr "%s PC5 to zkusí znovu při příštím spuštění."
 
-#: title/pc5_ui.c:2367
+#: title/pc5_ui.c:2396
 msgid "PC5 can't read this folder."
 msgstr "PC5 nemůže přečíst tuto složku."
 
-#: title/pc5_ui.c:2451
+#: title/pc5_ui.c:2480
 msgid "stopped, nothing kept."
 msgstr "zastaveno, nic nebylo ponecháno."
 
-#: title/pc5_ui.c:2451
+#: title/pc5_ui.c:2480
 msgid "not installed."
 msgstr "nenainstalováno."
 
-#: title/pc5_ui.c:2457
+#: title/pc5_ui.c:2486
 msgid "1 game is installed"
 msgstr "1 hra je nainstalována"
 
-#: title/pc5_ui.c:2457
+#: title/pc5_ui.c:2486
 #, c-format
 msgid "%d games are installed"
 msgstr "Nainstalované hry: %d"
 
-#: title/pc5_ui.c:2459
+#: title/pc5_ui.c:2488
 #, c-format
 msgid "%d of %d games are installed"
 msgstr "Nainstalováno her: %d z %d"
 
-#: title/pc5_ui.c:2461
+#: title/pc5_ui.c:2490
 msgid "No game was installed"
 msgstr "Žádná hra nebyla nainstalována"
 
-#: title/pc5_ui.c:2462
+#: title/pc5_ui.c:2491
 msgid "They're in your library. The USB drive wasn't changed."
 msgstr "Jsou ve vaší knihovně. USB disk se nezměnil."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2519 title/pc5_ui.c:8276
+#: title/pc5_ui.c:2548 title/pc5_ui.c:8326
 msgid "Install games from USB"
 msgstr "Instalovat hry z USB"
 
-#: title/pc5_ui.c:2520
+#: title/pc5_ui.c:2549
 msgid "Copies one game, or several in a row, to the console"
 msgstr "Zkopíruje do konzole jednu hru nebo několik za sebou"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2523 title/pc5_ui.c:9294 title/pc5_ui.c:9301
+#: title/pc5_ui.c:2552 title/pc5_ui.c:9349 title/pc5_ui.c:9356
 msgid "Uninstall game"
 msgstr "Odinstalovat hru"
 
-#: title/pc5_ui.c:2524
+#: title/pc5_ui.c:2553
 msgid "Deletes a game (its saves can be kept), or saves kept from before"
 msgstr ""
 "Odstraní hru (její uložené hry lze ponechat) nebo dříve ponechané uložené "
 "hry"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2527 title/pc5_ui.c:8552 title/pc5_ui.c:8559
+#: title/pc5_ui.c:2556 title/pc5_ui.c:8602 title/pc5_ui.c:8609
 msgid "Library appearance from phone"
 msgstr "Vzhled knihovny z telefonu"
 
-#: title/pc5_ui.c:2528
+#: title/pc5_ui.c:2557
 msgid ""
 "One QR code to choose any installed game and send its pictures, music or "
 "video"
@@ -1589,63 +1589,77 @@ msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:2529 title/pc5_ui.c:8789 title/pc5_ui.c:8791
+#: title/pc5_ui.c:2558 title/pc5_ui.c:8839 title/pc5_ui.c:8841
 msgid "Open"
 msgstr "Otevřít"
 
 #. A menu row's name (about 30 characters fit).
+#: title/pc5_ui.c:2562 title/pc5_ui_gog.h:408 title/pc5_ui_gog.h:432
+msgid "GOG games"
+msgstr ""
+
+#: title/pc5_ui.c:2563
+#, c-format
+msgid "Signed in as %s: install and update the games you own"
+msgstr ""
+
+#: title/pc5_ui.c:2564
+msgid "Sign in with your GOG account, then install the games you own"
+msgstr ""
+
+#. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2532 title/pc5_ui.c:9367
+#: title/pc5_ui.c:2569 title/pc5_ui.c:9422
 msgid "Clean up"
 msgstr ""
 
-#: title/pc5_ui.c:2533
+#: title/pc5_ui.c:2570
 msgid ""
 "Empties the games' Temp folders and deletes your own pictures of games no "
 "longer installed"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2536
+#: title/pc5_ui.c:2573
 msgid "Game compatibility list"
 msgstr "Seznam kompatibility her"
 
-#: title/pc5_ui.c:2537
+#: title/pc5_ui.c:2574
 msgid "Browse community reports, settings and saved offline results"
 msgstr "Procházejte hlášení komunity, nastavení a uložené offline výsledky"
 
-#: title/pc5_ui.c:2541
+#: title/pc5_ui.c:2578
 msgid "Installing, uninstalling and the compatibility list"
 msgstr "Instalace, odinstalace a seznam kompatibility"
 
-#: title/pc5_ui.c:2546
+#: title/pc5_ui.c:2583
 msgid "Vibration, light bar, triggers and 120 Hz output"
 msgstr "Vibrace, světelná lišta, triggery a výstup 120 Hz"
 
-#: title/pc5_ui.c:2551
+#: title/pc5_ui.c:2588
 msgid "FPS, frame time, CPU and GPU use, temperatures and memory"
 msgstr "FPS, doba snímku, využití CPU a GPU, teploty a paměť"
 
-#: title/pc5_ui.c:2557
+#: title/pc5_ui.c:2594
 msgid "Startup sound, logs, picture sources, updates and language"
 msgstr "Zvuk při spuštění, protokoly, zdroje obrázků, aktualizace a jazyk"
 
-#: title/pc5_ui.c:2564
+#: title/pc5_ui.c:2601
 msgid "Where covers and backgrounds are looked for"
 msgstr "Kde se hledají obaly a pozadí"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2565
+#: title/pc5_ui.c:2602
 #, c-format
 msgid "%d of %d ›"
 msgstr "%d z %d ›"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2569
+#: title/pc5_ui.c:2606
 msgid "120 Hz output"
 msgstr "Výstup 120 Hz"
 
-#: title/pc5_ui.c:2570
+#: title/pc5_ui.c:2607
 msgid ""
 "Up to 120 fps on a TV that takes it; turn on the PS5's 120 Hz output and "
 "turn VRR off"
@@ -1653,378 +1667,378 @@ msgstr ""
 "Až 120 fps na televizoru, který to umí; zapněte výstup 120 Hz na PS5 a "
 "vypněte VRR"
 
-#: title/pc5_ui.c:2571
+#: title/pc5_ui.c:2608
 msgid "Off: games show up to 60 fps"
 msgstr "Vypnuto: hry ukazují až 60 fps"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2572 title/pc5_ui.c:2602 title/pc5_ui.c:2615
-#: title/pc5_ui.c:2628 title/pc5_ui.c:2660 title/pc5_ui.c:2665
-#: title/pc5_ui.c:2670 title/pc5_ui.c:2675 title/pc5_ui.c:2680
-#: title/pc5_ui.c:2685 title/pc5_ui.c:2690 title/pc5_ui.c:2741
-#: title/pc5_ui.c:2793 title/pc5_ui.c:3101 title/pc5_ui.c:3103
-#: title/pc5_ui.c:7469 title/pc5_ui.c:7558
+#: title/pc5_ui.c:2609 title/pc5_ui.c:2639 title/pc5_ui.c:2652
+#: title/pc5_ui.c:2665 title/pc5_ui.c:2697 title/pc5_ui.c:2702
+#: title/pc5_ui.c:2707 title/pc5_ui.c:2712 title/pc5_ui.c:2717
+#: title/pc5_ui.c:2722 title/pc5_ui.c:2727 title/pc5_ui.c:2778
+#: title/pc5_ui.c:2830 title/pc5_ui.c:3138 title/pc5_ui.c:3140
+#: title/pc5_ui.c:7519 title/pc5_ui.c:7608
 msgid "On"
 msgstr "Zapnuto"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2575
+#: title/pc5_ui.c:2612
 msgid "Programs a game starts"
 msgstr ""
 
-#: title/pc5_ui.c:2577
+#: title/pc5_ui.c:2614
 msgid ""
 "New: a game's setups and built-in browser run hidden. If a game waits for "
 "one forever, turn it off"
 msgstr ""
 
-#: title/pc5_ui.c:2578
+#: title/pc5_ui.c:2615
 msgid "Off: a game can't start its setups or other programs, as before"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2579
+#: title/pc5_ui.c:2616
 msgid "On (new)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2582
+#: title/pc5_ui.c:2619
 msgid "Keyboard layout"
 msgstr "Rozložení klávesnice"
 
-#: title/pc5_ui.c:2583
+#: title/pc5_ui.c:2620
 msgid "A USB keyboard types as a US one in games"
 msgstr "USB klávesnice ve hrách píše jako americká"
 
-#: title/pc5_ui.c:2584
+#: title/pc5_ui.c:2621
 msgid "A USB keyboard types as your language's in games"
 msgstr "USB klávesnice ve hrách píše podle vašeho jazyka"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2585
+#: title/pc5_ui.c:2622
 msgid "US"
 msgstr "US"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2588
+#: title/pc5_ui.c:2625
 msgid "Check copied games"
 msgstr ""
 
-#: title/pc5_ui.c:2590
+#: title/pc5_ui.c:2627
 msgid ""
 "Every install is read back and compared with the USB drive: it takes about "
 "twice as long"
 msgstr ""
 
-#: title/pc5_ui.c:2592
+#: title/pc5_ui.c:2629
 #, c-format
 msgid ""
 "Installs over %d GB are read back and compared with the USB drive, "
 "catching a bad drive or cable"
 msgstr ""
 
-#: title/pc5_ui.c:2595
+#: title/pc5_ui.c:2632
 msgid ""
 "Installs aren't read back: fastest. Turn on for a drive or cable you don't "
 "trust"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2599
+#: title/pc5_ui.c:2636
 msgid "Keep all logs"
 msgstr "Ponechat všechny protokoly"
 
-#: title/pc5_ui.c:2600
+#: title/pc5_ui.c:2637
 msgid "Every session's log is kept for 7 days"
 msgstr "Protokol každé relace se uchová 7 dní"
 
-#: title/pc5_ui.c:2601
+#: title/pc5_ui.c:2638
 msgid "Problem sessions and each game's newest; turn on when testing a game"
 msgstr ""
 "Problémové relace a nejnovější u každé hry; zapněte při testování hry"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2607
+#: title/pc5_ui.c:2644
 msgid "FTP server"
 msgstr "Server FTP"
 
-#: title/pc5_ui.c:2609
+#: title/pc5_ui.c:2646
 #, c-format
 msgid ""
 "ftp://%s from a PC (FileZilla): the INSTALL folder, while PC5 is open"
 msgstr "ftp://%s z PC (FileZilla): složka INSTALL, dokud je PC5 otevřená"
 
-#: title/pc5_ui.c:2612 title/pc5_ui.c:2625
+#: title/pc5_ui.c:2649 title/pc5_ui.c:2662
 #, c-format
 msgid "Not started: %.150s"
 msgstr "Nespuštěno: %.150s"
 
-#: title/pc5_ui.c:2614
+#: title/pc5_ui.c:2651
 msgid "Send games from a PC to PC5's INSTALL folder, then install them here"
 msgstr ""
 "Posílejte hry z PC do složky INSTALL aplikace PC5 a pak je instalujte zde"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2621
+#: title/pc5_ui.c:2658
 msgid "Web page"
 msgstr "Webová stránka"
 
-#: title/pc5_ui.c:2623
+#: title/pc5_ui.c:2660
 #, c-format
 msgid ""
 "http://%s in a browser on a phone or a PC; Triangle: a QR code for it"
 msgstr "http://%s v prohlížeči v telefonu nebo PC; Trojúhelník: QR kód k ní"
 
-#: title/pc5_ui.c:2627
+#: title/pc5_ui.c:2664
 msgid "PC5 from a browser: send games, launch options, logs"
 msgstr "PC5 z prohlížeče: posílání her, možnosti spuštění, protokoly"
 
-#: title/pc5_ui.c:2633
+#: title/pc5_ui.c:2670
 msgid ""
 "From a PC or a phone: the FTP server, the web page, a username and password"
 msgstr ""
 "Z PC nebo telefonu: server FTP, webová stránka, uživatelské jméno a heslo"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2637
+#: title/pc5_ui.c:2674
 msgid "Username"
 msgstr "Uživatelské jméno"
 
-#: title/pc5_ui.c:2638
+#: title/pc5_ui.c:2675
 msgid "The username the FTP server and the web page ask for"
 msgstr "Uživatelské jméno, které vyžaduje server FTP a webová stránka"
 
-#: title/pc5_ui.c:2639
+#: title/pc5_ui.c:2676
 msgid "None set: any username will do"
 msgstr "Nenastaveno: projde jakékoli uživatelské jméno"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2640
+#: title/pc5_ui.c:2677
 msgid "Any"
 msgstr "Jakékoli"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2643
+#: title/pc5_ui.c:2680
 msgid "Password"
 msgstr "Heslo"
 
-#: title/pc5_ui.c:2644
+#: title/pc5_ui.c:2681
 msgid "The password the FTP server and the web page ask for"
 msgstr "Heslo, které vyžaduje server FTP a webová stránka"
 
-#: title/pc5_ui.c:2645
+#: title/pc5_ui.c:2682
 msgid "Optional: none set, no password is asked for"
 msgstr "Volitelné: když není nastavené, heslo se nevyžaduje"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2646 title/pc5_ui.c:7840
+#: title/pc5_ui.c:2683 title/pc5_ui.c:7890
 msgid "None"
 msgstr "Žádné"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2649 title/pc5_ui.c:8773
+#: title/pc5_ui.c:2686 title/pc5_ui.c:8823
 msgid "File manager"
 msgstr "Správce souborů"
 
-#: title/pc5_ui.c:2650
+#: title/pc5_ui.c:2687
 msgid "Copy, move, rename and delete files on the console and its drives"
 msgstr ""
 "Kopírování, přesun, přejmenování a odstranění souborů v konzoli a na "
 "jejích discích"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2654
+#: title/pc5_ui.c:2691
 msgid "About PC5"
 msgstr "O aplikaci PC5"
 
-#: title/pc5_ui.c:2655
+#: title/pc5_ui.c:2692
 msgid "Version, free space and credits"
 msgstr "Verze, volné místo a autoři"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2658
+#: title/pc5_ui.c:2695
 msgid "Show FPS"
 msgstr "Zobrazit FPS"
 
-#: title/pc5_ui.c:2659
+#: title/pc5_ui.c:2696
 msgid "Frames shown each second"
 msgstr "Snímky zobrazené za sekundu"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2663
+#: title/pc5_ui.c:2700
 msgid "Frame time"
 msgstr "Doba snímku"
 
-#: title/pc5_ui.c:2664
+#: title/pc5_ui.c:2701
 msgid "How long a frame takes, on average, in milliseconds"
 msgstr "Jak dlouho v průměru trvá jeden snímek, v milisekundách"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2668
+#: title/pc5_ui.c:2705
 msgid "CPU usage"
 msgstr "Využití CPU"
 
-#: title/pc5_ui.c:2669
+#: title/pc5_ui.c:2706
 msgid "How busy the console's CPU is, with everything it runs"
 msgstr "Jak vytížený je procesor konzole, se vším, co na něm běží"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2673
+#: title/pc5_ui.c:2710
 msgid "GPU usage"
 msgstr "Využití GPU"
 
-#: title/pc5_ui.c:2674
+#: title/pc5_ui.c:2711
 msgid "How busy the console's GPU is"
 msgstr "Jak vytížený je grafický procesor konzole"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2678
+#: title/pc5_ui.c:2715
 msgid "CPU temperature"
 msgstr "Teplota CPU"
 
-#: title/pc5_ui.c:2679
+#: title/pc5_ui.c:2716
 msgid "In degrees Celsius"
 msgstr "Ve stupních Celsia"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2683
+#: title/pc5_ui.c:2720
 msgid "Chip temperature"
 msgstr "Teplota čipu"
 
-#: title/pc5_ui.c:2684
+#: title/pc5_ui.c:2721
 msgid "The console chip's, in degrees Celsius"
 msgstr "Teplota čipu konzole, ve stupních Celsia"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2688
+#: title/pc5_ui.c:2725
 msgid "Memory"
 msgstr "Paměť"
 
-#: title/pc5_ui.c:2689
+#: title/pc5_ui.c:2726
 msgid "What the game uses, of what it has, in GB"
 msgstr "Kolik hra používá z toho, co má k dispozici, v GB"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2693
+#: title/pc5_ui.c:2730
 msgid "Corner"
 msgstr "Roh"
 
-#: title/pc5_ui.c:2694
+#: title/pc5_ui.c:2731
 msgid "Where the overlay sits on the screen"
 msgstr "Kde se na obrazovce zobrazuje překryvná vrstva"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2698 title/pc5_ui.c:8211
+#: title/pc5_ui.c:2735 title/pc5_ui.c:8261
 msgid "Size"
 msgstr "Velikost"
 
-#: title/pc5_ui.c:2700
+#: title/pc5_ui.c:2737
 msgid "Every line at once, twice the size, by the console"
 msgstr "Všechny řádky najednou, dvojnásobná velikost, podle konzole"
 
-#: title/pc5_ui.c:2701
+#: title/pc5_ui.c:2738
 msgid "Twice the size, two lines at a time, taking turns"
 msgstr "Dvojnásobná velikost, po dvou řádcích, střídavě"
 
-#: title/pc5_ui.c:2702
+#: title/pc5_ui.c:2739
 msgid "Every line at once, in small text"
 msgstr "Všechny řádky najednou, malým písmem"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2706
+#: title/pc5_ui.c:2743
 msgid "Vibration"
 msgstr "Vibrace"
 
-#: title/pc5_ui.c:2707
+#: title/pc5_ui.c:2744
 msgid "How strongly the controller rumbles with the game"
 msgstr "Jak silně ovladač vibruje se hrou"
 
-#: title/pc5_ui.c:2708
+#: title/pc5_ui.c:2745
 msgid "The game's rumble on the controller"
 msgstr "Vibrace hry na ovladači"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2712
+#: title/pc5_ui.c:2749
 msgid "Light bar"
 msgstr "Světelná lišta"
 
-#: title/pc5_ui.c:2713
+#: title/pc5_ui.c:2750
 msgid "The colour of what is on screen"
 msgstr "Barva toho, co je na obrazovce"
 
-#: title/pc5_ui.c:2714
+#: title/pc5_ui.c:2751
 msgid "The main colour of the game's cover"
 msgstr "Hlavní barva obalu hry"
 
-#: title/pc5_ui.c:2715
+#: title/pc5_ui.c:2752
 msgid "PC5 leaves the console's colour"
 msgstr "PC5 ponechá barvu konzole"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2719
+#: title/pc5_ui.c:2756
 msgid "Adaptive triggers"
 msgstr "Adaptivní triggery"
 
-#: title/pc5_ui.c:2720
+#: title/pc5_ui.c:2757
 msgid "L2 and R2 vibrate with the game's rumble"
 msgstr "L2 a R2 vibrují s vibracemi hry"
 
-#: title/pc5_ui.c:2721
+#: title/pc5_ui.c:2758
 msgid "L2 and R2 push back as you press them"
 msgstr "L2 a R2 při stisku kladou odpor"
 
-#: title/pc5_ui.c:2722
+#: title/pc5_ui.c:2759
 msgid "L2 and R2 push back, and buzz with the rumble"
 msgstr "L2 a R2 kladou odpor a bzučí s vibracemi"
 
-#: title/pc5_ui.c:2723
+#: title/pc5_ui.c:2760
 msgid "Rumble, resistance or both on L2 and R2"
 msgstr "Vibrace, odpor nebo obojí na L2 a R2"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2727
+#: title/pc5_ui.c:2764
 msgid "Trigger rumble"
 msgstr "Vibrace triggerů"
 
-#: title/pc5_ui.c:2728
+#: title/pc5_ui.c:2765
 msgid "How strongly L2 and R2 vibrate"
 msgstr "Jak silně L2 a R2 vibrují"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2732
+#: title/pc5_ui.c:2769
 msgid "Trigger resistance"
 msgstr "Odpor triggerů"
 
-#: title/pc5_ui.c:2733
+#: title/pc5_ui.c:2770
 msgid "How firmly L2 and R2 push back"
 msgstr "Jak pevně L2 a R2 kladou odpor"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2737
+#: title/pc5_ui.c:2774
 msgid "Check when PC5 opens"
 msgstr "Kontrolovat při otevření PC5"
 
-#: title/pc5_ui.c:2739
+#: title/pc5_ui.c:2776
 msgid ""
 "Test versions too: fixes to try before everyone gets them, which may have "
 "new problems"
 msgstr ""
 
-#: title/pc5_ui.c:2740
+#: title/pc5_ui.c:2777
 msgid "Asks GitHub for a newer PC5 each time you open PC5, and offers it"
 msgstr "Při každém otevření PC5 se zeptá GitHubu na novější PC5 a nabídne ji"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2741
+#: title/pc5_ui.c:2778
 msgid "Test versions too"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2744
+#: title/pc5_ui.c:2781
 msgid "Check now"
 msgstr "Zkontrolovat nyní"
 
-#: title/pc5_ui.c:2746
+#: title/pc5_ui.c:2783
 #, c-format
 msgid ""
 "PC5 %s is out: copy it over this one from github.com/bornaradusin/PC5"
@@ -2032,165 +2046,165 @@ msgstr ""
 "Je venku PC5 %s: zkopírujte ji přes tuto z github.com/bornaradusin/PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2752
+#: title/pc5_ui.c:2789
 msgid "Startup sound"
 msgstr "Zvuk při spuštění"
 
-#: title/pc5_ui.c:2753
+#: title/pc5_ui.c:2790
 msgid "On the controller's speaker when PC5 opens"
 msgstr "Z reproduktoru ovladače při otevření PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2757
+#: title/pc5_ui.c:2794
 msgid "Startup sound volume"
 msgstr "Hlasitost zvuku při spuštění"
 
-#: title/pc5_ui.c:2758
+#: title/pc5_ui.c:2795
 msgid "How loud the startup sound plays"
 msgstr "Jak hlasitě zvuk při spuštění hraje"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2764
+#: title/pc5_ui.c:2801
 msgid "Language"
 msgstr "Jazyk"
 
-#: title/pc5_ui.c:2766
+#: title/pc5_ui.c:2803
 msgid "PC5's screens and web page; System default follows the console"
 msgstr "Obrazovky a webová stránka PC5; Podle systému sleduje konzoli"
 
-#: title/pc5_ui.c:2769
+#: title/pc5_ui.c:2806
 #, c-format
 msgid "As the console: %s"
 msgstr "Podle konzole: %s"
 
 #. the Language setting's value when PC5 follows the console's language.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2771
+#: title/pc5_ui.c:2808
 msgid "System default"
 msgstr "Podle systému"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2776 title/pc5_ui.c:9124 title/pc5_ui.c:9448
+#: title/pc5_ui.c:2813 title/pc5_ui.c:9174 title/pc5_ui.c:9503
 msgid "Update now"
 msgstr "Aktualizovat nyní"
 
-#: title/pc5_ui.c:2780
+#: title/pc5_ui.c:2817
 #, c-format
 msgid "%.160s, installs it and restarts PC5"
 msgstr "%.160s, nainstaluje ji a restartuje PC5"
 
-#: title/pc5_ui.c:2786
+#: title/pc5_ui.c:2823
 msgid "Its store's covers and backgrounds"
 msgstr "Obaly a pozadí z jeho obchodu"
 
-#: title/pc5_ui.c:2786
+#: title/pc5_ui.c:2823
 msgid "Covers and backgrounds its members made, with your key"
 msgstr "Obaly a pozadí od jeho členů, s vaším klíčem"
 
-#: title/pc5_ui.c:2787
+#: title/pc5_ui.c:2824
 msgid "Its catalogue's covers and backgrounds"
 msgstr "Obaly a pozadí z jeho katalogu"
 
-#: title/pc5_ui.c:2787
+#: title/pc5_ui.c:2824
 msgid "The cover on the game's page, and its Steam background"
 msgstr "Obal na stránce hry a její pozadí ze Steamu"
 
-#: title/pc5_ui.c:2788
+#: title/pc5_ui.c:2825
 msgid "Steam's pictures for a game Steam's search misses"
 msgstr "Obrázky ze Steamu pro hru, kterou hledání na Steamu mine"
 
-#: title/pc5_ui.c:2796
+#: title/pc5_ui.c:2833
 #, c-format
 msgid "Needs your key, in %s"
 msgstr "Vyžaduje váš klíč, v %s"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2797
+#: title/pc5_ui.c:2834
 msgid "No key"
 msgstr "Bez klíče"
 
-#: title/pc5_ui.c:2799
+#: title/pc5_ui.c:2836
 #, c-format
 msgid "It refused the key in %s: check it there"
 msgstr "Klíč odmítl, v %s: zkontrolujte ho tam"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3098 title/pc5_ui.c:7377 title/pc5_ui.c:7950
+#: title/pc5_ui.c:3135 title/pc5_ui.c:7427 title/pc5_ui.c:8000
 msgid "Graphics mode"
 msgstr "Grafický režim"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3099 title/pc5_ui.c:7327 title/pc5_ui_enhancements_draw.h:110
+#: title/pc5_ui.c:3136 title/pc5_ui.c:7377 title/pc5_ui_enhancements_draw.h:110
 msgid "Controller"
 msgstr "Ovladač"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3101 title/pc5_ui.c:7383
+#: title/pc5_ui.c:3138 title/pc5_ui.c:7433
 msgid "Frame generation"
 msgstr "Generování snímků"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3101 title/pc5_ui.c:7388
+#: title/pc5_ui.c:3138 title/pc5_ui.c:7438
 msgid "40 → 120 fps"
 msgstr "40 → 120 fps"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3102 title/pc5_ui.c:7429
+#: title/pc5_ui.c:3139 title/pc5_ui.c:7479
 msgid "Game memory"
 msgstr "Paměť hry"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3102 title/pc5_ui.c:7432 title/pc5_ui.c:7453
+#: title/pc5_ui.c:3139 title/pc5_ui.c:7482 title/pc5_ui.c:7503
 msgid "4 GB"
 msgstr "4 GB"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3103 title/pc5_ui.c:7467
+#: title/pc5_ui.c:3140 title/pc5_ui.c:7517
 msgid "Stutter fix"
 msgstr "Oprava trhání"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3104 title/pc5_ui.c:7569
+#: title/pc5_ui.c:3141 title/pc5_ui.c:7619
 msgid "Steam emulator"
 msgstr "Emulátor Steamu"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3105 title/pc5_ui.c:7461
+#: title/pc5_ui.c:3142 title/pc5_ui.c:7511
 msgid "Sound output"
 msgstr "Zvukový výstup"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3105 title/pc5_ui.c:7464
+#: title/pc5_ui.c:3142 title/pc5_ui.c:7514
 msgid "Stereo"
 msgstr "Stereo"
 
-#: title/pc5_ui.c:3106
+#: title/pc5_ui.c:3143
 msgid "Launch options"
 msgstr ""
 
-#: title/pc5_ui.c:3140
+#: title/pc5_ui.c:3177
 msgid "Home screen tiles aren't available"
 msgstr "Dlaždice na domovské obrazovce nejsou k dispozici"
 
-#: title/pc5_ui.c:3140
+#: title/pc5_ui.c:3177
 msgid "This copy of PC5 has no tile program."
 msgstr "Tato kopie PC5 nemá program pro dlaždice."
 
-#: title/pc5_ui.c:3147
+#: title/pc5_ui.c:3184
 #, c-format
 msgid "PC5 can't delete its folder, %s/%s."
 msgstr "PC5 nemůže odstranit svou složku, %s/%s."
 
-#: title/pc5_ui.c:3148
+#: title/pc5_ui.c:3185
 msgid "The tile wasn't taken away"
 msgstr "Dlaždice nebyla odebrána"
 
-#: title/pc5_ui.c:3152
+#: title/pc5_ui.c:3189
 msgid "Taken off the home screen"
 msgstr "Odebráno z domovské obrazovky"
 
-#: title/pc5_ui.c:3153
+#: title/pc5_ui.c:3190
 msgid ""
 "The tile's folder is deleted. If the tile is still on the home screen, "
 "delete it there."
@@ -2198,11 +2212,11 @@ msgstr ""
 "Složka dlaždice je odstraněná. Pokud je dlaždice stále na domovské "
 "obrazovce, odstraňte ji tam."
 
-#: title/pc5_ui.c:3170 title/pc5_ui.c:3186
+#: title/pc5_ui.c:3207 title/pc5_ui.c:3223
 msgid "The tile wasn't made"
 msgstr "Dlaždice nebyla vytvořena"
 
-#: title/pc5_ui.c:3173
+#: title/pc5_ui.c:3210
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once you close PC5 and "
@@ -2215,11 +2229,11 @@ msgstr ""
 "rovnou a po opuštění hry se vrátíte na domovskou obrazovku. Spouští se ze "
 "složky PC5, %s: nechte PC5 tam."
 
-#: title/pc5_ui.c:3178 title/pc5_ui.c:3193
+#: title/pc5_ui.c:3215 title/pc5_ui.c:3230
 msgid "Added to the home screen"
 msgstr "Přidáno na domovskou obrazovku"
 
-#: title/pc5_ui.c:3190
+#: title/pc5_ui.c:3227
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once ShadowMountPlus finds it in "
@@ -2230,47 +2244,47 @@ msgstr ""
 "ShadowMountPlus najde v %s. Spustí hru rovnou a po opuštění hry se vrátíte "
 "na domovskou obrazovku."
 
-#: title/pc5_ui.c:3210
+#: title/pc5_ui.c:3247
 msgid "Nothing was cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:3217
+#: title/pc5_ui.c:3254
 msgid "Nothing to clean up"
 msgstr ""
 
-#: title/pc5_ui.c:3218
+#: title/pc5_ui.c:3255
 msgid ""
 "The games' Temp folders are empty, and each of your own pictures belongs "
 "to a game that is installed."
 msgstr ""
 
-#: title/pc5_ui.c:3312
+#: title/pc5_ui.c:3349
 #, c-format
 msgid "PC5 %s is available on GitHub (you have %s)."
 msgstr "Na GitHubu je k dispozici PC5 %s (máte %s)."
 
-#: title/pc5_ui.c:3348
+#: title/pc5_ui.c:3385
 #, c-format
 msgid "It tried to start %s, an installer, which can't run on the console."
 msgstr ""
 
-#: title/pc5_ui.c:3351
+#: title/pc5_ui.c:3388
 #, c-format
 msgid ""
 "Its copy has %s, which isn't one of the game's files as its store ships "
 "it: it is likely what closed it."
 msgstr ""
 
-#: title/pc5_ui.c:3355
+#: title/pc5_ui.c:3392
 msgid "Its OpenGL drawing never started."
 msgstr ""
 
-#: title/pc5_ui.c:3358
+#: title/pc5_ui.c:3395
 #, c-format
 msgid "Its own crash report says: %.200s"
 msgstr ""
 
-#: title/pc5_ui.c:3370
+#: title/pc5_ui.c:3407
 #, c-format
 msgid ""
 "It needs %s, part of %s, which the console doesn't have. Copy it from %s "
@@ -2278,7 +2292,7 @@ msgid ""
 "program."
 msgstr ""
 
-#: title/pc5_ui.c:3374
+#: title/pc5_ui.c:3411
 #, c-format
 msgid ""
 "It needs %s, which isn't in its folder or the console's Windows. If the "
@@ -2286,7 +2300,7 @@ msgid ""
 "the game it is in %s."
 msgstr ""
 
-#: title/pc5_ui.c:3380
+#: title/pc5_ui.c:3417
 #, c-format
 msgid ""
 "%s beside the game is of the other kind: a 64-bit game needs the 64-bit "
@@ -2295,7 +2309,7 @@ msgid ""
 msgstr ""
 
 #. %s is the anti-cheat's name (Easy Anti-Cheat, BattlEye).
-#: title/pc5_ui.c:3386
+#: title/pc5_ui.c:3423
 #, c-format
 msgid ""
 "It runs %s, an anti-cheat that needs Windows' own kernel, which the "
@@ -2303,35 +2317,35 @@ msgid ""
 msgstr ""
 
 #. %s is the store's app (Ubisoft Connect, the EA app).
-#: title/pc5_ui.c:3391
+#: title/pc5_ui.c:3428
 #, c-format
 msgid ""
 "It needs %s running beside it, which can't run on the console. A copy of "
 "the game from a store that doesn't need its app may run."
 msgstr ""
 
-#: title/pc5_ui.c:3395
+#: title/pc5_ui.c:3432
 msgid ""
 "The console ran out of memory. Close other games and apps first, and try "
 "lower graphics settings in the game (textures, resolution, shadows)."
 msgstr ""
 
-#: title/pc5_ui.c:3403
+#: title/pc5_ui.c:3440
 #, c-format
 msgid "%s stopped with an error"
 msgstr "Ukončeno s chybou: %s"
 
-#: title/pc5_ui.c:3404
+#: title/pc5_ui.c:3441
 #, c-format
 msgid "Wine reported a crash. Its log is kept as %.120s in %.120s."
 msgstr "Wine ohlásilo pád. Protokol je uložen jako %.120s v %.120s."
 
-#: title/pc5_ui.c:3407
+#: title/pc5_ui.c:3444
 #, c-format
 msgid "%s closed before showing anything"
 msgstr "Zavřeno dřív, než se něco zobrazilo: %s"
 
-#: title/pc5_ui.c:3408
+#: title/pc5_ui.c:3445
 #, c-format
 msgid ""
 "If PC5 started the wrong program, choose Change program in the game's menu "
@@ -2340,12 +2354,12 @@ msgstr ""
 "Pokud PC5 spustila nesprávný program, vyberte Změnit program v nabídce hry "
 "(Trojúhelník). Protokol je uložen jako %.120s v %.120s."
 
-#: title/pc5_ui.c:3412
+#: title/pc5_ui.c:3449
 #, c-format
 msgid "%s had to be closed"
 msgstr "Bylo nutné zavřít: %s"
 
-#: title/pc5_ui.c:3413
+#: title/pc5_ui.c:3450
 #, c-format
 msgid ""
 "It didn't close when asked, so PC5 ended it. Its log is kept as %.120s in "
@@ -2354,31 +2368,31 @@ msgstr ""
 "Nezavřela se, když o to byla požádána, a tak ji PC5 ukončila. Protokol je "
 "uložen jako %.120s v %.120s."
 
-#: title/pc5_ui.c:3417
+#: title/pc5_ui.c:3454
 #, c-format
 msgid "%s closed soon after starting"
 msgstr ""
 
-#: title/pc5_ui.c:3418 title/pc5_ui.c:3423
+#: title/pc5_ui.c:3455 title/pc5_ui.c:3460
 #, c-format
 msgid "Its log is kept as %.120s in %.120s."
 msgstr "Protokol je uložen jako %.120s v %.120s."
 
-#: title/pc5_ui.c:3421
+#: title/pc5_ui.c:3458
 #, c-format
 msgid "%s ended unexpectedly"
 msgstr "Neočekávaně ukončeno: %s"
 
-#: title/pc5_ui.c:3422
+#: title/pc5_ui.c:3459
 msgid "PC5 ended unexpectedly last time"
 msgstr "PC5 minule neočekávaně skončila"
 
-#: title/pc5_ui.c:3450
+#: title/pc5_ui.c:3487
 #, c-format
 msgid "No log of %s yet"
 msgstr "Zatím žádný protokol: %s"
 
-#: title/pc5_ui.c:3451
+#: title/pc5_ui.c:3488
 msgid ""
 "Play it once until the problem happens, then come back here: its log goes "
 "with the report."
@@ -2386,12 +2400,12 @@ msgstr ""
 "Hrajte ji jednou, dokud se problém neobjeví, a pak se sem vraťte: její "
 "protokol se přiloží k hlášení."
 
-#: title/pc5_ui.c:3465
+#: title/pc5_ui.c:3502
 #, c-format
 msgid "Report a problem with %s"
 msgstr "Nahlásit problém: %s"
 
-#: title/pc5_ui.c:3466
+#: title/pc5_ui.c:3503
 #, c-format
 msgid ""
 "Its newest log, %.120s, is in %.120s/logs. Press Triangle for a QR code "
@@ -2402,69 +2416,69 @@ msgstr ""
 "pro QR kód, který otevře formulář na GitHubu s vyplněnou hrou, PC5 a "
 "nastavením hry; přiložte tam tento zip."
 
-#: title/pc5_ui.c:3762
+#: title/pc5_ui.c:3799
 msgid "Internal storage"
 msgstr "Interní úložiště"
 
-#: title/pc5_ui.c:3775
+#: title/pc5_ui.c:3812
 msgid "PC5's INSTALL folder"
 msgstr "Složka INSTALL aplikace PC5"
 
-#: title/pc5_ui.c:3781
+#: title/pc5_ui.c:3818
 msgid "PC5's app"
 msgstr "Aplikace PC5"
 
-#: title/pc5_ui.c:3786
+#: title/pc5_ui.c:3823
 msgid "Whole console"
 msgstr "Celá konzole"
 
-#: title/pc5_ui.c:3864 title/pc5_ui.c:3871 title/pc5_ui.c:6217
-#: title/pc5_ui.c:6221 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:3901 title/pc5_ui.c:3908 title/pc5_ui.c:6260
+#: title/pc5_ui.c:6264 title/pc5_ui_enhancements_input.h:19
 msgid "Music wasn't saved"
 msgstr "Hudba nebyla uložena"
 
-#: title/pc5_ui.c:3864
+#: title/pc5_ui.c:3901
 msgid "PC5 couldn't create the game's music folder. Check free space."
 msgstr "PC5 nemohlo vytvořit složku hudby hry. Zkontrolujte volné místo."
 
-#: title/pc5_ui.c:3871
+#: title/pc5_ui.c:3908
 msgid "PC5 couldn't start importing the music. Try again."
 msgstr "PC5 nemohlo spustit import hudby. Zkuste to znovu."
 
-#: title/pc5_ui.c:3908 title/pc5_ui.c:3915 title/pc5_ui.c:6244
-#: title/pc5_ui.c:6248 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:3945 title/pc5_ui.c:3952 title/pc5_ui.c:6287
+#: title/pc5_ui.c:6291 title/pc5_ui_enhancements_input.h:19
 msgid "Video wasn't saved"
 msgstr "Video nebylo uloženo"
 
-#: title/pc5_ui.c:3908
+#: title/pc5_ui.c:3945
 msgid "PC5 couldn't create the game's video folder. Check free space."
 msgstr "PC5 nemohlo vytvořit složku videa hry. Zkontrolujte volné místo."
 
-#: title/pc5_ui.c:3915
+#: title/pc5_ui.c:3952
 msgid "This build couldn't start the video importer."
 msgstr "Tato verze nemohla spustit import videa."
 
-#: title/pc5_ui.c:4023
+#: title/pc5_ui.c:4060
 msgid "Plug in the game's USB drive"
 msgstr "Připojte USB disk hry"
 
-#: title/pc5_ui.c:4023
+#: title/pc5_ui.c:4060
 msgid "Its files are on the USB drive it plays from."
 msgstr "Její soubory jsou na USB disku, ze kterého se hraje."
 
-#: title/pc5_ui.c:4025
+#: title/pc5_ui.c:4062
 msgid "PC5 can't find the game's folder"
 msgstr "PC5 nemůže najít složku hry"
 
-#: title/pc5_ui.c:4025 title/pc5_ui.c:5993
+#: title/pc5_ui.c:4062 title/pc5_ui.c:6036
 msgid "Its files may be missing: uninstall it and install it again."
 msgstr "Možná chybí její soubory: odinstalujte ji a nainstalujte znovu."
 
-#: title/pc5_ui.c:4070 title/pc5_ui.c:4091 title/pc5_ui.c:4175
+#: title/pc5_ui.c:4107 title/pc5_ui.c:4128 title/pc5_ui.c:4212
 msgid "Picture wasn't saved"
 msgstr "Obrázek nebyl uložen"
 
-#: title/pc5_ui.c:4070 title/pc5_ui.c:4175
+#: title/pc5_ui.c:4107 title/pc5_ui.c:4212
 msgid ""
 "Choose a readable JPEG or PNG image, at most 20 MB. Your previous picture "
 "was kept."
@@ -2472,35 +2486,36 @@ msgstr ""
 "Vyberte čitelný obrázek JPEG nebo PNG, nejvýše 20 MB. Předchozí obrázek "
 "zůstal zachován."
 
-#: title/pc5_ui.c:4076 title/pc5_ui.c:4092
+#: title/pc5_ui.c:4113 title/pc5_ui.c:4129
 msgid "Loading screen saved"
 msgstr "Načítací obrazovka uložena"
 
-#: title/pc5_ui.c:4076
+#: title/pc5_ui.c:4113
 msgid "It shows the next time the game starts."
 msgstr "Zobrazí se při příštím spuštění hry."
 
-#: title/pc5_ui.c:4091
+#: title/pc5_ui.c:4128
 msgid "It has no background picture yet: choose one in Background first."
 msgstr "Zatím nemá obrázek pozadí: nejdřív ho vyberte v Pozadí."
 
-#: title/pc5_ui.c:4092
+#: title/pc5_ui.c:4129
 msgid "Its background shows the next time the game starts."
 msgstr "Pozadí se zobrazí při příštím spuštění hry."
 
-#: title/pc5_ui.c:4102
+#: title/pc5_ui.c:4139
 msgid "It shows PC5's own loading screen again."
 msgstr "Znovu ukazuje načítací obrazovku PC5."
 
-#: title/pc5_ui.c:4132
+#: title/pc5_ui.c:4169
 msgid "Phone uploads need a game with its own PC5 folder."
 msgstr "Nahrávání z telefonu vyžaduje hru s vlastní složkou PC5."
 
-#: title/pc5_ui.c:4142 title/pc5_ui.c:4151
+#: title/pc5_ui.c:4179 title/pc5_ui.c:4188 title/pc5_ui_gog.h:164
+#: title/pc5_ui_gog.h:170
 msgid "Phone connection unavailable"
 msgstr "Připojení telefonu není k dispozici"
 
-#: title/pc5_ui.c:4151
+#: title/pc5_ui.c:4188 title/pc5_ui_gog.h:171
 msgid ""
 "Check the network, then try again. The phone and PS5 must share a network "
 "or phone hotspot."
@@ -2508,72 +2523,72 @@ msgstr ""
 "Zkontrolujte síť a zkuste to znovu. Telefon a PS5 musí být ve stejné síti "
 "nebo na hotspotu telefonu."
 
-#: title/pc5_ui.c:4312 title/pc5_ui.c:8797
+#: title/pc5_ui.c:4349 title/pc5_ui.c:8847
 msgid "Choose an appearance backup"
 msgstr "Vyberte zálohu vzhledu"
 
-#: title/pc5_ui.c:4312
+#: title/pc5_ui.c:4349
 msgid "Choose a .pc5look backup made by PC5."
 msgstr "Vyberte zálohu .pc5look vytvořenou v PC5."
 
-#: title/pc5_ui.c:4321
+#: title/pc5_ui.c:4358
 msgid "Choose a picture"
 msgstr "Vybrat obrázek"
 
-#: title/pc5_ui.c:4321
+#: title/pc5_ui.c:4358
 msgid "Choose a JPEG or PNG picture."
 msgstr "Vyberte obrázek JPEG nebo PNG."
 
-#: title/pc5_ui.c:4330 title/pc5_ui.c:8799
+#: title/pc5_ui.c:4367 title/pc5_ui.c:8849
 msgid "Choose a music file"
 msgstr "Vyberte hudební soubor"
 
-#: title/pc5_ui.c:4330 title/pc5_ui.c:8800
+#: title/pc5_ui.c:4367 title/pc5_ui.c:8850
 msgid "Choose an MP3 or a 16-bit PCM WAV file."
 msgstr "Vyberte soubor MP3 nebo 16bitový PCM WAV."
 
-#: title/pc5_ui.c:4340 title/pc5_ui.c:8809
+#: title/pc5_ui.c:4377 title/pc5_ui.c:8859
 msgid "PC5 can't open this folder"
 msgstr "PC5 nemůže otevřít tuto složku"
 
-#: title/pc5_ui.c:4340
+#: title/pc5_ui.c:4377
 msgid "Its path is too long."
 msgstr "Její cesta je příliš dlouhá."
 
-#: title/pc5_ui.c:4396
+#: title/pc5_ui.c:4433
 msgid "Nothing was deleted"
 msgstr "Nic nebylo odstraněno"
 
-#: title/pc5_ui.c:4396
+#: title/pc5_ui.c:4433
 msgid "Nothing was moved"
 msgstr "Nic nebylo přesunuto"
 
-#: title/pc5_ui.c:4396
+#: title/pc5_ui.c:4433
 msgid "Nothing was copied"
 msgstr "Nic nebylo zkopírováno"
 
-#: title/pc5_ui.c:4442
+#: title/pc5_ui.c:4479
 msgid "Nothing was pasted"
 msgstr "Nic nebylo vloženo"
 
-#: title/pc5_ui.c:4442
+#: title/pc5_ui.c:4479
 msgid "Those items are here already, and were left as they were."
 msgstr "Tyto položky tu už jsou a zůstaly beze změny."
 
-#: title/pc5_ui.c:4445
+#: title/pc5_ui.c:4482
 msgid "Stopped"
 msgstr "Zastaveno"
 
-#: title/pc5_ui.c:4446
+#: title/pc5_ui.c:4483
 msgid "What was deleted so far is gone; the rest is still here."
 msgstr "Co se dosud odstranilo, je pryč; zbytek tu stále je."
 
-#: title/pc5_ui.c:4447
+#: title/pc5_ui.c:4484
 msgid ""
 "What was moved so far is here. Nothing was deleted from where it came from."
 msgstr "Co se dosud přesunulo, je tady. Ze zdroje nebylo nic odstraněno."
 
-#: title/pc5_ui.c:4448
+#: title/pc5_ui.c:4485
 msgid ""
 "What was copied so far is here; the file being copied when it stopped was "
 "deleted."
@@ -2581,83 +2596,83 @@ msgstr ""
 "Co se dosud zkopírovalo, je tady; soubor, který se kopíroval při "
 "zastavení, byl odstraněn."
 
-#: title/pc5_ui.c:4451
+#: title/pc5_ui.c:4488
 msgid "Not everything was deleted"
 msgstr "Ne vše bylo odstraněno"
 
-#: title/pc5_ui.c:4451
+#: title/pc5_ui.c:4488
 msgid "Not everything was moved"
 msgstr "Ne vše bylo přesunuto"
 
-#: title/pc5_ui.c:4451
+#: title/pc5_ui.c:4488
 msgid "Not everything was copied"
 msgstr "Ne vše bylo zkopírováno"
 
-#: title/pc5_ui.c:4463 title/pc5_ui.c:4467
+#: title/pc5_ui.c:4500 title/pc5_ui.c:4504
 msgid "That name can't be used"
 msgstr "Tento název nelze použít"
 
-#: title/pc5_ui.c:4467
+#: title/pc5_ui.c:4504
 msgid "The path would be too long."
 msgstr "Cesta by byla příliš dlouhá."
 
-#: title/pc5_ui.c:4476 title/pc5_ui.c:4489
+#: title/pc5_ui.c:4513 title/pc5_ui.c:4526
 #, c-format
 msgid "This folder has %.200s already."
 msgstr "Tato složka už obsahuje %.200s."
 
-#: title/pc5_ui.c:4477 title/pc5_ui.c:4490
+#: title/pc5_ui.c:4514 title/pc5_ui.c:4527
 msgid "That name is taken"
 msgstr "Tento název je obsazený"
 
-#: title/pc5_ui.c:4481 title/pc5_ui.c:4494
+#: title/pc5_ui.c:4518 title/pc5_ui.c:4531
 #, c-format
 msgid "%s."
 msgstr "%s."
 
-#: title/pc5_ui.c:4483
+#: title/pc5_ui.c:4520
 msgid "PC5 can't rename it"
 msgstr "PC5 nemůže položku přejmenovat"
 
-#: title/pc5_ui.c:4496
+#: title/pc5_ui.c:4533
 msgid "PC5 can't make the folder"
 msgstr "PC5 nemůže vytvořit složku"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4530 title/pc5_ui.c:8832
+#: title/pc5_ui.c:4567 title/pc5_ui.c:8882
 msgid "Rename"
 msgstr "Přejmenovat"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4530 title/pc5_ui.c:4532 title/pc5_ui.c:8833
+#: title/pc5_ui.c:4567 title/pc5_ui.c:4569 title/pc5_ui.c:8883
 msgid "New folder"
 msgstr "Nová složka"
 
-#: title/pc5_ui.c:4535 title/pc5_ui.c:4636 title/pc5_ui.c:5269
-#: title/pc5_ui.c:5864 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4572 title/pc5_ui.c:4673 title/pc5_ui.c:5312
+#: title/pc5_ui.c:5907 title/pc5_ui_enhancements_input.h:56
 msgid "The keyboard didn't open"
 msgstr "Klávesnice se neotevřela"
 
-#: title/pc5_ui.c:4535 title/pc5_ui.c:4636 title/pc5_ui.c:5269
-#: title/pc5_ui.c:5864 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4572 title/pc5_ui.c:4673 title/pc5_ui.c:5312
+#: title/pc5_ui.c:5907 title/pc5_ui_enhancements_input.h:56
 msgid "The console's on-screen keyboard can't be used just now."
 msgstr "Klávesnici na obrazovce konzole teď nelze použít."
 
-#: title/pc5_ui.c:4575
+#: title/pc5_ui.c:4612
 msgid "PC5 can't open it as text"
 msgstr "PC5 to nemůže otevřít jako text"
 
-#: title/pc5_ui.c:4605
+#: title/pc5_ui.c:4642
 msgid "PC5 couldn't save it"
 msgstr "PC5 to nemohlo uložit"
 
-#: title/pc5_ui.c:4622
+#: title/pc5_ui.c:4659
 msgid "This line is too long to change here"
 msgstr "Tento řádek je na úpravu tady příliš dlouhý"
 
-#: title/pc5_ui.c:4623
+#: title/pc5_ui.c:4660
 msgid ""
 "The console's keyboard holds about 1000 characters. Change it from PC5's "
 "web page, or a computer over FTP."
@@ -2665,31 +2680,31 @@ msgstr ""
 "Klávesnice konzole pojme asi 1000 znaků. Změňte ho z webové stránky PC5 "
 "nebo z počítače přes FTP."
 
-#: title/pc5_ui.c:4628 title/pc5_ui.c:8939
+#: title/pc5_ui.c:4665 title/pc5_ui.c:8989
 #, c-format
 msgid "Line %d"
 msgstr "Řádek %d"
 
-#: title/pc5_ui.c:4630
+#: title/pc5_ui.c:4667
 msgid "New line"
 msgstr "Nový řádek"
 
-#: title/pc5_ui.c:4744
+#: title/pc5_ui.c:4781
 msgid "Choose a writable folder"
 msgstr "Vyberte zapisovatelnou složku"
 
-#: title/pc5_ui.c:4744
+#: title/pc5_ui.c:4781
 msgid ""
 "Open a folder on internal storage or a USB drive, then choose Save here."
 msgstr ""
 "Otevřete složku v interním úložišti nebo na USB disku a pak zvolte Uložit "
 "sem."
 
-#: title/pc5_ui.c:4754
+#: title/pc5_ui.c:4791
 msgid "Backup wasn't saved"
 msgstr "Záloha nebyla uložena"
 
-#: title/pc5_ui.c:4754
+#: title/pc5_ui.c:4791
 msgid ""
 "Choose another folder. The backup name is unavailable or its path is too "
 "long."
@@ -2697,53 +2712,53 @@ msgstr ""
 "Vyberte jinou složku. Název zálohy není k dispozici nebo je její cesta "
 "příliš dlouhá."
 
-#: title/pc5_ui.c:4936
+#: title/pc5_ui.c:4973
 #, c-format
 msgid "%s didn't start"
 msgstr "Nespustilo se: %s"
 
-#: title/pc5_ui.c:4938
+#: title/pc5_ui.c:4975
 msgid "The console refused to start it. Try again, or restart PC5."
 msgstr "Konzole ji odmítla spustit. Zkuste to znovu, nebo restartujte PC5."
 
-#: title/pc5_ui.c:5053
+#: title/pc5_ui.c:5095
 msgid "This tile's game can't start"
 msgstr "Hru této dlaždice nelze spustit"
 
-#: title/pc5_ui.c:5099
+#: title/pc5_ui.c:5141
 msgid "PC5 couldn't restart"
 msgstr "PC5 se nepodařilo restartovat"
 
-#: title/pc5_ui.c:5100
+#: title/pc5_ui.c:5142
 msgid ""
 "The new version is installed. Close PC5 from the PS button and open it "
 "again."
 msgstr ""
 "Nová verze je nainstalovaná. Zavřete PC5 tlačítkem PS a znovu ji otevřete."
 
-#: title/pc5_ui.c:5110
+#: title/pc5_ui.c:5152
 msgid "The update was stopped"
 msgstr "Aktualizace byla zastavena"
 
-#: title/pc5_ui.c:5110
+#: title/pc5_ui.c:5152
 msgid "PC5 is as it was, and what was downloaded is deleted."
 msgstr "PC5 je jako dřív a stažená data jsou odstraněna."
 
-#: title/pc5_ui.c:5113
+#: title/pc5_ui.c:5155
 msgid "PC5's update isn't finished"
 msgstr "Aktualizace PC5 není dokončená"
 
-#: title/pc5_ui.c:5113
+#: title/pc5_ui.c:5155
 msgid "PC5 wasn't updated"
 msgstr "PC5 nebyla aktualizována"
 
-#: title/pc5_ui.c:5199 title/pc5_ui.c:6340 title/pc5_ui.c:6357
-#: title/pc5_ui.c:6436
+#: title/pc5_ui.c:5241 title/pc5_ui.c:6390 title/pc5_ui.c:6407
+#: title/pc5_ui.c:6486
 #, c-format
 msgid "%s can't start"
 msgstr "Nelze spustit: %s"
 
-#: title/pc5_ui.c:5200
+#: title/pc5_ui.c:5242
 #, c-format
 msgid ""
 "%s You can uninstall it from its menu (Triangle) and install it again."
@@ -2751,58 +2766,58 @@ msgstr ""
 "%s Můžete ji odinstalovat z její nabídky (Trojúhelník) a nainstalovat "
 "znovu."
 
-#: title/pc5_ui.c:5201 title/pc5_ui.c:5772
+#: title/pc5_ui.c:5243 title/pc5_ui.c:5815
 msgid "Something it needs is missing."
 msgstr "Chybí něco, co potřebuje."
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5264
+#: title/pc5_ui.c:5307
 msgid "Username (empty: any)"
 msgstr "Uživatelské jméno (prázdné: jakékoli)"
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5264
+#: title/pc5_ui.c:5307
 msgid "Password (empty: none)"
 msgstr "Heslo (prázdné: žádné)"
 
-#: title/pc5_ui.c:5373
+#: title/pc5_ui.c:5416
 msgid "Appearance wasn't changed"
 msgstr "Vzhled nebyl změněn"
 
-#: title/pc5_ui.c:5373
+#: title/pc5_ui.c:5416
 msgid "Appearance backup complete"
 msgstr "Záloha vzhledu dokončena"
 
-#: title/pc5_ui.c:5374
+#: title/pc5_ui.c:5417
 msgid "The saved appearance was restored. Game files and saves were kept."
 msgstr ""
 "Uložený vzhled byl obnoven. Soubory hry a uložené hry zůstaly zachovány."
 
-#: title/pc5_ui.c:5438 title/pc5_ui.c:5569
+#: title/pc5_ui.c:5481 title/pc5_ui.c:5612
 msgid "Out of memory"
 msgstr "Nedostatek paměti"
 
-#: title/pc5_ui.c:5438 title/pc5_ui.c:5569
+#: title/pc5_ui.c:5481 title/pc5_ui.c:5612
 msgid "PC5 couldn't make room to read the folders."
 msgstr "PC5 nedokázala uvolnit místo pro čtení složek."
 
-#: title/pc5_ui.c:5450
+#: title/pc5_ui.c:5493
 msgid "PC5 can't read that folder"
 msgstr "PC5 nemůže přečíst tuto složku"
 
-#: title/pc5_ui.c:5450
+#: title/pc5_ui.c:5493
 msgid "Check that the USB drive is still plugged in."
 msgstr "Zkontrolujte, zda je USB disk stále připojený."
 
-#: title/pc5_ui.c:5501
+#: title/pc5_ui.c:5544
 msgid "Nothing to install"
 msgstr "Nic k instalaci"
 
-#: title/pc5_ui.c:5501
+#: title/pc5_ui.c:5544
 msgid "None of these folders has a game PC5 can install."
 msgstr "Žádná z těchto složek neobsahuje hru, kterou PC5 umí nainstalovat."
 
-#: title/pc5_ui.c:5506
+#: title/pc5_ui.c:5549
 #, c-format
 msgid ""
 "Together they need %s and the console has %s free. Go back and untick some."
@@ -2810,71 +2825,71 @@ msgstr ""
 "Dohromady potřebují %s a v konzoli je volných %s. Vraťte se a některé "
 "odškrtněte."
 
-#: title/pc5_ui.c:5508
+#: title/pc5_ui.c:5551
 msgid "Not enough space for all of them"
 msgstr "Na všechny není dost místa"
 
-#: title/pc5_ui.c:5542
+#: title/pc5_ui.c:5585
 msgid "This folder can't be installed"
 msgstr "Tuto složku nelze nainstalovat"
 
-#: title/pc5_ui.c:5597
+#: title/pc5_ui.c:5640
 #, c-format
 msgid "The update needs %s and the console has %s free."
 msgstr "Aktualizace potřebuje %s a v konzoli je volných %s."
 
-#: title/pc5_ui.c:5630
+#: title/pc5_ui.c:5673
 #, c-format
 msgid "%s's program wasn't changed"
 msgstr "Program nebyl změněn: %s"
 
-#: title/pc5_ui.c:5634
+#: title/pc5_ui.c:5677
 #, c-format
 msgid "%s starts %s now"
 msgstr "%s nyní spouští %s"
 
-#: title/pc5_ui.c:5635
+#: title/pc5_ui.c:5678
 #, c-format
 msgid "It runs as %d-bit %s."
 msgstr "Běží jako %dbitový program (%s)."
 
-#: title/pc5_ui.c:5654 title/pc5_ui.c:5772
+#: title/pc5_ui.c:5697 title/pc5_ui.c:5815
 msgid "This game can't start"
 msgstr "Tuto hru nelze spustit"
 
-#: title/pc5_ui.c:5796
+#: title/pc5_ui.c:5839
 msgid "Media settings need a game with its own PC5 folder."
 msgstr "Nastavení médií vyžaduje hru s vlastní složkou PC5."
 
-#: title/pc5_ui.c:5806
+#: title/pc5_ui.c:5849
 msgid "PC5 didn't install it, so its program can't be changed here."
 msgstr "PC5 ji neinstalovala, takže její program tu nelze změnit."
 
-#: title/pc5_ui.c:5858
+#: title/pc5_ui.c:5901
 msgid "Search for covers by name"
 msgstr "Hledat obaly podle názvu"
 
-#: title/pc5_ui.c:5859
+#: title/pc5_ui.c:5902
 msgid "Search for tile pictures by name"
 msgstr "Hledat obrázky dlaždice podle názvu"
 
-#: title/pc5_ui.c:5860
+#: title/pc5_ui.c:5903
 msgid "Search for backgrounds by name"
 msgstr "Hledat pozadí podle názvu"
 
-#: title/pc5_ui.c:5918
+#: title/pc5_ui.c:5961
 msgid "Your mapping wasn't saved"
 msgstr "Vaše přiřazení nebylo uloženo"
 
-#: title/pc5_ui.c:5918
+#: title/pc5_ui.c:5961
 msgid "PC5 couldn't write it to the console's storage."
 msgstr "PC5 ho nedokázala zapsat do úložiště konzole."
 
-#: title/pc5_ui.c:5921
+#: title/pc5_ui.c:5964
 msgid "Saved as your mapping"
 msgstr "Uloženo jako vaše přiřazení"
 
-#: title/pc5_ui.c:5922
+#: title/pc5_ui.c:5965
 msgid ""
 "Games set up from now on start with it, and Use my mapping puts it on any "
 "game."
@@ -2882,39 +2897,39 @@ msgstr ""
 "Hry nastavené od teď s ním začnou a Použít mé přiřazení ho nastaví u "
 "jakékoli hry."
 
-#: title/pc5_ui.c:5993
+#: title/pc5_ui.c:6036
 msgid "PC5 can't read the game's folder"
 msgstr "PC5 nemůže přečíst složku hry"
 
-#: title/pc5_ui.c:5998
+#: title/pc5_ui.c:6041
 msgid "This game has one program"
 msgstr "Tato hra má jeden program"
 
-#: title/pc5_ui.c:5998
+#: title/pc5_ui.c:6041
 msgid "There is no other program in its folder to start."
 msgstr "V její složce není žádný jiný program ke spuštění."
 
-#: title/pc5_ui.c:6092
+#: title/pc5_ui.c:6135
 #, c-format
 msgid "%s wasn't uninstalled"
 msgstr "Neodinstalováno: %s"
 
-#: title/pc5_ui.c:6147
+#: title/pc5_ui.c:6190
 #, fuzzy
 msgid "Not everything was cleaned up"
 msgstr "Ne vše bylo odstraněno"
 
-#: title/pc5_ui.c:6147
+#: title/pc5_ui.c:6190
 msgid "Cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:6148
+#: title/pc5_ui.c:6191
 #, c-format
 msgid ""
 "About %s is free now. Some files couldn't be deleted: try again later."
 msgstr ""
 
-#: title/pc5_ui.c:6149
+#: title/pc5_ui.c:6192
 #, c-format
 msgid ""
 "About %s is free now. Your games, their saves and settings are as they "
@@ -2923,7 +2938,7 @@ msgstr ""
 
 #. added after the sentence before it, hence the space at its start.
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:6159
+#: title/pc5_ui.c:6202
 msgid ""
 " Its home screen tile's folder was deleted: if the tile is still on the "
 "home screen, delete it there."
@@ -2931,36 +2946,36 @@ msgstr ""
 " Složka její dlaždice na domovské obrazovce byla odstraněna: pokud je "
 "dlaždice stále na domovské obrazovce, odstraňte ji tam."
 
-#: title/pc5_ui.c:6162
+#: title/pc5_ui.c:6205
 #, c-format
 msgid "The saves of %s weren't fully deleted"
 msgstr "Uložené hry nebyly úplně odstraněny: %s"
 
-#: title/pc5_ui.c:6162
+#: title/pc5_ui.c:6205
 #, c-format
 msgid "The saves of %s are deleted"
 msgstr "Uložené hry odstraněny: %s"
 
-#: title/pc5_ui.c:6164
+#: title/pc5_ui.c:6207
 #, c-format
 msgid "%s PC5 finishes deleting them the next time it starts."
 msgstr "%s PC5 je dokončí odstraňovat při příštím spuštění."
 
-#: title/pc5_ui.c:6165
+#: title/pc5_ui.c:6208
 msgid "Its saves and settings, kept when it was uninstalled, are gone."
 msgstr "Její uložené hry a nastavení, ponechané při odinstalaci, jsou pryč."
 
-#: title/pc5_ui.c:6167
+#: title/pc5_ui.c:6210
 #, c-format
 msgid "%s wasn't fully uninstalled"
 msgstr "Nebylo úplně odinstalováno: %s"
 
-#: title/pc5_ui.c:6167
+#: title/pc5_ui.c:6210
 #, c-format
 msgid "%s is uninstalled"
 msgstr "Odinstalováno: %s"
 
-#: title/pc5_ui.c:6170
+#: title/pc5_ui.c:6213
 #, c-format
 msgid ""
 "Its saves and settings are kept: installing it again puts them back. "
@@ -2969,12 +2984,12 @@ msgstr ""
 "Její uložené hry a nastavení jsou ponechány: opětovná instalace je vrátí. "
 "Odstraní je Nastavení › Údržba her › Odinstalovat hru.%s"
 
-#: title/pc5_ui.c:6172
+#: title/pc5_ui.c:6215
 #, c-format
 msgid "The game, its saves and its settings were deleted.%s"
 msgstr "Hra, její uložené hry a nastavení byly odstraněny.%s"
 
-#: title/pc5_ui.c:6213
+#: title/pc5_ui.c:6256
 msgid ""
 "Choose a readable MP3 or 16-bit PCM WAV file. Protected or damaged files "
 "may not work."
@@ -2982,11 +2997,11 @@ msgstr ""
 "Vyberte čitelný soubor MP3 nebo 16bitový PCM WAV. Chráněné nebo poškozené "
 "soubory nemusí fungovat."
 
-#: title/pc5_ui.c:6215
+#: title/pc5_ui.c:6258
 msgid "The prepared music exceeds the 2 GB limit. Choose a shorter track."
 msgstr "Připravená hudba překračuje limit 2 GB. Vyberte kratší skladbu."
 
-#: title/pc5_ui.c:6216
+#: title/pc5_ui.c:6259
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous music was kept."
@@ -2994,11 +3009,11 @@ msgstr ""
 "Zkontrolujte volné místo a nechte zdrojový disk připojený až do dokončení "
 "importu. Předchozí hudba zůstala zachována."
 
-#: title/pc5_ui.c:6221 title/pc5_ui_enhancements_input.h:21
+#: title/pc5_ui.c:6264 title/pc5_ui_enhancements_input.h:21
 msgid "PC5 couldn't save the music selection. Try again."
 msgstr "PC5 nemohlo uložit výběr hudby. Zkuste to znovu."
 
-#: title/pc5_ui.c:6241
+#: title/pc5_ui.c:6284
 msgid ""
 "Choose an H.264 video up to 1920x1080, 60 fps and 1 GB. MP4 is "
 "recommended. Audio is ignored."
@@ -3006,7 +3021,7 @@ msgstr ""
 "Vyberte video H.264 do 1920x1080, 60 fps a 1 GB. Doporučujeme MP4. Zvuk se "
 "ignoruje."
 
-#: title/pc5_ui.c:6242
+#: title/pc5_ui.c:6285
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous video was kept."
@@ -3014,81 +3029,83 @@ msgstr ""
 "Zkontrolujte volné místo a nechte zdrojový disk připojený až do dokončení "
 "importu. Předchozí video zůstalo zachováno."
 
-#: title/pc5_ui.c:6248
+#: title/pc5_ui.c:6291
 msgid "PC5 couldn't save the video selection. Try again."
 msgstr "PC5 nemohlo uložit výběr videa. Zkuste to znovu."
 
-#: title/pc5_ui.c:6413
+#: title/pc5_ui.c:6463
 #, c-format
 msgid "%s needs Steam"
 msgstr "%s vyžaduje Steam"
 
-#: title/pc5_ui.c:7046 title/pc5_ui.c:7056
+#: title/pc5_ui.c:7096 title/pc5_ui.c:7106
 msgid "Play Game"
 msgstr "Hrát hru"
 
 #. a chip under the game's name: 64-bit or 32-bit. Keep it short.
-#: title/pc5_ui.c:7067
+#: title/pc5_ui.c:7117
 #, c-format
 msgid "%d-bit"
 msgstr "%d bit"
 
-#: title/pc5_ui.c:7071
+#: title/pc5_ui.c:7121
 msgid "Frame gen"
 msgstr "Gen. snímků"
 
-#: title/pc5_ui.c:7072
+#: title/pc5_ui.c:7122
 #, c-format
 msgid "Controller: %s"
 msgstr "Ovladač: %s"
 
-#: title/pc5_ui.c:7161
+#: title/pc5_ui.c:7211
 msgid "No games yet."
 msgstr "Zatím žádné hry."
 
-#: title/pc5_ui.c:7161
+#: title/pc5_ui.c:7211
 msgid "Nothing played yet: games show here once you play them."
 msgstr "Zatím nic nehráno: hry se tu objeví, jakmile je budete hrát."
 
-#: title/pc5_ui.c:7162
+#: title/pc5_ui.c:7212
 msgid "No favourites yet: press Square on a game to add it."
 msgstr "Zatím žádné oblíbené: hru přidáte stisknutím Čtverce."
 
-#: title/pc5_ui.c:7163
+#: title/pc5_ui.c:7213
 msgid "No game is played from a USB drive."
 msgstr "Žádná hra se nehraje z USB disku."
 
-#: title/pc5_ui.c:7163
+#: title/pc5_ui.c:7213
 msgid "Every game can start."
 msgstr "Všechny hry lze spustit."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7187 title/pc5_ui.c:7232 title/pc5_ui.c:7308
-#: title/pc5_ui.c:7750 title/pc5_ui.c:7781 title/pc5_ui.c:7882
-#: title/pc5_ui.c:7911 title/pc5_ui.c:7968 title/pc5_ui.c:8015
-#: title/pc5_ui.c:8249 title/pc5_ui.c:8258 title/pc5_ui.c:8275
-#: title/pc5_ui.c:8505 title/pc5_ui.c:8521 title/pc5_ui.c:8730
-#: title/pc5_ui.c:8789 title/pc5_ui.c:8791 title/pc5_ui.c:8792
-#: title/pc5_ui.c:8808 title/pc5_ui.c:8873 title/pc5_ui.c:8905
-#: title/pc5_ui.c:8907 title/pc5_ui.c:8950 title/pc5_ui.c:9156
-#: title/pc5_ui.c:9255 title/pc5_ui.c:9266 title/pc5_ui.c:9293
-#: title/pc5_ui.c:9299 title/pc5_ui_enhancements_draw.h:120
+#: title/pc5_ui.c:7237 title/pc5_ui.c:7282 title/pc5_ui.c:7358
+#: title/pc5_ui.c:7800 title/pc5_ui.c:7831 title/pc5_ui.c:7932
+#: title/pc5_ui.c:7961 title/pc5_ui.c:8018 title/pc5_ui.c:8065
+#: title/pc5_ui.c:8299 title/pc5_ui.c:8308 title/pc5_ui.c:8325
+#: title/pc5_ui.c:8555 title/pc5_ui.c:8571 title/pc5_ui.c:8780
+#: title/pc5_ui.c:8839 title/pc5_ui.c:8841 title/pc5_ui.c:8842
+#: title/pc5_ui.c:8858 title/pc5_ui.c:8923 title/pc5_ui.c:8955
+#: title/pc5_ui.c:8957 title/pc5_ui.c:9000 title/pc5_ui.c:9206
+#: title/pc5_ui.c:9310 title/pc5_ui.c:9321 title/pc5_ui.c:9348
+#: title/pc5_ui.c:9354 title/pc5_ui_enhancements_draw.h:120
 #: title/pc5_ui_enhancements_draw.h:132 title/pc5_ui_enhancements_draw.h:158
+#: title/pc5_ui_gog.h:413 title/pc5_ui_gog.h:423 title/pc5_ui_gog.h:492
+#: title/pc5_ui_gog.h:559
 msgid "Back"
 msgstr "Zpět"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7187 title/pc5_ui.c:7211 title/pc5_ui.c:7217
-#: title/pc5_ui.c:7322 title/pc5_ui.c:9266
+#: title/pc5_ui.c:7237 title/pc5_ui.c:7261 title/pc5_ui.c:7267
+#: title/pc5_ui.c:7372 title/pc5_ui.c:9321
 msgid "Play"
 msgstr "Hrát"
 
-#: title/pc5_ui.c:7197
+#: title/pc5_ui.c:7247
 msgid "No games yet"
 msgstr "Zatím žádné hry"
 
-#: title/pc5_ui.c:7199
+#: title/pc5_ui.c:7249
 msgid ""
 "Put a game's folder in PC5/INSTALL on a USB drive, then open Install › "
 "Install games from USB."
@@ -3096,7 +3113,7 @@ msgstr ""
 "Dejte složku hry do PC5/INSTALL na USB disku a pak otevřete Instalovat › "
 "Instalovat hry z USB."
 
-#: title/pc5_ui.c:7202
+#: title/pc5_ui.c:7252
 msgid ""
 "Or send it from a phone or PC: Settings › Network › Web page or FTP server."
 msgstr ""
@@ -3104,142 +3121,143 @@ msgstr ""
 "Server FTP."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7203
+#: title/pc5_ui.c:7253
 msgid "Tabs"
 msgstr "Karty"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7211 title/pc5_ui_enhancements_draw.h:56
+#: title/pc5_ui.c:7261 title/pc5_ui_enhancements_draw.h:56
 #: title/pc5_ui_enhancements_draw.h:101
 msgid "Filter"
 msgstr "Filtr"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7211 title/pc5_ui.c:7217
+#: title/pc5_ui.c:7261 title/pc5_ui.c:7267
 msgid "Game options"
 msgstr "Možnosti hry"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7211 title/pc5_ui.c:7217
+#: title/pc5_ui.c:7261 title/pc5_ui.c:7267
 msgid "Favourite"
 msgstr "Oblíbená"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7308 title/pc5_ui.c:7781 title/pc5_ui.c:7881
-#: title/pc5_ui.c:8906
+#: title/pc5_ui.c:7358 title/pc5_ui.c:7831 title/pc5_ui.c:7931
+#: title/pc5_ui.c:8956
 msgid "Change"
 msgstr "Změnit"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7308 title/pc5_ui.c:7781 title/pc5_ui.c:7911
-#: title/pc5_ui.c:7968 title/pc5_ui.c:8258 title/pc5_ui.c:8792
-#: title/pc5_ui.c:8873 title/pc5_ui.c:8950 title/pc5_ui.c:9255
+#: title/pc5_ui.c:7358 title/pc5_ui.c:7831 title/pc5_ui.c:7961
+#: title/pc5_ui.c:8018 title/pc5_ui.c:8308 title/pc5_ui.c:8842
+#: title/pc5_ui.c:8923 title/pc5_ui.c:9000 title/pc5_ui.c:9310
+#: title/pc5_ui_gog.h:419 title/pc5_ui_gog.h:559
 msgid "Choose"
 msgstr "Vybrat"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7308
+#: title/pc5_ui.c:7358
 msgid "QR code"
 msgstr "QR kód"
 
-#: title/pc5_ui.c:7323
+#: title/pc5_ui.c:7373
 msgid "To leave it, hold the touchpad and OPTIONS for 2 s"
 msgstr "Pro opuštění podržte dotykovou plochu a OPTIONS 2 s"
 
-#: title/pc5_ui.c:7328
+#: title/pc5_ui.c:7378
 msgid "The game sees a DualSense, as one plugged into a PC"
 msgstr "Hra vidí DualSense, jako by byl připojený k PC"
 
-#: title/pc5_ui.c:7329
+#: title/pc5_ui.c:7379
 msgid "The game sees an Xbox controller, and a mod can use the DualSense"
 msgstr ""
 
-#: title/pc5_ui.c:7330
+#: title/pc5_ui.c:7380
 msgid "The buttons press keys, the sticks move the mouse"
 msgstr "Tlačítka mačkají klávesy, páčky hýbou myší"
 
-#: title/pc5_ui.c:7331
+#: title/pc5_ui.c:7381
 msgid "Games with controller support see an Xbox controller"
 msgstr "Hry s podporou ovladače vidí ovladač Xbox"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7335 title/pc5_ui.c:7802
+#: title/pc5_ui.c:7385 title/pc5_ui.c:7852
 msgid "Button mapping"
 msgstr "Přiřazení tlačítek"
 
-#: title/pc5_ui.c:7336
+#: title/pc5_ui.c:7386
 msgid "The key or mouse button each one sends"
 msgstr "Klávesa nebo tlačítko myši, které každé posílá"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7340
+#: title/pc5_ui.c:7390
 msgid "Create button"
 msgstr ""
 
-#: title/pc5_ui.c:7341
+#: title/pc5_ui.c:7391
 msgid "Kept from the game: safe for the PS5's screenshots"
 msgstr ""
 
-#: title/pc5_ui.c:7342
+#: title/pc5_ui.c:7392
 msgid "The game sees it, as a DualSense's Create"
 msgstr ""
 
-#: title/pc5_ui.c:7343
+#: title/pc5_ui.c:7393
 msgid "The game sees it as Back (Select)"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7344
+#: title/pc5_ui.c:7394
 msgid "Not sent"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7344
+#: title/pc5_ui.c:7394
 msgid "Sent"
 msgstr ""
 
-#: title/pc5_ui.c:7348
+#: title/pc5_ui.c:7398
 msgid "Hides when not moved or clicked for 5 s"
 msgstr "Skryje se, když 5 s nepohnete ani nekliknete"
 
-#: title/pc5_ui.c:7348
+#: title/pc5_ui.c:7398
 msgid "Stays as the game shows it"
 msgstr "Zůstává, jak ho hra zobrazí"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7349
+#: title/pc5_ui.c:7399
 msgid "Auto-hide"
 msgstr "Automaticky skrýt"
 
-#: title/pc5_ui.c:7353
+#: title/pc5_ui.c:7403
 msgid "Frames, resolution, aspect ratio, memory and CPU"
 msgstr "Snímky, rozlišení, poměr stran, paměť a CPU"
 
-#: title/pc5_ui.c:7353
+#: title/pc5_ui.c:7403
 msgid "Frame generation, resolution, aspect ratio and CPU"
 msgstr "Generování snímků, rozlišení, poměr stran a CPU"
 
-#: title/pc5_ui.c:7353
+#: title/pc5_ui.c:7403
 msgid "Frame generation, aspect ratio, memory and CPU"
 msgstr "Generování snímků, poměr stran, paměť a CPU"
 
-#: title/pc5_ui.c:7353
+#: title/pc5_ui.c:7403
 msgid "Frame generation, aspect ratio and CPU"
 msgstr "Generování snímků, poměr stran a CPU"
 
-#: title/pc5_ui.c:7358
+#: title/pc5_ui.c:7408
 msgid "Its cover, its background and a home screen tile"
 msgstr "Její obal, pozadí a dlaždice na domovské obrazovce"
 
-#: title/pc5_ui.c:7363
+#: title/pc5_ui.c:7413
 msgid "Its program, updating it and uninstalling it"
 msgstr "Její program, aktualizace a odinstalace"
 
-#: title/pc5_ui.c:7363
+#: title/pc5_ui.c:7413
 msgid "Its program and uninstalling it"
 msgstr "Její program a odinstalace"
 
-#: title/pc5_ui.c:7370
+#: title/pc5_ui.c:7420
 msgid ""
 "The usual way for older games like this; change it only if the picture is "
 "wrong"
@@ -3247,7 +3265,7 @@ msgstr ""
 "Obvyklý způsob pro starší hry, jako je tato; měňte jen, když je obraz "
 "špatně"
 
-#: title/pc5_ui.c:7371
+#: title/pc5_ui.c:7421
 msgid ""
 "Best for most games; change it only if the picture is wrong or it won't "
 "start"
@@ -3255,29 +3273,29 @@ msgstr ""
 "Nejlepší pro většinu her; měňte jen, když je obraz špatně nebo se hra "
 "nespustí"
 
-#: title/pc5_ui.c:7372
+#: title/pc5_ui.c:7422
 msgid "Without OpenGL; set it back to Auto if it doesn't help"
 msgstr ""
 
-#: title/pc5_ui.c:7373
+#: title/pc5_ui.c:7423
 msgid "A slower way to draw it; set it back to Auto if it doesn't help"
 msgstr "Pomalejší způsob vykreslování; pokud nepomůže, vraťte Automaticky"
 
-#: title/pc5_ui.c:7374
+#: title/pc5_ui.c:7424
 msgid "Drawn in 2D only; set it back to Auto if it doesn't help"
 msgstr "Vykresleno jen ve 2D; pokud nepomůže, vraťte Automaticky"
 
-#: title/pc5_ui.c:7375
+#: title/pc5_ui.c:7425
 msgid "Another way to draw it; set it back to Auto if it doesn't help"
 msgstr "Jiný způsob vykreslování; pokud nepomůže, vraťte Automaticky"
 
-#: title/pc5_ui.c:7376
+#: title/pc5_ui.c:7426
 msgid ""
 "The slowest way, but it starts the most games; Auto if it doesn't help"
 msgstr ""
 "Nejpomalejší způsob, ale spustí nejvíc her; Automaticky, pokud nepomůže"
 
-#: title/pc5_ui.c:7387
+#: title/pc5_ui.c:7437
 msgid ""
 "Held at 40 fps, two frames made between each two: for a game that can't "
 "hold 60"
@@ -3285,32 +3303,32 @@ msgstr ""
 "Drženo na 40 fps, mezi každé dva snímky se vytvoří dva: pro hru, která "
 "neudrží 60"
 
-#: title/pc5_ui.c:7390
+#: title/pc5_ui.c:7440
 msgid ""
 "Held at 60 fps, a frame made between each two: smoother on a 120 Hz TV"
 msgstr ""
 "Drženo na 60 fps, mezi každé dva snímky se vytvoří jeden: plynulejší na "
 "televizoru 120 Hz"
 
-#: title/pc5_ui.c:7391
+#: title/pc5_ui.c:7441
 msgid "Held at 30 fps and shown at 60: smoother where it runs below 60"
 msgstr "Drženo na 30 fps a zobrazeno v 60: plynulejší tam, kde běží pod 60"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7392
+#: title/pc5_ui.c:7442
 msgid "60 → 120 fps"
 msgstr "60 → 120 fps"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7392
+#: title/pc5_ui.c:7442
 msgid "30 → 60 fps"
 msgstr "30 → 60 fps"
 
-#: title/pc5_ui.c:7394
+#: title/pc5_ui.c:7444
 msgid "Off. Left and right: 60 → 120 or 40 → 120 fps"
 msgstr "Vypnuto. Vlevo a vpravo: 60 → 120 nebo 40 → 120 fps"
 
-#: title/pc5_ui.c:7395
+#: title/pc5_ui.c:7445
 msgid ""
 "Off. Left and right: 30 → 60 fps (with 120 Hz output on, 60 → 120 or 40 → "
 "120)"
@@ -3319,134 +3337,134 @@ msgstr ""
 "nebo 40 → 120)"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7404
+#: title/pc5_ui.c:7454
 msgid "Frame rate cap"
 msgstr ""
 
-#: title/pc5_ui.c:7406
+#: title/pc5_ui.c:7456
 msgid "Off while Frame generation is on, which sets the rate itself"
 msgstr ""
 
-#: title/pc5_ui.c:7409
+#: title/pc5_ui.c:7459
 msgid ""
 "Shown at most at this rate, evenly: steadier for a game that can't hold "
 "its full speed"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7410
+#: title/pc5_ui.c:7460
 msgid "30 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7410
+#: title/pc5_ui.c:7460
 msgid "40 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7410
+#: title/pc5_ui.c:7460
 msgid "60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7412
+#: title/pc5_ui.c:7462
 msgid "Off: as fast as the game draws. Left and right: 30, 40 or 60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7413
+#: title/pc5_ui.c:7463
 msgid ""
 "Off: as fast as the game draws. Left and right: 30 fps (with 120 Hz output "
 "on, 40 or 60 too)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7419
+#: title/pc5_ui.c:7469
 msgid "Resolution"
 msgstr "Rozlišení"
 
-#: title/pc5_ui.c:7420
+#: title/pc5_ui.c:7470
 msgid "Drawn at 4K, as the console shows it; four times the work of 1080p"
 msgstr ""
 "Vykresleno ve 4K, jak to konzole zobrazuje; čtyřikrát víc práce než 1080p"
 
-#: title/pc5_ui.c:7420
+#: title/pc5_ui.c:7470
 msgid "Drawn at 1440p and shown at 4K; sharper than 1080p, slower"
 msgstr "Vykresleno v 1440p a zobrazeno ve 4K; ostřejší než 1080p, pomalejší"
 
-#: title/pc5_ui.c:7420
+#: title/pc5_ui.c:7470
 msgid "Drawn at 1080p and shown at 4K by the console"
 msgstr "Vykresleno v 1080p a do 4K převedeno konzolí"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7421
+#: title/pc5_ui.c:7471
 msgid "4K"
 msgstr "4K"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7424
+#: title/pc5_ui.c:7474
 msgid "Aspect ratio"
 msgstr "Poměr stran"
 
-#: title/pc5_ui.c:7425
+#: title/pc5_ui.c:7475
 msgid "Stretched to fill the screen: a 4:3 picture gets wider"
 msgstr "Roztaženo na celou obrazovku: obraz 4:3 se rozšíří"
 
-#: title/pc5_ui.c:7425
+#: title/pc5_ui.c:7475
 msgid "The picture's own shape, with bars beside a 4:3 one"
 msgstr "Vlastní tvar obrazu, s pruhy po stranách u 4:3"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7426 title/pc5_ui_enhancements_draw.h:145
+#: title/pc5_ui.c:7476 title/pc5_ui_enhancements_draw.h:145
 msgid "Stretch"
 msgstr "Roztáhnout"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7426
+#: title/pc5_ui.c:7476
 msgid "Keep"
 msgstr "Zachovat"
 
-#: title/pc5_ui.c:7430
+#: title/pc5_ui.c:7480
 msgid ""
 "4 GB even for a game not made for it: room for mods; Auto if it misbehaves"
 msgstr ""
 "4 GB i pro hru, která na to není dělaná: místo pro mody; Automaticky, "
 "pokud zlobí"
 
-#: title/pc5_ui.c:7431
+#: title/pc5_ui.c:7481
 msgid "2 GB, or 4 GB for a game made for it, as on Windows"
 msgstr "2 GB, nebo 4 GB pro hru, která je na to dělaná, jako ve Windows"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7439
+#: title/pc5_ui.c:7489
 msgid "Graphics memory"
 msgstr "Grafická paměť"
 
-#: title/pc5_ui.c:7441
+#: title/pc5_ui.c:7491
 msgid "All the console's; Auto if the game says there is too little"
 msgstr "Všechna paměť konzole; Automaticky, pokud hra hlásí, že je jí málo"
 
-#: title/pc5_ui.c:7442
+#: title/pc5_ui.c:7492
 msgid "All 8 GB: the game may take memory the rest of it needs"
 msgstr "Všech 8 GB: hra může zabrat paměť, kterou potřebuje zbytek"
 
-#: title/pc5_ui.c:7444
+#: title/pc5_ui.c:7494
 msgid "2 GB at most, so older games don't get confused"
 msgstr "Nejvýš 2 GB, aby se starší hry nezmátly"
 
-#: title/pc5_ui.c:7445
+#: title/pc5_ui.c:7495
 msgid ""
 "4 GB, so the game leaves room for the rest: the console's memory is shared"
 msgstr "4 GB, aby hra nechala místo pro zbytek: paměť konzole je sdílená"
 
-#: title/pc5_ui.c:7447
+#: title/pc5_ui.c:7497
 msgid ""
 "Less for textures, more for the game: for one that runs out of memory"
 msgstr "Méně pro textury, víc pro hru: když jí dochází paměť"
 
-#: title/pc5_ui.c:7449
+#: title/pc5_ui.c:7499
 msgid "More for a game that says there is too little; Auto if it misbehaves"
 msgstr "Víc pro hru, která vidí příliš málo; Automaticky, když zlobí"
 
-#: title/pc5_ui.c:7450
+#: title/pc5_ui.c:7500
 msgid ""
 "More for the game's textures, less for the rest; Auto if it runs out of "
 "memory"
@@ -3454,111 +3472,111 @@ msgstr ""
 "Víc pro textury hry, míň pro zbytek; Automaticky, pokud jí dojde paměť"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7451
+#: title/pc5_ui.c:7501
 msgid "Maximum"
 msgstr "Maximum"
 
-#: title/pc5_ui.c:7453
+#: title/pc5_ui.c:7503
 #, c-format
 msgid "%s (%s)"
 msgstr "%s (%s)"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7453 title/pc5_ui.c:7456
+#: title/pc5_ui.c:7503 title/pc5_ui.c:7506
 msgid "2 GB"
 msgstr "2 GB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7456
+#: title/pc5_ui.c:7506
 msgid "512 MB"
 msgstr "512 MB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7456
+#: title/pc5_ui.c:7506
 msgid "1 GB"
 msgstr "1 GB"
 
-#: title/pc5_ui.c:7457
+#: title/pc5_ui.c:7507
 msgid "3 GB"
 msgstr "3 GB"
 
-#: title/pc5_ui.c:7457
+#: title/pc5_ui.c:7507
 msgid "5 GB"
 msgstr "5 GB"
 
-#: title/pc5_ui.c:7457
+#: title/pc5_ui.c:7507
 msgid "6 GB"
 msgstr "6 GB"
 
-#: title/pc5_ui.c:7462
+#: title/pc5_ui.c:7512
 msgid ""
 "Each sound on its own speaker of a surround system; Stereo if it is silent"
 msgstr ""
 "Každý zvuk ze svého reproduktoru prostorové soustavy; Stereo, když je ticho"
 
-#: title/pc5_ui.c:7463
+#: title/pc5_ui.c:7513
 msgid ""
 "Two speakers, for a TV or headphones; 5.1 or 7.1 for a surround system"
 msgstr ""
 "Dva reproduktory, pro TV nebo sluchátka; 5.1 nebo 7.1 pro prostorový zvuk"
 
-#: title/pc5_ui.c:7468
+#: title/pc5_ui.c:7518
 msgid "The game's work takes turns, as on a PC: steadier for some games"
 msgstr "Práce hry se střídá jako na PC: u některých her stabilnější"
 
-#: title/pc5_ui.c:7468
+#: title/pc5_ui.c:7518
 msgid "Fastest for most games; turn on if it freezes or stutters"
 msgstr "Nejrychlejší pro většinu her; zapněte, pokud zamrzá nebo se trhá"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7472 title/pc5_ui.c:8551
+#: title/pc5_ui.c:7522 title/pc5_ui.c:8601
 msgid "Cover"
 msgstr "Obal"
 
-#: title/pc5_ui.c:7473
+#: title/pc5_ui.c:7523
 msgid "Another of those found, or search by another name"
 msgstr "Jiný z nalezených, nebo hledat podle jiného názvu"
 
-#: title/pc5_ui.c:7478
+#: title/pc5_ui.c:7528
 msgid "Choose a background image or a silent video"
 msgstr "Vyberte obrázek na pozadí nebo video bez zvuku"
 
-#: title/pc5_ui.c:7479
+#: title/pc5_ui.c:7529
 msgid "Another of those found, search by another name, or none"
 msgstr "Jiné z nalezených, hledat podle jiného názvu, nebo žádné"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7483 title/pc5_ui.c:8551
+#: title/pc5_ui.c:7533 title/pc5_ui.c:8601
 msgid "Background image"
 msgstr "Obrázek na pozadí"
 
-#: title/pc5_ui.c:7484
+#: title/pc5_ui.c:7534
 msgid ""
 "Choose a still image; it also appears when video playback is unavailable"
 msgstr ""
 "Vyberte statický obrázek; zobrazí se i tehdy, když video nelze přehrát"
 
-#: title/pc5_ui.c:7489
+#: title/pc5_ui.c:7539
 msgid "Choose or remove this game's silent background video"
 msgstr "Vyberte nebo odeberte video na pozadí této hry (bez zvuku)"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7493
+#: title/pc5_ui.c:7543
 msgid "Choose video file"
 msgstr "Vybrat soubor videa"
 
-#: title/pc5_ui.c:7494
+#: title/pc5_ui.c:7544
 msgid ""
 "Import H.264 video to console storage; experimental 1080p/60, without audio"
 msgstr ""
 "Import videa H.264 do úložiště konzole; experimentálně 1080p/60, bez zvuku"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7498
+#: title/pc5_ui.c:7548
 msgid "Remove background video"
 msgstr "Odebrat video na pozadí"
 
-#: title/pc5_ui.c:7499
+#: title/pc5_ui.c:7549
 msgid ""
 "Delete the imported video and return to the background image; keep the "
 "source file"
@@ -3566,98 +3584,98 @@ msgstr ""
 "Odstranit importované video a vrátit se k obrázku na pozadí; zdrojový "
 "soubor zůstane"
 
-#: title/pc5_ui.c:7504
+#: title/pc5_ui.c:7554
 msgid "Choose or remove the music that plays on this game's cover"
 msgstr "Vyberte nebo odeberte hudbu, která hraje u obalu této hry"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7508
+#: title/pc5_ui.c:7558
 msgid "Choose music file"
 msgstr "Vybrat hudební soubor"
 
-#: title/pc5_ui.c:7509
+#: title/pc5_ui.c:7559
 msgid ""
 "Import MP3 or WAV to console storage: plays on this cover, even without USB"
 msgstr ""
 "Import MP3 nebo WAV do úložiště konzole: hraje u tohoto obalu i bez USB"
 
-#: title/pc5_ui.c:7514
+#: title/pc5_ui.c:7564
 msgid ""
 "Its cover, background and loading screen, and its music and video settings"
 msgstr "Obal, pozadí a načítací obrazovka a nastavení hudby a videa"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7518
+#: title/pc5_ui.c:7568
 msgid "Music, video and backup"
 msgstr "Hudba, video a záloha"
 
-#: title/pc5_ui.c:7519
+#: title/pc5_ui.c:7569
 msgid ""
 "Music volume and start, video loop, framing, darkness and appearance backup"
 msgstr ""
 "Hlasitost a začátek hudby, smyčka videa, výřez, ztmavení a záloha vzhledu"
 
-#: title/pc5_ui.c:7525
+#: title/pc5_ui.c:7575
 msgid "The picture shown while it starts: PC5's own, or one of yours"
 msgstr "Obrázek při spuštění: PC5 nebo váš"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7526
+#: title/pc5_ui.c:7576
 #, fuzzy
 msgid "Own"
 msgstr "Zapnuto"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7526
+#: title/pc5_ui.c:7576
 msgid "PC5's"
 msgstr "PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7530
+#: title/pc5_ui.c:7580
 #, fuzzy
 msgid "Choose image file"
 msgstr "Vybrat soubor videa"
 
-#: title/pc5_ui.c:7531
+#: title/pc5_ui.c:7581
 msgid ""
 "A JPEG or PNG from a USB drive or the console; Square: from your phone"
 msgstr "JPEG nebo PNG z USB nebo konzole; Čtverec: z telefonu"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7535
+#: title/pc5_ui.c:7585
 #, fuzzy
 msgid "Use its background"
 msgstr "Její pozadí"
 
-#: title/pc5_ui.c:7536
+#: title/pc5_ui.c:7586
 msgid "Its background picture, as its loading screen"
 msgstr "Obrázek pozadí jako načítací obrazovka"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7540
+#: title/pc5_ui.c:7590
 msgid "Use PC5's"
 msgstr "Použít PC5"
 
-#: title/pc5_ui.c:7541
+#: title/pc5_ui.c:7591
 msgid "Back to PC5's own loading screen for it"
 msgstr "Zpět na načítací obrazovku PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7545
+#: title/pc5_ui.c:7595
 msgid "Remove library music"
 msgstr "Odebrat hudbu z knihovny"
 
-#: title/pc5_ui.c:7546
+#: title/pc5_ui.c:7596
 msgid "Delete this game's imported music; the original source file is kept"
 msgstr ""
 "Odstranit importovanou hudbu této hry; původní zdrojový soubor zůstane"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7550 title/pc5_ui.c:8551
+#: title/pc5_ui.c:7600 title/pc5_ui.c:8601
 msgid "Tile picture"
 msgstr "Obrázek dlaždice"
 
-#: title/pc5_ui.c:7551
+#: title/pc5_ui.c:7601
 msgid ""
 "Its home screen tile's picture: a square one found online, or one made "
 "from its cover"
@@ -3665,95 +3683,96 @@ msgstr ""
 "Obrázek její dlaždice na domovské obrazovce: čtvercový nalezený online, "
 "nebo vytvořený z obalu"
 
-#: title/pc5_ui.c:7555
+#: title/pc5_ui.c:7605
 #, c-format
 msgid "Its tile, %.40s, starts the game"
 msgstr "Její dlaždice, %.40s, spouští hru"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7556
+#: title/pc5_ui.c:7606
 msgid "Home screen tile"
 msgstr "Dlaždice na domovské obrazovce"
 
-#: title/pc5_ui.c:7557
+#: title/pc5_ui.c:7607
 msgid "A tile on the PS5's home screen that starts it"
 msgstr "Dlaždice na domovské obrazovce PS5, která ji spouští"
 
-#: title/pc5_ui.c:7562
+#: title/pc5_ui.c:7612
 #, c-format
 msgid "Now: %.150s"
 msgstr "Nyní: %.150s"
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7563 title/pc5_ui.c:8248
+#: title/pc5_ui.c:7613 title/pc5_ui.c:8298
 msgid "Change program"
 msgstr "Změnit program"
 
-#: title/pc5_ui.c:7570
+#: title/pc5_ui.c:7620
 msgid "Steam's own library: the game won't find Steam on the console"
 msgstr "Vlastní knihovna Steamu: hra na konzoli Steam nenajde"
 
-#: title/pc5_ui.c:7571
+#: title/pc5_ui.c:7621
 msgid "Stands in for Steam, which the game asks for; Off if it misbehaves"
 msgstr "Zastupuje Steam, který hra vyžaduje; Vypnuto, pokud zlobí"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7575 title/pc5_ui.c:8767
+#: title/pc5_ui.c:7625 title/pc5_ui.c:8817
 msgid "Game files"
 msgstr "Soubory hry"
 
-#: title/pc5_ui.c:7576
+#: title/pc5_ui.c:7626
 msgid "Its folder: copy, move, rename and delete its files"
 msgstr "Její složka: kopírování, přesun, přejmenování a odstranění souborů"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:7580 title/pc5_ui.c:9193
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui.c:7630 title/pc5_ui.c:9248 title/pc5_ui_gog.h:490
 msgid "Update"
 msgstr "Aktualizovat"
 
-#: title/pc5_ui.c:7581
+#: title/pc5_ui.c:7631
 msgid "A newer copy from USB; its saves and settings stay"
 msgstr "Novější kopie z USB; uložené hry a nastavení zůstanou"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7585
+#: title/pc5_ui.c:7635
 msgid "Report a problem"
 msgstr "Nahlásit problém"
 
-#: title/pc5_ui.c:7586
+#: title/pc5_ui.c:7636
 msgid "A QR code for GitHub's form, filled in from the game's newest log"
 msgstr ""
 "QR kód pro formulář na GitHubu, vyplněný z nejnovějšího protokolu hry"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7590
+#: title/pc5_ui.c:7640
 msgid "Report it works"
 msgstr ""
 
-#: title/pc5_ui.c:7591
+#: title/pc5_ui.c:7641
 msgid ""
 "A QR code for the game compatibility form, filled in: adds the game to the "
 "list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7595
+#: title/pc5_ui.c:7645
 #, fuzzy
 msgid "Settings that worked"
 msgstr "Nastavení, která pomohla"
 
-#: title/pc5_ui.c:7596
+#: title/pc5_ui.c:7646
 msgid "A player's settings for it, from the game compatibility list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7600
+#: title/pc5_ui.c:7650
 msgid "Reset Windows"
 msgstr ""
 
-#: title/pc5_ui.c:7601
+#: title/pc5_ui.c:7651
 msgid ""
 "Makes its Windows new, as a fresh install's; its files, saves and settings "
 "stay"
@@ -3761,23 +3780,23 @@ msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7605 title/pc5_ui.c:9293 title/pc5_ui.c:9321
+#: title/pc5_ui.c:7655 title/pc5_ui.c:9348 title/pc5_ui.c:9376
 msgid "Uninstall"
 msgstr "Odinstalovat"
 
-#: title/pc5_ui.c:7606
+#: title/pc5_ui.c:7656
 msgid "Deletes the game, or keeps its saves for later"
 msgstr "Odstraní hru, nebo ponechá její uložené hry na později"
 
-#: title/pc5_ui.c:7619
+#: title/pc5_ui.c:7669
 msgid "What the game sees when you play with the controller."
 msgstr "Co hra vidí, když hrajete s ovladačem."
 
-#: title/pc5_ui.c:7620
+#: title/pc5_ui.c:7670
 msgid "Xbox controller: what most PC games expect. Try this first."
 msgstr "Ovladač Xbox: co čeká většina her pro PC. Zkuste ho jako první."
 
-#: title/pc5_ui.c:7621
+#: title/pc5_ui.c:7671
 msgid ""
 "DualSense: a PS5 controller plugged into a PC, with PlayStation buttons in "
 "games that support it."
@@ -3785,7 +3804,7 @@ msgstr ""
 "DualSense: ovladač PS5 připojený k PC, s tlačítky PlayStation ve hrách, "
 "které je podporují."
 
-#: title/pc5_ui.c:7622
+#: title/pc5_ui.c:7672
 msgid ""
 "Keyboard & mouse: for games with no controller support. The buttons press "
 "keys and the sticks move the mouse; Button mapping changes which key each "
@@ -3795,7 +3814,7 @@ msgstr ""
 "páčky hýbou myší; v nabídce Přiřazení tlačítek zvolíte, jakou klávesu "
 "které tlačítko posílá."
 
-#: title/pc5_ui.c:7625
+#: title/pc5_ui.c:7675
 msgid ""
 "What each button, stick and the touchpad sends to the game with Keyboard & "
 "mouse."
@@ -3803,7 +3822,7 @@ msgstr ""
 "Co každé tlačítko, páčka a dotyková plocha posílá hře v režimu Klávesnice "
 "a myš."
 
-#: title/pc5_ui.c:7626
+#: title/pc5_ui.c:7676
 msgid ""
 "Touchpad: One button (a click sends one key), Halves and swipes (a key for "
 "each half's click and each quick swipe up, down, left or right), or Mouse "
@@ -3814,42 +3833,42 @@ msgstr ""
 "přejetí nahoru, dolů, doleva nebo doprava) nebo Myš (prst pohybuje "
 "ukazatelem jako na notebooku)."
 
-#: title/pc5_ui.c:7627
+#: title/pc5_ui.c:7677
 msgid "Two-finger click: PC5's on-screen keyboard, or a key of its own."
 msgstr ""
 "Kliknutí dvěma prsty: klávesnice na obrazovce v PC5, nebo vlastní klávesa."
 
-#: title/pc5_ui.c:7628
+#: title/pc5_ui.c:7678
 msgid "Save as my mapping keeps your layout for every game set up after it."
 msgstr ""
 "Uložit jako mé přiřazení zachová vaše rozložení pro každou hru nastavenou "
 "potom."
 
-#: title/pc5_ui.c:7631
+#: title/pc5_ui.c:7681
 msgid "Whether the game sees the Create button."
 msgstr ""
 
-#: title/pc5_ui.c:7632
+#: title/pc5_ui.c:7682
 msgid ""
 "Sent: the game sees it, as Back (Select) on an Xbox controller or as "
 "Create on a DualSense."
 msgstr ""
 
-#: title/pc5_ui.c:7633
+#: title/pc5_ui.c:7683
 msgid ""
 "Not sent: the game never sees it, so taking a screenshot with the PS5's "
 "Create button doesn't press anything in the game."
 msgstr ""
 
-#: title/pc5_ui.c:7636
+#: title/pc5_ui.c:7686
 msgid "Whether the mouse pointer shows over the game."
 msgstr "Zda se ukazatel myši zobrazuje nad hrou."
 
-#: title/pc5_ui.c:7637
+#: title/pc5_ui.c:7687
 msgid "Normal: the game decides, as on a PC."
 msgstr "Normální: rozhoduje hra, jako na PC."
 
-#: title/pc5_ui.c:7638
+#: title/pc5_ui.c:7688
 msgid ""
 "Auto-hide: hidden after 5 seconds without moving or clicking, for a game "
 "that leaves it on the screen."
@@ -3857,7 +3876,7 @@ msgstr ""
 "Automaticky skrýt: skryje se po 5 sekundách bez pohybu či kliknutí, pro "
 "hru, která ho nechává na obrazovce."
 
-#: title/pc5_ui.c:7641
+#: title/pc5_ui.c:7691
 msgid ""
 "How the game's pictures are made on the console. Auto is right for almost "
 "every game; the others are for a game that won't start or shows a wrong "
@@ -3867,7 +3886,7 @@ msgstr ""
 "každou hru; ostatní jsou pro hru, která se nespustí nebo ukazuje špatný "
 "obraz."
 
-#: title/pc5_ui.c:7643
+#: title/pc5_ui.c:7693
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto."
@@ -3875,12 +3894,12 @@ msgstr ""
 "Alternativní: jiný způsob vykreslení hry. Zkuste ho, když je obraz s "
 "volbou Automaticky špatně."
 
-#: title/pc5_ui.c:7644
+#: title/pc5_ui.c:7694
 msgid ""
 "2D only: for a 2D game that flickers or shows only part of its screen."
 msgstr "Jen 2D: pro 2D hru, která bliká nebo ukazuje jen část své obrazovky."
 
-#: title/pc5_ui.c:7646
+#: title/pc5_ui.c:7696
 msgid ""
 "Alternative: slower than Auto. Try it if the game won't start or its "
 "picture is wrong."
@@ -3888,18 +3907,18 @@ msgstr ""
 "Alternativní: pomalejší než Automaticky. Zkuste ho, když se hra nespustí "
 "nebo má špatný obraz."
 
-#: title/pc5_ui.c:7648
+#: title/pc5_ui.c:7698
 msgid ""
 "Auto: OpenGL is ready for the game in case it asks for it while it runs."
 msgstr ""
 
-#: title/pc5_ui.c:7649
+#: title/pc5_ui.c:7699
 msgid ""
 "Windows only: without OpenGL. Try it if the game starts or draws worse "
 "with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:7651
+#: title/pc5_ui.c:7701
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto. Some mods need it."
@@ -3907,15 +3926,15 @@ msgstr ""
 "Alternativní: jiný způsob vykreslení hry. Zkuste ho, když je obraz s "
 "volbou Automaticky špatně. Některé mody ho potřebují."
 
-#: title/pc5_ui.c:7652
+#: title/pc5_ui.c:7702
 msgid "Compatibility (slow): the slowest, but it starts the most games."
 msgstr "Kompatibilní (pomalý): nejpomalejší, ale spustí nejvíc her."
 
-#: title/pc5_ui.c:7654
+#: title/pc5_ui.c:7704
 msgid "Choose the row to see each one with what it does."
 msgstr "Vyberte řádek a uvidíte každou volbu s tím, co dělá."
 
-#: title/pc5_ui.c:7657
+#: title/pc5_ui.c:7707
 msgid ""
 "Makes extra frames between the game's own, so movement looks smoother. It "
 "can add a little delay to the controls."
@@ -3923,11 +3942,11 @@ msgstr ""
 "Vytváří další snímky mezi snímky hry, takže pohyb vypadá plynuleji. Může "
 "mírně zpozdit ovládání."
 
-#: title/pc5_ui.c:7658
+#: title/pc5_ui.c:7708
 msgid "30 → 60 fps: the game is held at 30 fps and shown at 60."
 msgstr "30 → 60 fps: hra se drží na 30 fps a zobrazuje v 60."
 
-#: title/pc5_ui.c:7659
+#: title/pc5_ui.c:7709
 msgid ""
 "60 → 120 fps: held at 60 and shown at 120, on a 120 Hz TV with 120 Hz "
 "output on in Settings."
@@ -3935,7 +3954,7 @@ msgstr ""
 "60 → 120 fps: drženo na 60 a zobrazeno ve 120, na televizoru 120 Hz s "
 "volbou Výstup 120 Hz zapnutou v Nastavení."
 
-#: title/pc5_ui.c:7660
+#: title/pc5_ui.c:7710
 msgid ""
 "40 → 120 fps: held at 40, two frames made between each two, for a game "
 "that can't hold 60."
@@ -3943,29 +3962,29 @@ msgstr ""
 "40 → 120 fps: drženo na 40, mezi každé dva snímky se vytvoří dva, pro hru, "
 "která neudrží 60."
 
-#: title/pc5_ui.c:7663
+#: title/pc5_ui.c:7713
 msgid ""
 "Holds the game to a steady frame rate. A game that jumps between fast and "
 "slow feels smoother kept at a rate it can always reach."
 msgstr ""
 
-#: title/pc5_ui.c:7664
+#: title/pc5_ui.c:7714
 msgid "30 fps: for a demanding game that can't hold 60."
 msgstr ""
 
-#: title/pc5_ui.c:7665
+#: title/pc5_ui.c:7715
 msgid ""
 "40 or 60 fps: with 120 Hz output on in Settings and a TV that takes it, "
 "where 40 is shown evenly."
 msgstr ""
 
-#: title/pc5_ui.c:7666
+#: title/pc5_ui.c:7716
 msgid ""
 "It works on games drawn with DirectX, OpenGL or Vulkan. It is off while "
 "Frame generation is on."
 msgstr ""
 
-#: title/pc5_ui.c:7669
+#: title/pc5_ui.c:7719
 msgid ""
 "The size the game is drawn at. The console always shows 4K, so a smaller "
 "picture is scaled up."
@@ -3973,46 +3992,46 @@ msgstr ""
 "Velikost, ve které se hra vykresluje. Konzole vždy zobrazuje 4K, takže "
 "menší obraz se zvětší."
 
-#: title/pc5_ui.c:7670
+#: title/pc5_ui.c:7720
 msgid "1080p: the fastest, and right for most games."
 msgstr "1080p: nejrychlejší a vhodné pro většinu her."
 
-#: title/pc5_ui.c:7671
+#: title/pc5_ui.c:7721
 msgid "1440p: sharper, but slower."
 msgstr "1440p: ostřejší, ale pomalejší."
 
-#: title/pc5_ui.c:7672
+#: title/pc5_ui.c:7722
 msgid ""
 "4K: the sharpest, four times the work of 1080p: only for light games."
 msgstr ""
 "4K: nejostřejší, čtyřikrát víc práce než 1080p: jen pro nenáročné hry."
 
-#: title/pc5_ui.c:7675
+#: title/pc5_ui.c:7725
 msgid "The shape of the picture on the TV."
 msgstr "Tvar obrazu na televizoru."
 
-#: title/pc5_ui.c:7676
+#: title/pc5_ui.c:7726
 msgid ""
 "Keep: the picture's own shape. An older 4:3 game gets black bars at the "
 "sides."
 msgstr ""
 "Zachovat: vlastní tvar obrazu. Starší hra 4:3 má po stranách černé pruhy."
 
-#: title/pc5_ui.c:7677
+#: title/pc5_ui.c:7727
 msgid "Stretch: fills the whole screen, so a 4:3 picture gets wider."
 msgstr "Roztáhnout: vyplní celou obrazovku, takže obraz 4:3 se rozšíří."
 
-#: title/pc5_ui.c:7680
+#: title/pc5_ui.c:7730
 msgid "How much memory an older 32-bit game may use."
 msgstr "Kolik paměti smí použít starší 32bitová hra."
 
-#: title/pc5_ui.c:7681
+#: title/pc5_ui.c:7731
 msgid "Auto: as on Windows, 4 GB for a game made for it, otherwise 2 GB."
 msgstr ""
 "Automaticky: jako ve Windows, 4 GB pro hru, která je na to dělaná, jinak 2 "
 "GB."
 
-#: title/pc5_ui.c:7682
+#: title/pc5_ui.c:7732
 msgid ""
 "4 GB: for a game that runs out of memory, often with big mods. Set it back "
 "to Auto if the game misbehaves."
@@ -4020,7 +4039,7 @@ msgstr ""
 "4 GB: pro hru, které dochází paměť, často s velkými mody. Pokud hra zlobí, "
 "vraťte Automaticky."
 
-#: title/pc5_ui.c:7685
+#: title/pc5_ui.c:7735
 msgid ""
 "How much graphics memory the game is told the console has. The PS5's "
 "memory is shared by the game and its graphics, so more for graphics leaves "
@@ -4029,19 +4048,19 @@ msgstr ""
 "Kolik grafické paměti konzole hře hlásí. Paměť PS5 sdílí hra a její "
 "grafika, takže víc pro grafiku znamená méně pro hru."
 
-#: title/pc5_ui.c:7687
+#: title/pc5_ui.c:7737
 msgid ""
 "512 MB or 1 GB: less for textures, more for the game, for one that runs "
 "out of memory."
 msgstr ""
 "512 MB nebo 1 GB: méně pro textury, víc pro hru, když jí dochází paměť."
 
-#: title/pc5_ui.c:7688
+#: title/pc5_ui.c:7738
 msgid ""
 "Auto: 2 GB at most, so older games don't get confused by a large number."
 msgstr "Automaticky: nejvýš 2 GB, aby se starší hry nezmátly velkým číslem."
 
-#: title/pc5_ui.c:7689
+#: title/pc5_ui.c:7739
 msgid ""
 "3 GB or Maximum: for a game that says there is too little. Set it back to "
 "Auto if it misbehaves."
@@ -4049,40 +4068,40 @@ msgstr ""
 "3 GB nebo Maximum: pro hru, která vidí příliš málo. Když zlobí, vraťte "
 "Automaticky."
 
-#: title/pc5_ui.c:7691
+#: title/pc5_ui.c:7741
 msgid ""
 "2 GB or 3 GB: less for textures, more for the game, for one that runs out "
 "of memory."
 msgstr ""
 "2 GB nebo 3 GB: méně pro textury, víc pro hru, když jí dochází paměť."
 
-#: title/pc5_ui.c:7692
+#: title/pc5_ui.c:7742
 msgid "Auto: 4 GB, room for both."
 msgstr "Automaticky: 4 GB, místo pro obojí."
 
-#: title/pc5_ui.c:7693
+#: title/pc5_ui.c:7743
 msgid ""
 "5 GB or 6 GB: more for textures. Set it back to Auto if the game runs out "
 "of memory."
 msgstr ""
 "5 GB nebo 6 GB: víc pro textury. Pokud hře dojde paměť, vraťte Automaticky."
 
-#: title/pc5_ui.c:7694
+#: title/pc5_ui.c:7744
 msgid ""
 "Maximum: all of it, only for a game that won't start because it sees too "
 "little."
 msgstr ""
 "Maximum: všechna, jen pro hru, která se nespustí, protože jí vidí málo."
 
-#: title/pc5_ui.c:7698
+#: title/pc5_ui.c:7748
 msgid "How many speakers the game is told the console has."
 msgstr "Kolik reproduktorů má konzole podle hry."
 
-#: title/pc5_ui.c:7699
+#: title/pc5_ui.c:7749
 msgid "Stereo: two, right for a TV or headphones."
 msgstr "Stereo: dva, pro TV nebo sluchátka."
 
-#: title/pc5_ui.c:7700
+#: title/pc5_ui.c:7750
 msgid ""
 "5.1 or 7.1: the game plays each sound on its own speaker of a surround "
 "system, and the PS5 sends it on as it does its own games' sound."
@@ -4090,21 +4109,21 @@ msgstr ""
 "5.1 nebo 7.1: hra přehrává každý zvuk z jeho vlastního reproduktoru "
 "prostorové soustavy a PS5 ho posílá dál jako zvuk svých vlastních her."
 
-#: title/pc5_ui.c:7701
+#: title/pc5_ui.c:7751
 msgid ""
 "If the game is silent or plays only from the front, set it back to Stereo."
 msgstr "Když je hra potichu nebo hraje jen zepředu, vraťte Stereo."
 
-#: title/pc5_ui.c:7704
+#: title/pc5_ui.c:7754
 msgid ""
 "Changes how the game's work is shared out on the console's processor."
 msgstr "Mění, jak se práce hry rozděluje na procesoru konzole."
 
-#: title/pc5_ui.c:7705
+#: title/pc5_ui.c:7755
 msgid "Off: the fastest for most games."
 msgstr "Vypnuto: nejrychlejší pro většinu her."
 
-#: title/pc5_ui.c:7706
+#: title/pc5_ui.c:7756
 msgid ""
 "On: the game's work takes turns, as on a PC. Try it if the game freezes, "
 "stutters or hangs while loading; it can be a little slower."
@@ -4112,7 +4131,7 @@ msgstr ""
 "Zapnuto: práce hry se střídá jako na PC. Zkuste to, když hra zamrzá, trhá "
 "se nebo se zasekne při načítání; může být trochu pomalejší."
 
-#: title/pc5_ui.c:7709
+#: title/pc5_ui.c:7759
 msgid ""
 "Many PC games need Steam running to start. The console has no Steam, so "
 "PC5 stands in for it."
@@ -4120,11 +4139,11 @@ msgstr ""
 "Mnoho her pro PC potřebuje ke spuštění běžící Steam. Konzole Steam nemá, a "
 "tak ho PC5 zastoupí."
 
-#: title/pc5_ui.c:7710
+#: title/pc5_ui.c:7760
 msgid "Auto: the game starts as if Steam were running, offline."
 msgstr "Automaticky: hra se spustí, jako by Steam běžel, offline."
 
-#: title/pc5_ui.c:7711
+#: title/pc5_ui.c:7761
 msgid ""
 "Off: the game's own Steam files are used. It won't find Steam and may not "
 "start; only for a game that misbehaves with Auto."
@@ -4132,153 +4151,153 @@ msgstr ""
 "Vypnuto: použijí se vlastní soubory Steamu hry. Nenajde Steam a nemusí se "
 "spustit; jen pro hru, která s volbou Automaticky zlobí."
 
-#: title/pc5_ui.c:7714
+#: title/pc5_ui.c:7764
 msgid ""
 "A player who got this game running put their settings in the game "
 "compatibility list (Report it works)."
 msgstr ""
 
-#: title/pc5_ui.c:7715
+#: title/pc5_ui.c:7765
 msgid ""
 "Choose it to see what they changed, and use the same settings. The game's "
 "other settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:7718
+#: title/pc5_ui.c:7768
 msgid ""
 "Makes the game's Windows new, as a fresh install has it. Use it when a "
 "game that used to work stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:7719
+#: title/pc5_ui.c:7769
 msgid ""
 "What stays: the game's files, its saves in its Windows user folders "
 "(AppData, Documents, Saved Games) and PC5's settings for it."
 msgstr ""
 
-#: title/pc5_ui.c:7720
+#: title/pc5_ui.c:7770
 msgid ""
 "What goes back to its default: the Windows settings the game kept in the "
 "registry. Some games keep options or saves there; the old registry is kept "
 "in the game's pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:7782
+#: title/pc5_ui.c:7832
 msgid "About"
 msgstr "Informace"
 
-#: title/pc5_ui.c:7782 title/pc5_ui.c:8556
+#: title/pc5_ui.c:7832 title/pc5_ui.c:8606
 msgid "Receive from phone"
 msgstr "Přijmout z telefonu"
 
-#: title/pc5_ui.c:7810
+#: title/pc5_ui.c:7860
 msgid "Touchpad + OPTIONS for 2 s still leaves the game"
 msgstr "Dotyková plocha + OPTIONS na 2 s hru stále opustí"
 
-#: title/pc5_ui.c:7812
+#: title/pc5_ui.c:7862
 msgid "Two fingers: PC5's on-screen keyboard, or a key of its own"
 msgstr "Dva prsty: klávesnice na obrazovce v PC5, nebo vlastní klávesa"
 
-#: title/pc5_ui.c:7815
+#: title/pc5_ui.c:7865
 msgid "A key for each half's click and each quick swipe"
 msgstr "Klávesa pro kliknutí na každou polovinu a každé rychlé přejetí"
 
-#: title/pc5_ui.c:7816
+#: title/pc5_ui.c:7866
 msgid "A finger moves the pointer; a click sends its key"
 msgstr "Prst pohybuje ukazatelem; kliknutí pošle svou klávesu"
 
-#: title/pc5_ui.c:7817
+#: title/pc5_ui.c:7867
 msgid "The whole touchpad is one button"
 msgstr "Celá dotyková plocha je jedno tlačítko"
 
-#: title/pc5_ui.c:7827
+#: title/pc5_ui.c:7877
 msgid "Right stick"
 msgstr "Pravá páčka"
 
-#: title/pc5_ui.c:7827
+#: title/pc5_ui.c:7877
 msgid "Left stick"
 msgstr "Levá páčka"
 
-#: title/pc5_ui.c:7835
+#: title/pc5_ui.c:7885
 msgid "Pointer speed"
 msgstr "Rychlost ukazatele"
 
 #. which picture is shown: 3 of 12.
-#: title/pc5_ui.c:7836 title/pc5_ui.c:8030 title/pc5_ui.c:8694
+#: title/pc5_ui.c:7886 title/pc5_ui.c:8080 title/pc5_ui.c:8744
 #, c-format
 msgid "%d of %d"
 msgstr "%d z %d"
 
-#: title/pc5_ui.c:7839
+#: title/pc5_ui.c:7889
 msgid "Slow pointer button"
 msgstr "Tlačítko pomalého ukazatele"
 
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:7843
+#: title/pc5_ui.c:7893
 msgid "    Slower by"
 msgstr "    Zpomalení o"
 
-#: title/pc5_ui.c:7848
+#: title/pc5_ui.c:7898
 msgid "Click"
 msgstr "Kliknutí"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7851
+#: title/pc5_ui.c:7901
 msgid "Slows the pointer"
 msgstr "Zpomalí ukazatel"
 
-#: title/pc5_ui.c:7853
+#: title/pc5_ui.c:7903
 msgid "On-screen keyboard"
 msgstr "Klávesnice na obrazovce"
 
-#: title/pc5_ui.c:7861
+#: title/pc5_ui.c:7911
 msgid "Reset to default"
 msgstr "Obnovit výchozí"
 
-#: title/pc5_ui.c:7864
+#: title/pc5_ui.c:7914
 msgid "Save as my mapping"
 msgstr "Uložit jako mé přiřazení"
 
-#: title/pc5_ui.c:7867
+#: title/pc5_ui.c:7917
 msgid "Use my mapping"
 msgstr "Použít mé přiřazení"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7879
+#: title/pc5_ui.c:7929
 msgid "Choose a key"
 msgstr "Vybrat klávesu"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7879 title/pc5_ui.c:9384
+#: title/pc5_ui.c:7929 title/pc5_ui.c:9439
 msgid "Reset"
 msgstr "Obnovit"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:7880 title/pc5_ui.c:8924 title/pc5_ui.c:8995
+#: title/pc5_ui.c:7930 title/pc5_ui.c:8974 title/pc5_ui.c:9045
 msgid "Save"
 msgstr "Uložit"
 
-#: title/pc5_ui.c:7880
+#: title/pc5_ui.c:7930
 msgid "Use"
 msgstr "Použít"
 
-#: title/pc5_ui.c:7901
+#: title/pc5_ui.c:7951
 #, c-format
 msgid "What %s sends"
 msgstr "Co posílá %s"
 
-#: title/pc5_ui.c:7919
+#: title/pc5_ui.c:7969
 msgid "The usual way for older games like this one, with their 2D and 3D."
 msgstr "Obvyklý způsob pro starší hry, jako je tato, s jejich 2D i 3D."
 
-#: title/pc5_ui.c:7920
+#: title/pc5_ui.c:7970
 msgid ""
 "Draws as Windows programs do, with OpenGL ready in case the game asks for "
 "it. Leave it here unless the game won't start or its picture is wrong."
 msgstr ""
 
-#: title/pc5_ui.c:7921
+#: title/pc5_ui.c:7971
 msgid ""
 "The fastest, and what most games want. Leave it here unless the game won't "
 "start or its picture is wrong."
@@ -4286,13 +4305,13 @@ msgstr ""
 "Nejrychlejší a to, co chce většina her. Nechte ho, pokud se hra spouští a "
 "obraz je v pořádku."
 
-#: title/pc5_ui.c:7923
+#: title/pc5_ui.c:7973
 msgid ""
 "Draws as Windows programs do, without OpenGL. For a game that starts or "
 "draws worse with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:7925
+#: title/pc5_ui.c:7975
 msgid ""
 "Another way to draw the game, slower than Auto. Try it if the game won't "
 "start or its picture is wrong."
@@ -4300,7 +4319,7 @@ msgstr ""
 "Jiný způsob vykreslení hry, pomalejší než Automaticky. Zkuste ho, když se "
 "hra nespustí nebo má špatný obraz."
 
-#: title/pc5_ui.c:7927
+#: title/pc5_ui.c:7977
 msgid ""
 "Draws everything in 2D, the way ordinary Windows programs are drawn. For a "
 "2D game that flickers or shows only part of its screen; a game with 3D "
@@ -4310,7 +4329,7 @@ msgstr ""
 "hru, která bliká nebo ukazuje jen část své obrazovky; hra se 3D scénami se "
 "s ním nespustí."
 
-#: title/pc5_ui.c:7929
+#: title/pc5_ui.c:7979
 msgid ""
 "Another way to draw the game. Try it if the picture is wrong with Auto; "
 "faster than Compatibility. Some mods need it."
@@ -4318,7 +4337,7 @@ msgstr ""
 "Jiný způsob vykreslení hry. Zkuste ho, když je obraz s volbou Automaticky "
 "špatně; rychlejší než Kompatibilní. Některé mody ho potřebují."
 
-#: title/pc5_ui.c:7930
+#: title/pc5_ui.c:7980
 msgid ""
 "The slowest, but it starts the most games. Try it if the game won't start "
 "with the others."
@@ -4326,16 +4345,16 @@ msgstr ""
 "Nejpomalejší, ale spustí nejvíc her. Zkuste ho, když se hra s ostatními "
 "nespustí."
 
-#: title/pc5_ui.c:7951
+#: title/pc5_ui.c:8001
 #, c-format
 msgid "The game uses %s"
 msgstr "Hra používá %s"
 
-#: title/pc5_ui.c:7963
+#: title/pc5_ui.c:8013
 msgid "In use"
 msgstr "Používá se"
 
-#: title/pc5_ui.c:7983
+#: title/pc5_ui.c:8033
 msgid ""
 "PC5 runs your PC games with prospero-win: Wine, DXVK for Direct3D 8 to 11, "
 "VKD3D-Proton for Direct3D 12, and Mesa (RADV for Vulkan, Zink for OpenGL)."
@@ -4343,7 +4362,7 @@ msgstr ""
 "PC5 spouští vaše PC hry pomocí prospero-win: Wine, DXVK pro Direct3D 8 až "
 "11, VKD3D-Proton pro Direct3D 12 a Mesa (RADV pro Vulkan, Zink pro OpenGL)."
 
-#: title/pc5_ui.c:7985
+#: title/pc5_ui.c:8035
 msgid ""
 "Covers come from Steam, GOG, PCGamingWiki and Wikidata, and SteamGridDB "
 "with your key. No game is part of PC5."
@@ -4351,220 +4370,220 @@ msgstr ""
 "Obaly pocházejí ze Steamu, GOG, PCGamingWiki a Wikidata a se SteamGridDB s "
 "vaším klíčem. Žádná hra není součástí PC5."
 
-#: title/pc5_ui.c:7986
+#: title/pc5_ui.c:8036
 msgid "Free software under the GNU GPL 3.0 or later."
 msgstr "Svobodný software pod licencí GNU GPL 3.0 nebo novější."
 
 #. About PC5: the version (2.0.7 · PPSA11018).
-#: title/pc5_ui.c:7995
+#: title/pc5_ui.c:8045
 #, c-format
 msgid "version %s"
 msgstr "verze %s"
 
-#: title/pc5_ui.c:8001
+#: title/pc5_ui.c:8051
 msgid "Like PC5?"
 msgstr "Líbí se vám PC5?"
 
-#: title/pc5_ui.c:8004
+#: title/pc5_ui.c:8054
 msgid "Buy me a coffee"
 msgstr "Kupte mi kávu"
 
-#: title/pc5_ui.c:8008
+#: title/pc5_ui.c:8058
 #, c-format
 msgid "Games are kept in %.150s"
 msgstr "Hry jsou uloženy v %.150s"
 
-#: title/pc5_ui.c:8012
+#: title/pc5_ui.c:8062
 #, c-format
 msgid "%s free on the console"
 msgstr "Volné místo v konzoli: %s"
 
-#: title/pc5_ui.c:8077
+#: title/pc5_ui.c:8127
 msgid "INSTALL folder"
 msgstr "Složka INSTALL"
 
-#: title/pc5_ui.c:8079
+#: title/pc5_ui.c:8129
 #, c-format
 msgid "INSTALL folder, %.20s"
 msgstr "Složka INSTALL, %.20s"
 
-#: title/pc5_ui.c:8095
+#: title/pc5_ui.c:8145
 msgid "No program found: it will be skipped"
 msgstr "Nenalezen žádný program: bude přeskočena"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8099
+#: title/pc5_ui.c:8149
 #, c-format
 msgid "%s · %d-bit · %s · %s"
 msgstr "%s · %d bit · %s · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8112
+#: title/pc5_ui.c:8162
 #, c-format
 msgid "%d-bit · %s · %s%s"
 msgstr "%d bit · %s · %s%s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8113 title/pc5_ui.c:8131
+#: title/pc5_ui.c:8163 title/pc5_ui.c:8181
 msgid " · chosen"
 msgstr " · vybráno"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8114
+#: title/pc5_ui.c:8164
 msgid " · offered at Play"
 msgstr " · nabízeno při hraní"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8130 title/pc5_ui.c:8208
+#: title/pc5_ui.c:8180 title/pc5_ui.c:8258
 #, c-format
 msgid "%d-bit · %s"
 msgstr "%d bit · %s"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8145
+#: title/pc5_ui.c:8195
 msgid "Jan"
 msgstr "led"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8145
+#: title/pc5_ui.c:8195
 msgid "Feb"
 msgstr "úno"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8145
+#: title/pc5_ui.c:8195
 msgid "Mar"
 msgstr "bře"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8145
+#: title/pc5_ui.c:8195
 msgid "Apr"
 msgstr "dub"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8145
+#: title/pc5_ui.c:8195
 msgid "May"
 msgstr "kvě"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8145
+#: title/pc5_ui.c:8195
 msgid "Jun"
 msgstr "čvn"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8146
+#: title/pc5_ui.c:8196
 msgid "Jul"
 msgstr "čvc"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8146
+#: title/pc5_ui.c:8196
 msgid "Aug"
 msgstr "srp"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8146
+#: title/pc5_ui.c:8196
 msgid "Sep"
 msgstr "zář"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8146
+#: title/pc5_ui.c:8196
 msgid "Oct"
 msgstr "říj"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8146
+#: title/pc5_ui.c:8196
 msgid "Nov"
 msgstr "lis"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8146
+#: title/pc5_ui.c:8196
 msgid "Dec"
 msgstr "pro"
 
-#: title/pc5_ui.c:8148
+#: title/pc5_ui.c:8198
 #, c-format
 msgid "Saves of %s"
 msgstr "Uložené hry: %s"
 
 #. the day, the month (Jan to Dec, translated on their own) and the year: put them in your order with %1$d, %2$s, %3$d.
-#: title/pc5_ui.c:8157
+#: title/pc5_ui.c:8207
 #, c-format
 msgid "Kept %d %s %d; installing it again puts them back"
 msgstr "Ponecháno %d. %s %d; opětovná instalace je vrátí"
 
-#: title/pc5_ui.c:8160
+#: title/pc5_ui.c:8210
 msgid "Kept when it was uninstalled; installing it again puts them back"
 msgstr "Ponecháno při odinstalaci; opětovná instalace je vrátí"
 
-#: title/pc5_ui.c:8196
+#: title/pc5_ui.c:8246
 #, c-format
 msgid "Cover %d of %d"
 msgstr "Obal %d z %d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8197
+#: title/pc5_ui.c:8247
 #, c-format
 msgid "Made from the game's icon · %d of %d"
 msgstr "Vytvořeno z ikony hry · %d z %d"
 
-#: title/pc5_ui.c:8205
+#: title/pc5_ui.c:8255
 msgid "Program"
 msgstr "Program"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8206
+#: title/pc5_ui.c:8256
 msgid "none found"
 msgstr "nenalezen"
 
-#: title/pc5_ui.c:8207
+#: title/pc5_ui.c:8257
 msgid "Runs as"
 msgstr "Běží jako"
 
-#: title/pc5_ui.c:8212
+#: title/pc5_ui.c:8262
 #, c-format
 msgid "%s in %u file"
 msgstr "%s (souborů: %u)"
 
-#: title/pc5_ui.c:8212
+#: title/pc5_ui.c:8262
 #, c-format
 msgid "%s in %u files"
 msgstr "%s (souborů: %u)"
 
-#: title/pc5_ui.c:8213
+#: title/pc5_ui.c:8263
 msgid "Space"
 msgstr "Místo"
 
-#: title/pc5_ui.c:8217
+#: title/pc5_ui.c:8267
 #, c-format
 msgid "%s free after installing"
 msgstr "Po instalaci volných %s"
 
-#: title/pc5_ui.c:8217
+#: title/pc5_ui.c:8267
 #, c-format
 msgid "not enough: %s free"
 msgstr "nestačí: volných %s"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8219
+#: title/pc5_ui.c:8269
 msgid "unknown"
 msgstr "neznámé"
 
-#: title/pc5_ui.c:8232
+#: title/pc5_ui.c:8282
 #, c-format
 msgid ""
 "This copy has %s, which its store doesn't ship. Games with it often close "
 "before starting: try a copy as its store ships it."
 msgstr ""
 
-#: title/pc5_ui.c:8238
+#: title/pc5_ui.c:8288
 msgid ""
 "A .NET program: PC5 sets up what it needs the first time a .NET game "
 "starts."
 msgstr ""
 "Program .NET: PC5 připraví, co potřebuje, při prvním spuštění hry .NET."
 
-#: title/pc5_ui.c:8242
+#: title/pc5_ui.c:8292
 msgid ""
 "The game is copied once and checked, to the console or, with a USB drive "
 "plugged in, to its PC5 folder. Whether a game runs is only known by trying "
@@ -4574,36 +4593,36 @@ msgstr ""
 "disk, do jeho složky PC5. Zda hra běží, se pozná, až když ji vyzkoušíte."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8246 title/pc5_ui.c:8542
+#: title/pc5_ui.c:8296 title/pc5_ui.c:8592
 msgid "Done"
 msgstr "Hotovo"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8247 title/pc5_ui.c:8728
+#: title/pc5_ui.c:8297 title/pc5_ui.c:8778
 msgid "Other covers"
 msgstr "Jiné obaly"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8258 title/pc5_ui.c:8274
+#: title/pc5_ui.c:8308 title/pc5_ui.c:8324
 msgid "Look again"
 msgstr "Hledat znovu"
 
-#: title/pc5_ui.c:8259
+#: title/pc5_ui.c:8309
 #, c-format
 msgid "Update %s from USB"
 msgstr "Aktualizace z USB: %s"
 
-#: title/pc5_ui.c:8259 title/pc5_ui.c:9135 title/pc5_ui.c:9187
-#: title/pc5_ui.c:9302 title/pc5_ui.c:9337 title/pc5_ui.c:9378
-#: title/pc5_ui.c:9453
+#: title/pc5_ui.c:8309 title/pc5_ui.c:9185 title/pc5_ui.c:9242
+#: title/pc5_ui.c:9357 title/pc5_ui.c:9392 title/pc5_ui.c:9433
+#: title/pc5_ui.c:9508
 msgid "the game"
 msgstr "hra"
 
-#: title/pc5_ui.c:8260 title/pc5_ui.c:8277
+#: title/pc5_ui.c:8310 title/pc5_ui.c:8327
 msgid "No game folders found"
 msgstr "Nenalezeny žádné složky her"
 
-#: title/pc5_ui.c:8261
+#: title/pc5_ui.c:8311
 msgid ""
 "Put the newer copy's folder (the one with the game's .exe in it) at the "
 "top of a USB drive formatted as exFAT, plug the drive into the PS5, then "
@@ -4612,26 +4631,26 @@ msgstr ""
 "Dejte složku novější kopie (tu, ve které je .exe hry) do kořene USB disku "
 "naformátovaného jako exFAT, připojte disk k PS5 a hledejte znovu."
 
-#: title/pc5_ui.c:8268
+#: title/pc5_ui.c:8318
 #, c-format
 msgid "Install ticked (%d)"
 msgstr "Instalovat zaškrtnuté (%d)"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8272
+#: title/pc5_ui.c:8322
 msgid "Install one"
 msgstr "Instalovat jednu"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8273 title/pc5_ui.c:8791
+#: title/pc5_ui.c:8323 title/pc5_ui.c:8841
 msgid "Tick"
 msgstr "Zaškrtnout"
 
-#: title/pc5_ui.c:8276
+#: title/pc5_ui.c:8326
 msgid "Install games from the INSTALL folder"
 msgstr "Instalovat hry ze složky INSTALL"
 
-#: title/pc5_ui.c:8278
+#: title/pc5_ui.c:8328
 msgid ""
 "Put each game's folder (the one with its .exe in it) at the top of a USB "
 "drive formatted as exFAT, plug the drive into the PS5, then look again."
@@ -4639,159 +4658,160 @@ msgstr ""
 "Dejte složku každé hry (tu, ve které je její .exe) do kořene USB disku "
 "naformátovaného jako exFAT, připojte disk k PS5 a hledejte znovu."
 
-#: title/pc5_ui.c:8293
+#: title/pc5_ui.c:8343
 msgid "Making a new Windows from PC5's template"
 msgstr ""
 
-#: title/pc5_ui.c:8294
+#: title/pc5_ui.c:8344
 #, fuzzy
 msgid "Deleting the old Windows"
 msgstr "Odstraňování starých souborů"
 
-#: title/pc5_ui.c:8294
+#: title/pc5_ui.c:8344
 msgid "Moving the game's files, saves and settings into it"
 msgstr ""
 
-#: title/pc5_ui.c:8297
+#: title/pc5_ui.c:8347
 msgid "Putting back its saves and settings"
 msgstr "Vracení uložených her a nastavení"
 
-#: title/pc5_ui.c:8297
+#: title/pc5_ui.c:8347
 msgid "Setting up the game's Windows"
 msgstr "Příprava Windows pro hru"
 
-#: title/pc5_ui.c:8300
+#: title/pc5_ui.c:8350
 msgid "Copying the newer version"
 msgstr "Kopírování novější verze"
 
-#: title/pc5_ui.c:8300
+#: title/pc5_ui.c:8350
 msgid "Copying the game"
 msgstr "Kopírování hry"
 
-#: title/pc5_ui.c:8301
+#: title/pc5_ui.c:8351
 msgid "Checking the copy against the USB drive"
 msgstr "Kontrola kopie podle USB disku"
 
-#: title/pc5_ui.c:8302 title/pc5_ui.c:8603
+#: title/pc5_ui.c:8352 title/pc5_ui.c:8653 title/pc5_ui_gog.h:518
 msgid "Putting the new files in place"
 msgstr "Umísťování nových souborů"
 
-#: title/pc5_ui.c:8302 title/pc5_ui.c:8304
+#: title/pc5_ui.c:8352 title/pc5_ui.c:8354 title/pc5_ui_gog.h:519
 msgid "Finishing"
 msgstr "Dokončování"
 
-#: title/pc5_ui.c:8305
+#: title/pc5_ui.c:8355
 msgid "Stopping: deleting what was copied"
 msgstr "Zastavování: odstraňuje se, co se zkopírovalo"
 
-#: title/pc5_ui.c:8305
+#: title/pc5_ui.c:8355
 msgid "Deleting what was copied"
 msgstr "Odstraňování toho, co se zkopírovalo"
 
-#: title/pc5_ui.c:8310
+#: title/pc5_ui.c:8360
 #, c-format
 msgid "Game %d of %d"
 msgstr "Hra %d z %d"
 
-#: title/pc5_ui.c:8313
+#: title/pc5_ui.c:8363
 #, c-format
 msgid "Resetting the Windows of %s"
 msgstr ""
 
-#: title/pc5_ui.c:8313
+#: title/pc5_ui.c:8363
 #, c-format
 msgid "Updating %s"
 msgstr "Aktualizace: %s"
 
-#: title/pc5_ui.c:8313
+#: title/pc5_ui.c:8363
 #, c-format
 msgid "Installing %s"
 msgstr "Instalace: %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8316
+#: title/pc5_ui.c:8366
 #, c-format, fuzzy
 msgid "Step %d of 2 · %s"
 msgstr "Krok %d ze 3 · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8317 title/pc5_ui.c:8612
+#: title/pc5_ui.c:8367 title/pc5_ui.c:8662
 #, c-format
 msgid "Step %d of 3 · %s"
 msgstr "Krok %d ze 3 · %s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8331 title/pc5_ui.c:8627
+#: title/pc5_ui.c:8381 title/pc5_ui.c:8677
 msgid " · under a minute left"
 msgstr " · zbývá méně než minuta"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8332 title/pc5_ui.c:8628
+#: title/pc5_ui.c:8382 title/pc5_ui.c:8678
 #, c-format
 msgid " · about %d min left"
 msgstr " · zbývá asi %d min"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8334 title/pc5_ui.c:8630
+#: title/pc5_ui.c:8384 title/pc5_ui.c:8680
 #, c-format
 msgid "%s of %s · %s/s%s"
 msgstr "%s z %s · %s/s%s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8336 title/pc5_ui.c:8632
+#: title/pc5_ui.c:8386 title/pc5_ui.c:8682
 #, c-format
 msgid "%s of %s · measuring the speed"
 msgstr "%s z %s · měří se rychlost"
 
-#: title/pc5_ui.c:8339
+#: title/pc5_ui.c:8389
 #, c-format
 msgid "%u of %u files"
 msgstr "Soubory: %u z %u"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8343 title/pc5_ui.c:8643 title/pc5_ui.c:8980
-#: title/pc5_ui.c:9279 title/pc5_ui.c:9282 title/pc5_ui.c:9290
+#: title/pc5_ui.c:8393 title/pc5_ui.c:8693 title/pc5_ui.c:9030
+#: title/pc5_ui.c:9334 title/pc5_ui.c:9337 title/pc5_ui.c:9345
+#: title/pc5_ui_gog.h:535
 msgid "Stop"
 msgstr "Zastavit"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8448
+#: title/pc5_ui.c:8498 title/pc5_ui_gog.h:512
 msgid "OK"
 msgstr "OK"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8448 title/pc5_ui.c:8487
+#: title/pc5_ui.c:8498 title/pc5_ui.c:8537
 msgid "Report on GitHub"
 msgstr "Nahlásit na GitHubu"
 
-#: title/pc5_ui.c:8494
+#: title/pc5_ui.c:8544
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's game compatibility form opens, "
 "filled in with %s, PC5's version and the game's settings."
 msgstr ""
 
-#: title/pc5_ui.c:8497
+#: title/pc5_ui.c:8547
 #, c-format
 msgid ""
 "1. On your phone or computer, open %s and start a new Game compatibility "
 "discussion."
 msgstr ""
 
-#: title/pc5_ui.c:8502
+#: title/pc5_ui.c:8552
 msgid ""
 "2. Say how well it runs and anything that helped, then post it. You need a "
 "GitHub account."
 msgstr ""
 
-#: title/pc5_ui.c:8504
+#: title/pc5_ui.c:8554
 msgid ""
 "3. The game compatibility list adds it, so other players know it runs."
 msgstr ""
 
-#: title/pc5_ui.c:8510
+#: title/pc5_ui.c:8560
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's form for a new issue opens, "
@@ -4800,30 +4820,30 @@ msgstr ""
 "1. Naskenujte kód telefonem. Otevře se formulář nového hlášení na GitHubu, "
 "vyplněný údaji o %s, verzí PC5 a tím, co PC5 zaznamenala."
 
-#: title/pc5_ui.c:8513
+#: title/pc5_ui.c:8563
 #, c-format
 msgid "1. On your phone or computer, open %s and choose New issue."
 msgstr "1. V telefonu nebo počítači otevřete %s a vyberte New issue."
 
-#: title/pc5_ui.c:8516
+#: title/pc5_ui.c:8566
 #, c-format
 msgid "2. Copy %s off the console, from %s/logs, as you copy files to it."
 msgstr ""
 "2. Zkopírujte %s z konzole, ze složky %s/logs, stejně jako do ní "
 "kopírujete soubory."
 
-#: title/pc5_ui.c:8520
+#: title/pc5_ui.c:8570
 msgid ""
 "3. Say what happened, attach the zip, and submit. You need a GitHub "
 "account."
 msgstr ""
 "3. Popište, co se stalo, přiložte zip a odešlete. Potřebujete účet GitHub."
 
-#: title/pc5_ui.c:8533
+#: title/pc5_ui.c:8583
 msgid "PC5's web page"
 msgstr "Webová stránka PC5"
 
-#: title/pc5_ui.c:8537
+#: title/pc5_ui.c:8587
 #, c-format
 msgid ""
 "Scan the code with your phone, or open %s in a browser on a PC on the same "
@@ -4832,7 +4852,7 @@ msgstr ""
 "Naskenujte kód telefonem, nebo otevřete %s v prohlížeči na PC ve stejné "
 "síti."
 
-#: title/pc5_ui.c:8540
+#: title/pc5_ui.c:8590
 msgid ""
 "From there: send a game's folder to install, report a problem with a game "
 "(its log and settings go with it), edit launch options and download logs. "
@@ -4842,7 +4862,7 @@ msgstr ""
 "(přiloží se její protokol a nastavení), upravit možnosti spuštění a "
 "stáhnout protokoly. Funguje, dokud je PC5 otevřená."
 
-#: title/pc5_ui.c:8561
+#: title/pc5_ui.c:8611
 msgid ""
 "Connect your phone and PS5 to the same network or phone hotspot. Scan this "
 "code and choose one file. Keep this screen open."
@@ -4850,7 +4870,7 @@ msgstr ""
 "Připojte telefon a PS5 ke stejné síti nebo hotspotu telefonu. Naskenujte "
 "tento kód a vyberte jeden soubor. Nechte tuto obrazovku otevřenou."
 
-#: title/pc5_ui.c:8564
+#: title/pc5_ui.c:8614
 msgid ""
 "This link expires after 10 minutes or when you leave. Your previous "
 "selection stays until import succeeds."
@@ -4858,30 +4878,31 @@ msgstr ""
 "Odkaz vyprší po 10 minutách nebo když odejdete. Předchozí výběr zůstane, "
 "dokud import neuspěje."
 
-#: title/pc5_ui.c:8565
+#: title/pc5_ui.c:8615
 #, c-format
 msgid "Receiving: %u%%"
 msgstr "Přijímání: %u%%"
 
-#: title/pc5_ui.c:8566
+#: title/pc5_ui.c:8616
 msgid "Waiting for a file"
 msgstr "Čekání na soubor"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:8569 title/pc5_ui.c:8995 title/pc5_ui.c:9031
-#: title/pc5_ui.c:9171 title/pc5_ui.c:9174 title/pc5_ui.c:9193
-#: title/pc5_ui.c:9304 title/pc5_ui.c:9317 title/pc5_ui.c:9321
-#: title/pc5_ui.c:9367 title/pc5_ui.c:9384
+#: title/pc5_ui.c:8619 title/pc5_ui.c:9045 title/pc5_ui.c:9081
+#: title/pc5_ui.c:9221 title/pc5_ui.c:9224 title/pc5_ui.c:9248
+#: title/pc5_ui.c:9359 title/pc5_ui.c:9372 title/pc5_ui.c:9376
+#: title/pc5_ui.c:9422 title/pc5_ui.c:9439 title/pc5_ui_gog.h:462
+#: title/pc5_ui_gog.h:553
 msgid "Cancel"
 msgstr "Zrušit"
 
-#: title/pc5_ui.c:8592
+#: title/pc5_ui.c:8642
 #, c-format
 msgid "PC5 %s is installed"
 msgstr "PC5 %s je nainstalována"
 
-#: title/pc5_ui.c:8595
+#: title/pc5_ui.c:8645
 msgid ""
 "PC5 restarts now with the new version. Your games, saves and settings are "
 "as they were."
@@ -4890,112 +4911,112 @@ msgstr ""
 "zůstaly beze změny."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8596
+#: title/pc5_ui.c:8646
 msgid "Restart PC5"
 msgstr "Restartovat PC5"
 
-#: title/pc5_ui.c:8601
+#: title/pc5_ui.c:8651
 msgid "Downloading it from GitHub"
 msgstr "Stahování z GitHubu"
 
-#: title/pc5_ui.c:8602
+#: title/pc5_ui.c:8652
 msgid "Unpacking it and checking every file"
 msgstr "Rozbalování a kontrola všech souborů"
 
-#: title/pc5_ui.c:8604
+#: title/pc5_ui.c:8654
 msgid "Deleting the old files"
 msgstr "Odstraňování starých souborů"
 
-#: title/pc5_ui.c:8605
+#: title/pc5_ui.c:8655
 msgid "Asking GitHub and finding PC5's folder"
 msgstr "Dotaz na GitHub a hledání složky PC5"
 
-#: title/pc5_ui.c:8608 title/pc5_ui.c:8963
+#: title/pc5_ui.c:8658 title/pc5_ui.c:9013
 msgid "Stopping"
 msgstr "Zastavování"
 
-#: title/pc5_ui.c:8609
+#: title/pc5_ui.c:8659
 #, c-format
 msgid "Updating PC5 to %s"
 msgstr "Aktualizace PC5 na %s"
 
-#: title/pc5_ui.c:8610
+#: title/pc5_ui.c:8660
 msgid "Updating PC5"
 msgstr "Aktualizace PC5"
 
-#: title/pc5_ui.c:8617
+#: title/pc5_ui.c:8667
 #, c-format
 msgid "%llu of %llu files"
 msgstr "Soubory: %llu z %llu"
 
-#: title/pc5_ui.c:8639
+#: title/pc5_ui.c:8689
 #, c-format
 msgid "Into %.280s"
 msgstr "Do %.280s"
 
-#: title/pc5_ui.c:8647
+#: title/pc5_ui.c:8697
 msgid "Don't turn the console off now. This takes a moment."
 msgstr "Teď konzoli nevypínejte. Chvíli to potrvá."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8660 title/pc5_ui.c:9010
+#: title/pc5_ui.c:8710 title/pc5_ui.c:9060
 msgid "Skip"
 msgstr "Přeskočit"
 
-#: title/pc5_ui.c:8699
+#: title/pc5_ui.c:8749
 msgid "Its cover"
 msgstr "Její obal"
 
-#: title/pc5_ui.c:8699
+#: title/pc5_ui.c:8749
 msgid "Its tile picture"
 msgstr "Obrázek její dlaždice"
 
-#: title/pc5_ui.c:8699
+#: title/pc5_ui.c:8749
 msgid "Its background"
 msgstr "Její pozadí"
 
-#: title/pc5_ui.c:8703
+#: title/pc5_ui.c:8753
 msgid "The cover it has now"
 msgstr "Současný obal"
 
-#: title/pc5_ui.c:8703
+#: title/pc5_ui.c:8753
 msgid "The tile picture it has now"
 msgstr "Současný obrázek dlaždice"
 
-#: title/pc5_ui.c:8703
+#: title/pc5_ui.c:8753
 msgid "The background it has now"
 msgstr "Současné pozadí"
 
-#: title/pc5_ui.c:8705
+#: title/pc5_ui.c:8755
 msgid "A cover found online"
 msgstr "Obal nalezený online"
 
-#: title/pc5_ui.c:8705
+#: title/pc5_ui.c:8755
 msgid "A square picture found online"
 msgstr "Čtvercový obrázek nalezený online"
 
-#: title/pc5_ui.c:8705
+#: title/pc5_ui.c:8755
 msgid "A background found online"
 msgstr "Pozadí nalezené online"
 
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8757
 msgid "Made from the game's icon and name"
 msgstr "Vytvořeno z ikony a názvu hry"
 
-#: title/pc5_ui.c:8708
+#: title/pc5_ui.c:8758
 msgid "Made from its cover"
 msgstr "Vytvořeno z jejího obalu"
 
-#: title/pc5_ui.c:8708
+#: title/pc5_ui.c:8758
 msgid "None: a backdrop made from its cover"
 msgstr "Žádné: pozadí vytvořené z jejího obalu"
 
-#: title/pc5_ui.c:8715
+#: title/pc5_ui.c:8765
 #, c-format
 msgid "Nothing found for “%s”."
 msgstr "Pro „%s“ nebylo nic nalezeno."
 
-#: title/pc5_ui.c:8717
+#: title/pc5_ui.c:8767
 msgid ""
 "Square pictures come from SteamGridDB: put your key in api_keys.txt "
 "(Covers on the wiki)."
@@ -5003,335 +5024,335 @@ msgstr ""
 "Čtvercové obrázky pocházejí ze SteamGridDB: vložte svůj klíč do "
 "api_keys.txt (Covers na wiki)."
 
-#: title/pc5_ui.c:8719
+#: title/pc5_ui.c:8769
 msgid "Nothing found for its name."
 msgstr "Pro její název nebylo nic nalezeno."
 
-#: title/pc5_ui.c:8722
+#: title/pc5_ui.c:8772
 #, c-format
 msgid "Found for “%s”"
 msgstr "Nalezeno pro „%s“"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8727
+#: title/pc5_ui.c:8777
 msgid "Use this"
 msgstr "Použít toto"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8728
+#: title/pc5_ui.c:8778
 msgid "Other pictures"
 msgstr "Jiné obrázky"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8728
+#: title/pc5_ui.c:8778
 msgid "Other backgrounds"
 msgstr "Jiná pozadí"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8729
+#: title/pc5_ui.c:8779
 msgid "Search by name"
 msgstr "Hledat podle názvu"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8743 title/pc5_ui.c:8783 title/pc5_ui.c:8903
+#: title/pc5_ui.c:8793 title/pc5_ui.c:8833 title/pc5_ui.c:8953
 msgid " · read-only"
 msgstr " · jen pro čtení"
 
-#: title/pc5_ui.c:8759
+#: title/pc5_ui.c:8809
 msgid "Folder"
 msgstr "Složka"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8784
+#: title/pc5_ui.c:8834
 #, c-format
 msgid " · %d ticked"
 msgstr " · zaškrtnuto: %d"
 
-#: title/pc5_ui.c:8786
+#: title/pc5_ui.c:8836
 msgid "△ Paste or New folder puts something in it."
 msgstr "△ Vložit nebo Nová složka do ní něco přidá."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8791 title/pc5_ui.c:8906
+#: title/pc5_ui.c:8841 title/pc5_ui.c:8956
 msgid "Actions"
 msgstr "Akce"
 
-#: title/pc5_ui.c:8795
+#: title/pc5_ui.c:8845
 msgid "Choose backup destination"
 msgstr "Vyberte cíl zálohy"
 
-#: title/pc5_ui.c:8796
+#: title/pc5_ui.c:8846
 msgid "Open a folder, then press OPTIONS to save the backup here."
 msgstr "Otevřete složku a stisknutím OPTIONS sem uložte zálohu."
 
-#: title/pc5_ui.c:8803
+#: title/pc5_ui.c:8853
 msgid "Choose a background video"
 msgstr "Vyberte video na pozadí"
 
-#: title/pc5_ui.c:8804
+#: title/pc5_ui.c:8854
 msgid "H.264 up to 1080p/60 and 1 GB; MP4 recommended. Playback is silent."
 msgstr "H.264 do 1080p/60 a 1 GB; doporučeno MP4. Přehrává se bez zvuku."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8808
+#: title/pc5_ui.c:8858
 msgid "Open folder"
 msgstr "Otevřít složku"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8808
+#: title/pc5_ui.c:8858
 msgid "Save here"
 msgstr "Uložit sem"
 
-#: title/pc5_ui.c:8809
+#: title/pc5_ui.c:8859
 msgid "This folder is empty"
 msgstr "Tato složka je prázdná"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8821
+#: title/pc5_ui.c:8871
 msgid "Copy"
 msgstr "Kopírovat"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8821
+#: title/pc5_ui.c:8871
 msgid "Then Paste puts a copy in another folder"
 msgstr "Pak Vložit vloží kopii do jiné složky"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8822
+#: title/pc5_ui.c:8872
 msgid "Cut"
 msgstr "Vyjmout"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8822
+#: title/pc5_ui.c:8872
 msgid "Then Paste moves it to another folder"
 msgstr "Pak ji Vložit přesune do jiné složky"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8825
+#: title/pc5_ui.c:8875
 msgid "Paste"
 msgstr "Vložit"
 
-#: title/pc5_ui.c:8826
+#: title/pc5_ui.c:8876
 #, c-format
 msgid "Moves %d item from %.120s"
 msgstr "Přesune položky (%d) z %.120s"
 
-#: title/pc5_ui.c:8826
+#: title/pc5_ui.c:8876
 #, c-format
 msgid "Moves %d items from %.120s"
 msgstr "Přesune položky (%d) z %.120s"
 
-#: title/pc5_ui.c:8826
+#: title/pc5_ui.c:8876
 #, c-format
 msgid "Copies %d item from %.120s"
 msgstr "Zkopíruje položky (%d) z %.120s"
 
-#: title/pc5_ui.c:8826
+#: title/pc5_ui.c:8876
 #, c-format
 msgid "Copies %d items from %.120s"
 msgstr "Zkopíruje položky (%d) z %.120s"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8832
+#: title/pc5_ui.c:8882
 msgid "Type its new name"
 msgstr "Zadejte nový název"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8833
+#: title/pc5_ui.c:8883
 msgid "An empty folder in this one"
 msgstr "Prázdná složka v této"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8834 title/pc5_ui.c:9031 title/pc5_ui.c:9171
-#: title/pc5_ui.c:9293 title/pc5_ui.c:9299 title/pc5_ui.c:9304
+#: title/pc5_ui.c:8884 title/pc5_ui.c:9081 title/pc5_ui.c:9221
+#: title/pc5_ui.c:9348 title/pc5_ui.c:9354 title/pc5_ui.c:9359
 msgid "Delete"
 msgstr "Odstranit"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8834
+#: title/pc5_ui.c:8884
 msgid "Deleted for good: there is no undo"
 msgstr "Odstraní se natrvalo: nelze vrátit zpět"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8836
+#: title/pc5_ui.c:8886
 msgid "Untick all"
 msgstr "Zrušit zaškrtnutí všech"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8836
+#: title/pc5_ui.c:8886
 msgid "Tick all"
 msgstr "Zaškrtnout vše"
 
-#: title/pc5_ui.c:8837
+#: title/pc5_ui.c:8887
 msgid "Every item in this folder"
 msgstr "Všechny položky v této složce"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8841
+#: title/pc5_ui.c:8891
 msgid "Edit"
 msgstr "Upravit"
 
-#: title/pc5_ui.c:8842
+#: title/pc5_ui.c:8892
 msgid ""
 "A text file (.ini, .cfg, .txt and the like), changed a line at a time"
 msgstr "Textový soubor (.ini, .cfg, .txt a podobné), mění se po řádcích"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8844
+#: title/pc5_ui.c:8894
 msgid "View"
 msgstr "Zobrazit"
 
-#: title/pc5_ui.c:8845
+#: title/pc5_ui.c:8895
 msgid "A text file, shown: nothing here can be changed"
 msgstr "Textový soubor, jen zobrazený: tady nic změnit nejde"
 
-#: title/pc5_ui.c:8858
+#: title/pc5_ui.c:8908
 #, c-format
 msgid "%d items"
 msgstr "Položky: %d"
 
-#: title/pc5_ui.c:8860
+#: title/pc5_ui.c:8910
 msgid "This folder"
 msgstr "Tato složka"
 
-#: title/pc5_ui.c:8864
+#: title/pc5_ui.c:8914
 msgid "Read-only: PC5 changes nothing here"
 msgstr "Jen pro čtení: PC5 tu nic nemění"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8904
+#: title/pc5_ui.c:8954
 msgid " · not saved"
 msgstr " · neuloženo"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8905 title/pc5_ui.c:8907
+#: title/pc5_ui.c:8955 title/pc5_ui.c:8957
 msgid "Page"
 msgstr "Stránka"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8906
+#: title/pc5_ui.c:8956
 msgid "Add a line"
 msgstr "Přidat řádek"
 
-#: title/pc5_ui.c:8910
+#: title/pc5_ui.c:8960
 msgid "This file is empty"
 msgstr "Tento soubor je prázdný"
 
-#: title/pc5_ui.c:8911
+#: title/pc5_ui.c:8961
 msgid "There's nothing in it."
 msgstr "Nic v něm není."
 
-#: title/pc5_ui.c:8911
+#: title/pc5_ui.c:8961
 msgid "✕ puts a first line in it."
 msgstr "✕ do něj vloží první řádek."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8920
+#: title/pc5_ui.c:8970
 msgid "Add a line below"
 msgstr "Přidat řádek pod"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8920
+#: title/pc5_ui.c:8970
 msgid "Typed with the keyboard, under the line chosen"
 msgstr "Napíše se klávesnicí pod vybraný řádek"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8921
+#: title/pc5_ui.c:8971
 msgid "Add a line above"
 msgstr "Přidat řádek nad"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8921
+#: title/pc5_ui.c:8971
 msgid "Typed with the keyboard, over the line chosen"
 msgstr "Napíše se klávesnicí nad vybraný řádek"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8922
+#: title/pc5_ui.c:8972
 msgid "Delete line"
 msgstr "Smazat řádek"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8922
+#: title/pc5_ui.c:8972
 msgid "The line chosen goes; nothing is saved until Save"
 msgstr "Vybraný řádek zmizí; nic se neuloží, dokud nedáte Uložit"
 
-#: title/pc5_ui.c:8925
+#: title/pc5_ui.c:8975
 msgid "Written back as it was: UTF-16, with its line ends"
 msgstr "Zapíše se zpět jako dřív: UTF-16, se svými konci řádků"
 
-#: title/pc5_ui.c:8926
+#: title/pc5_ui.c:8976
 msgid "Written back as it was: one byte a letter, with its line ends"
 msgstr ""
 "Zapíše se zpět jako dřív: jeden bajt na písmeno, se svými konci řádků"
 
-#: title/pc5_ui.c:8927
+#: title/pc5_ui.c:8977
 msgid "Written back as it was: UTF-8, with its line ends"
 msgstr "Zapíše se zpět jako dřív: UTF-8, se svými konci řádků"
 
-#: title/pc5_ui.c:8940
+#: title/pc5_ui.c:8990
 msgid "This file"
 msgstr "Tento soubor"
 
-#: title/pc5_ui.c:8964
+#: title/pc5_ui.c:9014
 msgid "Deleting"
 msgstr "Odstraňování"
 
-#: title/pc5_ui.c:8965
+#: title/pc5_ui.c:9015
 msgid "Moving"
 msgstr "Přesouvání"
 
-#: title/pc5_ui.c:8965
+#: title/pc5_ui.c:9015
 msgid "Copying"
 msgstr "Kopírování"
 
-#: title/pc5_ui.c:8967
+#: title/pc5_ui.c:9017 title/pc5_ui_gog.h:393
 msgid "Getting ready"
 msgstr "Příprava"
 
-#: title/pc5_ui.c:8974
+#: title/pc5_ui.c:9024
 #, c-format
 msgid "%s of %s"
 msgstr "%s z %s"
 
-#: title/pc5_ui.c:8976
+#: title/pc5_ui.c:9026
 #, c-format
 msgid "%u of %u"
 msgstr "%u z %u"
 
-#: title/pc5_ui.c:8994
+#: title/pc5_ui.c:9044
 #, c-format
 msgid "Save the changes to %.200s?"
 msgstr "Uložit změny v %.200s?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:8995
+#: title/pc5_ui.c:9045
 msgid "Don't save leaves the file as it was before."
 msgstr "Neukládat nechá soubor, jak byl."
 
-#: title/pc5_ui.c:8996
+#: title/pc5_ui.c:9046
 msgid "Don't save"
 msgstr "Neukládat"
 
-#: title/pc5_ui.c:9005
+#: title/pc5_ui.c:9055
 #, c-format
 msgid "This folder has %.200s already"
 msgstr "Tato složka už obsahuje %.200s"
 
-#: title/pc5_ui.c:9005 title/pc5_ui.c:9020
+#: title/pc5_ui.c:9055 title/pc5_ui.c:9070
 msgid "it"
 msgstr "tuto položku"
 
-#: title/pc5_ui.c:9006
+#: title/pc5_ui.c:9056
 #, c-format
 msgid "This folder has %d of the %d items already"
 msgstr "Tato složka už obsahuje %d z %d položek"
 
-#: title/pc5_ui.c:9008
+#: title/pc5_ui.c:9058
 msgid ""
 "Skip leaves those as they are. Keep both gives the new ones a name like "
 "“name (2)”. Replace overwrites files and puts folders' contents together."
@@ -5339,50 +5360,50 @@ msgstr ""
 "Přeskočit je ponechá, jak jsou. Ponechat obě dá novým název jako „název "
 "(2)“. Nahradit přepíše soubory a sloučí obsah složek."
 
-#: title/pc5_ui.c:9010
+#: title/pc5_ui.c:9060
 msgid "Keep both"
 msgstr "Ponechat obě"
 
-#: title/pc5_ui.c:9010
+#: title/pc5_ui.c:9060
 msgid "Replace"
 msgstr "Nahradit"
 
-#: title/pc5_ui.c:9015
+#: title/pc5_ui.c:9065
 #, c-format
 msgid "Delete %d items?"
 msgstr "Odstranit položky (%d)?"
 
-#: title/pc5_ui.c:9020
+#: title/pc5_ui.c:9070
 #, c-format
 msgid "Delete %.200s?"
 msgstr "Odstranit %.200s?"
 
-#: title/pc5_ui.c:9021
+#: title/pc5_ui.c:9071
 msgid "Delete?"
 msgstr "Odstranit?"
 
-#: title/pc5_ui.c:9023
+#: title/pc5_ui.c:9073
 #, c-format
 msgid "%u file"
 msgstr "Soubory: %u"
 
-#: title/pc5_ui.c:9023
+#: title/pc5_ui.c:9073
 #, c-format
 msgid "%u files"
 msgstr "Soubory: %u"
 
-#: title/pc5_ui.c:9024
+#: title/pc5_ui.c:9074
 #, c-format
 msgid "%u folder"
 msgstr "Složky: %u"
 
-#: title/pc5_ui.c:9024
+#: title/pc5_ui.c:9074
 #, c-format
 msgid "%u folders"
 msgstr "Složky: %u"
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9027
+#: title/pc5_ui.c:9077
 #, c-format
 msgid ""
 "At least %s and %s, %s. They're deleted for good: there is no backup and "
@@ -5392,7 +5413,7 @@ msgstr ""
 "vrátit zpět."
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9027
+#: title/pc5_ui.c:9077
 #, c-format
 msgid ""
 "%s and %s, %s. They're deleted for good: there is no backup and no undo."
@@ -5400,30 +5421,30 @@ msgstr ""
 "%s a %s, %s. Odstraní se natrvalo: neexistuje záloha a nelze to vrátit "
 "zpět."
 
-#: title/pc5_ui.c:9094
+#: title/pc5_ui.c:9144
 msgid "Finishing an install or uninstall that was cut short"
 msgstr "Dokončování přerušené instalace nebo odinstalace"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9097
+#: title/pc5_ui.c:9147
 #, c-format
 msgid "Getting covers · %d of %d"
 msgstr "Získávání obalů · %d z %d"
 
-#: title/pc5_ui.c:9101 title/pc5_ui.c:9117 title/pc5_ui.c:9439
+#: title/pc5_ui.c:9151 title/pc5_ui.c:9167 title/pc5_ui.c:9494
 msgid "Checking for a newer PC5"
 msgstr "Hledání novější verze PC5"
 
-#: title/pc5_ui.c:9117
+#: title/pc5_ui.c:9167
 msgid "Asking GitHub"
 msgstr "Dotaz na GitHub"
 
-#: title/pc5_ui.c:9121
+#: title/pc5_ui.c:9171
 #, c-format
 msgid "PC5 %s is available"
 msgstr "Je k dispozici PC5 %s"
 
-#: title/pc5_ui.c:9122
+#: title/pc5_ui.c:9172
 #, c-format
 msgid ""
 "%s, installs it and restarts. Your games, saves and settings stay. Later: "
@@ -5433,66 +5454,66 @@ msgstr ""
 "zůstanou. Později: Nastavení › Systém."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9124 title/pc5_ui.c:9432
+#: title/pc5_ui.c:9174 title/pc5_ui.c:9487
 msgid "Later"
 msgstr "Později"
 
-#: title/pc5_ui.c:9135 title/pc5_ui.c:9182
+#: title/pc5_ui.c:9185 title/pc5_ui.c:9237
 #, c-format
 msgid "Reading %s"
 msgstr "Načítání: %s"
 
-#: title/pc5_ui.c:9136
+#: title/pc5_ui.c:9186
 msgid "Finding its programs"
 msgstr "Hledání jejích programů"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9141
+#: title/pc5_ui.c:9191
 #, c-format
 msgid "Getting ready · %d of %d"
 msgstr "Příprava · %d z %d"
 
-#: title/pc5_ui.c:9145
+#: title/pc5_ui.c:9195
 msgid "reading its files"
 msgstr "čtou se její soubory"
 
-#: title/pc5_ui.c:9145
+#: title/pc5_ui.c:9195
 msgid "looking for its cover"
 msgstr "hledá se její obal"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9154
+#: title/pc5_ui.c:9204
 #, c-format
 msgid "Install %d game · %s"
 msgstr "Instalovat hry: %d · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9154
+#: title/pc5_ui.c:9204
 #, c-format
 msgid "Install %d games · %s"
 msgstr "Instalovat hry: %d · %s"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9156
+#: title/pc5_ui.c:9206
 msgid "Install all"
 msgstr "Instalovat vše"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9156
+#: title/pc5_ui.c:9206
 msgid "Review"
 msgstr "Zkontrolovat"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9168
+#: title/pc5_ui.c:9218
 msgid "Remove background video?"
 msgstr "Odebrat video na pozadí?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9168
+#: title/pc5_ui.c:9218
 msgid "Remove library music?"
 msgstr "Odebrat hudbu z knihovny?"
 
-#: title/pc5_ui.c:9169
+#: title/pc5_ui.c:9219
 msgid ""
 "Delete this game's imported video and return to the background image? The "
 "original source file is kept."
@@ -5500,18 +5521,18 @@ msgstr ""
 "Odstranit importované video této hry a vrátit se k obrázku na pozadí? "
 "Původní zdrojový soubor zůstane."
 
-#: title/pc5_ui.c:9170
+#: title/pc5_ui.c:9220
 msgid "Delete this game's imported music? The original source file is kept."
 msgstr ""
 "Odstranit importovanou hudbu této hry? Původní zdrojový soubor zůstane."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9174
+#: title/pc5_ui.c:9224
 msgid "Restore this appearance?"
 msgstr "Obnovit tento vzhled?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9174
+#: title/pc5_ui.c:9224
 msgid ""
 "This replaces this game's pictures, music, video and media settings. Game "
 "files and saves are kept."
@@ -5520,36 +5541,36 @@ msgstr ""
 "hry a uložené hry zůstanou."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9174
+#: title/pc5_ui.c:9224
 msgid "Restore"
 msgstr "Obnovit"
 
-#: title/pc5_ui.c:9176
+#: title/pc5_ui.c:9226
 msgid "Restoring appearance"
 msgstr "Obnovování vzhledu"
 
-#: title/pc5_ui.c:9176
+#: title/pc5_ui.c:9226
 msgid "Exporting appearance"
 msgstr "Export vzhledu"
 
-#: title/pc5_ui.c:9176
+#: title/pc5_ui.c:9226
 msgid "Keep the drive connected. Back cancels."
 msgstr "Nechte disk připojený. Zpět zruší."
 
-#: title/pc5_ui.c:9179
+#: title/pc5_ui.c:9234
 msgid "Looking at the USB drives"
 msgstr "Prohledávání USB disků"
 
-#: title/pc5_ui.c:9183
+#: title/pc5_ui.c:9238
 msgid "Counting its files and finding its program"
 msgstr "Počítání jejích souborů a hledání jejího programu"
 
-#: title/pc5_ui.c:9190
+#: title/pc5_ui.c:9245
 #, c-format
 msgid "Update %s?"
 msgstr "Aktualizovat: %s?"
 
-#: title/pc5_ui.c:9191
+#: title/pc5_ui.c:9246
 #, c-format
 msgid ""
 "PC5 copies %s (%s) from the USB drive over the game's folder: the files it "
@@ -5560,17 +5581,17 @@ msgstr ""
 "obsahuje, nahradí soubory hry, ostatní zůstanou. Uložené hry, nastavení a "
 "možnosti hry také zůstanou."
 
-#: title/pc5_ui.c:9203
+#: title/pc5_ui.c:9258
 #, c-format
 msgid "Where should the %d games go?"
 msgstr "Kam mají jít hry (%d)?"
 
-#: title/pc5_ui.c:9204
+#: title/pc5_ui.c:9259
 #, c-format
 msgid "Where should %s go?"
 msgstr "Kam má jít %s?"
 
-#: title/pc5_ui.c:9208
+#: title/pc5_ui.c:9263
 #, c-format
 msgid ""
 "The console has %s free. Extended storage (%.40s) has %s free: a game "
@@ -5580,7 +5601,7 @@ msgstr ""
 "spouští ze své složky PC5. Její uložené pozice zůstávají v každém případě "
 "v konzoli."
 
-#: title/pc5_ui.c:9213
+#: title/pc5_ui.c:9268
 #, c-format
 msgid ""
 "The console has %s free. The USB drive (%.40s) has %s free: a game there "
@@ -5591,27 +5612,27 @@ msgstr ""
 "hraje z jeho složky PC5, takže disk nechte připojený k rychlému portu. "
 "Její uložené hry zůstanou v každém případě v konzoli."
 
-#: title/pc5_ui.c:9223
+#: title/pc5_ui.c:9278
 #, c-format
 msgid "Left and right choose among the %d drives a game can go on."
 msgstr "Vlevo a vpravo vyberete z %d disků, na které může hra jít."
 
-#: title/pc5_ui.c:9225
+#: title/pc5_ui.c:9280
 msgid "Extended storage"
 msgstr "Rozšířené úložiště"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9228
+#: title/pc5_ui.c:9283
 msgid "Console"
 msgstr "Konzole"
 
-#: title/pc5_ui.c:9233
+#: title/pc5_ui.c:9288
 #, c-format
 msgid "Put back the saves of %s?"
 msgstr "Vrátit uložené hry: %s?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9235
+#: title/pc5_ui.c:9290
 msgid ""
 "They were kept when it was uninstalled: its saves, settings and options "
 "come back with it. Start fresh: they stay kept, for later."
@@ -5619,81 +5640,81 @@ msgstr ""
 "Byly ponechány při odinstalaci: její uložené hry, nastavení a možnosti se "
 "vrátí s ní. Začít znovu: zůstanou ponechány na později."
 
-#: title/pc5_ui.c:9236
+#: title/pc5_ui.c:9291
 msgid "Start fresh"
 msgstr "Začít znovu"
 
-#: title/pc5_ui.c:9236
+#: title/pc5_ui.c:9291
 msgid "Put them back"
 msgstr "Vrátit je"
 
-#: title/pc5_ui.c:9240
+#: title/pc5_ui.c:9295
 msgid "Looking for the cover"
 msgstr "Hledání obalu"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9240 title/pc5_ui.c:9246
+#: title/pc5_ui.c:9295 title/pc5_ui.c:9301
 msgid "On Steam, GOG and others"
 msgstr "Na Steamu, GOG a jinde"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9245
+#: title/pc5_ui.c:9300
 #, c-format
 msgid "“%s”, %s"
 msgstr "„%s“, %s"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9245
+#: title/pc5_ui.c:9300
 msgid "on Steam, GOG and others"
 msgstr "na Steamu, GOG a jinde"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9247
+#: title/pc5_ui.c:9302
 msgid "Looking for covers"
 msgstr "Hledání obalů"
 
-#: title/pc5_ui.c:9248
+#: title/pc5_ui.c:9303
 msgid "Looking for tile pictures"
 msgstr "Hledání obrázků dlaždic"
 
-#: title/pc5_ui.c:9248
+#: title/pc5_ui.c:9303
 msgid "Looking for backgrounds"
 msgstr "Hledání pozadí"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9255
+#: title/pc5_ui.c:9310
 msgid "Offer at Play"
 msgstr "Nabídnout při hraní"
 
-#: title/pc5_ui.c:9258 title/pc5_ui.c:9261
+#: title/pc5_ui.c:9313 title/pc5_ui.c:9316
 msgid "Which program is the game?"
 msgstr "Který program je hra?"
 
-#: title/pc5_ui.c:9271
+#: title/pc5_ui.c:9326
 msgid "Which program?"
 msgstr "Který program?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9278
+#: title/pc5_ui.c:9333
 msgid "Stop resetting?"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9278
+#: title/pc5_ui.c:9333
 msgid "The new Windows made so far is deleted and the game stays as it was."
 msgstr ""
 
-#: title/pc5_ui.c:9279
+#: title/pc5_ui.c:9334
 msgid "Keep resetting"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9281
+#: title/pc5_ui.c:9336
 msgid "Stop updating?"
 msgstr "Zastavit aktualizaci?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9281
+#: title/pc5_ui.c:9336
 msgid ""
 "The copy made so far is deleted and the game stays as it was. The USB "
 "drive isn't changed."
@@ -5701,16 +5722,16 @@ msgstr ""
 "Dosud vytvořená kopie se odstraní a hra zůstane jako dřív. USB disk se "
 "nezmění."
 
-#: title/pc5_ui.c:9282
+#: title/pc5_ui.c:9337
 msgid "Keep updating"
 msgstr "Pokračovat v aktualizaci"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9284 title/pc5_ui.c:9289
+#: title/pc5_ui.c:9339 title/pc5_ui.c:9344
 msgid "Stop installing?"
 msgstr "Zastavit instalaci?"
 
-#: title/pc5_ui.c:9285
+#: title/pc5_ui.c:9340
 msgid ""
 "What this game copied so far is deleted; games already installed stay. The "
 "USB drive isn't changed. Press the back button to keep installing."
@@ -5719,34 +5740,34 @@ msgstr ""
 "zůstanou. USB disk se nezmění. Pro pokračování v instalaci stiskněte "
 "tlačítko zpět."
 
-#: title/pc5_ui.c:9287
+#: title/pc5_ui.c:9342
 msgid "Stop this game"
 msgstr "Zastavit tuto hru"
 
-#: title/pc5_ui.c:9287
+#: title/pc5_ui.c:9342
 msgid "Stop all"
 msgstr "Zastavit vše"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9289
+#: title/pc5_ui.c:9344
 msgid "Everything copied so far is deleted. The USB drive isn't changed."
 msgstr "Vše, co se dosud zkopírovalo, se odstraní. USB disk se nezmění."
 
-#: title/pc5_ui.c:9290
+#: title/pc5_ui.c:9345
 msgid "Keep installing"
 msgstr "Pokračovat v instalaci"
 
-#: title/pc5_ui.c:9294
+#: title/pc5_ui.c:9349
 msgid "There are no games to uninstall"
 msgstr "Nejsou žádné hry k odinstalaci"
 
-#: title/pc5_ui.c:9302
+#: title/pc5_ui.c:9357
 #, c-format
 msgid "Delete the saves of %s?"
 msgstr "Odstranit uložené hry: %s?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9303
+#: title/pc5_ui.c:9358
 msgid ""
 "Its saves and settings, kept when it was uninstalled, are deleted. There "
 "is no backup and no undo."
@@ -5754,12 +5775,12 @@ msgstr ""
 "Její uložené hry a nastavení, ponechané při odinstalaci, se odstraní. "
 "Neexistuje záloha a nelze to vrátit zpět."
 
-#: title/pc5_ui.c:9312
+#: title/pc5_ui.c:9367
 #, c-format
 msgid "Uninstall %s?"
 msgstr "Odinstalovat: %s?"
 
-#: title/pc5_ui.c:9315
+#: title/pc5_ui.c:9370
 msgid ""
 "Keep saves: the game goes, its saves and settings stay, and installing it "
 "again puts them back. Delete all: the game, its saves and settings go, "
@@ -5769,15 +5790,15 @@ msgstr ""
 "opětovná instalace je vrátí. Odstranit vše: hra, její uložené hry i "
 "nastavení zmizí, bez zálohy a bez možnosti vrátit zpět."
 
-#: title/pc5_ui.c:9317
+#: title/pc5_ui.c:9372
 msgid "Keep saves"
 msgstr "Ponechat uložené hry"
 
-#: title/pc5_ui.c:9317
+#: title/pc5_ui.c:9372
 msgid "Delete all"
 msgstr "Odstranit vše"
 
-#: title/pc5_ui.c:9320
+#: title/pc5_ui.c:9375
 msgid ""
 "This deletes the game and all its saves and settings. There is no backup "
 "and no undo."
@@ -5785,19 +5806,19 @@ msgstr ""
 "Tímto se odstraní hra a všechny její uložené hry a nastavení. Neexistuje "
 "záloha a nelze to vrátit zpět."
 
-#: title/pc5_ui.c:9337
+#: title/pc5_ui.c:9392
 #, c-format
 msgid "Settings that worked for %s"
 msgstr ""
 
-#: title/pc5_ui.c:9339
+#: title/pc5_ui.c:9394
 #, c-format
 msgid ""
 "A player got it running with PC5 %s with these settings: %s. Its other "
 "settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:9342
+#: title/pc5_ui.c:9397
 #, c-format
 msgid ""
 "A player got it running with these settings: %s. Its other settings stay "
@@ -5805,54 +5826,54 @@ msgid ""
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9343
+#: title/pc5_ui.c:9398
 msgid "Not now"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9343
+#: title/pc5_ui.c:9398
 msgid "Use them"
 msgstr ""
 
-#: title/pc5_ui.c:9353
+#: title/pc5_ui.c:9408
 #, c-format
 msgid "Frees about %s."
 msgstr ""
 
-#: title/pc5_ui.c:9355
+#: title/pc5_ui.c:9410
 #, c-format
 msgid "The games' Temp folders: %s."
 msgstr ""
 
 #. the first %s is a list of file names ("Neon Drift.jpg, Old Game.png"), the second a size.
-#: title/pc5_ui.c:9361
+#: title/pc5_ui.c:9416
 #, c-format
 msgid "Your own pictures of games no longer installed: %s (%s)."
 msgstr ""
 
-#: title/pc5_ui.c:9366
+#: title/pc5_ui.c:9421
 msgid "Your games, their saves and settings stay."
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9367
+#: title/pc5_ui.c:9422
 msgid "Clean up?"
 msgstr ""
 
-#: title/pc5_ui.c:9372
+#: title/pc5_ui.c:9427
 msgid "Cleaning up"
 msgstr ""
 
-#: title/pc5_ui.c:9372
+#: title/pc5_ui.c:9427
 msgid "Deleting temporary files and pictures no game uses"
 msgstr ""
 
-#: title/pc5_ui.c:9378
+#: title/pc5_ui.c:9433
 #, c-format
 msgid "Reset the Windows of %s?"
 msgstr ""
 
-#: title/pc5_ui.c:9380
+#: title/pc5_ui.c:9435
 msgid ""
 "Its Windows is made new, like a fresh install. The game's files, its saves "
 "(its Windows user folders) and PC5's settings for it stay. Windows "
@@ -5861,37 +5882,37 @@ msgid ""
 "stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:9388
+#: title/pc5_ui.c:9443
 #, c-format
 msgid "Deleting the saves of %s"
 msgstr "Odstraňování uložených her: %s"
 
-#: title/pc5_ui.c:9388
+#: title/pc5_ui.c:9443
 #, c-format
 msgid "Uninstalling %s"
 msgstr "Odinstalace: %s"
 
-#: title/pc5_ui.c:9391
+#: title/pc5_ui.c:9446
 #, c-format
 msgid "%u files and folders deleted"
 msgstr "Odstraněné soubory a složky: %u"
 
-#: title/pc5_ui.c:9397
+#: title/pc5_ui.c:9452
 msgid "Importing library music"
 msgstr "Import hudby do knihovny"
 
-#: title/pc5_ui.c:9398
+#: title/pc5_ui.c:9453
 msgid ""
 "Preparing a copy on the console. Keep the source drive connected until "
 "this finishes."
 msgstr ""
 "Příprava kopie v konzoli. Nechte zdrojový disk připojený až do dokončení."
 
-#: title/pc5_ui.c:9401
+#: title/pc5_ui.c:9456
 msgid "Importing background video"
 msgstr "Import videa na pozadí"
 
-#: title/pc5_ui.c:9402
+#: title/pc5_ui.c:9457
 msgid ""
 "Copying video to the console. Keep the source drive connected until this "
 "finishes."
@@ -5899,7 +5920,7 @@ msgstr ""
 "Kopírování videa do konzole. Nechte zdrojový disk připojený až do "
 "dokončení."
 
-#: title/pc5_ui.c:9420
+#: title/pc5_ui.c:9475
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -5910,7 +5931,7 @@ msgstr ""
 "disku) čekají hry: %d. Nainstalovat nyní? Hra nainstalovaná odtud se "
 "přesune do knihovny PC5, pryč ze složky INSTALL."
 
-#: title/pc5_ui.c:9420
+#: title/pc5_ui.c:9475
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -5921,7 +5942,7 @@ msgstr ""
 "disku) čekají hry: %d. Nainstalovat je nyní? Hra nainstalovaná odtud se "
 "přesune do knihovny PC5, pryč ze složky INSTALL."
 
-#: title/pc5_ui.c:9420
+#: title/pc5_ui.c:9475
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folder. Install it now? A game "
@@ -5931,7 +5952,7 @@ msgstr ""
 "Ve složce INSTALL aplikace PC5 čekají hry: %d. Nainstalovat nyní? Hra "
 "nainstalovaná odtud se přesune do knihovny PC5, pryč ze složky INSTALL."
 
-#: title/pc5_ui.c:9420
+#: title/pc5_ui.c:9475
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folder. Install them now? A game "
@@ -5942,33 +5963,33 @@ msgstr ""
 "nainstalovaná odtud se přesune do knihovny PC5, pryč ze složky INSTALL."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9432
+#: title/pc5_ui.c:9487
 msgid "Games in PC5's INSTALL folder"
 msgstr "Hry ve složce INSTALL aplikace PC5"
 
-#: title/pc5_ui.c:9437
+#: title/pc5_ui.c:9492
 msgid "Updating the home screen tile"
 msgstr "Aktualizace dlaždice na domovské obrazovce"
 
-#: title/pc5_ui.c:9437
+#: title/pc5_ui.c:9492
 msgid "Its picture and background"
 msgstr "Její obrázek a pozadí"
 
-#: title/pc5_ui.c:9439
+#: title/pc5_ui.c:9494
 msgid "A newer one may have fixed it"
 msgstr "Novější verze to možná opravila"
 
-#: title/pc5_ui.c:9442
+#: title/pc5_ui.c:9497
 #, c-format
 msgid "Update to PC5 %s first?"
 msgstr "Nejdřív aktualizovat na PC5 %s?"
 
-#: title/pc5_ui.c:9444
+#: title/pc5_ui.c:9499
 #, c-format
 msgid "You have %s"
 msgstr "Máte %s"
 
-#: title/pc5_ui.c:9445
+#: title/pc5_ui.c:9500
 #, c-format
 msgid ""
 "This may already be fixed in it. Update, try the game again, and report it "
@@ -5978,21 +5999,21 @@ msgstr ""
 "to, pokud se to stále děje. %s."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9448
+#: title/pc5_ui.c:9503
 msgid "Report anyway"
 msgstr "Přesto nahlásit"
 
-#: title/pc5_ui.c:9453
+#: title/pc5_ui.c:9508
 #, c-format
 msgid "Starting %s"
 msgstr "Spouštění: %s"
 
-#: title/pc5_ui.c:9456
+#: title/pc5_ui.c:9511
 #, c-format
 msgid "Installing %.80s for it, once"
 msgstr "Jednorázová instalace %.80s pro ni"
 
-#: title/pc5_ui.c:9460
+#: title/pc5_ui.c:9515
 #, c-format
 msgid "Setting up .NET for your games, once: %u of %u"
 msgstr "Jednorázová příprava .NET pro vaše hry: %u z %u"
@@ -6215,7 +6236,7 @@ msgstr "PC5 nemůže spustit aktualizaci (%d)."
 msgid "It isn't UTF-8 text"
 msgstr "Není to text v UTF-8"
 
-#: title/pc5_web.c:1108
+#: title/pc5_web.c:1111
 msgid "PC5 has no folder to show."
 msgstr "PC5 nemá žádnou složku k zobrazení."
 
@@ -6294,7 +6315,8 @@ msgstr "Podrobnosti"
 msgid "Clear search"
 msgstr "Vymazat hledání"
 
-#: title/pc5_ui_enhancements_draw.h:102
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_enhancements_draw.h:102 title/pc5_ui_gog.h:420
 msgid "Refresh"
 msgstr "Obnovit"
 
@@ -6428,6 +6450,194 @@ msgstr "Nastavení nebylo uloženo"
 #: title/pc5_ui_enhancements_input.h:131
 msgid "Check free space and try again."
 msgstr "Zkontrolujte volné místo a zkuste to znovu."
+
+#: title/pc5_ui_gog.h:103
+msgid "PC5 couldn't start loading the games."
+msgstr ""
+
+#: title/pc5_ui_gog.h:194
+msgid "A GOG download is under way"
+msgstr ""
+
+#: title/pc5_ui_gog.h:194
+msgid "Wait for it to finish, or stop it, before starting another."
+msgstr ""
+
+#: title/pc5_ui_gog.h:211
+msgid "The update can't start"
+msgstr ""
+
+#: title/pc5_ui_gog.h:211
+msgid "The download can't start"
+msgstr ""
+
+#: title/pc5_ui_gog.h:314
+msgid "The sign-in page has expired"
+msgstr ""
+
+#: title/pc5_ui_gog.h:314
+msgid "Open GOG games again for a new QR code."
+msgstr ""
+
+#: title/pc5_ui_gog.h:351
+#, c-format, fuzzy
+msgid "%s is up to date"
+msgstr "Aktualizováno: %s"
+
+#: title/pc5_ui_gog.h:354
+msgid ""
+"The new build's files are in place. Its saves and settings were kept."
+msgstr ""
+
+#: title/pc5_ui_gog.h:394
+#, c-format
+msgid "Downloading %u%%"
+msgstr ""
+
+#: title/pc5_ui_gog.h:396
+#, fuzzy
+msgid "Installed"
+msgstr "Instalovat"
+
+#: title/pc5_ui_gog.h:410
+msgid ""
+"Sign in with your GOG account to see the games you own and install them. "
+"You sign in on your phone: GOG's sign-in needs a browser."
+msgstr ""
+
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_gog.h:413
+msgid "Sign in"
+msgstr ""
+
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_gog.h:421
+msgid "Download"
+msgstr ""
+
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_gog.h:422 title/pc5_ui_gog.h:553
+msgid "Sign out"
+msgstr ""
+
+#: title/pc5_ui_gog.h:424
+#, c-format
+msgid "GOG games of %s"
+msgstr ""
+
+#: title/pc5_ui_gog.h:430
+#, c-format
+msgid "Asking GOG about your games: %d of %d"
+msgstr ""
+
+#: title/pc5_ui_gog.h:431
+msgid "Asking GOG for your games"
+msgstr ""
+
+#: title/pc5_ui_gog.h:435
+msgid "GOG's games couldn't be loaded"
+msgstr ""
+
+#: title/pc5_ui_gog.h:435
+msgid "No Windows games yet"
+msgstr ""
+
+#: title/pc5_ui_gog.h:436
+msgid "The games this account owns on GOG show here."
+msgstr ""
+
+#: title/pc5_ui_gog.h:449
+msgid "Sign in to GOG"
+msgstr ""
+
+#: title/pc5_ui_gog.h:451
+msgid ""
+"1. Connect your phone to the same network as the PS5 and scan this code. "
+"2. On the page that opens, open GOG's sign-in and sign in. 3. Copy the "
+"address of the page GOG shows next and paste it into PC5's page."
+msgstr ""
+
+#: title/pc5_ui_gog.h:459
+msgid "Waiting for the sign-in"
+msgstr ""
+
+#: title/pc5_ui_gog.h:476
+msgid ""
+"PC5 downloads it from GOG, with the DLC you own, into its INSTALL folder, "
+"then installs it as any other game. A download that stops goes on where it "
+"was next time."
+msgstr ""
+
+#: title/pc5_ui_gog.h:479
+msgid ""
+"GOG has a newer build. Update downloads the files that changed and puts "
+"them over the game's; its saves and settings stay."
+msgstr ""
+
+#: title/pc5_ui_gog.h:482
+msgid "This is GOG's newest build."
+msgstr ""
+
+#: title/pc5_ui_gog.h:486
+msgid "Installed. Check for a newer build with Triangle, or update it now."
+msgstr ""
+
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_gog.h:490
+msgid "Download and install"
+msgstr ""
+
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_gog.h:491
+msgid "Check for an update"
+msgstr ""
+
+#: title/pc5_ui_gog.h:504
+#, c-format
+msgid "Updating %s from GOG"
+msgstr ""
+
+#: title/pc5_ui_gog.h:504
+#, c-format
+msgid "Downloading %s from GOG"
+msgstr ""
+
+#: title/pc5_ui_gog.h:509
+msgid ""
+"Stopped. What was downloaded is kept: it goes on from there next time."
+msgstr ""
+
+#: title/pc5_ui_gog.h:516
+msgid "Asking GOG what the game is made of"
+msgstr ""
+
+#: title/pc5_ui_gog.h:517
+msgid "Downloading and checking each part"
+msgstr ""
+
+#. · separates parts of a line; keep it.
+#: title/pc5_ui_gog.h:525
+#, c-format
+msgid "%s of %s · file %u of %u"
+msgstr ""
+
+#: title/pc5_ui_gog.h:532
+#, c-format
+msgid "Installed it takes %s"
+msgstr ""
+
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_gog.h:535
+msgid "Leave it running"
+msgstr ""
+
+#: title/pc5_ui_gog.h:550
+msgid "Sign out of GOG?"
+msgstr ""
+
+#: title/pc5_ui_gog.h:552
+msgid "PC5 forgets the account. The games you installed stay."
+msgstr ""
 
 #: title/pc5_web_localize.h:7
 msgctxt "web"

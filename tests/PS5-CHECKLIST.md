@@ -675,6 +675,12 @@ controller's speaker.
 | 433 | A game you know with Xbox controller, one with DualSense, and a DirectInput or SDL game with Xbox + DualSense | the first two as before; the third has one controller, not two (each press once) | |
 | 434 | Company of Heroes 3 (#436), its original MemEnv.ini: a skirmish loaded and played a few minutes | it loads and plays, no crash at a PRX load | `wine-ps5: large anonymous mappings in direct memory`; flexible memory free stays above 0 |
 | 435 | A web game whose browser runs its helper programs on their own (Noreya without `--single-process`, or a CEF launcher) | it draws as before: shared memory between the game and its helpers still works | no `shared anonymous view` failures, no SIGBUS in a helper |
+| 436 | Settings › Game maintenance › GOG games › Sign in: scan the QR code, open GOG's sign-in, sign in, paste the address back | the TV shows "GOG games of <name>" and the account's Windows games | `PC5 GOG signed in`; no token in any log |
+| 437 | A small GOG game you own (generation 2): Download and install, leave the screen, come back | the progress goes on; when done PC5 reads the folder and installs it; the game starts | `PC5 GOG plan ... gen=2`, `PC5 GOG downloaded`; the game's folder in INSTALL moved, not copied |
+| 438 | Stop a GOG download half way (Square), close PC5, open it, download the same game again | it goes on from where it stopped, not from 0 | the progress starts above 0; `journal.txt` kept |
+| 439 | A DOSBox game from GOG | it starts in DOSBox with its own config | `launch.txt` beside DOSBOX/dosbox.exe has GOG's `-conf` arguments; `PC5 GOG install script ... values set` |
+| 440 | An older GOG game (generation 1, before 2018: Monkey Island 2 SE, Jazz Jackrabbit 2) | it downloads and starts | `PC5 GOG plan ... gen=1` |
+| 441 | An installed GOG game with a newer build: its page › Triangle, then Update | "GOG has a newer build", then only the changed files download; saves kept | `PC5 GOG update product=... changed=` |
 
 ## Custom media navigation changes (pending on PS5)
 

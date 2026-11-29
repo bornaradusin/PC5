@@ -59,6 +59,13 @@ int pc5_web_appearance_begin(char *url, size_t size);
 int pc5_web_appearance_target(char *id, size_t size, int *kind);
 void pc5_web_appearance_finish(int success);
 
+/* Signing in to GOG from a phone (pc5_web_gog.h): the page's address for a QR code (0, or -1 when
+ * the page isn't running), whether the sign-in came (1, text the player's GOG name; -1 it failed or
+ * expired, text why; 0 still waiting), and its end. */
+int pc5_web_gog_begin(char *url, size_t size);
+int pc5_web_gog_state(char *text, size_t size);
+void pc5_web_gog_end(void);
+
 /* For the tests: a path sent to the INSTALL folder ("Neon Drift/data/a.pak"), checked: 0 when
  * every part is a plain name (no "", ".", "..", backslash or control character), -1 otherwise. */
 int pc5_web_upload_path_ok(const char *path);

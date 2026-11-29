@@ -34,6 +34,7 @@ void pc5_web_host_init(void);   /* the same */
 #include "pc5_web.h"
 #include "pc5_sound.h"
 #include "pc5_steam.h"
+#include "pc5_gog.h"
 #include "pc5_tile.h"
 #include "pc5_dds.h"
 #include "pc5_update.h"
@@ -456,7 +457,7 @@ out:
 static void test_icon_search(void)
 {
     FakeNet net = { 0 };
-    Pc5Http http = { &net, fake_get, NULL, fake_get_authorized };
+    Pc5Http http = { &net, fake_get, NULL, fake_get_authorized, NULL };
     Pc5CoverSearch *search = pc5_alloc(sizeof(*search));
     Pc5CoverHint hint = { .folder = "NeonDrift", .product = "Neon Drift: Complete Edition", .program = "NeonDrift",
                           .icons = 1 };
@@ -499,7 +500,7 @@ static void test_icon_search(void)
 static void test_cover_search(void)
 {
     FakeNet net = { 0 };
-    Pc5Http http = { &net, fake_get, NULL, fake_get_authorized };
+    Pc5Http http = { &net, fake_get, NULL, fake_get_authorized, NULL };
     Pc5CoverSearch search;
     Pc5CoverHint hint = { .folder = "NeonDrift", .product = "Neon Drift: Complete Edition", .program = "NeonDrift" };
     Pc5Image cover;
@@ -611,7 +612,7 @@ static void test_cover_search(void)
         while (pc5_cover_search_step(&search, &http)) {}
         CHECK(!net.griddb_requests, "SteamGridDB off: not asked");
         /* No way to send a key (a platform without it): left out. */
-        Pc5Http plain = { &net, fake_get, NULL, NULL };
+        Pc5Http plain = { &net, fake_get, NULL, NULL, NULL };
         keyed.off = 0;
         pc5_cover_search_start(&search, &keyed);
         while (pc5_cover_search_step(&search, &plain)) {}
@@ -3415,7 +3416,7 @@ static void test_settings(void)
 static void test_update(void)
 {
     FakeNet net = { 0 };
-    Pc5Http http = { &net, fake_get, NULL, fake_get_authorized };
+    Pc5Http http = { &net, fake_get, NULL, fake_get_authorized, NULL };
     Pc5Update update;
     Pc5UpdateMemory memory, back;
     char dir[PC5_PATH];
@@ -4444,7 +4445,7 @@ static void test_backgrounds(void)
 {
     char base[PC5_PATH], file[PC5_PATH], own[PC5_PATH];
     FakeNet net = { 0 };
-    Pc5Http http = { &net, fake_get, NULL, fake_get_authorized };
+    Pc5Http http = { &net, fake_get, NULL, fake_get_authorized, NULL };
     Pc5Image picture = { 0 }, background = { 0 };
     static Pc5Backgrounds b;
     uint32_t tint;
@@ -11024,6 +11025,138 @@ static void test_language_screens(const char *fonts)
     pc5_free(canvas.px);
 }
 
+
+/* GOG (pc5_gog.h): what can be checked without GOG's servers. */
+static void test_gog(void)
+{
+    char out[1200], dir[PC5_PATH], file[PC5_PATH];
+    Pc5Buf buf = { 0 };
+
+    /* MD5, RFC 1321's vectors */
+    pc5_gog_md5_hex("", 0, out);
+    CHECK(!strcmp(out, "d41d8cd98f00b204e9800998ecf8427e"), "MD5 of nothing: %s", out);
+    pc5_gog_md5_hex("abc", 3, out);
+    CHECK(!strcmp(out, "900150983cd24fb0d6963f7d28e17f72"), "MD5 of abc: %s", out);
+    const char *fox = "The quick brown fox jumps over the lazy dog";
+    pc5_gog_md5_hex(fox, strlen(fox), out);
+    CHECK(!strcmp(out, "9e107d9d372bb6826bd81d3542a419d6"), "MD5 past one block: %s", out);
+
+    /* zlib, as GOG's metas, manifests and chunks are (made by Python's zlib) */
+    static const char hex[] = "78daf348cdc9c9d75170f7775754f018016c00f3b54359";
+    uint8_t z[32], plain[300];
+    size_t zn = strlen(hex) / 2;
+    for (size_t i = 0; i < zn; i++) {
+        unsigned v;
+        sscanf(hex + i * 2, "%2x", &v);
+        z[i] = (uint8_t)v;
+    }
+    long made = pc5_gog_zlib(z, zn, plain, sizeof(plain));
+    pc5_gog_md5_hex(plain, made > 0 ? (size_t)made : 0, out);
+    CHECK(made == 240 && !strcmp(out, "86eba45dcdaf185a80f1906069fb74fd"), "a zlib stream inflated: %ld %s", made, out);
+    CHECK(pc5_gog_zlib(z, zn, plain, 100) < 0, "one bigger than room for it refused");
+    z[zn - 1] ^= 1;
+    CHECK(pc5_gog_zlib(z, zn, plain, sizeof(plain)) < 0, "a wrong Adler-32 refused");
+    CHECK(pc5_gog_zlib(z + 2, zn - 2, plain, sizeof(plain)) < 0, "raw deflate without zlib's header refused");
+
+    /* the code in what the player pastes */
+    CHECK(pc5_gog_code_from_paste("https://embed.gog.com/on_login_success?origin=client&code=AbC-123_x.y~z%2B9", out,
+                                  sizeof(out)),
+          "a decoded '+' isn't a code's character: refused");
+    CHECK(!pc5_gog_code_from_paste("  https://embed.gog.com/on_login_success?origin=client&code=AbC-123_x.y~z%2D9#frag \n", out,
+                                   sizeof(out)) && !strcmp(out, "AbC-123_x.y~z-9"),
+          "the code from GOG's address, percent-decoded: %s", out);
+    CHECK(pc5_gog_code_from_paste("https://embed.gog.com.evil/on_login_success?code=abcdefghijklmnop", out, sizeof(out)) &&
+          pc5_gog_code_from_paste("https://embed.gog.com:443/on_login_success?code=abcdefghijklmnop", out, sizeof(out)) &&
+          pc5_gog_code_from_paste("https://embed.gog.com/on_login_success/x?code=abcdefghijklmnop", out, sizeof(out)) &&
+          pc5_gog_code_from_paste("https://embed.gog.com/on_login_success?origin=client#code=abcdefghijklmnop", out, sizeof(out)) &&
+          pc5_gog_code_from_paste("https://embed.gog.com/on_login_success?code=", out, sizeof(out)),
+          "another host, a port, another path, a code only in the fragment and an empty code refused");
+    CHECK(!pc5_gog_code_from_paste("abcdefghijklmnopqrstuvwx", out, sizeof(out)) && !strcmp(out, "abcdefghijklmnopqrstuvwx") &&
+          pc5_gog_code_from_paste("short", out, sizeof(out)) && pc5_gog_code_from_paste("has space in it here!", out, sizeof(out)),
+          "a code pasted alone taken, a short one or one with other characters not");
+
+    /* paths */
+    CHECK(!pc5_gog_path("Data\\Main.pak", out, sizeof(out)) && !strcmp(out, "Data/Main.pak"), "\\ as /: %s", out);
+    CHECK(!pc5_gog_path("/game.exe", out, sizeof(out)) && !strcmp(out, "game.exe"), "one leading / dropped");
+    CHECK(pc5_gog_path("../x", out, sizeof(out)) && pc5_gog_path("a/../x", out, sizeof(out)) &&
+          pc5_gog_path("C:/x", out, sizeof(out)) && pc5_gog_path("a//b", out, sizeof(out)) &&
+          pc5_gog_path("//x", out, sizeof(out)) && pc5_gog_path("a/b.", out, sizeof(out)) &&
+          pc5_gog_path(".pc5-gog/record.txt", out, sizeof(out)) && pc5_gog_path("", out, sizeof(out)),
+          "parent folders, drives, empty parts, a trailing dot and PC5's own notes refused");
+
+    /* INI files, as GOG Galaxy's setIni */
+    CHECK(pc5_gog_ini_set("", 0, "Game", "Path", "C:\\Games\\X", &buf) == 1 && buf.len &&
+          !memcmp(buf.data, "[Game]\r\nPath=C:\\Games\\X\r\n", buf.len),
+          "a new file: CRLF: %.*s", (int)buf.len, buf.data ? (char *)buf.data : "");
+    const char *ini = "; top\n[other]\nPath=1\n\n[game]\nname = Old\n\n[last]\nx=y\n";
+    CHECK(pc5_gog_ini_set(ini, strlen(ini), "GAME", "NAME", "New", &buf) == 1 && buf.len &&
+          !memcmp(buf.data, "; top\n[other]\nPath=1\n\n[game]\nNAME=New\n\n[last]\nx=y\n", buf.len),
+          "a key replaced in its section, any case, the file's newlines kept: %.*s", (int)buf.len, (char *)buf.data);
+    CHECK(pc5_gog_ini_set(ini, strlen(ini), "game", "name", "Old", &buf) == 0, "already so: nothing written");
+    CHECK(pc5_gog_ini_set(ini, strlen(ini), "game", "added", "1", &buf) == 1 && buf.len &&
+          !memcmp(buf.data, "; top\n[other]\nPath=1\n\n[game]\nname = Old\nadded=1\n\n[last]\nx=y\n", buf.len),
+          "a new key after the section's last line: %.*s", (int)buf.len, (char *)buf.data);
+    CHECK(pc5_gog_ini_set(ini, strlen(ini), "new", "k", "v", &buf) == 1 && buf.len &&
+          !memcmp(buf.data, "; top\n[other]\nPath=1\n\n[game]\nname = Old\n\n[last]\nx=y\n\n[new]\nk=v\n", buf.len),
+          "a new section at the end, a blank line before it: %.*s", (int)buf.len, (char *)buf.data);
+    pc5_buf_free(&buf);
+
+    /* the program GOG starts: the primary task, a launcher's hidden game task in its place */
+    path(dir, sizeof(dir), "%s/gog/game", work);
+    pc5_mkdirs(dir);
+    path(file, sizeof(file), "%s/GOGGAME-1207658930.INFO", dir);
+    write_text(file, "\xef\xbb\xbf{\"gameId\":\"1207658930\",\"playTasks\":[{\"category\":\"launcher\",\"isPrimary\":true,"
+                     "\"type\":\"FileTask\",\"path\":\"Launcher.exe\"},{\"category\":\"game\",\"isHidden\":true,\"type\":\"FileTask\","
+                     "\"path\":\"DOSBOX\\\\dosbox.exe\",\"arguments\":\"-conf \\\"..\\\\game.conf\\\" -noconsole\","
+                     "\"workingDir\":\"DOSBOX\"},{\"category\":\"document\",\"type\":\"FileTask\",\"path\":\"manual.pdf\"}]}");
+    char task[PC5_PATH], arguments[512], working[PC5_PATH];
+    CHECK(!pc5_gog_primary_task(dir, 1207658930, task, sizeof(task), arguments, sizeof(arguments), working, sizeof(working)) &&
+          !strcmp(task, "DOSBOX/dosbox.exe") && !strcmp(arguments, "-conf \"..\\game.conf\" -noconsole") &&
+          !strcmp(working, "DOSBOX"),
+          "the launcher's hidden game task, its arguments and folder: %s | %s | %s", task, arguments, working);
+    CHECK(pc5_gog_primary_task(dir, 42, task, sizeof(task), arguments, sizeof(arguments), working, sizeof(working)),
+          "another product's info isn't read");
+
+    /* before it starts: its install script's registry and INI values */
+    char root[PC5_PATH], reg[PC5_PATH], conf[PC5_PATH], meta[PC5_PATH];
+    path(reg, sizeof(reg), "%s/gog/root/prefixes/gog-game", work);
+    pc5_mkdirs(reg);
+    path(root, sizeof(root), "%s/gog/root", work);
+    path(reg, sizeof(reg), "%s/prefixes/gog-game/system.reg", root);
+    write_text(reg, "WINE REGISTRY Version 2\n");
+    path(file, sizeof(file), "%s/prefixes/gog-game/user.reg", root);
+    write_text(file, "WINE REGISTRY Version 2\n");
+    path(meta, sizeof(meta), "%s/.pc5-gog", dir);
+    pc5_mkdirs(meta);
+    path(file, sizeof(file), "%s/.pc5-gog/record.txt", dir);
+    write_text(file, "product\t1207658930\nbuild\t1\ngeneration\t2\nlanguage\ten-US\nproducts\t1207658930\ntitle\tA game\n");
+    path(file, sizeof(file), "%s/goggame-1207658930.script", dir);
+    write_text(file, "{\"actions\":[{\"install\":{\"action\":\"setRegistry\",\"arguments\":{\"root\":\"HKEY_LOCAL_MACHINE\","
+                     "\"subkey\":\"Software/GOG.com/Games/{productID}\",\"valueName\":\"DOSBOXFOLDER\",\"valueType\":\"string\","
+                     "\"valueData\":\"{app}\\\\DOSBOX\"}}},"
+                     "{\"install\":{\"action\":\"setRegistry\",\"arguments\":{\"root\":\"HKEY_CURRENT_USER\",\"subkey\":\"Software\\\\Game\","
+                     "\"valueName\":\"Level\",\"valueType\":\"dword\",\"valueData\":\"0x2a\"}}},"
+                     "{\"install\":{\"action\":\"setRegistry\",\"arguments\":{\"root\":\"HKEY_LOCAL_MACHINE\",\"subkey\":\"Software\\\\X\","
+                     "\"valueName\":\"Bad\",\"valueType\":\"string\",\"valueData\":\"{userappdata}\"}}},"
+                     "{\"languages\":[\"de-DE\"],\"install\":{\"action\":\"setIni\",\"arguments\":{\"filename\":\"{app}\\\\de.ini\","
+                     "\"section\":\"s\",\"keyName\":\"k\",\"keyValue\":\"v\"}}},"
+                     "{\"languages\":[\"en\"],\"install\":{\"action\":\"setIni\",\"arguments\":{\"filename\":\"{app}\\\\cfg\\\\game.ini\","
+                     "\"section\":\"Paths\",\"keyName\":\"Root\",\"keyValue\":\"{app}\"}}}]}");
+    int changes = pc5_gog_before_play(root, "gog-game", dir, "C:\\Games\\A game");
+    CHECK(changes == 4, "two views of the HKLM value, the HKCU one and the INI value: %d", changes);
+    CHECK(file_holds_text(reg, "[Software\\\\GOG.com\\\\Games\\\\1207658930]\n\"DOSBOXFOLDER\"=\"C:\\\\Games\\\\A game\\\\DOSBOX\"\n") &&
+          file_holds_text(reg, "[Software\\\\Wow6432Node\\\\GOG.com\\\\Games\\\\1207658930]\n") && !file_holds_text(reg, "Bad"),
+          "HKLM's value in both views, {productID} and {app} put in, a value with another token left out");
+    path(file, sizeof(file), "%s/prefixes/gog-game/user.reg", root);
+    CHECK(file_holds_text(file, "[Software\\\\Game]\n\"Level\"=dword:0000002a\n"), "HKCU's DWORD in user.reg");
+    path(conf, sizeof(conf), "%s/cfg/game.ini", dir);
+    CHECK(file_holds_text(conf, "[Paths]\r\nRoot=C:\\Games\\A game\r\n"), "the English action's INI value, its folder made");
+    path(file, sizeof(file), "%s/de.ini", dir);
+    CHECK(!pc5_exists(file), "the German action left out");
+    CHECK(pc5_gog_before_play(root, "gog-game", dir, "C:\\Games\\A game") == 0, "nothing again the next time");
+    CHECK(pc5_gog_installed_product(dir) == 1207658930 && !pc5_gog_installed_product(work), "the record's product");
+}
+
 int main(int argc, char **argv)
 {
     char fonts[PC5_PATH];
@@ -11079,6 +11212,7 @@ int main(int argc, char **argv)
     test_msi();
     test_identity();
     test_steam();
+    test_gog();
     test_unity_direct3d();
     test_keyboard();
     test_named_libraries();

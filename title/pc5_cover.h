@@ -23,6 +23,11 @@ typedef struct Pc5Http {
      * there is none: the sources that need a key are left out. */
     int (*get_authorized)(void *context, const char *url, const char *authorization, Pc5Buf *out, size_t max,
                           int *status);
+    /* download with "Authorization: <authorization>" (NULL: none) and extra headers (NULL: none;
+     * whole "Name: value\r\n" lines, a Range's for GOG), a 206 taken as a 200 with them. NULL where
+     * there is none. */
+    int (*download_with)(void *context, const char *url, const char *authorization, const char *headers,
+                         const Pc5Sink *sink, int *status);
 } Pc5Http;
 
 /* The sources, as bits of Pc5CoverHint's off. */

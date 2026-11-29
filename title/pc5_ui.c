@@ -27,6 +27,7 @@
 #include "pc5_source.h"
 #include "pc5_update.h"
 #include "pc5_upgrade.h"
+#include "pc5_gog.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -80,7 +81,8 @@ typedef enum Screen {
     S_FILES_TYPING, S_FILES_CONFLICT, S_FILES_DELETE, S_FILES_WORKING, S_TILE_ART, S_INSTALL_ASK, S_SETTINGS_TYPING, S_INSTALL_WHERE,
     S_PLAY_WHICH, S_FILES_EDIT, S_FILES_EDIT_MENU, S_FILES_EDIT_TYPING, S_FILES_EDIT_LEAVE,
     S_MUSIC_IMPORT, S_VIDEO_IMPORT, S_PHONE_QR, S_COMPAT_SEARCH, S_COMPAT_REPORT, S_MEDIA_OPTIONS, S_LOOK_CONFIRM, S_LOOK_WORK,
-    S_MEDIA_DELETE, S_COMPAT_SHARE, S_SETTING_ABOUT, S_RESET_CONFIRM, S_KNOWN_CONFIRM, S_CLEANUP_CONFIRM, S_CLEANING
+    S_MEDIA_DELETE, S_COMPAT_SHARE, S_SETTING_ABOUT, S_RESET_CONFIRM, S_KNOWN_CONFIRM, S_CLEANUP_CONFIRM, S_CLEANING,
+    S_GOG, S_GOG_SIGNIN, S_GOG_GAME, S_GOG_WORK, S_GOG_SIGNOUT
 } Screen;
 
 static const char *const screen_names[] = { "start", "covers", "library", "settings", "about", "scan", "sources",
@@ -95,7 +97,8 @@ static const char *const screen_names[] = { "start", "covers", "library", "setti
                                             "play-which", "files-edit", "files-edit-menu", "files-edit-typing",
                                             "files-edit-leave", "music-import", "video-import", "phone-qr", "compat-search", "compat-report", "media-options", "look-confirm", "look-work",
                                             "media-delete", "compat-share", "setting-about", "reset-confirm", "known-confirm",
-                                            "cleanup-confirm", "cleaning" };
+                                            "cleanup-confirm", "cleaning", "gog", "gog-signin", "gog-game", "gog-work",
+                                            "gog-signout" };
 
 /* One game of several being installed in a row. */
 typedef enum QueueState { Q_WAITING, Q_INSTALLED, Q_FAILED, Q_STOPPED, Q_SKIPPED } QueueState;
@@ -125,7 +128,7 @@ typedef enum SettingRow {
     SR_OVERLAY_SIZE, SR_VIBRATION, SR_LIGHT, SR_TRIGGERS, SR_TRIGGER_RUMBLE, SR_TRIGGER_RESISTANCE,
     SR_STARTUP_SOUND, SR_STARTUP_VOLUME, SR_KEEP_LOGS, SR_PICTURES, SR_CHECK_ON_OPEN, SR_CHECK_NOW, SR_UPDATE_NOW,
     SR_FILES, SR_FTP, SR_WEB, SR_PHONE_LIBRARY, SR_NETWORK, SR_REMOTE_USER, SR_REMOTE_PASSWORD, SR_LANGUAGE, SR_KEYBOARD,
-    SR_HIGH_REFRESH, SR_CHECK_COPIES, SR_OTHER_PROGRAMS, SR_CLEANUP,
+    SR_HIGH_REFRESH, SR_CHECK_COPIES, SR_OTHER_PROGRAMS, SR_CLEANUP, SR_GOG,
     SR_SOURCE   /* a picture source: SR_SOURCE + its index (pc5_cover.h) */
 } SettingRow;
 
@@ -137,7 +140,7 @@ static const char *const page_titles[SETTING_PAGES] = { N_("Settings"), N_("In g
  * startup sound (system_row). */
 enum { ROW_MAINTENANCE = 0, ROW_GAMES = 1, ROW_OVERLAY = 2, ROW_FILES = 3, ROW_SYSTEM = 4, ROW_NETWORK = 5, ROW_ABOUT = 6 };
 /* Game maintenance's rows. */
-enum { ROW_INSTALL = 0, ROW_UNINSTALL = 1, ROW_COMPATIBILITY = 2, ROW_CLEANUP = 3 };
+enum { ROW_INSTALL = 0, ROW_UNINSTALL = 1, ROW_COMPATIBILITY = 2, ROW_CLEANUP = 3, ROW_GOG = 4 };
 
 /* A page's rows: the triggers' strengths only while they are used, the startup sound's
  * volume only while there is one, Update now only while there is a newer PC5 it can install
@@ -181,6 +184,7 @@ static int page_rows(const Pc5Settings *set, int page, int offer_update, Setting
         rows[n++] = SR_UNINSTALL;
         rows[n++] = SR_CHECK_COPIES;
         rows[n++] = SR_CLEANUP;
+        rows[n++] = SR_GOG;
     } else if (page == PAGE_NETWORK) {
         rows[n++] = SR_FTP;
         rows[n++] = SR_WEB;
@@ -403,7 +407,29 @@ typedef struct UpdateJob {
     Pc5Update result;
 } UpdateJob;
 
+/* GOG (pc5_ui_gog.h): the account's games, the library's loader and a download. */
+typedef struct GogUi {
+    int ready;
+    pthread_mutex_t lock;
+    char name[PC5_NAME];
+    Pc5GogLibrary library, loaded_library;
+    int menu;
+    pthread_t load_thread;
+    int load_thread_started, load_fresh, load_result;
+    atomic_int loading, load_done, load_total;
+    char load_error[PC5_ERROR];
+    int web_temporary;
+    char signin_error[PC5_ERROR];
+    Pc5GogJob *job;
+    int job_update, job_handed;
+    uint64_t job_product;
+    char job_prefix[PC5_ID];
+    int update_state;          /* 0 not asked, 1 newest, 2 newer one, -1 couldn't tell */
+    char update_error[PC5_ERROR];
+} GogUi;
+
 struct Pc5Ui {
+    GogUi gog;
     Pc5UiConfig config;
     char root[PC5_PATH], template_prefix[PC5_PATH], app[PC5_PATH];
     /* Starting a .NET game the first time: the runtime's copy (pc5_game.h). 0: not looked
@@ -1081,9 +1107,12 @@ Pc5Ui *pc5_ui_create(const Pc5UiConfig *config, const Pc5Platform *platform)
     return ui;
 }
 
+static void gog_destroy(Pc5Ui *ui);
+
 void pc5_ui_destroy(Pc5Ui *ui)
 {
     if (!ui) return;
+    gog_destroy(ui);
     pc5_matrix_destroy(ui->launch_matrix);
     ui->launch_matrix = NULL;
     library_music_stop(ui);
@@ -2528,6 +2557,14 @@ static void setting_text(Pc5Ui *ui, SettingRow row, const char **label, char *ab
         pc5_copy(about, about_size, T("One QR code to choose any installed game and send its pictures, music or video"));
         pc5_copy(value, value_size, T("Open"));
         break;
+    case SR_GOG: {
+        char name[PC5_NAME];
+        *label = T("GOG games");
+        if (pc5_gog_signed_in(name, sizeof(name))) pc5_tf(about, about_size, "Signed in as %s: install and update the games you own", name);
+        else pc5_copy(about, about_size, T("Sign in with your GOG account, then install the games you own"));
+        pc5_copy(value, value_size, "\xe2\x80\xba");
+        break;
+    }
     case SR_CLEANUP:
         *label = T("Clean up");
         pc5_copy(about, about_size, T("Empties the games' Temp folders and deletes your own pictures of games no longer installed"));
@@ -4942,6 +4979,11 @@ static void launch_hand_over(Pc5Ui *ui)
 /* How long PC5's logo shows as it opens, and how long the screen under it takes to fade in. */
 enum { BOOT_SHOW_MS = 1700, BOOT_FADE_MS = 500 };
 
+static void gog_open(Pc5Ui *ui);
+static void gog_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
+static void gog_draw(Pc5Ui *ui, Pc5Canvas *c);
+static void gog_destroy(Pc5Ui *ui);
+
 int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
 {
     int from_phone;          /* an import of a file a phone sent */
@@ -5256,6 +5298,7 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 break;
             case SR_MAINTENANCE: settings_open(ui, PAGE_MAINTENANCE, 0); break;
             case SR_CLEANUP: cleanup_open(ui); break;
+            case SR_GOG: gog_open(ui); break;
             case SR_NETWORK: settings_open(ui, PAGE_NETWORK, 0); break;
             case SR_REMOTE_USER:
             case SR_REMOTE_PASSWORD: {
@@ -6250,6 +6293,13 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
         break;
     case S_PHONE_QR:
         phone_update(ui, k, back);
+        break;
+    case S_GOG:
+    case S_GOG_SIGNIN:
+    case S_GOG_GAME:
+    case S_GOG_WORK:
+    case S_GOG_SIGNOUT:
+        gog_update(ui, k, accept, back);
         break;
     case S_FILES:
     case S_FILES_MENU:
@@ -9176,6 +9226,11 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
         busy_dialog(ui, c, ui->look.restore ? T("Restoring appearance") : T("Exporting appearance"), T("Keep the drive connected. Back cancels."), 1); break;
     case S_WEB_QR: web_qr_screen(ui, c); break;
     case S_PHONE_QR: phone_screen(ui, c); break;
+    case S_GOG:
+    case S_GOG_SIGNIN:
+    case S_GOG_GAME:
+    case S_GOG_WORK:
+    case S_GOG_SIGNOUT: gog_draw(ui, c); break;
     case S_SCAN: busy_dialog(ui, c, T("Looking at the USB drives"), NULL, 0); break;
     case S_SOURCES: sources_screen(ui, c); break;
     case S_READING:
@@ -9530,3 +9585,5 @@ int pc5_make_card(const Pc5Fonts *fonts, const char *title, const Pc5Image *icon
         pc5_text_wrap(&c, fonts, PC5_FACE_CARD, 36, 500, cw - 72, 3, 56, C_TEXT, title, 1);
     return 0;
 }
+
+#include "pc5_ui_gog.h"

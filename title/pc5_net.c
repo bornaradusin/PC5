@@ -179,8 +179,10 @@ static void tls_close(Tls *t)
 }
 
 /* Connects, shakes hands and sends "GET path", with an Authorization header when authorization
+ * isn't NULL, and extra (whole header lines, each ending in \r\n, checked by the caller) when it
  * isn't NULL: 0, or -1 (closed again). */
-static int tls_get(Tls *t, const char *host, uint16_t port, const char *path, const char *authorization)
+static int tls_get(Tls *t, const char *host, uint16_t port, const char *path, const char *authorization,
+                   const char *extra)
 {
     uint32_t address = 0;
     int r;
@@ -215,9 +217,10 @@ static int tls_get(Tls *t, const char *host, uint16_t port, const char *path, co
         }
     }
     if (pc5_format(request, sizeof(request),
-                   "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\nAccept: */*\r\n%s%s%s"
+                   "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\nAccept: */*\r\n%s%s%s%s"
                    "Accept-Encoding: identity\r\nConnection: close\r\n\r\n", path, host,
-                   authorization ? "Authorization: " : "", authorization ? authorization : "", authorization ? "\r\n" : ""))
+                   authorization ? "Authorization: " : "", authorization ? authorization : "", authorization ? "\r\n" : "",
+                   extra ? extra : ""))
         goto fail;
     for (size_t done = 0, length = strlen(request); done < length;) {
         r = mbedtls_ssl_write(&t->ssl, (const unsigned char *)request + done, length - done);
@@ -259,7 +262,7 @@ static int exchange(const char *host, uint16_t port, const char *path, const cha
     Tls t;
     int r;
 
-    if (tls_get(&t, host, port, path, authorization)) return -1;
+    if (tls_get(&t, host, port, path, authorization, NULL)) return -1;
     answer->len = 0;
     for (;;) {
         if (pc5_buf_reserve(answer, 32 * 1024)) { tls_close(&t); return -1; }
@@ -486,8 +489,8 @@ static int stream_body(Stream *s, uint64_t count, const Pc5Sink *sink)
 }
 
 /* One request: its status, the Location of a redirect, and a 200's body to sink. */
-static int stream_exchange(const char *host, uint16_t port, const char *path, const Pc5Sink *sink, int *status,
-                           char *location, size_t location_size)
+static int stream_exchange(const char *host, uint16_t port, const char *path, const char *authorization,
+                           const char *extra, const Pc5Sink *sink, int *status, char *location, size_t location_size)
 {
     Tls t;
     Stream s = { &t, NULL, 0, 0, 0, 0 };
@@ -496,7 +499,7 @@ static int stream_exchange(const char *host, uint16_t port, const char *path, co
 
     location[0] = 0;
     if (!(s.buf = pc5_alloc(STREAM_BUFFER + 1))) return -1;
-    if (tls_get(&t, host, port, path, NULL)) { pc5_free(s.buf); return -1; }
+    if (tls_get(&t, host, port, path, authorization, extra)) { pc5_free(s.buf); return -1; }
     /* The headers: up to the empty line. */
     char *headers = NULL;
     for (;;) {
@@ -523,7 +526,8 @@ static int stream_exchange(const char *host, uint16_t port, const char *path, co
         result = 0;
         goto out;
     }
-    if (*status != 200) { result = 0; goto out; }
+    /* 206: the part a Range header asked for (pc5_net_download_with). */
+    if (*status != 200 && !(*status == 206 && extra)) { result = 0; goto out; }
     uint64_t length = 0;
     int chunked = !header_value(headers, "Transfer-Encoding", value, sizeof(value)) && strstr(value, "chunked");
     if (!chunked && !header_value(headers, "Content-Length", value, sizeof(value))) length = strtoull(value, NULL, 10);
@@ -553,12 +557,50 @@ out:
     return result;
 }
 
+/* Whole printable header lines, each ending in \r\n, nothing that would end the request early. */
+static int headers_ok(const char *lines)
+{
+    if (!lines) return 1;
+    size_t n = strlen(lines);
+    if (n < 2 || lines[n - 2] != '\r' || lines[n - 1] != '\n') return 0;
+    for (size_t i = 0; i < n; i++) {
+        if (lines[i] == '\r') {
+            if (lines[i + 1] != '\n' || i == 0 || lines[i - 1] == '\n') return 0;   /* no empty line */
+            i++;
+            continue;
+        }
+        if (lines[i] < ' ' || lines[i] > '~') return 0;
+    }
+    return 1;
+}
+
+static int download_locked(const char *url, const char *authorization, const char *extra, const Pc5Sink *sink,
+                           int *status);
+
 int pc5_net_download(void *context, const char *url, const Pc5Sink *sink, int *status)
+{
+    (void)context;
+    return download_locked(url, NULL, NULL, sink, status);
+}
+
+int pc5_net_download_with(void *context, const char *url, const char *authorization, const char *headers,
+                          const Pc5Sink *sink, int *status)
+{
+    (void)context;
+    *status = 0;
+    if (authorization)
+        for (const char *p = authorization; *p; p++)
+            if (*p < ' ' || *p > '~') return -1;   /* nothing that would end the header's line */
+    if (!headers_ok(headers)) return -1;
+    return download_locked(url, authorization, headers, sink, status);
+}
+
+static int download_locked(const char *url, const char *authorization, const char *extra, const Pc5Sink *sink,
+                           int *status)
 {
     char host[256], path[PATH_MAX_URL], next[PATH_MAX_URL + 300], location[PATH_MAX_URL];
     uint16_t port;
     int result = -1;
-    (void)context;
 
     *status = 0;
     pthread_mutex_lock(&net_lock);
@@ -568,7 +610,11 @@ int pc5_net_download(void *context, const char *url, const Pc5Sink *sink, int *s
             note("PC5 net not an https address: %.200s", next);
             goto out;
         }
-        if (stream_exchange(host, port, path, sink, status, location, sizeof(location))) goto out;
+        /* The key and the extra headers go to the host asked only, not to one it redirects to:
+         * a CDN's signed address needs neither. */
+        if (stream_exchange(host, port, path, hop ? NULL : authorization, hop ? NULL : extra, sink, status, location,
+                            sizeof(location)))
+            goto out;
         if (redirected(*status) && location[0]) {
             if (follow(host, port, path, location, next, sizeof(next))) {
                 note("PC5 net %s: a redirect too long to follow", host);

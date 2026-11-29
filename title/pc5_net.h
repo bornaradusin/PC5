@@ -39,6 +39,13 @@ int pc5_net_get_authorized(void *context, const char *url, const char *authoriza
  * or sink stopped it. One request at a time: a GET waits for a download to end. */
 int pc5_net_download(void *context, const char *url, const Pc5Sink *sink, int *status);
 
+/* The same with "Authorization: <authorization>" (NULL: none) and headers (NULL: none; whole
+ * lines, each ending in "\r\n", such as "Range: bytes=0-1023\r\n"), both sent to url's host only.
+ * With headers, a 206 (the part asked for) reaches sink as a 200 would. -1 for a header that
+ * isn't whole printable lines. */
+int pc5_net_download_with(void *context, const char *url, const char *authorization, const char *headers,
+                          const Pc5Sink *sink, int *status);
+
 /* For the tests: parse "https://host[:port]/path". */
 int pc5_url_split(const char *url, char *host, size_t host_size, uint16_t *port, char *path, size_t path_size);
 

@@ -5,6 +5,7 @@
 #include "pc5_i18n.h"
 #include "pc5_controls.h"
 #include "pc5_library.h"
+#include "pc5_gog.h"
 #include "pc5_pe.h"
 #include "pw_pc5_hud.h"
 
@@ -1937,6 +1938,16 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
             if (shown.len && pc5_prefix_infinity_aliases_why()[0])
                 say(game, "PC5 Infinity Engine [Alias] left as they were: %.600s", pc5_prefix_infinity_aliases_why());
             pc5_buf_free(&shown);
+            /* A game from GOG: its install script's registry and INI values (and the first time its
+             * support files), with its folder as Windows sees it (pc5_gog.h). */
+            char gog_dir[PC5_PATH], gog_windows[PC5_PATH];
+            if (!pc5_game_folder(root, prefix, gog_dir, sizeof(gog_dir)) && pc5_gog_installed_product(gog_dir)) {
+                const char *folder = strrchr(gog_dir, '/');
+                if (!pc5_format(gog_windows, sizeof(gog_windows), "C:\\Games\\%s", folder ? folder + 1 : gog_dir)) {
+                    int gog = pc5_gog_before_play(root, prefix, gog_dir, gog_windows);
+                    if (gog) say(game, "PC5 GOG install script %s %d", gog > 0 ? "values set" : "partly failed", gog > 0 ? gog : 0);
+                }
+            }
             int harvested = pc5_prefix_dx9_cabs(root, prefix, started);
             if (harvested) say(game, "PC5 DirectX cabinets %s %d", harvested > 0 ? "extracted" : "failed", harvested > 0 ? harvested : 0);
         }
