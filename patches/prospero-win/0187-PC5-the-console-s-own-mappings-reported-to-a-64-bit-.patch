@@ -1,0 +1,92 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 18:00:00 +0000
+Subject: [PATCH] PC5: the console's own mappings reported to a 64-bit program
+ (Wine patch 1055)
+
+A 64-bit program asking VirtualQuery about memory outside Wine's views and
+reserved areas was told it was free even where the console had mapped it,
+so a reservation there was refused. Bodycam (#793) looked for memory near
+its code that way, met a native thread's stack at the top of the high area
+(0x13ffdfc000-0x1400000000) and stopped after 160 refusals. The kernel is
+now asked: its mappings are reported as reserved, and a free range ends at
+its next mapping. Inside the reserved areas, and for 32-bit programs,
+nothing changes.
+---
+ ...e-s-own-mappings-to-a-64-bit-program.patch | 64 +++++++++++++++++++
+ 1 file changed, 64 insertions(+)
+ create mode 100644 wine/patches/1055-ntdll-ps5-report-the-console-s-own-mappings-to-a-64-bit-program.patch
+
+diff --git a/wine/patches/1055-ntdll-ps5-report-the-console-s-own-mappings-to-a-64-bit-program.patch b/wine/patches/1055-ntdll-ps5-report-the-console-s-own-mappings-to-a-64-bit-program.patch
+new file mode 100644
+index 0000000..513633e
+--- /dev/null
++++ b/wine/patches/1055-ntdll-ps5-report-the-console-s-own-mappings-to-a-64-bit-program.patch
+@@ -0,0 +1,64 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sun, 29 Nov 2026 18:00:00 +0100
++Subject: [PATCH] ntdll: Report the console's own mappings to a 64-bit program
++ on PS5.
++
++Outside Wine's views and reserved areas, NtQueryVirtualMemory told a
++64-bit program that memory was free wherever Wine had no view, though the
++console keeps mappings of its own there (a native thread's stack at the
++top of the 0x1000000000 high area: 0x13ffdfc000-0x1400000000), and a
++reservation there is refused. A program that looks for free memory near
++its code with VirtualQuery and then reserves it (a hooking library's
++trampolines; Bodycam, PC5 #793) tried every 64K of that mapping, 160
++refusals, and stopped with its fatal error box three seconds in.
++
++The kernel is now asked (sceKernelVirtualQuery, as the refusal's own log
++line already does) for an address outside both: a range it has mapped is
++reported as reserved, PAGE_NOACCESS, and a free range ends where its next
++mapping begins, so a free range is one a reservation can have. Inside the
++reserved areas, and for a 32-bit program (which already sees the space
++outside them as reserved), nothing changes.
++---
++ dlls/ntdll/unix/virtual.c | 28 ++++++++++++++++++++++++++++
++ 1 file changed, 28 insertions(+)
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++index 01cdabe..40a4665 100644
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -6862,6 +6862,34 @@ static struct file_view *get_memory_region_size( char *base, char **region_start
++         }
++         *fake_reserved = TRUE;
++     }
+++#endif
+++#ifdef __PROSPERO__
+++    /* A 64-bit program on PS5, outside Wine's views and reserved areas: the
+++     * console keeps mappings of its own there too (a native thread's stack
+++     * at the top of the high area), and a reservation there is refused.  A
+++     * program that looks for free memory near its code with VirtualQuery and
+++     * then reserves it (a hooking library's trampolines, Bodycam's, #793)
+++     * tried every 64K of such a mapping and gave up.  So ask the kernel: a
+++     * range it has mapped is reported as reserved, and a free range ends
+++     * where its next mapping begins. */
+++    if (!*fake_reserved && !is_wow64() && mmap_is_in_reserved_area( base, 1 ) != 1)
+++    {
+++        struct { void *start, *end; int64_t offset; int32_t protection, memory_type;
+++                 uint8_t flags; char name[32]; } info;
+++
+++        memset( &info, 0, sizeof(info) );
+++        if (!sceKernelVirtualQuery( base, 1, &info, sizeof(info) ) &&
+++            (info.protection || info.flags || info.name[0]) && (char *)info.end > base)
+++        {
+++            if ((char *)info.start <= base)
+++            {
+++                if (*region_start < (char *)info.start) *region_start = info.start;
+++                if ((char *)info.end < *region_end) *region_end = info.end;
+++                *fake_reserved = TRUE;
+++            }
+++            else if ((char *)info.start < *region_end) *region_end = info.start;
+++        }
+++    }
++ #endif
++     return NULL;
++ }
+-- 
+2.56.1.windows.1
+

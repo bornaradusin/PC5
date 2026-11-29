@@ -22,6 +22,7 @@
 #include "../src/pw_present.h"
 #include "../include/prospero_win.h"
 
+#include <dirent.h>
 #include <fcntl.h>
 #include <pthread.h>
 #include <signal.h>
@@ -572,6 +573,23 @@ void pc5_console_run(const Pc5Console *config)
     plain_log(line);
     pc5_system_text(line, sizeof(line));
     plain_log(line);
+    {
+        /* What is mounted in /mnt (USB drives, extended storage, the M.2 drive): its name, its free
+         * space and whether PC5 may write there, as a drive a game can be installed on must be. */
+        char drives[768], path[PC5_PATH];
+        size_t at = (size_t)snprintf(drives, sizeof(drives), "PC5 drives");
+        DIR *mnt = opendir("/mnt");
+        struct dirent *entry;
+        uint64_t room;
+        while (mnt && (entry = readdir(mnt)) && at + 64 < sizeof(drives)) {
+            if (entry->d_name[0] == '.' || pc5_join(path, sizeof(path), "/mnt", entry->d_name) || !pc5_is_dir(path)) continue;
+            if (pc5_free_bytes(path, &room)) room = 0;
+            at += (size_t)snprintf(drives + at, sizeof(drives) - at, " %.24s=%.1fGB%s", entry->d_name, (double)room / 1e9,
+                                   access(path, W_OK) ? "(read-only)" : "");
+        }
+        if (mnt) closedir(mnt);
+        plain_log(drives);
+    }
     {
         /* What an update left, before anything reads the app's files. */
         Pc5UpgradeConfig upgrade = { { NULL, NULL, NULL, NULL, NULL }, config->app, config->root, NULL, "/user", log_line, NULL };

@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 18:30:00 +0000
+Subject: [PATCH] PC5: free disk space capped at 2 GB for an Infinity Engine
+ game (Wine patch 1056)
+
+Icewind Dale II (#746) multiplies GetDiskFreeSpace's numbers in 32 bits
+and, with 170 GB free on the console, found "Not enough hard drive space
+to continue". With PC5_DISK_FREE_2GB set (PC5 sets it for an Infinity
+Engine game) GetDiskFreeSpace caps the free and total sizes at 2 GB, as
+Windows 9x did; GetDiskFreeSpaceEx is unchanged.
+---
+ ...ce-capped-at-2-gb-for-an-old-program.patch | 40 +++++++++++++++++++
+ 1 file changed, 40 insertions(+)
+ create mode 100644 wine/patches/1056-kernelbase-pc5-disk-free-space-capped-at-2-gb-for-an-old-program.patch
+
+diff --git a/wine/patches/1056-kernelbase-pc5-disk-free-space-capped-at-2-gb-for-an-old-program.patch b/wine/patches/1056-kernelbase-pc5-disk-free-space-capped-at-2-gb-for-an-old-program.patch
+new file mode 100644
+index 0000000..e165e31
+--- /dev/null
++++ b/wine/patches/1056-kernelbase-pc5-disk-free-space-capped-at-2-gb-for-an-old-program.patch
+@@ -0,0 +1,40 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sun, 29 Nov 2026 18:30:00 +0100
++Subject: [PATCH] kernelbase: Cap GetDiskFreeSpace at 2 GB for an old program
++ on PC5's word.
++
++An old program that multiplies GetDiskFreeSpace's clusters, sectors and
++bytes in 32 bits gets a number that wraps on a big drive, and stops when
++what is left looks small: Icewind Dale II's "Not enough hard drive space
++to continue" (PC5 #746) with 170 GB free on the console. Windows 9x
++capped the free and total sizes at 2 GB, and so does Wine for a program
++told it runs there. With PC5_DISK_FREE_2GB set in its environment (PC5
++sets it for an Infinity Engine game) the same cap is applied whatever the
++Windows version; GetDiskFreeSpaceEx is left as it is.
++---
++ dlls/kernelbase/volume.c | 11 +++++++++++
++ 1 file changed, 11 insertions(+)
++
++diff --git a/dlls/kernelbase/volume.c b/dlls/kernelbase/volume.c
++index f48c6f3..6c54cd3 100644
++--- a/dlls/kernelbase/volume.c
+++++ b/dlls/kernelbase/volume.c
++@@ -707,6 +707,17 @@ BOOL WINAPI DECLSPEC_HOTPATCH GetDiskFreeSpaceW( LPCWSTR root, LPDWORD cluster_s
++ 
++     units = info.SectorsPerAllocationUnit * info.BytesPerSector;
++ 
+++    /* PC5_DISK_FREE_2GB=1: the 9x cap for an old program that multiplies
+++     * these in 32 bits and finds "not enough space" on a big drive
+++     * (Icewind Dale II's "Not enough hard drive space to continue"). */
+++    if (GetVersion() & 0x80000000 || GetEnvironmentVariableW( L"PC5_DISK_FREE_2GB", NULL, 0 ))
+++    {
+++        if (info.TotalAllocationUnits.QuadPart * units > 0x7fffffff)
+++            info.TotalAllocationUnits.QuadPart = 0x7fffffff / units;
+++        if (info.AvailableAllocationUnits.QuadPart * units > 0x7fffffff)
+++            info.AvailableAllocationUnits.QuadPart = 0x7fffffff / units;
+++    }
+++
++     if( GetVersion() & 0x80000000) {    /* win3.x, 9x, ME */
++         /* cap the size and available at 2GB as per specs */
++         if (info.TotalAllocationUnits.QuadPart * units > 0x7fffffff) {
+-- 
+2.56.1.windows.1
+

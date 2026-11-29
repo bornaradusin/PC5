@@ -693,6 +693,10 @@ controller's speaker.
 | 451 | Stop an unpack half way (Square) | "Stopped. What was unpacked was deleted"; no `.unpacking-…` folder left in INSTALL; the installer as it was | `PC5 installer unpack stopped` |
 | 452 | An installer whose `-2.bin` is missing; then a program that isn't an installer, ticked with Square | "A part of the installer (setup_…-2.bin) is missing"; installers can't be ticked: "Installers are unpacked one at a time" | `PC5 installer unpack: A part of the installer …` |
 | 453 | A setup program and a DLC's in one folder | both unpacked into one game folder, the game's first; the DLC works in the game | `PC5 installer unpack begin title=… installers=2` |
+| 454 | Bodycam (or another 64-bit game that hooks itself or loads mods/ReShade): start it | it gets past its first seconds; no fatal error box | no run of `reservation refused for 13ff…` lines before the game's error |
+| 455 | Icewind Dale II (or Baldur's Gate II, Planescape Torment, an Infinity Engine game) with lots of free space | no "Not enough hard drive space to continue"; the game starts | `PC5 Infinity Engine free disk space shown as at most 2 GB` |
+| 456 | Any 64-bit game that ran before (one with DXVK, one with VKD3D) | starts and plays as before | |
+| 457 | Open PC5 with a USB drive plugged in (and the M.2 drive fitted) | as before | a `PC5 drives …` line naming `usb0`, `ext0` (the M.2) with their free space |
 
 ## Custom media navigation changes (pending on PS5)
 
