@@ -264,7 +264,7 @@ def extract_web(path):
 def collect():
     entries = {}   # (ctxt, id) -> [refs, notes]
     order = []
-    sources = sorted((ROOT / "title").glob("pc5*.c")) + sorted((ROOT / "title").glob("pc5_ui_enhancements*.h")) + sorted((ROOT / "title").glob("pc5_ui_gog.h")) + sorted((ROOT / "title").glob("pc5_ui_steam.h"))
+    sources = sorted((ROOT / "title").glob("pc5*.c")) + sorted((ROOT / "title").glob("pc5_ui_enhancements*.h")) + sorted((ROOT / "title").glob("pc5_ui_gog.h")) + sorted((ROOT / "title").glob("pc5_ui_steam.h")) + sorted((ROOT / "title").glob("pc5_ui_unpack.h"))
     sources += [ROOT / "title" / "pc5_web_localize.h"]
     found = []
     for path in sources:

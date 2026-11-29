@@ -687,6 +687,12 @@ controller's speaker.
 | 445 | A small Steam game you own without Steamworks DRM: Download and install, leave the screen, come back | the progress goes on; when done PC5 reads the folder, picks Steam's launch program and installs it; the game starts | `PC5 Steam download app=…`, `PC5 Steam downloaded app …`; `.pc5-steam/record.txt` and `steam_appid.txt` in the game's folder |
 | 446 | Stop a Steam download half way (Square), close PC5, open it, download the same game again | it goes on from where it stopped, not from 0 | `.pc5-steam/journal.txt` kept between the two |
 | 447 | An installed Steam game: its page › Triangle, then Update | "This is Steam's newest build" (or a newer one: only the changed files download); saves kept | `PC5 Steam update app … files changed` |
+| 448 | A GOG offline installer you own (`setup_<game>_….exe` with its `-1.bin` …) in a folder in PC5's INSTALL folder (FTP or USB `PC5/INSTALL`); open PC5 | "1 game is waiting"; Install › the folder listed as "Installer · INSTALL folder" | `PC5 install folder games=1` |
+| 449 | Choose it, then Unpack | "Unpack <game>?" with its files and size; then "Unpacking <game>" with progress, then PC5 reads the game's folder and installs it as any other; the game starts | `PC5 installer … name=… inno=… language=…`, `PC5 installer unpack begin`, `PC5 installer unpacked into …/INSTALL/<game>` |
+| 450 | The same with PC5 in another language (German) and a multi-language installer | the game's German files are the ones unpacked | `language=german` (or `de-DE` for a GOG Galaxy installer) |
+| 451 | Stop an unpack half way (Square) | "Stopped. What was unpacked was deleted"; no `.unpacking-…` folder left in INSTALL; the installer as it was | `PC5 installer unpack stopped` |
+| 452 | An installer whose `-2.bin` is missing; then a program that isn't an installer, ticked with Square | "A part of the installer (setup_…-2.bin) is missing"; installers can't be ticked: "Installers are unpacked one at a time" | `PC5 installer unpack: A part of the installer …` |
+| 453 | A setup program and a DLC's in one folder | both unpacked into one game folder, the game's first; the DLC works in the game | `PC5 installer unpack begin title=… installers=2` |
 
 ## Custom media navigation changes (pending on PS5)
 

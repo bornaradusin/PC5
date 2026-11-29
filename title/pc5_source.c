@@ -6,6 +6,7 @@
 #include "pc5_identity.h"
 #include "pc5_gog.h"
 #include "pc5_steam_store.h"
+#include "pc5_inno.h"
 
 #include <dirent.h>
 #include <math.h>
@@ -63,6 +64,25 @@ static int by_name(const void *a, const void *b)
     return pc5_casecmp(((const Pc5Source *)a)->name, ((const Pc5Source *)b)->name);
 }
 
+/* A folder with installers at its top and no folders in it (a game's setup program, its -1.bin
+ * and so on, its DLC's): 1, else 0. */
+static int setup_folder(const char *path)
+{
+    DIR *dir = opendir(path);
+    struct dirent *entry;
+    char inner[PC5_PATH];
+    int setups = 0, folders = 0;
+
+    if (!dir) return 0;
+    while (!folders && (entry = readdir(dir))) {
+        if (entry->d_name[0] == '.' || pc5_join(inner, sizeof(inner), path, entry->d_name)) continue;
+        if (pc5_is_dir(inner)) folders = 1;
+        else if (pc5_ends_with_ci(entry->d_name, ".exe") && pc5_inno_is_setup(inner)) setups++;
+    }
+    closedir(dir);
+    return setups && !folders;
+}
+
 static void scan_folder(const char *path, int drive, Pc5Source *out, int max, int *count)
 {
     DIR *dir = opendir(path);
@@ -71,19 +91,80 @@ static void scan_folder(const char *path, int drive, Pc5Source *out, int max, in
 
     if (!dir) return;
     while (*count < max && (entry = readdir(dir))) {
-        if (system_folder(entry->d_name) || pc5_join(inner, sizeof(inner), path, entry->d_name) || !pc5_is_dir(inner))
+        if (system_folder(entry->d_name) || pc5_join(inner, sizeof(inner), path, entry->d_name)) continue;
+        if (!pc5_is_dir(inner)) {
+            /* a setup program at the top: its name without .exe */
+            size_t n = strlen(entry->d_name);
+            if (n > 4 && n - 4 < PC5_NAME && pc5_ends_with_ci(entry->d_name, ".exe") && pc5_inno_is_setup(inner)) {
+                Pc5Source *source = &out[(*count)++];
+                memset(source, 0, sizeof(*source));
+                memcpy(source->name, entry->d_name, n - 4);
+                source->name[n - 4] = 0;
+                pc5_copy(source->path, sizeof(source->path), inner);
+                source->drive = drive;
+                source->setup = 1;
+            }
             continue;
+        }
         if (!pc5_casecmp(entry->d_name, "Games")) continue;   /* gone into below */
         /* A USB drive's PC5 folder: the games PC5 installed there, and its INSTALL folder,
          * which is looked in on its own (pc5_usb_install_dir). */
         if (!pc5_casecmp(entry->d_name, "PC5")) continue;
         if (strlen(entry->d_name) >= PC5_NAME || ps5_app(inner) || !holds_program(inner, PC5_DEPTH)) continue;
         Pc5Source *source = &out[(*count)++];
+        memset(source, 0, sizeof(*source));
         pc5_copy(source->name, sizeof(source->name), entry->d_name);
         pc5_copy(source->path, sizeof(source->path), inner);
         source->drive = drive;
+        source->setup = setup_folder(inner);
     }
     closedir(dir);
+}
+
+int pc5_source_setups(const Pc5Source *source, char (*out)[PC5_PATH], int max)
+{
+    int n = 0;
+    if (!source->setup || max < 1) return 0;
+    if (!pc5_is_dir(source->path)) {
+        pc5_copy(out[0], PC5_PATH, source->path);
+        return 1;
+    }
+    DIR *dir = opendir(source->path);
+    struct dirent *entry;
+    uint64_t sizes[64] = { 0 };
+    if (!dir) return 0;
+    while (n < max && n < 64 && (entry = readdir(dir))) {
+        char inner[PC5_PATH];
+        struct stat st;
+        if (entry->d_name[0] == '.' || !pc5_ends_with_ci(entry->d_name, ".exe") ||
+            pc5_join(inner, sizeof(inner), source->path, entry->d_name) || !pc5_inno_is_setup(inner))
+            continue;
+        /* the size of it and its .bin files: the game's is the largest */
+        uint64_t size = stat(inner, &st) ? 0 : (uint64_t)st.st_size;
+        size_t base = strlen(entry->d_name) - 4;
+        DIR *again = opendir(source->path);
+        struct dirent *other;
+        while (again && (other = readdir(again))) {
+            char bin[PC5_PATH];
+            if (strncmp(other->d_name, entry->d_name, base) || other->d_name[base] != '-' || !pc5_ends_with_ci(other->d_name, ".bin") ||
+                pc5_join(bin, sizeof(bin), source->path, other->d_name) || stat(bin, &st))
+                continue;
+            size += (uint64_t)st.st_size;
+        }
+        if (again) closedir(again);
+        /* in order, largest first */
+        int at = n;
+        while (at > 0 && sizes[at - 1] < size) {
+            sizes[at] = sizes[at - 1];
+            memcpy(out[at], out[at - 1], PC5_PATH);
+            at--;
+        }
+        sizes[at] = size;
+        pc5_copy(out[at], PC5_PATH, inner);
+        n++;
+    }
+    closedir(dir);
+    return n;
 }
 
 int pc5_source_scan(const char *const roots[], Pc5Source *out, int max)

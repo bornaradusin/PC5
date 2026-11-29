@@ -29,7 +29,8 @@ No game is part of PC5, and PC5 downloads none: you install the games you own.
    [the releases](https://github.com/bornaradusin/PC5/releases/latest), unzip it and copy the
    `PPSA11018` folder to the console the way you add any homebrew app.
 2. Put each game's installed folder (the one with its `.exe`) at the top of an **exFAT** USB
-   drive, or in a `Games` folder there.
+   drive, or in a `Games` folder there. A game's installer works too: an Inno Setup one, as GOG's
+   offline installers are (`setup_<game>.exe` with its `.bin` files), which PC5 unpacks itself.
 3. In PC5 open the **Install** tab (R1 twice) › **Install games from USB**, choose the game,
    then press **✕** to play. Hold the **touchpad** and **Options** for two seconds to leave a game.
 

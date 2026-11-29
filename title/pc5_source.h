@@ -13,11 +13,21 @@ typedef struct Pc5Source {
     char name[PC5_NAME];      /* the folder's name: the game's name in PC5 */
     char path[PC5_PATH];
     int drive;                /* /mnt/usb<drive> */
+    /* A game's installer (pc5_inno.h), not its installed folder: path is the setup program itself
+     * (one at the top of the drive or folder looked in), or a folder holding only installers (the
+     * game's, its DLC's: all unpacked into one game folder). */
+    int setup;
 } Pc5Source;
 
 /* Folders found on the drives under roots (NULL-terminated; the console's
- * are /mnt/usb0 to /mnt/usb7). Returns how many, sorted by name. */
+ * are /mnt/usb0 to /mnt/usb7), and installers (setup): a setup program at
+ * the top of a root (or its Games folder), and a folder with installers at
+ * its top and no folders in it. Returns how many, sorted by name. */
 int pc5_source_scan(const char *const roots[], Pc5Source *out, int max);
+
+/* The installers a setup source unpacks (its path, or those at the top of its folder): how many
+ * (at most max) into out, the one with the game first (the largest), or 0. */
+int pc5_source_setups(const Pc5Source *source, char (*out)[PC5_PATH], int max);
 
 typedef struct Pc5Exe {
     char path[PC5_PATH];      /* inside the folder, with '/' */

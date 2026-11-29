@@ -29,6 +29,7 @@
 #include "pc5_upgrade.h"
 #include "pc5_gog.h"
 #include "pc5_steam_store.h"
+#include "pc5_inno.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -84,7 +85,7 @@ typedef enum Screen {
     S_MUSIC_IMPORT, S_VIDEO_IMPORT, S_PHONE_QR, S_COMPAT_SEARCH, S_COMPAT_REPORT, S_MEDIA_OPTIONS, S_LOOK_CONFIRM, S_LOOK_WORK,
     S_MEDIA_DELETE, S_COMPAT_SHARE, S_SETTING_ABOUT, S_RESET_CONFIRM, S_KNOWN_CONFIRM, S_CLEANUP_CONFIRM, S_CLEANING,
     S_GOG, S_GOG_SIGNIN, S_GOG_GAME, S_GOG_WORK, S_GOG_SIGNOUT, S_STEAM, S_STEAM_SIGNIN, S_STEAM_TYPING, S_STEAM_GAME,
-    S_STEAM_WORK, S_STEAM_SIGNOUT
+    S_STEAM_WORK, S_STEAM_SIGNOUT, S_UNPACK_READ, S_UNPACK_ASK, S_UNPACK
 } Screen;
 
 static const char *const screen_names[] = { "start", "covers", "library", "settings", "about", "scan", "sources",
@@ -101,7 +102,7 @@ static const char *const screen_names[] = { "start", "covers", "library", "setti
                                             "media-delete", "compat-share", "setting-about", "reset-confirm", "known-confirm",
                                             "cleanup-confirm", "cleaning", "gog", "gog-signin", "gog-game", "gog-work",
                                             "gog-signout", "steam", "steam-signin", "steam-typing", "steam-game",
-                                            "steam-work", "steam-signout" };
+                                            "steam-work", "steam-signout", "unpack-read", "unpack-ask", "unpack" };
 
 /* One game of several being installed in a row. */
 typedef enum QueueState { Q_WAITING, Q_INSTALLED, Q_FAILED, Q_STOPPED, Q_SKIPPED } QueueState;
@@ -455,9 +456,31 @@ typedef struct SteamUi {
     char update_error[PC5_ERROR];
 } SteamUi;
 
+/* A game's installer (pc5_ui_unpack.h): the installers of the source chosen, what they hold, and
+ * their unpack, on a thread. */
+enum { UNPACK_SETUPS = 16 };
+enum { UNPACK_IDLE, UNPACK_RUNNING, UNPACK_DONE, UNPACK_FAILED, UNPACK_CANCELLED };
+typedef struct UnpackUi {
+    Pc5Source source;
+    char setups[UNPACK_SETUPS][PC5_PATH];
+    Pc5InnoInfo info[UNPACK_SETUPS];
+    Pc5InnoProgress progress[UNPACK_SETUPS];
+    int count;
+    uint64_t bytes;
+    uint32_t files;
+    char language[32];
+    char title[PC5_NAME];
+    char staging[PC5_PATH], folder[PC5_PATH];   /* where it is unpacked, and the folder's name once it is */
+    pthread_t thread;
+    int thread_started;
+    atomic_int state, at, tidying;
+    char error[PC5_ERROR];
+} UnpackUi;
+
 struct Pc5Ui {
     GogUi gog;
     SteamUi steam;
+    UnpackUi unpack;
     Pc5UiConfig config;
     char root[PC5_PATH], template_prefix[PC5_PATH], app[PC5_PATH];
     /* Starting a .NET game the first time: the runtime's copy (pc5_game.h). 0: not looked
@@ -1137,12 +1160,14 @@ Pc5Ui *pc5_ui_create(const Pc5UiConfig *config, const Pc5Platform *platform)
 
 static void gog_destroy(Pc5Ui *ui);
 static void steam_destroy(Pc5Ui *ui);
+static void unpack_destroy(Pc5Ui *ui);
 
 void pc5_ui_destroy(Pc5Ui *ui)
 {
     if (!ui) return;
     gog_destroy(ui);
     steam_destroy(ui);
+    unpack_destroy(ui);
     pc5_matrix_destroy(ui->launch_matrix);
     ui->launch_matrix = NULL;
     library_music_stop(ui);
@@ -2161,13 +2186,17 @@ static int install_folders(const Pc5Ui *ui, const char **roots)
     return n;
 }
 
-/* The games waiting in the INSTALL folders. */
+static int unpack_known(const Pc5Ui *ui, const Pc5Source *source);
+
+/* The games waiting in the INSTALL folders: not counting installers PC5 has unpacked already
+ * (the player deletes those once the game runs). */
 static int install_waiting_count(const Pc5Ui *ui)
 {
     const char *only[PC5_DRIVES + 2];
     if (!install_folders(ui, only)) return 0;
     Pc5Source *found = pc5_alloc(sizeof(*found) * PC5_SOURCES);
-    int games = found ? pc5_source_scan(only, found, PC5_SOURCES) : 0;
+    int count = found ? pc5_source_scan(only, found, PC5_SOURCES) : 0, games = 0;
+    for (int i = 0; i < count; i++) games += !found[i].setup || !unpack_known(ui, &found[i]);
     pc5_free(found);
     return games;
 }
@@ -2955,7 +2984,8 @@ static void uploads_check(Pc5Ui *ui)
     if (web.running) ui->web_uploads_seen = web.uploads;
     const char *only[] = { ui->install_dir, NULL };
     Pc5Source *found = pc5_alloc(sizeof(*found) * PC5_SOURCES);
-    int games = found ? pc5_source_scan(only, found, PC5_SOURCES) : 0;
+    int count = found ? pc5_source_scan(only, found, PC5_SOURCES) : 0, games = 0;
+    for (int i = 0; i < count; i++) games += !found[i].setup || !unpack_known(ui, &found[i]);
     pc5_free(found);
     say(ui, "PC5 uploads ftp=%u web=%u install folder games=%d", ftp.uploads, web.uploads, games);
     if (games) {
@@ -5024,6 +5054,8 @@ static void gog_destroy(Pc5Ui *ui);
 static void steam_open(Pc5Ui *ui);
 static void steam_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
 static void steam_draw(Pc5Ui *ui, Pc5Canvas *c);
+static void unpack_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
+static void unpack_draw(Pc5Ui *ui, Pc5Canvas *c);
 
 int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
 {
@@ -5483,6 +5515,13 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             }
             ui->scan_roots[n] = NULL;
             ui->source_count = pc5_source_scan(ui->scan_roots, ui->sources, PC5_SOURCES);
+            if (ui->update_for) {
+                /* a newer copy is a game's folder: installers aren't offered for it */
+                int kept = 0;
+                for (int i = 0; i < ui->source_count; i++)
+                    if (!ui->sources[i].setup) ui->sources[kept++] = ui->sources[i];
+                ui->source_count = kept;
+            }
         }
         say(ui, "PC5 usb folders=%d", ui->source_count);
         ui->menu = 0;
@@ -5508,7 +5547,10 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
         if ((k & back) && ui->install_only) { ui->install_only = 0; go(ui, S_LIBRARY); }
         else if (k & back) settings_open(ui, PAGE_MAINTENANCE, ROW_INSTALL);
         else if (k & PC5_KEY_TRIANGLE) go(ui, S_SCAN);
-        else if ((k & PC5_KEY_SQUARE) && ui->source_count) {
+        else if ((k & PC5_KEY_SQUARE) && ui->source_count && ui->sources[ui->menu].setup) {
+            message(ui, 0, T("Installers are unpacked one at a time"),
+                    T("Choose it on its own: PC5 unpacks the installer, then installs the game."), S_SOURCES);
+        } else if ((k & PC5_KEY_SQUARE) && ui->source_count) {
             ui->ticked[ui->menu] = !ui->ticked[ui->menu];
             ui->dirty = 1;
         } else if ((k & PC5_KEY_OPTIONS) && ticked_count(ui)) {
@@ -5523,7 +5565,7 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 else message(ui, 0, T("Out of memory"), T("PC5 couldn't make room to read the folders."), S_SOURCES);
             }
         } else if ((k & accept) && ui->source_count) {
-            go(ui, S_READING);
+            go(ui, ui->sources[ui->menu].setup ? S_UNPACK_READ : S_READING);
         }
         break;
     case S_READING:
@@ -6350,6 +6392,11 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
     case S_STEAM_WORK:
     case S_STEAM_SIGNOUT:
         steam_update(ui, k, accept, back);
+        break;
+    case S_UNPACK_READ:
+    case S_UNPACK_ASK:
+    case S_UNPACK:
+        unpack_update(ui, k, accept, back);
         break;
     case S_FILES:
     case S_FILES_MENU:
@@ -8174,10 +8221,11 @@ static void source_row(Pc5Ui *ui, Pc5Canvas *c, int i, float x, float y, float w
     tick_box(c, x, y + 20, ui->ticked[i]);
     const char *from = ui->scan_roots[ui->sources[i].drive];
     char drive_root[PC5_PATH];
-    if (from == ui->install_dir) pc5_tf(line, sizeof(line), "INSTALL folder");
+    int setup = ui->sources[i].setup;
+    if (from == ui->install_dir) pc5_tf(line, sizeof(line), setup ? "Installer \xc2\xb7 INSTALL folder" : "INSTALL folder");
     else if (strstr(from, "/" PC5_USB_HOME "/" PC5_INSTALL_FOLDER) && !pc5_usb_install_root(from, drive_root, sizeof(drive_root)))
-        pc5_tf(line, sizeof(line), "INSTALL folder, %.20s", strrchr(drive_root, '/') + 1);
-    else pc5_tf(line, sizeof(line), "USB drive %d", ui->sources[i].drive + 1);
+        pc5_tf(line, sizeof(line), setup ? "Installer \xc2\xb7 INSTALL folder, %.20s" : "INSTALL folder, %.20s", strrchr(drive_root, '/') + 1);
+    else pc5_tf(line, sizeof(line), setup ? "Installer \xc2\xb7 USB drive %d" : "USB drive %d", ui->sources[i].drive + 1);
     pc5_text(c, &ui->fonts, PC5_FACE_LABEL, (int)x + 52, (int)y + 44, C_TEXT, ui->sources[i].name, (int)w - 272, 0);
     pc5_text(c, &ui->fonts, PC5_FACE_SMALL, (int)(x + w), (int)y + 44, C_DIM, line, 0, 2);
 }
@@ -8375,8 +8423,8 @@ static void sources_screen(Pc5Ui *ui, Pc5Canvas *c)
     list[n++] = (Hint){ back_glyph(ui), T("Back") };
     list_panel(ui, c, ui->install_only ? T("Install games from the INSTALL folder") : T("Install games from USB"),
                ui->source_count, source_row, T("No game folders found"),
-               T("Put each game's folder (the one with its .exe in it) at the top of a USB drive formatted as exFAT, "
-               "plug the drive into the PS5, then look again."),
+               T("Put each game's folder (the one with its .exe in it), or its installer (setup_\xe2\x80\xa6.exe with its .bin "
+               "files), at the top of a USB drive formatted as exFAT, plug the drive into the PS5, then look again."),
                list, n, 96);
 }
 
@@ -9287,6 +9335,9 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_STEAM_GAME:
     case S_STEAM_WORK:
     case S_STEAM_SIGNOUT: steam_draw(ui, c); break;
+    case S_UNPACK_READ:
+    case S_UNPACK_ASK:
+    case S_UNPACK: unpack_draw(ui, c); break;
     case S_SCAN: busy_dialog(ui, c, T("Looking at the USB drives"), NULL, 0); break;
     case S_SOURCES: sources_screen(ui, c); break;
     case S_READING:
@@ -9644,3 +9695,4 @@ int pc5_make_card(const Pc5Fonts *fonts, const char *title, const Pc5Image *icon
 
 #include "pc5_ui_gog.h"
 #include "pc5_ui_steam.h"
+#include "pc5_ui_unpack.h"

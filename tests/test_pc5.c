@@ -42,6 +42,7 @@ void pc5_web_host_init(void);   /* the same */
 #include "pc5_update.h"
 #include "pc5_upgrade.h"
 #include "pc5_identity.h"
+#include "pc5_inno.h"
 #include "pc5_zip.h"
 
 #include "pw_game_profile.h"
@@ -11385,6 +11386,453 @@ static void test_steam_store(void)
     pc5_steam_store_init("", NULL);
 }
 
+/* ---- Inno Setup installers (pc5_inno.h) ------------------------------------------------------- */
+
+/* The call instruction filter as setup applies it (Inno Setup's TransformCallInstructions,
+ * encoding): flip, 5309's. */
+static void inno_filter_encode(uint8_t *p, size_t n, int flip)
+{
+    for (size_t i = 0; i < n;) {
+        uint8_t b = p[i++];
+        if ((b != 0xe8 && b != 0xe9) || 0x10000 - ((i - 1) % 0x10000) < 5) continue;
+        if (i + 4 > n) break;   /* fewer than 4 bytes after it: left as they are */
+        if (p[i + 3] == 0x00 || p[i + 3] == 0xff) {
+            uint32_t addr = (uint32_t)(i + 4) & 0xffffff;
+            uint32_t rel = (uint32_t)p[i] | (uint32_t)p[i + 1] << 8 | (uint32_t)p[i + 2] << 16;
+            if (flip && (rel & 0x800000)) p[i + 3] = (uint8_t)~p[i + 3];
+            rel += addr;
+            p[i] = (uint8_t)rel;
+            p[i + 1] = (uint8_t)(rel >> 8);
+            p[i + 2] = (uint8_t)(rel >> 16);
+        }
+        i += 4;
+    }
+}
+
+static void inno_u32(Pc5Buf *b, uint32_t v)
+{
+    uint8_t x[4] = { (uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16), (uint8_t)(v >> 24) };
+    pc5_buf_put(b, x, 4);
+}
+
+static void inno_u64(Pc5Buf *b, uint64_t v)
+{
+    inno_u32(b, (uint32_t)v);
+    inno_u32(b, (uint32_t)(v >> 32));
+}
+
+/* a String: its length in bytes, then UTF-16 (the text is ASCII here) */
+static void inno_str(Pc5Buf *b, const char *text)
+{
+    size_t n = strlen(text);
+    inno_u32(b, (uint32_t)(2 * n));
+    for (size_t i = 0; i < n; i++) {
+        uint8_t c[2] = { (uint8_t)text[i], 0 };
+        pc5_buf_put(b, c, 2);
+    }
+}
+
+static uint32_t inno_crc(const uint8_t *p, size_t n) { return pc5_crc32(p, n); }
+
+/* a block of the setup data, stored: its CRC, its size and "not compressed", then 4096-byte
+ * chunks each after its CRC */
+static void inno_block(Pc5Buf *out, const Pc5Buf *plain)
+{
+    Pc5Buf stored = { 0 };
+    for (size_t at = 0; at < plain->len; at += 4096) {
+        size_t n = plain->len - at < 4096 ? plain->len - at : 4096;
+        inno_u32(&stored, inno_crc(plain->data + at, n));
+        pc5_buf_put(&stored, plain->data + at, n);
+    }
+    uint8_t h[5] = { (uint8_t)stored.len, (uint8_t)(stored.len >> 8), (uint8_t)(stored.len >> 16), (uint8_t)(stored.len >> 24), 0 };
+    inno_u32(out, inno_crc(h, 5));
+    pc5_buf_put(out, h, 5);
+    pc5_buf_put(out, stored.data, stored.len);
+    pc5_buf_free(&stored);
+}
+
+/* zlib, its deflate in stored blocks */
+static void inno_zlib(Pc5Buf *out, const uint8_t *p, size_t n)
+{
+    uint8_t h[2] = { 0x78, 0x01 };
+    uint32_t a = 1, b = 0;
+    pc5_buf_put(out, h, 2);
+    size_t at = 0;
+    do {
+        size_t len = n - at > 1000 ? 1000 : n - at;
+        uint8_t blk[5] = { (uint8_t)(at + len == n), (uint8_t)len, (uint8_t)(len >> 8), (uint8_t)~len, (uint8_t)(~len >> 8) };
+        pc5_buf_put(out, blk, 5);
+        pc5_buf_put(out, p + at, len);
+        at += len;
+    } while (at < n);
+    for (size_t i = 0; i < n; i++) {
+        a = (a + p[i]) % 65521;
+        b = (b + a) % 65521;
+    }
+    uint8_t t[4] = { (uint8_t)(b >> 8), (uint8_t)b, (uint8_t)(a >> 8), (uint8_t)a };
+    pc5_buf_put(out, t, 4);
+}
+
+typedef struct InnoFile {
+    const char *dest, *languages, *check, *before, *after;
+    uint32_t location;
+    int temp;
+} InnoFile;
+
+typedef struct InnoData {
+    uint32_t first, last, start;
+    uint64_t offset, size, chunk_size;
+    uint8_t sum[32];
+    int call, compressed;
+} InnoData;
+
+/* An installer as Inno Setup 6.4.3 makes it (Shared.Struct.pas's records), its data in
+ * name-1.bin and name-2.bin. */
+static void inno_write_setup(const char *exe, const char *publisher, const InnoFile *files, int nfiles, const InnoData *data,
+                             int ndata)
+{
+    Pc5Buf one = { 0 }, two = { 0 }, out = { 0 };
+    /* the header: 33 strings, 4 AnsiStrings, then its record (177 bytes) */
+    for (int i = 0; i < 33; i++)
+        inno_str(&one, i == 0 ? "Test Game" : i == 4 ? publisher : i == 12 ? "setup" : i == 31 ? "x64compatible" : "");
+    for (int i = 0; i < 4; i++) inno_u32(&one, 0);
+    uint8_t tail[177] = { 0 };
+    const uint32_t counts[16] = { 2, 0, 0, 0, 0, 0, 1, (uint32_t)nfiles, (uint32_t)ndata, 0, 0, 0, 0, 0, 0, 0 };
+    for (int i = 0; i < 16; i++) memcpy(tail + 4 * i, &counts[i], 4);
+    tail[160] = 1;   /* zip */
+    tail[150] = 1;   /* slices per disk */
+    pc5_buf_put(&one, tail, sizeof(tail));
+    /* languages */
+    const char *languages[2] = { "english", "german" };
+    for (int l = 0; l < 2; l++) {
+        for (int i = 0; i < 6; i++) inno_str(&one, i == 0 ? languages[l] : "");
+        for (int i = 0; i < 4; i++) inno_u32(&one, 0);
+        uint8_t lt[21] = { 0 };
+        pc5_buf_put(&one, lt, sizeof(lt));
+    }
+    /* a folder setup makes */
+    for (int i = 0; i < 7; i++) inno_str(&one, i == 0 ? "{app}\\saves" : "");
+    uint8_t dt[27] = { 0 };
+    pc5_buf_put(&one, dt, sizeof(dt));
+    for (int f = 0; f < nfiles; f++) {
+        const InnoFile *x = &files[f];
+        const char *s[10] = { "", x->dest, "", "", "", "", x->languages ? x->languages : "", x->check ? x->check : "",
+                              x->after ? x->after : "", x->before ? x->before : "" };
+        for (int i = 0; i < 10; i++) inno_str(&one, s[i]);
+        uint8_t ft[43] = { 0 };
+        memcpy(ft + 20, &x->location, 4);
+        if (x->temp) ft[38] |= 1 << 3;
+        pc5_buf_put(&one, ft, sizeof(ft));
+    }
+    inno_u32(&one, 0);   /* the wizard's pictures */
+    inno_u32(&one, 0);
+    inno_u32(&one, 0);   /* the decompressor DLL (zip) */
+    for (int d = 0; d < ndata; d++) {
+        uint8_t e[85] = { 0 };
+        memcpy(e, &data[d].first, 4);
+        memcpy(e + 4, &data[d].last, 4);
+        memcpy(e + 8, &data[d].start, 4);
+        memcpy(e + 12, &data[d].offset, 8);
+        memcpy(e + 20, &data[d].size, 8);
+        memcpy(e + 28, &data[d].chunk_size, 8);
+        memcpy(e + 36, data[d].sum, 32);
+        e[84] = (uint8_t)((data[d].call ? 1 << 2 : 0) | (data[d].compressed ? 1 << 4 : 0));
+        pc5_buf_put(&two, e, sizeof(e));
+    }
+    /* the installer: "Inno" at 0x30 pointing to the loader's table, then the setup data */
+    uint8_t head[0x40] = { 0 };
+    uint32_t table = 0x40, header = 0x40 + 44;   /* the table is 44 bytes */
+    memcpy(head + 0x30, "Inno", 4);
+    memcpy(head + 0x34, &table, 4);
+    uint32_t not_table = ~table;
+    memcpy(head + 0x38, &not_table, 4);
+    pc5_buf_put(&out, head, sizeof(head));
+    static const uint8_t magic[12] = { 'r', 'D', 'l', 'P', 't', 'S', 0xcd, 0xe6, 0xd7, '{', 0x0b, '*' };
+    Pc5Buf t = { 0 };
+    pc5_buf_put(&t, magic, 12);
+    inno_u32(&t, 1);        /* revision */
+    inno_u32(&t, 0);
+    inno_u32(&t, 0);        /* setup.e32 */
+    inno_u32(&t, 0);
+    inno_u32(&t, 0);
+    inno_u32(&t, header);   /* the setup data */
+    inno_u32(&t, 0);        /* its files' data: in the slices */
+    inno_u32(&t, inno_crc(t.data, t.len));
+    pc5_buf_put(&out, t.data, t.len);
+    char id[64] = "Inno Setup Setup Data (6.4.3)";
+    pc5_buf_put(&out, id, sizeof(id));
+    inno_block(&out, &one);
+    inno_block(&out, &two);
+    CHECK(!pc5_write_file(exe, out.data, out.len), "an installer written");
+    pc5_buf_free(&t);
+    pc5_buf_free(&one);
+    pc5_buf_free(&two);
+    pc5_buf_free(&out);
+}
+
+static void inno_sha256(const uint8_t *p, size_t n, uint8_t out[32])
+{
+    Pc5Sha256 sha;
+    pc5_sha256_init(&sha);
+    pc5_sha256_update(&sha, p, n);
+    pc5_sha256_final(&sha, out);
+}
+
+static void test_inno(void)
+{
+    char dir[PC5_PATH], exe[PC5_PATH], dest[PC5_PATH], file[PC5_PATH], error[PC5_ERROR];
+
+    /* the call instruction filter, undone */
+    uint8_t program[70000], coded[70000];
+    uint32_t seed = 12345;
+    for (size_t i = 0; i < sizeof(program); i++) {
+        seed = seed * 1103515245u + 12345u;
+        program[i] = (uint8_t)(seed >> 16);
+        if (i % 97 == 0) program[i] = 0xe8;
+        if (i % 97 == 4) program[i] = (i / 97) % 2 ? 0x00 : 0xff;
+    }
+    memcpy(coded, program, sizeof(coded));
+    inno_filter_encode(coded, sizeof(coded), 1);
+    CHECK(memcmp(coded, program, sizeof(coded)), "the filter changes a program");
+    pc5_inno_unfilter(5309, coded, sizeof(coded));
+    CHECK(!memcmp(coded, program, sizeof(coded)), "5309's filter undone");
+    memcpy(coded, program, sizeof(coded));
+    inno_filter_encode(coded, sizeof(coded), 0);
+    pc5_inno_unfilter(5200, coded, sizeof(coded));
+    CHECK(!memcmp(coded, program, sizeof(coded)), "5200's filter undone");
+
+    /* Languages and Check */
+    CHECK(pc5_inno_match("english", "english", 1) && !pc5_inno_match("english", "german", 1), "a language");
+    CHECK(pc5_inno_match("english german", "german", 1) && pc5_inno_match("english or german", "german", 1),
+          "a list of languages, and one with or");
+    CHECK(!pc5_inno_match("not german", "german", 1) && pc5_inno_match("", "german", 1), "not, and nothing");
+    CHECK(pc5_inno_match("Is64BitInstallMode", NULL, 1) && !pc5_inno_match("Is64BitInstallMode", NULL, 0) &&
+          !pc5_inno_match("not Is64BitInstallMode", NULL, 1) && pc5_inno_match("not Is64BitInstallMode", NULL, 0),
+          "Is64BitInstallMode");
+    CHECK(pc5_inno_match("IsWin64 and not IsARM64", NULL, 1), "and, not");
+    CHECK(pc5_inno_match("NeedsDirectX('9')", NULL, 1) && pc5_inno_match("not NeedsDirectX", NULL, 1),
+          "a function PC5 doesn't know: the file is kept");
+
+    /* an installer, its data in two slices */
+    path(dir, sizeof(dir), "%s/inno", work);
+    path(exe, sizeof(exe), "%s/setup.exe", dir);
+    path(dest, sizeof(dest), "%s/out", dir);
+    pc5_mkdirs(dir);
+    const char *readme = "Read me first.", *en = "Hello", *de = "Hallo", *older = "older", *newer = "newer",
+               *x64 = "64-bit", *x86 = "32-bit", *helper = "setup's own";
+    uint8_t big[5000];
+    for (size_t i = 0; i < sizeof(big); i++) big[i] = (uint8_t)(i * 7);
+    /* chunk 1, zlib: the program (filtered), readme, en, de, older, newer, x64, x86, helper, solid */
+    Pc5Buf solid = { 0 }, chunk1 = { 0 }, part1 = { 0 }, part2 = { 0 }, slice1 = { 0 }, slice2 = { 0 };
+    InnoData data[12];
+    memset(data, 0, sizeof(data));
+    const uint8_t *pieces[9] = { program, (const uint8_t *)readme, (const uint8_t *)en, (const uint8_t *)de, (const uint8_t *)older,
+                                 (const uint8_t *)newer, (const uint8_t *)x64, (const uint8_t *)x86, (const uint8_t *)helper };
+    size_t sizes[9] = { 4000, strlen(readme), strlen(en), strlen(de), strlen(older), strlen(newer), strlen(x64), strlen(x86), strlen(helper) };
+    for (int i = 0; i < 9; i++) {
+        data[i].offset = solid.len;
+        data[i].size = sizes[i];
+        data[i].compressed = 1;
+        inno_sha256(pieces[i], sizes[i], data[i].sum);
+        if (i == 0) {
+            memcpy(coded, program, 4000);
+            inno_filter_encode(coded, 4000, 1);
+            pc5_buf_put(&solid, coded, 4000);
+            data[i].call = 1;
+        } else {
+            pc5_buf_put(&solid, pieces[i], sizes[i]);
+        }
+    }
+    pc5_buf_put(&chunk1, "zlb\x1a", 4);
+    inno_zlib(&chunk1, solid.data, solid.len);
+    /* chunks 2 and 3, stored: a GOG Galaxy file's two parts, each zlib; the second crosses into slice 2 */
+    pc5_buf_put(&part1, "zlb\x1a", 4);
+    size_t p1 = part1.len;
+    inno_zlib(&part1, big, 3000);
+    pc5_buf_put(&part2, "zlb\x1a", 4);
+    size_t p2 = part2.len;
+    inno_zlib(&part2, big + 3000, 2000);
+    pc5_buf_put(&slice1, "idska32\x1a\0\0\0\0", 12);
+    uint32_t start1 = (uint32_t)slice1.len;
+    pc5_buf_put(&slice1, chunk1.data, chunk1.len);
+    for (int i = 0; i < 9; i++) {
+        data[i].first = data[i].last = 0;
+        data[i].start = start1;
+        data[i].chunk_size = chunk1.len - 4;
+    }
+    /* an empty file, where chunk 1 ends */
+    data[11] = data[0];
+    data[11].offset = solid.len;
+    data[11].size = 0;
+    data[11].call = 0;
+    inno_sha256((const uint8_t *)"", 0, data[11].sum);
+    uint32_t start2 = (uint32_t)slice1.len;
+    pc5_buf_put(&slice1, part1.data, part1.len);
+    data[9].start = start2;
+    data[9].size = part1.len - p1;
+    data[9].chunk_size = part1.len - 4;
+    inno_sha256(part1.data + p1, part1.len - p1, data[9].sum);
+    uint32_t start3 = (uint32_t)slice1.len;
+    size_t first_half = part2.len / 2;
+    pc5_buf_put(&slice1, part2.data, first_half);
+    pc5_buf_put(&slice2, "idska32\x1a\0\0\0\0", 12);
+    pc5_buf_put(&slice2, part2.data + first_half, part2.len - first_half);
+    data[10].first = 0;
+    data[10].last = 1;
+    data[10].start = start3;
+    data[10].size = part2.len - p2;
+    data[10].chunk_size = part2.len - 4;
+    inno_sha256(part2.data + p2, part2.len - p2, data[10].sum);
+    uint32_t total1 = (uint32_t)slice1.len, total2 = (uint32_t)slice2.len;
+    memcpy(slice1.data + 8, &total1, 4);
+    memcpy(slice2.data + 8, &total2, 4);
+    path(file, sizeof(file), "%s/setup-1.bin", dir);
+    CHECK(!pc5_write_file(file, slice1.data, slice1.len), "slice 1");
+    path(file, sizeof(file), "%s/SETUP-2.BIN", dir);   /* its name's case as a PC might write it */
+    CHECK(!pc5_write_file(file, slice2.data, slice2.len), "slice 2");
+    char galaxy_before[200], galaxy_after1[120], galaxy_after2[120];
+    snprintf(galaxy_before, sizeof(galaxy_before), "before_install('0123456789abcdef0123456789abcdef', 'game\\big.dat', 2)");
+    snprintf(galaxy_after1, sizeof(galaxy_after1), "after_install('0123456789abcdef0123456789abcdef', %zu, 3000)", part1.len - p1);
+    snprintf(galaxy_after2, sizeof(galaxy_after2), "after_install('0123456789abcdef0123456789abcdef', %zu, 2000)", part2.len - p2);
+    const InnoFile files[] = {
+        { "{app}\\bin\\game.exe", NULL, NULL, NULL, NULL, 0, 0 },
+        { "{app}\\readme.txt", NULL, NULL, NULL, NULL, 1, 0 },
+        { "{app}\\copy of readme.txt", NULL, NULL, NULL, NULL, 1, 0 },   /* the same data: a copy */
+        { "{app}\\data\\text.txt", "english", NULL, NULL, NULL, 2, 0 },
+        { "{app}\\data\\text.txt", "german", NULL, NULL, NULL, 3, 0 },
+        { "{app}\\same.txt", NULL, NULL, NULL, NULL, 4, 0 },
+        { "{app}\\SAME.txt", NULL, NULL, NULL, NULL, 5, 0 },               /* the later of two wins */
+        { "{app}\\arch.dll", NULL, "Is64BitInstallMode", NULL, NULL, 6, 0 },
+        { "{app}\\arch.dll", NULL, "not Is64BitInstallMode", NULL, NULL, 7, 0 },
+        { "{tmp}\\helper.dll", NULL, NULL, NULL, NULL, 8, 1 },
+        { "{sys}\\system.dll", NULL, NULL, NULL, NULL, 8, 0 },
+        { "{app}\\..\\outside.txt", NULL, NULL, NULL, NULL, 8, 0 },
+        { "{app}\\0123456789abcdef0123456789abcdef", NULL, NULL, galaxy_before, galaxy_after1, 9, 0 },
+        { "{app}\\0123456789abcdef0123456789abcdef", NULL, NULL, NULL, galaxy_after2, 10, 0 },
+        { "{app}\\empty.txt", NULL, NULL, NULL, NULL, 11, 0 },
+    };
+    inno_write_setup(exe, "GOG.com", files, (int)(sizeof(files) / sizeof(files[0])), data, 12);
+    CHECK(pc5_inno_is_setup(exe), "an installer known by its loader");
+    path(file, sizeof(file), "%s/setup-1.bin", dir);
+    CHECK(!pc5_inno_is_setup(file), "its .bin isn't one");
+
+    Pc5InnoInfo info;
+    CHECK(!pc5_inno_read(exe, "german", &info, error, sizeof(error)), "the installer read: %s", error);
+    CHECK(!strcmp(info.name, "Test Game") && !strcmp(info.version, "6.4.3") && !strcmp(info.language, "german") && info.gog,
+          "its name, version, language and GOG: %s %s %s %d", info.name, info.version, info.language, info.gog);
+    CHECK(info.files == 8, "the files it unpacks (the copy, German, the later, 64-bit, the Galaxy file, the empty one): %u",
+          info.files);
+    Pc5InnoProgress progress;
+    memset(&progress, 0, sizeof(progress));
+    int r = pc5_inno_unpack(exe, "german", dest, &progress, error, sizeof(error));
+    CHECK(!r, "unpacked: %s", error);
+    CHECK(progress.done == progress.total && progress.total == info.bytes, "all of it: %llu of %llu",
+          (unsigned long long)progress.done, (unsigned long long)progress.total);
+    Pc5Buf got = { 0 };
+    path(file, sizeof(file), "%s/bin/game.exe", dest);
+    CHECK(!pc5_read_file(file, &got, 1 << 20) && got.len == 4000 && !memcmp(got.data, program, 4000), "the program, unfiltered");
+    pc5_buf_free(&got);
+    path(file, sizeof(file), "%s/readme.txt", dest);
+    CHECK(file_is(file, readme), "readme.txt");
+    path(file, sizeof(file), "%s/copy of readme.txt", dest);
+    CHECK(file_is(file, readme), "a file with the same data, copied");
+    path(file, sizeof(file), "%s/data/text.txt", dest);
+    CHECK(file_is(file, de), "the German text");
+    path(file, sizeof(file), "%s/SAME.txt", dest);
+    CHECK(file_is(file, newer), "of two for one place, the later");
+    path(file, sizeof(file), "%s/arch.dll", dest);
+    CHECK(file_is(file, x64), "the 64-bit one, the installer installing in 64-bit mode");
+    path(file, sizeof(file), "%s/empty.txt", dest);
+    CHECK(file_is(file, ""), "an empty file, at the end of its chunk");
+    path(file, sizeof(file), "%s/helper.dll", dest);
+    CHECK(!pc5_exists(file), "setup's own files left out");
+    path(file, sizeof(file), "%s/../outside.txt", dest);
+    CHECK(!pc5_exists(file), "nothing outside the game's folder");
+    path(file, sizeof(file), "%s/saves", dest);
+    CHECK(pc5_is_dir(file), "the folders setup makes");
+    path(file, sizeof(file), "%s/game/big.dat", dest);
+    CHECK(!pc5_read_file(file, &got, 1 << 20) && got.len == sizeof(big) && !memcmp(got.data, big, sizeof(big)),
+          "the GOG Galaxy file, its parts inflated and put together");
+    pc5_buf_free(&got);
+
+    /* English, when that is asked for */
+    path(dest, sizeof(dest), "%s/out-en", dir);
+    CHECK(!pc5_inno_unpack(exe, "english", dest, NULL, error, sizeof(error)), "unpacked in English: %s", error);
+    path(file, sizeof(file), "%s/data/text.txt", dest);
+    CHECK(file_is(file, en), "the English text");
+    /* a language it doesn't have: English */
+    CHECK(!pc5_inno_read(exe, "polish", &info, error, sizeof(error)) && !strcmp(info.language, "english"),
+          "English for a language it doesn't have: %s", info.language);
+
+    /* a damaged file is found, and a missing slice named */
+    path(file, sizeof(file), "%s/setup-1.bin", dir);
+    slice1.data[start1 + 40] ^= 0x55;
+    CHECK(!pc5_write_file(file, slice1.data, slice1.len), "a damaged slice");
+    path(dest, sizeof(dest), "%s/out-bad", dir);
+    CHECK(pc5_inno_unpack(exe, "german", dest, NULL, error, sizeof(error)) < 0 && error[0], "a damaged installer refused: %s", error);
+    unlink(file);
+    CHECK(pc5_inno_unpack(exe, "german", dest, NULL, error, sizeof(error)) < 0 && strstr(error, "setup-1.bin"),
+          "the missing part named: %s", error);
+    /* stopped */
+    CHECK(!pc5_write_file(file, slice1.data, slice1.len), "the slice back");
+    slice1.data[start1 + 40] ^= 0x55;
+    CHECK(!pc5_write_file(file, slice1.data, slice1.len), "the slice back as it was");
+    memset(&progress, 0, sizeof(progress));
+    progress.cancel = 1;
+    CHECK(pc5_inno_unpack(exe, "german", dest, &progress, error, sizeof(error)) == 1, "stopped when asked");
+
+    /* not installers */
+    path(file, sizeof(file), "%s/readme.exe", dir);
+    write_text(file, "MZ not a setup");
+    CHECK(!pc5_inno_is_setup(file), "a program that isn't an installer");
+    CHECK(pc5_inno_read(file, NULL, &info, error, sizeof(error)) < 0 && error[0], "refused: %s", error);
+    path(file, sizeof(file), "%s/unins000.exe", dir);
+    copy_file(exe, file);
+    CHECK(!pc5_inno_is_setup(file), "an uninstaller isn't offered");
+    unlink(file);
+    path(file, sizeof(file), "%s/readme.exe", dir);
+    unlink(file);
+
+    /* found where games are looked for: at the top, and a folder of installers */
+    char root[PC5_PATH], folder[PC5_PATH];
+    path(root, sizeof(root), "%s/inno-drive", work);
+    path(folder, sizeof(folder), "%s/Test Game", root);
+    path(file, sizeof(file), "%s/setup_test_game.exe", root);
+    copy_file(exe, file);
+    path(file, sizeof(file), "%s/setup.exe", folder);
+    copy_file(exe, file);
+    path(file, sizeof(file), "%s/setup-1.bin", folder);
+    copy_file(exe, file);
+    path(file, sizeof(file), "%s/setup_dlc.exe", folder);
+    copy_file(exe, file);
+    path(file, sizeof(file), "%s/Real Game/game.exe", root);
+    copy_file(exe, file);
+    path(file, sizeof(file), "%s/Real Game/data/x.txt", root);
+    write_text(file, "x");
+    const char *roots[] = { root, NULL };
+    Pc5Source found[8];
+    int n = pc5_source_scan(roots, found, 8);
+    int loose = -1, setups = -1, game = -1;
+    for (int i = 0; i < n; i++) {
+        if (!strcmp(found[i].name, "setup_test_game")) loose = i;
+        if (!strcmp(found[i].name, "Test Game")) setups = i;
+        if (!strcmp(found[i].name, "Real Game")) game = i;
+    }
+    CHECK(n == 3 && loose >= 0 && setups >= 0 && game >= 0, "an installer, a folder of them and a game: %d", n);
+    CHECK(loose >= 0 && found[loose].setup && setups >= 0 && found[setups].setup && game >= 0 && !found[game].setup,
+          "installers marked, the game folder not");
+    char list[4][PC5_PATH];
+    CHECK(setups >= 0 && pc5_source_setups(&found[setups], list, 4) == 2 && !strcmp(strrchr(list[0], '/') + 1, "setup.exe"),
+          "a folder's installers, the game's (the largest, with its .bin) first");
+    CHECK(loose >= 0 && pc5_source_setups(&found[loose], list, 4) == 1 && !strcmp(list[0], found[loose].path), "one installer");
+    pc5_buf_free(&solid);
+    pc5_buf_free(&chunk1);
+    pc5_buf_free(&part1);
+    pc5_buf_free(&part2);
+    pc5_buf_free(&slice1);
+    pc5_buf_free(&slice2);
+}
+
 int main(int argc, char **argv)
 {
     char fonts[PC5_PATH];
@@ -11442,6 +11890,7 @@ int main(int argc, char **argv)
     test_steam();
     test_gog();
     test_steam_store();
+    test_inno();
     test_dotnet_heap();
     test_steam_script();
     test_unity_direct3d();
