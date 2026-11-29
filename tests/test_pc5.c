@@ -11157,6 +11157,75 @@ static void test_gog(void)
     CHECK(pc5_gog_installed_product(dir) == 1207658930 && !pc5_gog_installed_product(work), "the record's product");
 }
 
+
+/* .NET's heap limit (pc5_dotnet_heap_limit): Slay the Spire 2's "GC heap initialization failed". */
+static void test_dotnet_heap(void)
+{
+    char dir[PC5_PATH], sub[PC5_PATH], file[PC5_PATH];
+    path(dir, sizeof(dir), "%s/heap", work);
+    path(sub, sizeof(sub), "%s/data_Game", dir);
+    pc5_mkdirs(sub);
+    path(file, sizeof(file), "%s/CoreCLR.dll", sub);
+    write_text(file, "MZ");
+    path(file, sizeof(file), "%s/Game.runtimeconfig.json", sub);
+    write_text(file, "{\n  \"runtimeOptions\": {\n    \"tfm\": \"net8.0\",\n    \"configProperties\": {\n"
+                     "      \"System.Runtime.TieredPGO\": true\n    }\n  }\n}\n");
+    path(file, sizeof(file), "%s/Other.runtimeconfig.json", sub);
+    write_text(file, "{\"runtimeOptions\":{\"tfm\":\"net8.0\"}}");
+    path(file, sizeof(file), "%s/Own.runtimeconfig.json", sub);
+    write_text(file, "{\"runtimeOptions\":{\"configProperties\":{\"System.GC.HeapHardLimit\": 1000}}}");
+    path(file, sizeof(file), "%s/Top.runtimeconfig.json", dir);
+    write_text(file, "{\"runtimeOptions\":{}}");   /* no coreclr.dll beside it: a .NET Framework game's own */
+    CHECK(pc5_dotnet_heap_limit(dir) == 2, "the two runtimeconfigs beside coreclr.dll without a limit");
+    path(file, sizeof(file), "%s/Game.runtimeconfig.json", sub);
+    CHECK(file_holds_text(file, "\"configProperties\": {\n      \"System.GC.HeapHardLimit\": 2147483648,\n"
+                                "      \"System.Runtime.TieredPGO\": true"),
+          "into the configProperties it has");
+    path(file, sizeof(file), "%s/Other.runtimeconfig.json", sub);
+    CHECK(file_holds_text(file, "{\"runtimeOptions\":{\n    \"configProperties\": {\n      \"System.GC.HeapHardLimit\": "
+                                "2147483648\n    },\"tfm\""),
+          "a configProperties made for it");
+    path(file, sizeof(file), "%s/Own.runtimeconfig.json", sub);
+    CHECK(file_holds_text(file, "\"System.GC.HeapHardLimit\": 1000}"), "its own limit kept");
+    path(file, sizeof(file), "%s/Top.runtimeconfig.json", dir);
+    CHECK(file_holds_text(file, "{\"runtimeOptions\":{}}"), "none beside a coreclr.dll: left as it is");
+    CHECK(pc5_dotnet_heap_limit(dir) == 0, "nothing the next time");
+}
+
+
+/* A Steam game's install script (pc5_prefix_steam_script): Fallout: New Vegas's Installed Path. */
+static void test_steam_script(void)
+{
+    char root[PC5_PATH], dir[PC5_PATH], file[PC5_PATH], system_reg[PC5_PATH], user_reg[PC5_PATH];
+    path(root, sizeof(root), "%s/steamscript", work);
+    path(dir, sizeof(dir), "%s/prefixes/fnv/drive_c/Games/Fallout New Vegas", root);
+    pc5_mkdirs(dir);
+    path(system_reg, sizeof(system_reg), "%s/prefixes/fnv/system.reg", root);
+    write_text(system_reg, "WINE REGISTRY Version 2\n");
+    path(user_reg, sizeof(user_reg), "%s/prefixes/fnv/user.reg", root);
+    write_text(user_reg, "WINE REGISTRY Version 2\n");
+    path(file, sizeof(file), "%s/installscript.vdf", dir);
+    write_text(file, "\"InstallScript\"\n{\n\t// a comment\n\t\"Registry\"\n\t{\n"
+                     "\t\t\"HKEY_LOCAL_MACHINE\\\\Software\\\\Bethesda Softworks\\\\FalloutNV\"\n\t\t{\n"
+                     "\t\t\t\"string\"\n\t\t\t{\n\t\t\t\t\"Installed Path\"\t\t\"%INSTALLDIR%\"\n"
+                     "\t\t\t\t\"english\"\n\t\t\t\t{\n\t\t\t\t\t\"Language\"\t\"en\"\n\t\t\t\t}\n"
+                     "\t\t\t\t\"russian\"\n\t\t\t\t{\n\t\t\t\t\t\"Language\"\t\"ru\"\n\t\t\t\t}\n"
+                     "\t\t\t\t\"Saves\"\t\"%USER_MYDOCS%\\\\Saves\"\n\t\t\t}\n"
+                     "\t\t\t\"dword\"\n\t\t\t{\n\t\t\t\t\"Version\"\t\"0x10\"\n\t\t\t}\n\t\t}\n"
+                     "\t\t\"HKEY_CURRENT_USER\\\\Software\\\\Game\"\n\t\t{\n\t\t\t\"string\"\n\t\t\t{\n"
+                     "\t\t\t\t\"(Default)\"\t\"yes\"\n\t\t\t}\n\t\t}\n\t}\n"
+                     "\t\"Run Process\"\n\t{\n\t\t\"DirectX\"\n\t\t{\n\t\t\t\"process 1\"\t\"%INSTALLDIR%\\\\dx.exe\"\n\t\t}\n\t}\n}\n");
+    int written = pc5_prefix_steam_script(root, "fnv", dir, "C:\\Games\\Fallout New Vegas");
+    CHECK(written == 7, "Installed Path, Language and Version in both views, and HKCU's default value: %d", written);
+    CHECK(file_holds_text(system_reg, "[Software\\\\Bethesda Softworks\\\\FalloutNV]\n\"Installed Path\"=\"C:\\\\Games\\\\Fallout New Vegas\"\n") &&
+          file_holds_text(system_reg, "[Software\\\\Wow6432Node\\\\Bethesda Softworks\\\\FalloutNV]\n\"Installed Path\"=") &&
+          file_holds_text(system_reg, "\"Language\"=\"en\"") && !file_holds_text(system_reg, "\"ru\"") &&
+          file_holds_text(system_reg, "\"Version\"=dword:00000010") && !file_holds_text(system_reg, "Saves"),
+          "%%INSTALLDIR%% put in, both views, English's block, a dword; an unknown token left out");
+    CHECK(file_holds_text(user_reg, "[Software\\\\Game]\n@=\"yes\"\n"), "HKCU's unnamed value in user.reg");
+    CHECK(pc5_prefix_steam_script(root, "fnv", dir, "C:\\Games\\Fallout New Vegas") == 0, "nothing again");
+}
+
 int main(int argc, char **argv)
 {
     char fonts[PC5_PATH];
@@ -11213,6 +11282,8 @@ int main(int argc, char **argv)
     test_identity();
     test_steam();
     test_gog();
+    test_dotnet_heap();
+    test_steam_script();
     test_unity_direct3d();
     test_keyboard();
     test_named_libraries();

@@ -199,6 +199,22 @@ int pc5_prefix_xact(const char *root, const char *prefix, const char *program, c
  * back to the program as before. Returns 1 when written, 0 for a program that isn't .NET or
  * has its own config, -1 on a failure. */
 int pc5_dotnet_config(const char *program, char *version, size_t size);
+/* .NET 7 and later reserve 256 GiB for the garbage collector's regions as they start, which the
+ * console refuses ("GC heap initialization failed": Slay the Spire 2, Godot .NET games). A game
+ * that carries its own CoreCLR (coreclr.dll beside a *.runtimeconfig.json, at its folder's top or
+ * one folder down) gets a hard heap limit (System.GC.HeapHardLimit, 2 GiB) in that runtimeconfig's
+ * configProperties, which shrinks the reservation, unless it sets one itself. A runtimeconfig not
+ * in the plain layout the .NET SDK writes is left as it is. As Playden does it
+ * (src/runtime/dotnet_heap). The number given the limit, or -1 on a failure. */
+int pc5_dotnet_heap_limit(const char *game_dir);
+/* A Steam game's install scripts (installscript*.vdf or <app id>_install.vdf at the top of its
+ * folder game_dir): their Registry section's string and dword values into the prefix's system.reg
+ * and user.reg, as Steam applies them on a game's first start (Fallout: New Vegas's launcher looks
+ * for HKLM\Software\Bethesda Softworks\FalloutNV "Installed Path"). %INSTALLDIR% is the game's
+ * folder as Windows sees it (windows_dir); HKLM's Software in both registry views; a language's
+ * block gives English's values. A value with another %TOKEN% or text past ASCII is left out. As
+ * Playden does it (src/runtime/install_script). The values written, or -1 on a failure. */
+int pc5_prefix_steam_script(const char *root, const char *prefix, const char *game_dir, const char *windows_dir);
 /* The DirectX *_x86.cab / *_x64.cab files a game brings (beside program, the game's program,
  * or one folder up, in its DirectX redistributable folders) extracted as pc5_dx9_extract_cabs
  * does, on the game's first start only: done is noted in the prefix's pc5/dx9.txt with the

@@ -9,6 +9,7 @@
 #include "pc5_pe.h"
 #include "pw_pc5_hud.h"
 
+#include <ctype.h>
 #include <dirent.h>
 #include <fcntl.h>
 #include <math.h>
@@ -737,6 +738,386 @@ int pc5_prefix_xact(const char *root, const char *prefix, const char *program, c
     }
     if (failed) return -1;
     return absent ? -2 : changed;
+}
+
+/* ---- a Steam game's install script (pc5_prefix_steam_script) ----------------------------- */
+
+/* Valve's text KeyValues, a token at a time: a quoted or bare string, '{', '}'. */
+typedef struct Vdf {
+    const char *p, *end;
+} Vdf;
+
+/* 1 a string (in out), '{' or '}' as 2 and 3, 0 at the end, -1 on text that isn't KeyValues. */
+static int vdf_next(Vdf *v, char *out, size_t size)
+{
+    for (;;) {
+        while (v->p < v->end && (*v->p == ' ' || *v->p == '\t' || *v->p == '\r' || *v->p == '\n')) v->p++;
+        if (v->p + 1 < v->end && v->p[0] == '/' && v->p[1] == '/') {
+            while (v->p < v->end && *v->p != '\n') v->p++;
+            continue;
+        }
+        break;
+    }
+    if (v->p >= v->end) return 0;
+    if (*v->p == '{') { v->p++; return 2; }
+    if (*v->p == '}') { v->p++; return 3; }
+    size_t at = 0;
+    if (*v->p == '"') {
+        for (v->p++; v->p < v->end && *v->p != '"'; v->p++) {
+            char c = *v->p;
+            if (c == '\\' && v->p + 1 < v->end) {
+                c = *++v->p;
+                c = c == 'n' ? '\n' : c == 't' ? '\t' : c;
+            }
+            if (at + 1 < size) out[at++] = c;
+        }
+        if (v->p >= v->end) return -1;
+        v->p++;
+    } else {
+        while (v->p < v->end && *v->p != ' ' && *v->p != '\t' && *v->p != '\r' && *v->p != '\n' && *v->p != '{' &&
+               *v->p != '}' && *v->p != '"') {
+            if (at + 1 < size) out[at++] = *v->p;
+            v->p++;
+        }
+    }
+    out[at] = 0;
+    return 1;
+}
+
+/* Skips the rest of a block whose '{' was read. */
+static int vdf_skip(Vdf *v)
+{
+    char scratch[8];
+    for (int depth = 1; depth;) {
+        int t = vdf_next(v, scratch, sizeof(scratch));
+        if (t <= 0) return -1;
+        if (t == 2) depth++;
+        if (t == 3) depth--;
+    }
+    return 0;
+}
+
+typedef struct SteamScript {
+    const char *root, *prefix, *windows_dir;
+    int changes, failures, dropped;
+} SteamScript;
+
+/* %INSTALLDIR% as the game's folder; another %TOKEN%, or text past ASCII, leaves the value out. */
+static int steam_expand(const SteamScript *s, const char *raw, char *out, size_t size)
+{
+    size_t at = 0;
+    for (const char *p = raw; *p; p++) {
+        if ((unsigned char)*p > 0x7e || (unsigned char)*p < 0x20) return -1;
+        if (*p == '%') {
+            if (strncasecmp(p, "%INSTALLDIR%", 12)) return -1;
+            size_t n = strlen(s->windows_dir);
+            if (at + n >= size) return -1;
+            memcpy(out + at, s->windows_dir, n);
+            at += n;
+            p += 11;
+            continue;
+        }
+        if (at + 1 >= size) return -1;
+        out[at++] = *p;
+    }
+    out[at] = 0;
+    return 0;
+}
+
+static int reg_text(const char *text, char *out, size_t size)
+{
+    size_t at = 0;
+    for (const char *p = text; *p; p++) {
+        if ((*p == '\\' || *p == '"') && at + 2 < size) out[at++] = '\\';
+        if (at + 1 >= size) return -1;
+        out[at++] = *p;
+    }
+    out[at] = 0;
+    return 0;
+}
+
+/* A value set in the prefix's hive, once: key in the registry's own form ("Software\X"). */
+static void steam_value(SteamScript *s, int machine, int view, const char *key, const char *name, int dword,
+                        const char *data)
+{
+    char ekey[1200], ename[600], edata[2400], block[4400], file[PC5_PATH], viewed[1300];
+    if (reg_text(key, ekey, sizeof(ekey)) || reg_text(name, ename, sizeof(ename))) { s->dropped++; return; }
+    if (dword) {
+        char *end;
+        unsigned long long v = !strncasecmp(data, "0x", 2) ? strtoull(data + 2, &end, 16) : strtoull(data, &end, 10);
+        if (!data[0] || *end || v > 0xffffffffull) { s->dropped++; return; }
+        snprintf(edata, sizeof(edata), "dword:%08llx", v);
+    } else {
+        char quoted[2300];
+        if (reg_text(data, quoted, sizeof(quoted))) { s->dropped++; return; }
+        snprintf(edata, sizeof(edata), "\"%s\"", quoted);
+    }
+    int is_software = machine && !strncasecmp(key, "Software\\", 9);
+    /* HKLM's Software in both views, as Steam (a 32-bit program) writes it; a WOW64 key in its own */
+    for (int pass = 0; pass < 2; pass++) {
+        int wow = pass == 1;
+        if (view == 32 && !wow && is_software) continue;
+        if (view == 64 && wow) continue;
+        if (wow && (!is_software || view == 64)) continue;
+        if (wow) snprintf(viewed, sizeof(viewed), "Software\\\\Wow6432Node\\\\%s", ekey + 10);
+        else pc5_copy(viewed, sizeof(viewed), ekey);
+        if (pc5_format(block, sizeof(block), "\n[%s]\n%s%s%s=%s\n", viewed, name[0] ? "\"" : "@", ename, name[0] ? "\"" : "",
+                       edata) ||
+            pc5_format(file, sizeof(file), "%s/prefixes/%s/%s", s->root, s->prefix, machine ? "system.reg" : "user.reg")) {
+            s->failures++;
+            return;
+        }
+        int held = file_holds(file, block);
+        if (held < 0) { s->failures++; return; }
+        if (held) continue;
+        if (append_text(file, block)) s->failures++;
+        else s->changes++;
+    }
+}
+
+/* A key's values ("string" or "dword" blocks, each value or a language's block of them). */
+static int steam_key(SteamScript *s, Vdf *v, int machine, int view, const char *key)
+{
+    char word[1100], name[600], value[2200], expanded[2200];
+    for (;;) {
+        int t = vdf_next(v, word, sizeof(word));
+        if (t == 3) return 0;
+        if (t != 1) return -1;
+        if (vdf_next(v, value, sizeof(value)) != 2) return -1;   /* "string" { ... } */
+        int dword = !strcasecmp(word, "dword"), string = !strcasecmp(word, "string");
+        for (;;) {
+            int u = vdf_next(v, name, sizeof(name));
+            if (u == 3) break;
+            if (u != 1) return -1;
+            int w = vdf_next(v, value, sizeof(value));
+            if (w == 2) {
+                /* a language's block: English's values only */
+                if (strcasecmp(name, "english") || (!dword && !string)) {
+                    if (vdf_skip(v)) return -1;
+                    continue;
+                }
+                for (;;) {
+                    char lname[600], lvalue[2200];
+                    int x = vdf_next(v, lname, sizeof(lname));
+                    if (x == 3) break;
+                    if (x != 1 || vdf_next(v, lvalue, sizeof(lvalue)) != 1) return -1;
+                    if (!strcasecmp(lname, "(Default)")) lname[0] = 0;
+                    if (steam_expand(s, lvalue, expanded, sizeof(expanded))) s->dropped++;
+                    else steam_value(s, machine, view, key, lname, dword, expanded);
+                }
+                continue;
+            }
+            if (w != 1) return -1;
+            if (!dword && !string) { s->dropped++; continue; }
+            if (!strcasecmp(name, "(Default)")) name[0] = 0;
+            if (steam_expand(s, value, expanded, sizeof(expanded))) s->dropped++;
+            else steam_value(s, machine, view, key, name, dword, expanded);
+        }
+    }
+}
+
+static void steam_script_text(SteamScript *s, const char *text, size_t length)
+{
+    Vdf v = { text, text + length };
+    char word[1100];
+    /* "InstallScript" { ... "Registry" { "<root>\<key>" { ... } } } */
+    int depth = 0;
+    for (;;) {
+        int t = vdf_next(&v, word, sizeof(word));
+        if (t <= 0) return;
+        if (t == 2) { depth++; continue; }
+        if (t == 3) { depth--; continue; }
+        if (depth != 1 || strcasecmp(word, "Registry")) {
+            /* a value, or another block at its top */
+            const char *before = v.p;
+            int u = vdf_next(&v, word, sizeof(word));
+            if (u == 2 && depth >= 1) { if (vdf_skip(&v)) return; }
+            else if (u != 1) v.p = before;
+            continue;
+        }
+        if (vdf_next(&v, word, sizeof(word)) != 2) return;
+        for (;;) {
+            char path[1100];
+            int u = vdf_next(&v, path, sizeof(path));
+            if (u == 3) break;
+            if (u != 1 || vdf_next(&v, word, sizeof(word)) != 2) return;
+            static const struct { const char *root; int machine, view; const char *prefix; } roots[] = {
+                { "HKEY_LOCAL_MACHINE_WOW64_32\\", 1, 32, "" }, { "HKEY_LOCAL_MACHINE_WOW64_64\\", 1, 64, "" },
+                { "HKEY_LOCAL_MACHINE\\", 1, 0, "" }, { "HKEY_CURRENT_USER\\", 0, 0, "" },
+                { "HKEY_CLASSES_ROOT\\", 1, 0, "Software\\Classes\\" },
+            };
+            int known = -1;
+            for (size_t i = 0; i < sizeof(roots) / sizeof(roots[0]) && known < 0; i++)
+                if (!strncasecmp(path, roots[i].root, strlen(roots[i].root))) known = (int)i;
+            if (known < 0) {
+                s->dropped++;
+                if (vdf_skip(&v)) return;
+                continue;
+            }
+            char key[1200];
+            const char *rest = path + strlen(roots[known].root);
+            int bad = pc5_format(key, sizeof(key), "%s%s", roots[known].prefix, rest) != 0;
+            for (const char *p = key; *p && !bad; p++)
+                if ((unsigned char)*p < 0x20 || (unsigned char)*p > 0x7e) bad = 1;
+            if (bad) {
+                s->dropped++;
+                if (vdf_skip(&v)) return;
+                continue;
+            }
+            if (steam_key(s, &v, roots[known].machine, roots[known].view, key)) return;
+        }
+    }
+}
+
+int pc5_prefix_steam_script(const char *root, const char *prefix, const char *game_dir, const char *windows_dir)
+{
+    SteamScript s = { root, prefix, windows_dir, 0, 0, 0 };
+    DIR *d;
+    struct dirent *e;
+    char system[PC5_PATH];
+    if (!root || !prefix || !prefix[0] || !strcmp(prefix, "default") ||
+        pc5_format(system, sizeof(system), "%s/prefixes/%s/system.reg", root, prefix) || !pc5_is_file(system) ||
+        !(d = opendir(game_dir)))
+        return 0;
+    while ((e = readdir(d))) {
+        const char *n = e->d_name;
+        size_t len = strlen(n);
+        int script = (!strncasecmp(n, "installscript", 13) && pc5_ends_with_ci(n, ".vdf")) ||
+                     (len > 12 && pc5_ends_with_ci(n, "_install.vdf") && isdigit((unsigned char)n[0]));
+        char path[PC5_PATH];
+        Pc5Buf buf = { 0 };
+        if (!script || pc5_format(path, sizeof(path), "%s/%s", game_dir, n) || pc5_read_file(path, &buf, 1 << 20)) {
+            pc5_buf_free(&buf);
+            continue;
+        }
+        /* UTF-16 with its byte order mark as UTF-8 (past ASCII left out anyway) */
+        if (buf.len >= 2 && buf.data[0] == 0xff && buf.data[1] == 0xfe) {
+            size_t at = 0;
+            for (size_t i = 2; i + 1 < buf.len; i += 2) buf.data[at++] = buf.data[i + 1] ? '?' : buf.data[i];
+            buf.len = at;
+        } else if (buf.len >= 3 && !memcmp(buf.data, "\xef\xbb\xbf", 3)) {
+            memmove(buf.data, buf.data + 3, buf.len - 3);
+            buf.len -= 3;
+        }
+        steam_script_text(&s, (const char *)buf.data, buf.len);
+        pc5_buf_free(&buf);
+    }
+    closedir(d);
+    return s.failures ? -1 : s.changes;
+}
+
+/* ---- .NET's heap limit (pc5_dotnet_heap_limit) ---------------------------------------- */
+
+static size_t count_of(const char *text, const char *needle)
+{
+    size_t n = 0, len = strlen(needle);
+    for (const char *p = strstr(text, needle); p; p = strstr(p + len, needle)) n++;
+    return n;
+}
+
+/* After the '{' of the object of the first "key": at or after from, member put in (a ',' after it
+ * when the object isn't empty). 0, or -1 when the layout isn't that. */
+static int insert_member(Pc5Buf *out, const char *text, const char *key, size_t from, const char *member)
+{
+    char quoted[64];
+    snprintf(quoted, sizeof(quoted), "\"%s\"", key);
+    const char *at = strstr(text + from, quoted);
+    if (!at) return -1;
+    const char *brace = at + strlen(quoted);
+    while (*brace && *brace != '{') {
+        if (*brace != ' ' && *brace != '\t' && *brace != '\r' && *brace != '\n' && *brace != ':') return -1;
+        brace++;
+    }
+    if (!*brace) return -1;
+    const char *next = brace + 1;
+    while (*next == ' ' || *next == '\t' || *next == '\r' || *next == '\n') next++;
+    out->len = 0;
+    if (pc5_buf_put(out, text, (size_t)(brace + 1 - text)) || pc5_buf_puts(out, member) ||
+        (*next != '}' && pc5_buf_puts(out, ",")) || pc5_buf_puts(out, brace + 1))
+        return -1;
+    return 0;
+}
+
+static int heap_limit_file(const char *path)
+{
+    Pc5Buf text = { 0 }, out = { 0 };
+    struct stat st;
+    int result = 0;
+    if (lstat(path, &st) || !S_ISREG(st.st_mode) || st.st_size > 64 * 1024 || pc5_read_file(path, &text, 64 * 1024) ||
+        pc5_buf_terminate(&text))
+        goto out;
+    const char *s = (const char *)text.data;
+    if (strstr(s, "System.GC.HeapHardLimit") || count_of(s, "\"runtimeOptions\"") != 1 ||
+        count_of(s, "\"configProperties\"") > 1)
+        goto out;   /* its own limit, or a layout left as the game shipped it */
+    const char *options = strstr(s, "\"runtimeOptions\""), *properties = strstr(s, "\"configProperties\"");
+    int failed;
+    if (properties) {
+        if (properties < options) goto out;
+        failed = insert_member(&out, s, "configProperties", (size_t)(options - s),
+                               "\n      \"System.GC.HeapHardLimit\": 2147483648");
+    } else {
+        failed = insert_member(&out, s, "runtimeOptions", 0,
+                               "\n    \"configProperties\": {\n      \"System.GC.HeapHardLimit\": 2147483648\n    }");
+    }
+    if (failed) goto out;
+    char part[PC5_PATH + 16];
+    if (pc5_format(part, sizeof(part), "%s.pc5-part", path) || pc5_write_file(part, out.data, out.len) || rename(part, path)) {
+        unlink(part);
+        result = -1;
+        goto out;
+    }
+    result = 1;
+out:
+    pc5_buf_free(&text);
+    pc5_buf_free(&out);
+    return result;
+}
+
+/* The runtimeconfigs of folder dir, when a coreclr.dll is beside them. */
+static int heap_limit_folder(const char *dir)
+{
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int coreclr = 0, changed = 0, failed = 0;
+    if (!d) return 0;
+    while ((e = readdir(d)))
+        if (!strcasecmp(e->d_name, "coreclr.dll")) coreclr = 1;
+    if (coreclr) {
+        rewinddir(d);
+        while ((e = readdir(d))) {
+            char path[PC5_PATH];
+            if (!pc5_ends_with_ci(e->d_name, ".runtimeconfig.json") || strlen(e->d_name) <= 19 ||
+                pc5_format(path, sizeof(path), "%s/%s", dir, e->d_name))
+                continue;
+            int r = heap_limit_file(path);
+            if (r > 0) changed++;
+            if (r < 0) failed = 1;
+        }
+    }
+    closedir(d);
+    return failed ? -1 : changed;
+}
+
+int pc5_dotnet_heap_limit(const char *game_dir)
+{
+    DIR *d;
+    struct dirent *e;
+    int changed = heap_limit_folder(game_dir), failed = changed < 0;
+    if (changed < 0) changed = 0;
+    if (!(d = opendir(game_dir))) return failed ? -1 : changed;
+    while ((e = readdir(d))) {
+        char sub[PC5_PATH];
+        struct stat st;
+        if (e->d_name[0] == '.' || pc5_format(sub, sizeof(sub), "%s/%s", game_dir, e->d_name) || lstat(sub, &st) ||
+            !S_ISDIR(st.st_mode))
+            continue;
+        int r = heap_limit_folder(sub);
+        if (r > 0) changed += r;
+        if (r < 0) failed = 1;
+    }
+    closedir(d);
+    return failed ? -1 : changed;
 }
 
 int pc5_dotnet_config(const char *program, char *version, size_t size)
@@ -1947,6 +2328,17 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                     int gog = pc5_gog_before_play(root, prefix, gog_dir, gog_windows);
                     if (gog) say(game, "PC5 GOG install script %s %d", gog > 0 ? "values set" : "partly failed", gog > 0 ? gog : 0);
                 }
+            }
+            if (!pc5_game_folder(root, prefix, gog_dir, sizeof(gog_dir))) {
+                /* A Steam game's install script: its Registry section, as Steam applies it on the
+                 * first start (Fallout: New Vegas's launcher looks for its Installed Path). */
+                const char *folder = strrchr(gog_dir, '/');
+                if (!pc5_format(gog_windows, sizeof(gog_windows), "C:\\Games\\%s", folder ? folder + 1 : gog_dir)) {
+                    int steam = pc5_prefix_steam_script(root, prefix, gog_dir, gog_windows);
+                    if (steam) say(game, "PC5 Steam install script registry %s %d", steam > 0 ? "values set" : "partly failed", steam > 0 ? steam : 0);
+                }
+                int heap = pc5_dotnet_heap_limit(gog_dir);
+                if (heap) say(game, "PC5 .NET heap limit %s %d", heap > 0 ? "written into the game's runtimeconfig" : "failed", heap > 0 ? heap : 0);
             }
             int harvested = pc5_prefix_dx9_cabs(root, prefix, started);
             if (harvested) say(game, "PC5 DirectX cabinets %s %d", harvested > 0 ? "extracted" : "failed", harvested > 0 ? harvested : 0);
