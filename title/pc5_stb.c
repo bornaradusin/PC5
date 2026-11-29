@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* stb_image and stb_image_write (public domain, third_party/) built for PC5:
  * JPEG and PNG read from memory, PNG written to memory, with PC5's allocator.
  * Their own warnings are not PC5's to fix, so they are switched off for this

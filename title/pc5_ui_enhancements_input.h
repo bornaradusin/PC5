@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Private UI helpers. These run only on the UI thread. */
 static void media_delete_begin(Pc5Ui *ui, int video)
 {

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the home screen's background for PC5's tile, as the PS5's shell reads it:
  *
  *     make-dds IN.ppm OUT.dds

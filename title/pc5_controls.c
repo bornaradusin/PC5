@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a game's controller (pc5_controls.h). */
 #include "pc5_controls.h"
 #include "pc5_i18n.h"

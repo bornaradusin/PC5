@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the launcher's screens (pc5_ui.h). */
 #include "pc5_ui.h"
 #include "pc5_backgrounds.h"
@@ -7983,7 +7983,7 @@ static void about_screen(Pc5Ui *ui, Pc5Canvas *c)
         N_("PC5 runs your PC games with prospero-win: Wine, DXVK for Direct3D 8 to 11, VKD3D-Proton for "
          "Direct3D 12, and Mesa (RADV for Vulkan, Zink for OpenGL)."),
         N_("Covers come from Steam, GOG, PCGamingWiki and Wikidata, and SteamGridDB with your key. No game is part of PC5."),
-        N_("Free software under the GNU LGPL 2.1 or later."),
+        N_("Free software under the GNU GPL 3.0 or later."),
     };
 
     dim(c, 150);

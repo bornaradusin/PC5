@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the launcher's screens. The library is a row of covers with the
  * chosen one large in the middle, each game with its menu (Triangle);
  * Settings holds Install games from USB (one, or several in a row),

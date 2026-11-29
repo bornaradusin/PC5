@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: what a Windows program says about itself, read from its PE file:
  * 32- or 64-bit, the graphics libraries it imports, its product name and its
  * icon. Only the parts needed are read; nothing is run. */

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "pc5_look.h"
 #include "pc5_appearance.h"
 #include "pc5_cover.h"

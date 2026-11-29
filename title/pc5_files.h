@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's file manager, without its screens: a folder's items, and copying, moving and deleting
  * them a step at a time, as an install copies a game, so the screens keep drawing (pc5_ui.c
  * shows them, from a game's menu for its own folder and from Settings for the whole console).

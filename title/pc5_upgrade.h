@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5 updates itself: the newest release's app zip (PPSA11018.zip) from GitHub,
  * checked against the size and SHA-256 GitHub lists for it, unpacked in a work
  * folder on the same drive as PC5's folder and checked again (each file's CRC-32),

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: memory, buffers, images, files, SHA-256 and text (pc5.h). */
 #include "pc5.h"
 

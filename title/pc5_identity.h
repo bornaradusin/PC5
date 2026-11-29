@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: which game a folder is, from the files its store, its installer or a Steam stand-in left
  * in it, as scrapers mark ROMs by their database id: a Steam app id (steam_appid.txt, an
  * emulator's or crack's .ini, Steam's appmanifest_<id>.acf or installscript.vdf) and a GOG

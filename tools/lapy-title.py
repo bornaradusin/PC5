@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Checks that the app's lapy.elf is one PC5 can make home screen tiles from.
 
 A tile is an app of its own under its own title ID (title/pc5_tile.h). Its Lapy

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's HTTPS client (title/pc5_net.c, mbedTLS) against a local server
  * (tests/https_server.py), on the host's sockets.
  *

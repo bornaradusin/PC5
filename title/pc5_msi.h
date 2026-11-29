@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the redistributables a game carries (NVIDIA's PhysX System Software above all), installed
  * into the game's Windows without Windows Installer: the console can't start a setup program,
  * so PC5 reads the Windows Installer package (.msi) itself, as `msiexec /i <package> /quiet`

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a text file a line at a time (pc5_textdoc.h). */
 #include "pc5_textdoc.h"
 #include "pc5_i18n.h"

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's browser page (pc5_web.h), made from pc5_web_page.html by tools/make-web-page.py:
  * change the .html, then run it. */
 static const char *const pc5_web_page[] = {

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Which window's picture has the console's display (patches/radv 0003, 0005, 0007, 0010 and 0012,
  * wsi_common_videoout_takeover.h), with the swapchains the games' own logs showed. A
  * game fixed by these rules stays here, so a change to them that would break it

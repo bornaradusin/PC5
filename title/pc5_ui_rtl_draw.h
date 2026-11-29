@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Launcher layout coordinates, scoped to pc5_ui.c's drawing section only.
  * Mirror placements, not image pixels, glyphs, QR modules or saved game art.
  * The CPU renderer itself and all other languages keep their old coordinates. */

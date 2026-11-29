@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's QR codes (pc5_qr.h) with Project Nayuki's QR Code generator
  * (third_party/qrcodegen, unchanged, MIT, from github.com/nayuki/QR-Code-generator).
  * Its own warnings are not PC5's to fix, so they are switched off for this

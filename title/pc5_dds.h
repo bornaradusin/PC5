@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a picture as the PS5's home screen shows an app's background (sce_sys/pic0.dds while
  * its tile is chosen, pic1.dds while it starts): a DDS with a DX10 header, one surface, no
  * mipmaps, BC7_UNORM (DXGI format 98), alpha straight.

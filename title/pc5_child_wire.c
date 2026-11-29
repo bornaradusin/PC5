@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the title's and a started program's wire (pc5_child_wire.h). */
 #include "pc5_child_wire.h"
 

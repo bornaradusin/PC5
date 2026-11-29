@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Builds PC5 (PPSA11018) from source: prospero-win at its v0.2.0 release with this repo's
 # patch and title/, its Wine, RADV and Mesa Zink for the console, VKD3D-Proton, and the app.
 #

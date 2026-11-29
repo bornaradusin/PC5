@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Compares two builds of the app file by file: what changed, came or went between them.
 
     tools/compare-app.py OLD.zip NEW.zip [--markdown FILE]

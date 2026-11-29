@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Makes PC5's tile icon and its Home-screen background from the pictures beside this script.
 
     art/make-art.py [OUT_DIR] [--background-4k FILE.ppm]        (default: art/)

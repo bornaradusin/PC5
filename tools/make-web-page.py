@@ -27,7 +27,7 @@ def c_string(line):
 with open(source, encoding="utf-8") as f:
     lines = f.read().splitlines(keepends=True)
 with open(out, "w", encoding="utf-8") as f:
-    f.write("/* SPDX-License-Identifier: LGPL-2.1-or-later */\n")
+    f.write("/* SPDX-License-Identifier: GPL-3.0-or-later */\n")
     f.write("/* PC5's browser page (pc5_web.h), made from pc5_web_page.html by tools/make-web-page.py:\n")
     f.write(" * change the .html, then run it. */\n")
     f.write("static const char *const pc5_web_page[] = {\n")

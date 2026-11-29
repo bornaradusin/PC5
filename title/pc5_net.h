@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: HTTPS GET, for covers. HTTP/1.1 over TLS (mbedTLS), checked against
  * the console's own root certificates, following redirects. The sockets, the
  * name lookups and the random bytes come from the platform: the console's

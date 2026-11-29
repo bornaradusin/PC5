@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: what shows while a game starts, until its first picture: a gaming PC
  * glowing blue (art/loading.jpg, built in) or the player's own picture
  * (pc5_loading_own), and in its bottom right corner "LAUNCHING GAME" and a

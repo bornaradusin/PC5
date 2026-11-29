@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The PS5 Forwarder Format's library, psfwd (third_party/psfwd, unchanged,
  * GPL 3.0 or later, from github.com/heydemoura/ps5-forwarder-format): the home
  * screen tiles PC5 makes for its games (pc5_home.c). Its own warnings are not

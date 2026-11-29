@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Screenshots of PC5's screens, drawn by its own code on the host, with
  * made-up games (tests/make-sample-covers.py) and no network.
  *

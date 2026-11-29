@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5 on the console: the screens (pc5_ui.h) shown through prospero-win's
  * VideoOut presenter, worked by the DualSense and a USB keyboard, with the
  * console's own HTTPS for covers. wine64_main.c (patch 0001) calls

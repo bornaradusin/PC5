@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Build the vendored, pinned FriBidi for a host or the PS5. No network access.
 set -euo pipefail
 here=$(realpath -- "$(dirname -- "$0")/..")

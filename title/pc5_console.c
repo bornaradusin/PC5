@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5 on the console (pc5_console.h): prospero-win's presenter, pad and
  * keyboard, the console's clock and settings, its HTTPS, the startup sound on
  * the controller's speaker, and closing PC5 after it updated itself. */

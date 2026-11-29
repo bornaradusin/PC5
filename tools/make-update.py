@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Makes the update zip: the files of a new app zip that differ from an older one's.
 
     tools/make-update.py OLD.zip NEW.zip OUT.zip [--markdown FILE]

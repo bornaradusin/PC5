@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the INSTALL folder's FTP server (pc5_ftp.h). A thread takes the connections; each
  * client has a thread of its own, which reads its commands and does its transfers. */
 #include "pc5_ftp.h"

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: is there a newer PC5? GitHub's public API answers with the newest
  * release of the repository (no account, no key), with the app's zip
  * (PPSA11018.zip) that PC5 can install itself (pc5_upgrade.h), and from 1.9.0 the

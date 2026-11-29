@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Builds small Windows programs for the host tests with MinGW (tools/packages.txt).
 
     tests/make-test-programs.py OUT_DIR

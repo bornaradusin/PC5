@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: pictures. JPEG and PNG decoding (stb_image), PNG writing
  * (stb_image_write), resizing, covers filling the 2:3 frame, and the stored
  * cover file. */

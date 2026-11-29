@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: what the title and a program it starts as a process of its own say to each other
  * (pc5_children.c in the title, child/pc5child.c in the program's process).
  *

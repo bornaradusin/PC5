@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: QR codes, for a phone to open a link the console shows (Report on
  * GitHub). Project Nayuki's QR Code generator (third_party/qrcodegen,
  * unchanged, MIT) makes them. */

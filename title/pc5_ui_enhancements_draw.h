@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 static uint32_t compatibility_color(int status)
 {
     return status == 1 ? 0xff46d99au : status == 2 ? C_WARN : status == 7 ? C_BAD : C_ACCENT;

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: covers from Steam, SteamGridDB, GOG, PCGamingWiki and Wikidata (pc5_cover.h), and
  * the games' backgrounds from Steam, SteamGridDB and GOG.
  *

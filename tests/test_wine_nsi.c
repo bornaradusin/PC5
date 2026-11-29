@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's host check of Wine patches 0934 and 0987: without nsiproxy.sys, nsi.dll answers with
  * the loopback interface and a wired adapter with its cable out. tests/test.sh takes the
  * fallback from Wine's dlls/nsi/nsi.c with prospero-win's patches applied into

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's host check of Wine patch 0935: the MOVs through %fs: that Wine's signal handler does
  * on the 32-bit TEB when the kernel didn't apply an FS base repair (patch 0928). tests/test.sh
  * takes the functions from Wine's dlls/ntdll/unix/signal_x86_64.c with prospero-win's

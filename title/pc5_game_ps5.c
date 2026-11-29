@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's game ops on the console (pc5_game.h): libScePad's light bar and
  * adaptive triggers, VideoOut's second hardware cursor for the overlay over
  * the frames the title shows itself, the overlay's numbers (the process's

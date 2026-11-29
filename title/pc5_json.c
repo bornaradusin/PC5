@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: JSON reader (pc5_json.h), after RFC 8259. */
 #include "pc5_json.h"
 

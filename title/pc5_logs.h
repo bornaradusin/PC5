@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: keeping prospero-win's logs (<root>/logs) for a report. Each session
  * (PC5's, or a game's) writes session-N.log while it runs, since a crash
  * can't write its log afterwards. When PC5 opens it reads the sessions that

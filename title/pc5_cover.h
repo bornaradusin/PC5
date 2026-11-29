@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: finding a game's cover online: Steam's store, SteamGridDB (only with the player's own
  * key, in api_keys.txt: pc5_settings.h), GOG's catalogue, PCGamingWiki and Wikidata, in
  * that order, after the player's own picture when there is one. The others need no account

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: which game a folder is (pc5_identity.h). */
 #include "pc5_identity.h"
 #include "pc5_json.h"

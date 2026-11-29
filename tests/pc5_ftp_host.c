@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's FTP server's and browser page's platform on the host, for the tests (pc5_ftp_ps5.c is
  * the console's); built with PC5_FTP_SERVE, a server of its own for tests/test_ftp.py:
  * ftp-serve <root> <port>; with PC5_WEB_SERVE, the page's for tests/test_web.py:

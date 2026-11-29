@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Host checks, no console or PS5 SDK needed. Run tools/build.sh sources first (it fetches
 # the pinned prospero-win the checks build against).
 #

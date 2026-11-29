@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a small JSON reader for the answers of the cover sources. The text is
  * split into tokens once; values are then looked up by key and position. */
 #ifndef PC5_JSON_H

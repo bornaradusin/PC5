@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: drawing into the 1920x1080 frame on the CPU: shapes with soft edges,
  * pictures (covers in perspective, with their reflections) and text from the
  * font atlas tools/make-font.py makes. */

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5 in a game's process (pc5_game.h). */
 #include "pc5_game.h"
 #include "pc5_cab.h"

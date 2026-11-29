@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the games' backgrounds (pc5_backgrounds.h). */
 #include "pc5_backgrounds.h"
 #include "pc5_image.h"

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: drawing (pc5_draw.h). Shapes are drawn from their distance to each
  * pixel, which gives soft edges without any oversampling. */
 #include "pc5_draw.h"

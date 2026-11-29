@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Only FFmpeg's private mem.o uses these functions. Large codec allocations
  * must use PC5's mapped pages, rather than the title's small libc heap. */
 #include "pc5.h"

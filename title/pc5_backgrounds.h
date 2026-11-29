@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: each game's background, shown behind the library when the game is chosen.
  * It is kept with the game (prefixes/<prefix>/pc5/background.bin, 960x540) and
  * comes, in this order, from:

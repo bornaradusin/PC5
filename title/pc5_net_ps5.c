@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's network on the console (pc5_net.h's platform): TCP through libSceNet
  * with prospero-win's ps5log wrappers (already in the title), names through
  * the system's resolver, random bytes from the kernel, and the console's own

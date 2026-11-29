@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a Microsoft cabinet (.cab) read and its files handed out one after another, as a
  * Windows Installer package carries them (pc5_msi.h). Folders stored, MSZIP (deflate) or LZX,
  * as Microsoft's "Cabinet File Format" and "LZX DELTA Compression" documents describe them;

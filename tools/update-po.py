@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """PC5's text for translators: lang/pc5.pot from the sources, merged into every lang/*.po.
 
     tools/update-po.py            make lang/pc5.pot again and merge it into lang/*.po
@@ -351,7 +351,7 @@ def write_entry(out, entry, obsolete=False):
 POT_HEADER = """# PC5's text in English, for translators: lang/<language>.po holds each language's.
 # Made by tools/update-po.py from title/pc5*.c and title/pc5_web_page.html: don't edit it.
 # A translation that is empty, or marked fuzzy, shows in English.
-# This file is distributed under the same licence as PC5 (LGPL 2.1 or later).
+# This file is distributed under the same licence as PC5 (GPL 3.0 or later).
 #
 #, fuzzy
 msgid ""
@@ -495,7 +495,7 @@ def header_for(code):
         f"PC5's text in {NAMES.get(code, code)}.",
         "Edit it with Poedit (or any text editor): fill in each msgstr, leave it empty to keep English.",
         "How to send a fix: https://github.com/bornaradusin/PC5/wiki/Translations",
-        "This file is distributed under the same licence as PC5 (LGPL 2.1 or later)."],
+        "This file is distributed under the same licence as PC5 (GPL 3.0 or later)."],
         "str": ("Project-Id-Version: PC5\n"
                 "Report-Msgid-Bugs-To: https://github.com/bornaradusin/PC5/issues\n"
                 f"Language: {LANGUAGES[code]}\n"

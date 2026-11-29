@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a game's tile on the PS5's home screen. A tile is a forwarder in the
  * PS5 Forwarder Format (third_party/psfwd): a folder in /data/homebrew, named
  * after its own title ID, that a homebrew mounter (ShadowMountPlus) adds to

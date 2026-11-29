@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: its text in the player's language (pc5_i18n.h). */
 #include "pc5_i18n.h"
 

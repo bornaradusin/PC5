@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's settings, kept in <root>/pc5/settings.txt as "name = value" lines.
  * PC5 writes them from its Settings; the game's process reads them when a
  * game starts (the overlay, the controller). A missing file, or a line

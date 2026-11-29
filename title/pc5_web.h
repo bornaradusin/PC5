@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: its page for a browser on a phone or a PC, while PC5 is open (Settings › Network ›
  * Web page): http://<the console's address>:8125. The page shows PC5's version and free
  * space, the games (each one's newest log to download, its launch.txt and env.txt to edit),

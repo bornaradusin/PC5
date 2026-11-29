@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Closes an issue whose reporter hasn't answered for two days, and opens it again when they do.
 
 - Each day (.github/workflows/no-reply.yml): an open issue whose newest comment, bots' aside,

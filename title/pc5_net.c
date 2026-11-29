@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: HTTPS GET (pc5_net.h), on mbedTLS 3.6 (Apache-2.0), configured by
  * pc5_mbedtls_config.h. */
 #include "pc5_net.h"

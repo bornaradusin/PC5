@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a home screen tile that is an app of its own. A copy of PC5's app
  * folder registered under another title ID, with pc5-tile.json beside its
  * eboot naming one game:

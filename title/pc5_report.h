@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: Report on GitHub. A kept log (pc5_logs.h) becomes the link to
  * GitHub's issue form for a game that doesn't run (PC5's own for PC5's
  * session), its title and fields filled in: the game, its program, PC5's

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a launcher for PC games on the PS5, on top of prospero-win.
  *
  * This header holds what every part of the title shares: limits, memory,

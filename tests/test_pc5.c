@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's host tests: the title's code on real files, against prospero-win's own
  * profile parser and library loader.
  *

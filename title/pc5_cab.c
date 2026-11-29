@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a cabinet's files (pc5_cab.h). The cabinet's layout is Microsoft's "Cabinet File
  * Format"; MSZIP is deflate (RFC 1951) in blocks that each start with "CK" and see the 32 KiB
  * before them; LZX is as Microsoft's "LZX DELTA Compression and Decompression" describes it for

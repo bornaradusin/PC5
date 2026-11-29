@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* art/loading.jpg, made by tools/make-loading-art.py: don't change it by hand. */
 #ifndef PC5_LOADING_ART_H
 #define PC5_LOADING_ART_H

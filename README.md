@@ -121,9 +121,9 @@ makes a draft release.
 
 ## Credits and licence
 
-PC5's own code is free software under the GNU LGPL 2.1 or later ([LICENSE](LICENSE)), like
-prospero-win. The app as built holds the PS5 boilerplate's startup code and libc.prx (GPL 3.0
-or later), so the app as a whole is under the GPL 3.0 or later; its source is
+PC5's own code is free software under the GNU GPL 3.0 or later ([LICENSE](LICENSE)), since 2.5.6
+(before, the LGPL 2.1 or later). Its patches to prospero-win and Wine (`patches/`) stay under the
+LGPL 2.1 or later, as prospero-win and Wine are. The app as a whole is under the GPL 3.0 or later; its source is
 `PPSA11018-sources.tar.xz`, with Wine Mono's in `wine-mono-11.3.0-src.tar.xz`.
 
 It is built on [prospero-win](https://github.com/mpereiraesaa/prospero-win) by mpereiraesaa and

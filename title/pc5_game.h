@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5 in a game's process (prospero-win's title in game mode, PW_PC5): its
  * settings applied while the game runs. The controller: the game's rumble
  * at the strength chosen, the light bar in the game's colour or the

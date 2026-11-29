@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: Windows Installer packages read and installed (pc5_msi.h). A package is a compound file
  * ([MS-CFB]); its tables are streams whose names Windows Installer encodes, their columns one
  * after another, strings by their index in _StringPool/_StringData, as Wine's msi.dll reads

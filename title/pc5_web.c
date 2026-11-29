@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: its page for a browser (pc5_web.h). A thread takes the connections; each one has a
  * thread of its own, which reads its request, answers it and closes. */
 #include "pc5_web.h"

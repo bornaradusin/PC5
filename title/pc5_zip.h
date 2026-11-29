@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: writing a .zip, one file after another, for the logs a player attaches
  * to a report (pc5_logs.c). Each file is deflated (stb_image_write's
  * compressor, the one the home screen tiles' PNGs use) unless that doesn't

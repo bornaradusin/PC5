@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: game folders on USB drives (pc5_source.h). */
 #include "pc5_source.h"
 #include "pc5_i18n.h"

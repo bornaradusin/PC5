@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's changes to mbedTLS 3.6's default configuration (its
  * MBEDTLS_USER_CONFIG_FILE). PC5 brings its own sockets, files, random bytes
  * and calendar (pc5_net.c, pc5_net_ps5.c); the rest is mbedTLS as it comes. */

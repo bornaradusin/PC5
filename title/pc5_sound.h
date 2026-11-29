@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the startup sounds, played on the controller's speaker (16-bit mono at
  * 48 kHz) when PC5 is opened. The app brings its own (pc5/sounds/<name>.wav);
  * the player can add more as root/sounds/<name>.wav. Settings › In games ›

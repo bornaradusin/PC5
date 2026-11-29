@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: reading a Windows program's PE file (pc5_pe.h). The layout is the one
  * Microsoft documents ("PE Format"); every offset and size read from the file
  * is checked against the file before it is used. */

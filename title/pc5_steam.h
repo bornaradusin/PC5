@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: games made for Steam, without Steam on the console. A game that uses Steam's library
  * (Valve's steam_api.dll or steam_api64.dll) quits when Steam doesn't answer; with the game's
  * Steam emulator on (its menu, Auto by default) PC5 puts gbe_fork's library in its place before

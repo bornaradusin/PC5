@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """A small HTTPS server for tests/test_net.c: plain and chunked answers, redirects, a short body, a 404.
 
     tests/https_server.py PORT CERT KEY READY_FILE

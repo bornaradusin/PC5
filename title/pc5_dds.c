@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: BC7 DDS backgrounds (pc5_dds.h). */
 #include "pc5_dds.h"
 

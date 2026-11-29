@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Private implementation included by pc5_web.c: shares its socket helpers.
  * Each temporary capability authorizes one file for the UI's fixed game/kind.
  * No request chooses a destination path or changes a game association. */

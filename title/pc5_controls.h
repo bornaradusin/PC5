@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: how a game is played, chosen in its menu and kept with PC5's notes on it
  * (prefixes/<game>/pc5/controls.txt, "name = value" lines).
  *

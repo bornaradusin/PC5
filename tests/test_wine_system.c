@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's host check of Wine patch 0985: a name missing from a PS5 game's system32 or
  * syswow64 is Wine's own file of that name. tests/test.sh takes ps5_wine_system_file from
  * Wine's dlls/ntdll/unix/file.c with prospero-win's patches applied into system_func.c,

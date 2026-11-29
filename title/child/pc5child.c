@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's loader for a program a game starts (pc5_children.h, pc5_child_wire.h): elfldr runs it
  * as a process of its own, with the title's connection as its standard input and output. It
  * reads the bootstrap, takes the hand-over, loads Wine's ntdll.prx from the title's app0 and

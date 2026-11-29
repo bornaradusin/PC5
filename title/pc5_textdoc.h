@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a text file to change a line at a time (the file manager's Edit) or as a whole (the web
  * page's). It is read into UTF-8 lines and written back as it was found: the same encoding
  * (UTF-8 with or without its mark, UTF-16 little-endian, or one byte a character), the same

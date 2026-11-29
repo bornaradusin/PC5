@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the update check (pc5_update.h). */
 #include "pc5_update.h"
 #include "pc5_i18n.h"

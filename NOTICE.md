@@ -11,8 +11,10 @@ revision and unchanged header are in `title/third_party/dr_mp3.NOTICE` and
 `dr_mp3.h`; license texts are in `dr_mp3.LICENSE` and packaged in
 `LICENSES/dr_mp3/`.
 
-PC5's own code (`title/`, `tools/`, `tests/`, `art/`, `patches/`) is under the GNU LGPL 2.1
-or later. Parts from elsewhere, each under its own licence:
+PC5's own code (`title/`, `tools/`, `tests/`, `art/`) is under the GNU GPL 3.0 or later, since
+2.5.6 (before, the GNU LGPL 2.1 or later, which allows the move). Its patches to prospero-win
+and Wine (`patches/`) stay under the LGPL 2.1 or later, as prospero-win and Wine are. Parts from
+elsewhere, each under its own licence:
 
 | Part | From | Licence | Where |
 | --- | --- | --- | --- |

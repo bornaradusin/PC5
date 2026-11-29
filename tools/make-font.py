@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Renders PC5's text faces from the Inter fonts (fonts/, SIL OFL 1.1) into one atlas, and for
 Chinese, Japanese and Korean an atlas of each one's own letters.
 

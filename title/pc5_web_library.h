@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Included after pc5_web_phone.h. Reuses one bounded upload and the existing
  * import workers. Game and media kind are locked before its upload starts. */
 static int appearance_uploading;

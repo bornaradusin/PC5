@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the games, kept the way prospero-win keeps them, and nothing else:
  *
  *   <root>/profiles/<id>.profile         what prospero-win starts

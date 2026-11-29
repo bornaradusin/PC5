@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: the loading screen (pc5_matrix.h): its picture, "LAUNCHING GAME" and a circle spinning. */
 #include "pc5_matrix.h"
 #include "pc5_cover.h"

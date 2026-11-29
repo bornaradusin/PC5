@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Checks the PC5 app folder, adds its notice, and zips it.
 
     tools/make-app.py APP_DIR OUT.zip --repo REPO --pw PROSPERO_WIN
@@ -231,8 +231,8 @@ changes its program or uninstalls it with its saves and settings. In a game, the
 you back to PC5. When a newer PC5 is out on GitHub, PC5 offers to download and install it
 (Settings › System). No game is part of this app.
 
-The app as a whole is under the GNU GPL 3.0 or later (the PS5 boilerplate's startup code
-and libc.prx are); PC5's own code and prospero-win are under the GNU LGPL 2.1 or later.
+The app as a whole is under the GNU GPL 3.0 or later, as PC5's own code is (since 2.5.6);
+prospero-win and PC5's patches to it are under the GNU LGPL 2.1 or later.
 The source of everything in it is PPSA11018-sources.tar.xz, released with it.
 
 Built from <https://github.com/bornaradusin/PC5> at commit {repo_commit}:

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: an FTP server for PC5's INSTALL folder, so a game can be sent from a PC (FileZilla,
  * Windows Explorer) and installed as PC5 offers. Plain FTP, passive mode only (PASV, EPSV),
  * with the username and password set (pc5_ftp_login; none set: any); a client sees only the

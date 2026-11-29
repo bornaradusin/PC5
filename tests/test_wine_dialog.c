@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's host check of Wine patches 0911 and 0979: the windows that take the controller's
  * dialog keys (Cross as Enter, the D-pad as the arrows) in a game played with it as its
  * XInput controller or DualSense. tests/test.sh takes is_dialog from Wine's

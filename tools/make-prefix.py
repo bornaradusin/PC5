@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Makes PC5's empty Windows (the prefix each installed game gets a copy of), in the form the
 console reads.
 

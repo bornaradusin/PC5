@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: Windows programs a game starts, each in a process of its own (pc5_child_wire.h says
  * how). The program runs hidden: nothing of it is on the screen, and it has no controller or
  * sound. That is what installers the game runs need (a Visual C++ or DirectX setup), and the

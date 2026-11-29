@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "pc5_video.h"
 
 void pc5_video_layout(Pc5Video *video, int rtl) { atomic_store(&video->rtl, rtl != 0); }

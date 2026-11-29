@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 #ifndef PC5_BIDI_H
 #define PC5_BIDI_H
 #include <stddef.h>

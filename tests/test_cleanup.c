@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Game maintenance › Clean up (pc5_cleanup_scan) and the player's own pictures going with an
  * uninstalled game (pc5_own_pictures_delete): what goes, and that nothing of an installed game
  * does. tests/test_cleanup WORK */

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: programs a game starts, each in a process of its own (pc5_children.h). */
 #include "pc5_children.h"
 #include "pc5_child_wire.h"

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: its screens and its web page in the player's language. Each language is a gettext
  * file in the app, pc5/lang/<code>.po (lang/ in the repo, made from lang/pc5.pot by
  * tools/update-po.py), which players can edit with Poedit or any text editor. The English

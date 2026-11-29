@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's FTP server's and browser page's platform on the console (pc5_ftp.h, pc5_web.h): TCP
  * through libSceNet, as pc5_net_ps5.c connects, with prospero-win's ps5log wrappers for waiting. */
 #include "pc5_ftp.h"
