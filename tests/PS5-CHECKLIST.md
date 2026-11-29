@@ -673,6 +673,8 @@ controller's speaker.
 | 431 | Max Payne 3 (#262): in its graphics settings change DirectX 11 to 10.1, apply, Restart Now | no "Invalid handle": the game closes and starts again by itself, on DirectX 10.1 | `wine-ps5: … MaxPayne3.exe starts itself again: a restart`, then `PC5 hand-off: … starts the program its launcher started` |
 | 432 | GTA IV Complete Edition with its DualSense adaptive-trigger mod (#739): △ › Controller › Xbox + DualSense, play | the game plays with the controller as before (Xbox buttons); the triggers' resistance and the light bar follow the mod; the game's rumble still plays | `PW_WINE64 profile … mode=xinput_dualsense`, `xinput: the controller is a DualSense (054c:0ce6, …)`, `PW_WINE64 dualsense output set=…` |
 | 433 | A game you know with Xbox controller, one with DualSense, and a DirectInput or SDL game with Xbox + DualSense | the first two as before; the third has one controller, not two (each press once) | |
+| 434 | Company of Heroes 3 (#436), its original MemEnv.ini: a skirmish loaded and played a few minutes | it loads and plays, no crash at a PRX load | `wine-ps5: large anonymous mappings in direct memory`; flexible memory free stays above 0 |
+| 435 | A web game whose browser runs its helper programs on their own (Noreya without `--single-process`, or a CEF launcher) | it draws as before: shared memory between the game and its helpers still works | no `shared anonymous view` failures, no SIGBUS in a helper |
 
 ## Custom media navigation changes (pending on PS5)
 
