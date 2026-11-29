@@ -3659,7 +3659,7 @@ static void test_upgrade(void)
     path(user, sizeof(user), "%s/user", base);
     path(zip, sizeof(zip), "%s/release/PPSA11018.zip", base);
     const char *drives[] = { data, usb0, NULL };
-    Pc5UpgradeConfig config = { { &net, fake_get, fake_download, fake_get_authorized }, app, NULL, drives, user, NULL, NULL };
+    Pc5UpgradeConfig config = { { &net, fake_get, fake_download, fake_get_authorized, NULL }, app, NULL, drives, user, NULL, NULL };
 
     /* The running PC5, its installed folder, and two that aren't it. */
     path(file, sizeof(file), "%s/eboot.bin", app);
@@ -4159,7 +4159,7 @@ static void test_upgrade_delta(void)
     path(small, sizeof(small), "%s/release/PPSA11018-update.zip", base);
     path(bad, sizeof(bad), "%s/release/bad-update.zip", base);
     const char *drives[] = { data, usb0, NULL };
-    Pc5UpgradeConfig config = { { &net, fake_get, fake_download, fake_get_authorized }, app, NULL, drives, NULL, delta_note, NULL };
+    Pc5UpgradeConfig config = { { &net, fake_get, fake_download, fake_get_authorized, NULL }, app, NULL, drives, NULL, delta_note, NULL };
 
     /* The running PC5 is the old release, with its list. */
     for (size_t i = 0; i < sizeof(old_release) / sizeof(old_release[0]); i++) {
@@ -4617,7 +4617,7 @@ static void test_background_screen(const char *fonts)
 {
     FakeConsole console = { 0 };
     FakeNet net = { 0 };
-    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0,
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0,
                              NULL, NULL, NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
     Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
@@ -7835,7 +7835,7 @@ static void test_tile_start(const char *fonts)
 {
     FakeConsole console = { 0 };
     FakeNet net = { 0 };
-    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
                              NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
     Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
@@ -8017,7 +8017,7 @@ static void test_screens(const char *fonts)
 {
     FakeConsole console = { 0 };
     FakeNet net = { 0 };
-    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized }, fake_clock, fake_play, fake_log, fake_notify, fake_time, 0, NULL,
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, fake_log, fake_notify, fake_time, 0, NULL,
                              fake_sound, fake_keyboard_open_text, fake_keyboard_state_text, fake_keyboard_close_text, NULL, NULL };
     {
         /* The sounds to choose from: the app's, and one of the player's. */
@@ -8833,7 +8833,7 @@ static void test_report(const char *fonts)
     /* The crash message after a game crashed: Triangle shows the code, Back goes back. */
     FakeConsole console = { 0 };
     FakeNet net = { 0 };
-    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
                              NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
     Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
@@ -8940,7 +8940,7 @@ static void test_upgrade_screens(const char *fonts)
 {
     FakeConsole console = { 0 };
     static FakeNet net;
-    Pc5Platform platform = { &console, { &net, fake_get, fake_download, fake_get_authorized }, fake_clock, fake_play, NULL, fake_notify,
+    Pc5Platform platform = { &console, { &net, fake_get, fake_download, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify,
                              fake_time, 0, fake_restart, NULL, NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
     char app[PC5_PATH], drive[PC5_PATH], folder[PC5_PATH], file[PC5_PATH], zip[PC5_PATH], digest[65];
@@ -9403,7 +9403,7 @@ static void test_files_screens(const char *fonts)
 {
     FakeConsole console = { 0 };
     FakeNet net = { 0 };
-    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized }, fake_clock, fake_play, fake_log, fake_notify, fake_time, 0, NULL,
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, fake_log, fake_notify, fake_time, 0, NULL,
                              NULL, fake_keyboard_open_text, fake_keyboard_state_text, fake_keyboard_close_text, NULL, NULL };
     const char *roots[] = { usb, NULL };
     char usb0[PC5_PATH], ext0[PC5_PATH], file[PC5_PATH];
@@ -9697,7 +9697,7 @@ static void test_install_folder_screens(const char *fonts)
 {
     FakeConsole console = { 0 };
     FakeNet net = { 0 };
-    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized }, fake_clock, fake_play, fake_log, fake_notify, fake_time, 0, NULL,
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, fake_log, fake_notify, fake_time, 0, NULL,
                              NULL, fake_keyboard_open_text, fake_keyboard_state_text, fake_keyboard_close_text, NULL, NULL };
     const char *roots[] = { usb, NULL };
     char app[PC5_PATH], drive[PC5_PATH], folder[PC5_PATH], file[PC5_PATH], install_dir[PC5_PATH];
@@ -10659,7 +10659,7 @@ static void test_launch_extras(const char *fonts)
 {
     FakeConsole console = { 0 };
     FakeNet net = { 0 };
-    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized }, fake_clock, fake_play, fake_log, fake_notify, fake_time, 0, NULL,
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, fake_log, fake_notify, fake_time, 0, NULL,
                              fake_sound, fake_keyboard_open_text, fake_keyboard_state_text, fake_keyboard_close_text, NULL, NULL };
     const char *roots[] = { usb, NULL };
     Pc5UiConfig config = { root, template_prefix, fonts, roots, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
@@ -10940,7 +10940,7 @@ static void test_language_screens(const char *fonts)
 {
     FakeConsole console = { 0 };
     FakeNet net = { 0 };
-    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized }, fake_clock, fake_play, fake_log, fake_notify,
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, fake_log, fake_notify,
                              fake_time, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
     char dir[PC5_PATH], file[PC5_PATH], here[PC5_PATH], settings_file[PC5_PATH];
