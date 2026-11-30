@@ -2334,7 +2334,7 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                 say(game, "PC5 Infinity Engine [Alias] left as they were: %.600s", pc5_prefix_infinity_aliases_why());
             /* An Infinity Engine game multiplies the free space in 32 bits and, on a big drive, can
              * find too little ("Not enough hard drive space to continue", #746): Windows 9x's cap
-             * of 2 GB (Wine patch 1056). */
+             * of 2 GB, on any drive (Wine patches 1056, 1057). */
             if (shown.len) {
                 setenv("PC5_DISK_FREE_2GB", "1", 1);
                 say(game, "PC5 Infinity Engine free disk space shown as at most 2 GB");

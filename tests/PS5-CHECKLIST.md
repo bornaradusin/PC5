@@ -697,6 +697,9 @@ controller's speaker.
 | 455 | Icewind Dale II (or Baldur's Gate II, Planescape Torment, an Infinity Engine game) with lots of free space | no "Not enough hard drive space to continue"; the game starts | `PC5 Infinity Engine free disk space shown as at most 2 GB` |
 | 456 | Any 64-bit game that ran before (one with DXVK, one with VKD3D) | starts and plays as before | |
 | 457 | Open PC5 with a USB drive plugged in (and the M.2 drive fitted) | as before | a `PC5 drives …` line naming `usb0`, `ext0` (the M.2) with their free space |
+| 458 | Icewind Dale II on a USB drive (its folder in `/mnt/usb0/PC5/…`) | no "Not enough hard drive space to continue"; the game starts | `PC5 Infinity Engine free disk space shown as at most 2 GB` |
+| 459 | Open PC5 with no network (cable out, Wi-Fi off), with games in the library | the library shows as before; no wait | one `PC5 net no address for … (not asked again for 60 s)` line for each site, not hundreds |
+| 460 | Then connect the network and wait a minute | covers and backgrounds are found again | |
 
 ## Custom media navigation changes (pending on PS5)
 

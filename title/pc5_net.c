@@ -44,6 +44,44 @@ static void note(const char *format, ...)
     ops.log(line);
 }
 
+/* A name that found no address isn't asked again for a minute, and says so once: on a console
+ * with no network the library's cover search asks four sites for each of 40 games, which was
+ * 160 "no address" lines in a third of a second (#746, #805). The minute lets it come back
+ * when the network does. */
+enum { MISSED_NAMES = 8, MISSED_SECONDS = 60 };
+static struct { char host[256]; time_t until; } missed[MISSED_NAMES];
+static pthread_mutex_t missed_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static time_t seconds_now(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return now.tv_sec;
+}
+
+static int resolve_host(const char *host, uint32_t *address)
+{
+    time_t now = seconds_now();
+    int skip = 0;
+    pthread_mutex_lock(&missed_lock);
+    for (int i = 0; i < MISSED_NAMES; i++)
+        if (missed[i].until > now && !strcmp(missed[i].host, host)) skip = 1;
+    pthread_mutex_unlock(&missed_lock);
+    if (skip) return -1;
+    if (!ops.resolve(host, address)) return 0;
+    note("PC5 net no address for %s (not asked again for %d s)", host, MISSED_SECONDS);
+    pthread_mutex_lock(&missed_lock);
+    int slot = 0;
+    for (int i = 0; i < MISSED_NAMES; i++) {
+        if (!strcmp(missed[i].host, host)) { slot = i; break; }
+        if (missed[i].until < missed[slot].until) slot = i;
+    }
+    snprintf(missed[slot].host, sizeof(missed[slot].host), "%s", host);
+    missed[slot].until = now + MISSED_SECONDS;
+    pthread_mutex_unlock(&missed_lock);
+    return -1;
+}
+
 void pc5_net_init(const Pc5NetOps *platform)
 {
     ops = *platform;
@@ -204,10 +242,7 @@ static int tls_get(Tls *t, const char *host, uint16_t port, const char *path, co
     mbedtls_ssl_init(&t->ssl);
     mbedtls_ssl_config_init(&t->conf);
     t->sock = -1;
-    if (ops.resolve(host, &address)) {
-        note("PC5 net no address for %s", host);
-        goto fail;
-    }
+    if (resolve_host(host, &address)) goto fail;
     if ((t->sock = ops.connect(address, port, CONNECT_MS)) < 0) {
         note("PC5 net can't connect to %s:%u", host, (unsigned)port);
         goto fail;
@@ -656,10 +691,7 @@ static int tls_open(Tls *t, const char *host, uint16_t port, void *bio_context,
     mbedtls_ssl_init(&t->ssl);
     mbedtls_ssl_config_init(&t->conf);
     t->sock = -1;
-    if (ops.resolve(host, &address)) {
-        note("PC5 net no address for %s", host);
-        goto fail;
-    }
+    if (resolve_host(host, &address)) goto fail;
     if ((t->sock = ops.connect(address, port, CONNECT_MS)) < 0) {
         note("PC5 net can't connect to %s:%u", host, (unsigned)port);
         goto fail;

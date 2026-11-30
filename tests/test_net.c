@@ -26,8 +26,12 @@ static int failures, checks;
 #define CHECK(cond, ...) do { checks++; if (!(cond)) { failures++; fprintf(stderr, "FAIL %s:%d: ", __FILE__, __LINE__); \
     fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); } } while (0)
 
+/* How often a name nobody has was asked for: pc5_net asks once a minute at most. */
+static int invalid_asked;
+
 static int resolve(const char *host, uint32_t *address)
 {
+    if (strstr(host, ".invalid")) invalid_asked++;
     struct addrinfo hints = { .ai_family = AF_INET, .ai_socktype = SOCK_STREAM }, *found;
     if (getaddrinfo(host, NULL, &hints, &found)) return -1;
     *address = ((struct sockaddr_in *)found->ai_addr)->sin_addr.s_addr;
@@ -209,6 +213,10 @@ int main(int argc, char **argv)
     /* Nobody there. */
     CHECK(pc5_net_get(NULL, "https://localhost:1/small", &body, 1 << 20, &status), "connection refused");
     CHECK(pc5_net_get(NULL, "https://no-such-host.invalid/x", &body, 1 << 20, &status), "no such name");
+    CHECK(pc5_net_get(NULL, "https://no-such-host.invalid/y", &body, 1 << 20, &status) && invalid_asked == 1,
+          "a name with no address isn't asked again at once: asked %d times", invalid_asked);
+    CHECK(pc5_net_get(NULL, "https://other-host.invalid/x", &body, 1 << 20, &status) && invalid_asked == 2,
+          "another name is still asked: %d", invalid_asked);
     pc5_buf_free(&body);
 
     /* Downloads: the body a piece at a time, as it comes. */
