@@ -324,9 +324,13 @@ src_freetype() {
     local ft=$PW/tools/build_wine_ps5.sh version tarball
     version=$(sed -n 's/^FREETYPE_VERSION=//p' "$ft")
     tarball=${PROSPERO_FREETYPE_TARBALL:-$B/downloads/freetype-$version.tar.xz}
+    # Savannah, FreeType's home, is down now and then (502/504 for an hour on 2026-11-30): then
+    # SourceForge's copy of the same release, which the pinned SHA-256 still has to match.
+    local sha256 && sha256=$(sed -n 's/^FREETYPE_SHA256=//p' "$ft")
     [[ -n ${PROSPERO_FREETYPE_TARBALL:-} ]] ||
-        download "$tarball" "$(sed -n 's/^FREETYPE_URL=//p' "$ft" | sed "s/\$FREETYPE_VERSION/$version/")" \
-            "$(sed -n 's/^FREETYPE_SHA256=//p' "$ft")"
+        download "$tarball" "$(sed -n 's/^FREETYPE_URL=//p' "$ft" | sed "s/\$FREETYPE_VERSION/$version/")" "$sha256" ||
+        download "$tarball" "https://downloads.sourceforge.net/project/freetype/freetype2/$version/freetype-$version.tar.xz" \
+            "$sha256"
     rm -rf "$B/freetype-src" && mkdir -p "$B/freetype-src"
     tar -xJf "$tarball" -C "$B/freetype-src" --strip-components=1
 }
