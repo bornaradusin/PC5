@@ -1,0 +1,203 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <a.fzc17@gmail.com>
+Date: Mon, 30 Nov 2026 08:44:28 +0100
+Subject: [PATCH] PC5: enable kstuff Syscall User Dispatch on PS5 (Wine patch
+ 1057)
+
+---
+ ...-enable-kstuff-syscall-user-dispatch.patch | 183 ++++++++++++++++++
+ 1 file changed, 183 insertions(+)
+ create mode 100644 wine/patches/1058-ntdll-ps5-enable-kstuff-syscall-user-dispatch.patch
+
+diff --git a/wine/patches/1058-ntdll-ps5-enable-kstuff-syscall-user-dispatch.patch b/wine/patches/1058-ntdll-ps5-enable-kstuff-syscall-user-dispatch.patch
+new file mode 100644
+index 0000000..e0eaf7a
+--- /dev/null
++++ b/wine/patches/1058-ntdll-ps5-enable-kstuff-syscall-user-dispatch.patch
+@@ -0,0 +1,183 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Mon, 30 Nov 2026 08:40:00 +0100
++Subject: [PATCH] ntdll: Enable kstuff Syscall User Dispatch on PS5.
++
++Invoke kstuff kekcall #8 (Syscall User Dispatch) per thread in
++init_syscall_frame() when running on a kstuff-enabled PS5 kernel,
++pointing the allowed range at libkernel.sprx's executable segment,
++the 1-byte selector at amd64_thread_data()->syscall_dispatch, and
++the fast userland trampoline at ps5_sud_handler. Also maintain
++syscall_dispatch across Prospero signal and Unix-call boundaries.
++---
++ dlls/ntdll/unix/signal_x86_64.c | 98 +++++++++++++++++++++++++++++++++
++ 1 file changed, 98 insertions(+)
++
++diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++--- a/dlls/ntdll/unix/signal_x86_64.c
+++++ b/dlls/ntdll/unix/signal_x86_64.c
++@@ -97,6 +97,8 @@
++ extern int sceKernelGetModuleInfo( int32_t handle, void *info );
++ static struct native_libkernel_entries pw_native_kernel;
++ static unsigned int pw_native_caps;
+++static uintptr_t ps5_libkernel_base;
+++static size_t ps5_libkernel_size;
++ 
++ /* Runs system call NUMBER through the syscall instruction at ENTRY, inside
++  * libkernel (the kernel refuses one anywhere else). The stub's own error
++@@ -113,6 +115,60 @@
++                    "addq $8,%rsp\n\t"
++                    "ret" )
++ 
+++/* Invokes kstuff kekcall #8 (Syscall User Dispatch) through libkernel's
+++ * syscall instruction at ENTRY (rdi=entry, rsi=mode, rdx=allow_start,
+++ * rcx=allow_len, r8=selector, r9=handler). */
+++extern long ps5_sud_kekcall( uintptr_t entry, uint64_t mode, uint64_t allow_start,
+++                             uint64_t allow_len, uint64_t selector, uint64_t handler );
+++__ASM_GLOBAL_FUNC( ps5_sud_kekcall,
+++                   "movq %rdi,%r11\n\t"
+++                   "movq %rsi,%rdi\n\t"
+++                   "movq %rdx,%rsi\n\t"
+++                   "movq %rcx,%rdx\n\t"
+++                   "xorq %r10,%r10\n\t"
+++                   "movabsq $0x0000000800000027,%rax\n\t"
+++                   "subq $8,%rsp\n\t"
+++                   "callq *%r11\n\t"
+++                   "addq $8,%rsp\n\t"
+++                   "ret" )
+++
+++/* Direct userland trampoline from kstuff Syscall User Dispatch.
+++ * Entry: %rdi = struct kstuff_sud_context *, %gs = Windows TEB.
+++ * Preserves all XMM/YMM/FPU state and jumps straight into Wine's
+++ * __wine_syscall_dispatcher_prolog_end. */
+++extern void ps5_sud_handler( void );
+++__ASM_GLOBAL_FUNC( ps5_sud_handler,
+++                   "movb $0,%gs:0x340\n\t"          /* amd64_thread_data()->syscall_dispatch = 0 */
+++                   "movq %gs:0x378,%rcx\n\t"        /* frame = thread_data->syscall_frame */
+++                   "movq 0x78(%rdi),%rax\n\t"       /* ctx->rip */
+++                   "movq %rax,0x10(%rcx)\n\t"       /* frame->rcx = ctx->rip */
+++                   "addq $0xb,%rax\n\t"
+++                   "movq %rax,0x70(%rcx)\n\t"       /* frame->rip = ctx->rip + 0xb */
+++                   "movq 0x80(%rdi),%rax\n\t"       /* ctx->rflags */
+++                   "movq %rax,0x80(%rcx)\n\t"       /* frame->eflags */
+++                   "movl $0,0xb4(%rcx)\n\t"         /* frame->restore_flags = 0 */
+++                   "testq $0x100,%rax\n\t"
+++                   "jz 1f\n\t"
+++                   "andq $-257,0x80(%rcx)\n\t"
+++                   "movl $0x100001,0xb4(%rcx)\n\t"  /* CONTEXT_CONTROL */
+++                   "1:\n\t"
+++                   "movq %rax,%r11\n\t"             /* r11 = eflags */
+++                   "movq 0x30(%rdi),%rax\n\t"       /* rax = Windows syscall id */
+++                   "movq 0x38(%rdi),%rbx\n\t"
+++                   "movq 0x10(%rdi),%rdx\n\t"
+++                   "movq 0x08(%rdi),%rsi\n\t"
+++                   "movq 0x20(%rdi),%r8\n\t"
+++                   "movq 0x28(%rdi),%r9\n\t"
+++                   "movq 0x48(%rdi),%r10\n\t"       /* r10 = 4th syscall arg */
+++                   "movq 0x58(%rdi),%r12\n\t"
+++                   "movq 0x60(%rdi),%r13\n\t"
+++                   "movq 0x68(%rdi),%r14\n\t"
+++                   "movq 0x70(%rdi),%r15\n\t"
+++                   "movq 0x40(%rdi),%rbp\n\t"
+++                   "movq 0x88(%rdi),%rsp\n\t"
+++                   "movq 0x00(%rdi),%rdi\n\t"
+++                   "jmpq *__wine_syscall_dispatcher_prolog_end_ptr(%rip)" )
+++
++ __attribute__((visibility("default")))
++ unsigned int __wine_prospero_native_wow64_caps( unsigned int version )
++ {
++@@ -126,8 +182,24 @@
++     struct native_libkernel_ops ops = { pw_native_syscall_at, getpid(), getppid() };
++     memcpy( info, &size, sizeof(size) );
++     if (sceKernelGetModuleInfo( 0x2001, info )) return;
++-    native_libkernel_resolve( info, sizeof(info), (uintptr_t)getppid,
++-                              (uintptr_t)sysarch, &ops, &pw_native_kernel );
+++    if (native_libkernel_resolve( info, sizeof(info), (uintptr_t)getppid,
+++                                  (uintptr_t)sysarch, &ops, &pw_native_kernel ))
+++    {
+++        uint32_t count = read32( info + 0x148 );
+++        uintptr_t target = (uintptr_t)getppid;
+++        for (unsigned i = 0; i < count && i < 4; i++)
+++        {
+++            const unsigned char *s = info + 0x108 + i * 16;
+++            uint64_t seg_start = read64( s );
+++            uint32_t seg_size = read32( s + 8 );
+++            if ((read32( s + 12 ) & 4) && target >= seg_start && target < seg_start + seg_size)
+++            {
+++                ps5_libkernel_base = seg_start;
+++                ps5_libkernel_size = seg_size;
+++                break;
+++            }
+++        }
+++    }
++ }
++ static int pw_native_sigaction( int signal, const struct sigaction *action,
++                                 struct sigaction *previous )
++@@ -978,6 +1050,8 @@
++ #ifdef __linux__
++     amd64_data->syscall_dispatch = 0; /* SYSCALL_DISPATCH_FILTER_ALLOW */
++     if (fs32_sel) arch_prctl( ARCH_SET_FS, amd64_data->pthread_teb );
+++#elif defined(__PROSPERO__)
+++    amd64_data->syscall_dispatch = 0; /* SYSCALL_DISPATCH_FILTER_ALLOW */
++ #elif defined __APPLE__
++     _thread_set_tsd_base( (uint64_t)amd64_data->pthread_teb );
++ 
++@@ -1027,6 +1101,12 @@
++         amd64_data->syscall_dispatch = 1;  /* SYSCALL_DISPATCH_FILTER_BLOCK */
++         if (fs32_sel) __asm__ volatile( "movw %0,%%fs" :: "r" (fs32_sel) );
++     }
+++#elif defined(__PROSPERO__)
+++    if (!is_inside_signal_stack( data, (void *)RSP_sig(sigcontext )) &&
+++        !is_inside_syscall( data, RSP_sig(sigcontext) ))
+++    {
+++        amd64_data->syscall_dispatch = 1;  /* SYSCALL_DISPATCH_FILTER_BLOCK */
+++    }
++ #elif defined __APPLE__
++     if (!is_inside_signal_stack( data, (void *)RSP_sig(sigcontext )) &&
++         !is_inside_syscall( data, RSP_sig(sigcontext )))
++@@ -3787,6 +3867,17 @@
++     if (amd64_get_fsbase( &thread_data->pthread_teb ) || !thread_data->pthread_teb)
++         _exit( 127 );
++     if (amd64_set_gsbase( teb )) _exit( 127 );
+++    if (syscall_dispatch_enabled && pw_native_kernel.syscall && ps5_libkernel_base)
+++    {
+++        static LONG ps5_sud_logged = 0;
+++        long sud_rc = ps5_sud_kekcall( pw_native_kernel.syscall, 1,
+++                                       ps5_libkernel_base, ps5_libkernel_size,
+++                                       (uintptr_t)&thread_data->syscall_dispatch,
+++                                       (uintptr_t)ps5_sud_handler );
+++        if (!InterlockedExchange( &ps5_sud_logged, 1 ))
+++            MESSAGE( "wine-ps5: kstuff SUD enable rc=%ld allow=%p+%#lx\n",
+++                     sud_rc, (void *)ps5_libkernel_base, (unsigned long)ps5_libkernel_size );
+++    }
++ #else
++     amd64_set_gsbase( teb );
++     amd64_get_fsbase( &thread_data->pthread_teb );
++@@ -4006,6 +4097,7 @@
++                    "leaq -0x98(%rbp),%rcx\n"
++                    "2:\n\t"
++ #elif defined(__PROSPERO__)
+++                   "movb $0,0x340(%r13)\n\t"       /* amd64_thread_data()->syscall_dispatch */
++                    PW_RESTORE_FS
++ #elif defined(__FreeBSD__)
++                    "movq 0x320(%r13),%rsi\n\t"     /* amd64_thread_data()->pthread_teb */
++@@ -4325,6 +4417,7 @@
++                    "syscall\n\t"
++                    "2:\n\t"
++ #elif defined(__PROSPERO__)
+++                   "movb $0,0x340(%r13)\n\t"       /* amd64_thread_data()->syscall_dispatch */
++                    PW_RESTORE_FS
++ #elif defined(__FreeBSD__)
++                    "movq 0x320(%r13),%rsi\n\t"     /* amd64_thread_data()->pthread_teb */
++
++diff --git a/dlls/ntdll/unix/system.c b/dlls/ntdll/unix/system.c
++--- a/dlls/ntdll/unix/system.c
+++++ b/dlls/ntdll/unix/system.c
++@@ -1795,6 +1795,7 @@
++     char *end;
++     long count;
++ 
+++    if (!env || !*env) env = getenv( "CPU_TOPOLOGY" );
++     if (!env || !*env) return num;
++     count = strtol( env, &end, 10 );
++     if (end == env || (*end && *end != ':') || count < 1 || count > num)
+-- 
+2.43.0
+
