@@ -2238,7 +2238,7 @@ int pc5_game_env_name_ok(const char *name)
     static const char *const profile[] = { "PW_NATIVE_PROFILE", "PW_VK_RADV_PROFILE", "PW_VK_RADV_EVENT_US",
                                            "PW_NATIVE_SLOW_SYSCALL_US", "WINE_PS5_SYNC_SPIN_US",
                                            "WINE_PS5_CURSOR_IDLE_MS", "WINE_PS5_READ_AHEAD",
-                                           "WINE_PS5_HIGH_FREE_GIB" };
+                                           "WINE_PS5_HIGH_FREE_GIB", "WINE_PS5_NO_SELF_HANDOFF" };
     for (size_t i = 0; i < sizeof(profile) / sizeof(profile[0]); i++)
         if (!strcmp(name, profile[i])) return 1;
     if (!name[0] || strlen(name) > 64 || !((name[0] >= 'A' && name[0] <= 'Z') || (name[0] >= 'a' && name[0] <= 'z') ||

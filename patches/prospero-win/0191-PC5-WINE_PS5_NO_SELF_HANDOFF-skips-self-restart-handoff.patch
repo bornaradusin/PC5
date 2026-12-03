@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Wed, 02 Dec 2026 20:45:00 +0100
+Subject: [PATCH] PC5: WINE_PS5_NO_SELF_HANDOFF opts out of self-restart hand-off (Wine patch 1059)
+
+When WINE_PS5_NO_SELF_HANDOFF=1 is set in a game's env.txt, skip
+self-restart hand-off in ntdll and return TRUE with signaled event handles
+from CreateProcessInternalW for that self-start.
+---
+ wine/patches/1059-ntdll-kernelbase-ps5-allow-opting-out-of-self-restart-handoff.patch | 49 +++++++++++++++++++
+ 1 file changed, 49 insertions(+)
+ create mode 100644 wine/patches/1059-ntdll-kernelbase-ps5-allow-opting-out-of-self-restart-handoff.patch
+
+diff --git a/wine/patches/1059-ntdll-kernelbase-ps5-allow-opting-out-of-self-restart-handoff.patch b/wine/patches/1059-ntdll-kernelbase-ps5-allow-opting-out-of-self-restart-handoff.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1059-ntdll-kernelbase-ps5-allow-opting-out-of-self-restart-handoff.patch
+@@ -0,0 +1,49 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 02 Dec 2026 20:45:00 +0100
++Subject: [PATCH] ntdll, kernelbase: PS5: allow opting out of self-restart hand-off via WINE_PS5_NO_SELF_HANDOFF=1.
++
++Skip self-restart hand-off in ntdll and return signaled handles from
++CreateProcessInternalW when WINE_PS5_NO_SELF_HANDOFF=1 is set.
++---
++diff --git a/dlls/ntdll/unix/process.c b/dlls/ntdll/unix/process.c
++--- a/dlls/ntdll/unix/process.c
+++++ b/dlls/ntdll/unix/process.c
++@@ -832,6 +832,12 @@
++     {
++         char own[4096];
++         const char *new_args, *own_args;
+++        const char *no_self = getenv( "WINE_PS5_NO_SELF_HANDOFF" );
+++        if (no_self && atoi( no_self ))
+++        {
+++            fprintf( stderr, "wine-ps5: ignoring self-restart hand-off for %s (WINE_PS5_NO_SELF_HANDOFF)\n", image );
+++            return;
+++        }
++ 
++         ps5_utf8( &params->CommandLine, command, sizeof(command) );
++         ps5_utf8( &peb->ProcessParameters->CommandLine, own, sizeof(own) );
++diff --git a/dlls/kernelbase/process.c b/dlls/kernelbase/process.c
++--- a/dlls/kernelbase/process.c
+++++ b/dlls/kernelbase/process.c
++@@ -686,6 +686,21 @@
++     /* A title on the PS5 can't start a second process: a tool done in this process instead */
++     else if (status == STATUS_NOT_SUPPORTED && tool_run( app_name, tidy_cmdline, cur_dir, info ))
++         status = STATUS_SUCCESS;
+++    else if (status == STATUS_NOT_SUPPORTED && app_name)
+++    {
+++        WCHAR no_self[16], self_path[MAX_PATH];
+++        if (GetEnvironmentVariableW( L"WINE_PS5_NO_SELF_HANDOFF", no_self, ARRAY_SIZE(no_self) ) &&
+++            wcstol( no_self, NULL, 10 ) &&
+++            GetModuleFileNameW( NULL, self_path, ARRAY_SIZE(self_path) ) &&
+++            !wcsicmp( app_name, self_path ))
+++        {
+++            info->hProcess = CreateEventW( NULL, TRUE, TRUE, NULL );
+++            info->hThread  = CreateEventW( NULL, TRUE, TRUE, NULL );
+++            info->dwProcessId = GetCurrentProcessId();
+++            info->dwThreadId  = GetCurrentThreadId();
+++            status = STATUS_SUCCESS;
+++        }
+++    }
++ 
++  done:
++     RtlDestroyProcessParameters( params );
