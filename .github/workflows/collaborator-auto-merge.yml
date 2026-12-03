@@ -25,7 +25,11 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const { data: settings } = await github.rest.repos.get({ owner, repo });
+            // These public GraphQL fields are available to the read-only verification
+            // token; REST omits the corresponding settings for a read-only token.
+            const { repository: settings } = await github.graphql(`query($owner: String!, $repo: String!) {
+              repository(owner: $owner, name: $repo) { autoMergeAllowed squashMergeAllowed }
+            }`, { owner, repo });
             const { data: access } = await github.rest.repos.getCollaboratorPermissionLevel({
               owner, repo, username: 'youss17x'
             });
@@ -37,7 +41,10 @@ jobs:
               rule.parameters?.required_status_checks?.some(c =>
                 c.context === 'PC5 host checks' && c.integration_id === 15368));
             const reviews = rules.filter(rule => rule.type === 'pull_request');
-            if (!settings.allow_auto_merge || !settings.allow_squash_merge ||
+            core.info(JSON.stringify({ autoMergeAllowed: settings.autoMergeAllowed,
+              squashMergeAllowed: settings.squashMergeAllowed, permission: access.permission,
+              hostCheckRequired: check, rules: rules.map(rule => rule.type) }));
+            if (!settings.autoMergeAllowed || !settings.squashMergeAllowed ||
                 !['write', 'maintain', 'admin'].includes(access.permission) ||
                 !check || !has('pull_request') || !has('non_fast_forward') || !has('deletion') ||
                 reviews.some(rule => rule.parameters?.required_approving_review_count !== 0 ||
