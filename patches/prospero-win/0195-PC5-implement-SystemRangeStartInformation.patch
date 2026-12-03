@@ -1,21 +1,21 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
 Date: Thu, 03 Dec 2026 14:40:00 +0100
-Subject: [PATCH] PC5: implement NtQuerySystemInformation(SystemRangeStartInformation) (Wine patch 1062)
+Subject: [PATCH] PC5: implement NtQuerySystemInformation(SystemRangeStartInformation) (Wine patch 1063)
 
 Return the canonical kernel-space start address (0xffff800000000000 on
 64-bit, 0x80000000 on 32-bit) for SystemRangeStartInformation (class 50)
 instead of STATUS_NOT_IMPLEMENTED.
 ---
- wine/patches/1062-ntdll-implement-system-range-start-information.patch | 27 +++++++++++++++++++
+ wine/patches/1063-ntdll-implement-system-range-start-information.patch | 27 +++++++++++++++++++
  1 file changed, 27 insertions(+)
- create mode 100644 wine/patches/1062-ntdll-implement-system-range-start-information.patch
+ create mode 100644 wine/patches/1063-ntdll-implement-system-range-start-information.patch
 
-diff --git a/wine/patches/1062-ntdll-implement-system-range-start-information.patch b/wine/patches/1062-ntdll-implement-system-range-start-information.patch
+diff --git a/wine/patches/1063-ntdll-implement-system-range-start-information.patch b/wine/patches/1063-ntdll-implement-system-range-start-information.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1062-ntdll-implement-system-range-start-information.patch
++++ b/wine/patches/1063-ntdll-implement-system-range-start-information.patch
 @@ -0,0 +1,27 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

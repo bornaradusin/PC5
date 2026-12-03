@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
 Date: Thu, 03 Dec 2026 22:55:00 +0100
-Subject: [PATCH] PC5: use kstuff sud-v3 native syscall alias [0x400..0x5ff] for hot ntdll calls (Wine patch 1066)
+Subject: [PATCH] PC5: use kstuff sud-v3 native syscall alias [0x400..0x5ff] for hot ntdll calls (Wine patch 1067)
 
 When kstuff-ng SUD is enabled and KSTUFF_SUD_MODE_QUERY advertises
 KSTUFF_SUD_CAP_NATIVE_ALIAS (0x2), route hot unhooked FreeBSD syscalls
@@ -12,10 +12,10 @@ while falling back transparently to the normal libkernel entries on older
 kstuff-ng builds or when SUD is inactive.
 ---
  tools/build_wine_ps5.sh                                     |   8 +-
- wine/patches/1066-ntdll-ps5-use-kstuff-sud-native-alias.patch |  46 +++++++++
+ wine/patches/1067-ntdll-ps5-use-kstuff-sud-native-alias.patch |  46 +++++++++
  wine/ps5/pw_sud_alias_libc.c                                | 124 ++++++++++++++++++++++++
  3 files changed, 175 insertions(+), 3 deletions(-)
- create mode 100644 wine/patches/1066-ntdll-ps5-use-kstuff-sud-native-alias.patch
+ create mode 100644 wine/patches/1067-ntdll-ps5-use-kstuff-sud-native-alias.patch
  create mode 100644 wine/ps5/pw_sud_alias_libc.c
 
 diff --git a/tools/build_wine_ps5.sh b/tools/build_wine_ps5.sh
@@ -57,11 +57,11 @@ diff --git a/tools/build_wine_ps5.sh b/tools/build_wine_ps5.sh
      link_prx win32u dlls/win32u/win32u.so "$prx/obj/win32u_desc.o" "$prx/ntdll.shared.elf"
      # ntdll loads it with its own dlopen; it has its own heap, needs no
      # dlfcn of its own, and signals threads through the registry ntdll fills.
-diff --git a/wine/patches/1066-ntdll-ps5-use-kstuff-sud-native-alias.patch b/wine/patches/1066-ntdll-ps5-use-kstuff-sud-native-alias.patch
+diff --git a/wine/patches/1067-ntdll-ps5-use-kstuff-sud-native-alias.patch b/wine/patches/1067-ntdll-ps5-use-kstuff-sud-native-alias.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1066-ntdll-ps5-use-kstuff-sud-native-alias.patch
++++ b/wine/patches/1067-ntdll-ps5-use-kstuff-sud-native-alias.patch
 @@ -0,0 +1,46 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

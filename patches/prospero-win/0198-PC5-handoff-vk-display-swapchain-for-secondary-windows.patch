@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
 Date: Thu, 03 Dec 2026 14:40:00 +0100
-Subject: [PATCH] PC5: hand off active VK_KHR_display swapchain for secondary windows (Wine patch 1065)
+Subject: [PATCH] PC5: hand off active VK_KHR_display swapchain for secondary windows (Wine patch 1066)
 
 On PS5 VK_KHR_display only exposes a single display plane. When a game
 opens a secondary Vulkan/DXGI modal window (such as a UE5 Slate dialog),
@@ -9,15 +9,15 @@ vkCreateSwapchainKHR fails in a loop with VK_ERROR_NATIVE_WINDOW_IN_USE_KHR.
 Track the active host swapchain and surface and pass them as oldSwapchain
 on VK_ERROR_NATIVE_WINDOW_IN_USE_KHR so secondary windows can present.
 ---
- wine/patches/1065-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch | 55 +++++++++++++++++++
+ wine/patches/1066-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch | 55 +++++++++++++++++++
  1 file changed, 55 insertions(+)
- create mode 100644 wine/patches/1065-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch
+ create mode 100644 wine/patches/1066-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch
 
-diff --git a/wine/patches/1065-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch b/wine/patches/1065-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch
+diff --git a/wine/patches/1066-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch b/wine/patches/1066-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1065-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch
++++ b/wine/patches/1066-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch
 @@ -0,0 +1,55 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

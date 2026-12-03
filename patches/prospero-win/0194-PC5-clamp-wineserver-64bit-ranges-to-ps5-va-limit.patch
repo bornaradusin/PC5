@@ -1,21 +1,21 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
 Date: Thu, 03 Dec 2026 14:40:00 +0100
-Subject: [PATCH] PC5: clamp wineserver 64-bit mapping range to PS5 user_space_limit (Wine patch 1061)
+Subject: [PATCH] PC5: clamp wineserver 64-bit mapping range to PS5 user_space_limit (Wine patch 1062)
 
 Upstream wineserver seeds 64-bit top-down mapping ranges at
 0x600000000000..0x700000000000, which is above PS5's user_space_limit
 (~0x1400000000). Use 0x1300000000..0x13ff000000 under __PROSPERO__.
 ---
- wine/patches/1061-server-clamp-64bit-ranges-to-ps5-va-limit.patch | 25 +++++++++++++++++++
+ wine/patches/1062-server-clamp-64bit-ranges-to-ps5-va-limit.patch | 25 +++++++++++++++++++
  1 file changed, 25 insertions(+)
- create mode 100644 wine/patches/1061-server-clamp-64bit-ranges-to-ps5-va-limit.patch
+ create mode 100644 wine/patches/1062-server-clamp-64bit-ranges-to-ps5-va-limit.patch
 
-diff --git a/wine/patches/1061-server-clamp-64bit-ranges-to-ps5-va-limit.patch b/wine/patches/1061-server-clamp-64bit-ranges-to-ps5-va-limit.patch
+diff --git a/wine/patches/1062-server-clamp-64bit-ranges-to-ps5-va-limit.patch b/wine/patches/1062-server-clamp-64bit-ranges-to-ps5-va-limit.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1061-server-clamp-64bit-ranges-to-ps5-va-limit.patch
++++ b/wine/patches/1062-server-clamp-64bit-ranges-to-ps5-va-limit.patch
 @@ -0,0 +1,25 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
