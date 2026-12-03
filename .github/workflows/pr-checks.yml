@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      PC5_BUILD_DIR: ${{ runner.temp }}/pc5-pr-build
+      PC5_BUILD_DIR: /tmp/pc5-pr-build
     steps:
       - uses: actions/checkout@v5
         with:
@@ -60,6 +60,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: pc5-pr-check-logs-${{ github.run_id }}
-          path: ${{ runner.temp }}/pc5-pr-build/logs/
+          path: /tmp/pc5-pr-build/logs/
           if-no-files-found: ignore
           retention-days: 7
