@@ -114,7 +114,7 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/wine/ps5/pw_sud_alias_libc.c
-@@ -0,0 +1,124 @@
+@@ -0,0 +1,138 @@
 +/* SPDX-License-Identifier: LGPL-2.1-or-later */
 +/* Routes hot unhooked FreeBSD syscalls (< 0x200) through kstuff-ng sud-v3's
 + * unhooked native alias table [0x400..0x5ff] when KSTUFF_SUD_CAP_NATIVE_ALIAS
