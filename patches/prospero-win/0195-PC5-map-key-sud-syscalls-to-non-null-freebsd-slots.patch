@@ -1,0 +1,149 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 03 Dec 2026 14:40:00 +0100
+Subject: [PATCH] PC5: map key SUD syscalls onto non-NULL FreeBSD slots on PS5 (Wine patch 1063)
+
+kstuff-ng's Syscall User Dispatch skips NULL/nosys entries in the
+FreeBSD sysent table, causing direct syscall stubs such as
+NtSetContextThread (0xe4 = SYS_shmsys) to return ENOSYS instead of
+invoking the SUD handler. Swap NtSetContextThread, NtSetInformationThread,
+NtContinue, and NtGetContextThread onto guaranteed non-NULL slots.
+---
+ wine/patches/1063-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch | 128 +++++++++++++++++++
+ 1 file changed, 128 insertions(+)
+ create mode 100644 wine/patches/1063-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch
+
+diff --git a/wine/patches/1063-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch b/wine/patches/1063-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1063-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch
+@@ -0,0 +1,128 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Thu, 03 Dec 2026 14:40:00 +0100
++Subject: [PATCH] ntdll: Map key SUD syscalls onto non-NULL FreeBSD slots.
++
++Swap NtSetContextThread (0xe4<->0x03), NtSetInformationThread (0x0d<->0x02),
++NtContinue (0x43<->0x0c), and NtGetContextThread (0x9d<->0x76) in both
++32-bit and 64-bit syscall tables so kstuff-ng SUD intercepts them.
++---
++diff --git a/dlls/ntdll/ntsyscalls.h b/dlls/ntdll/ntsyscalls.h
++--- a/dlls/ntdll/ntsyscalls.h
+++++ b/dlls/ntdll/ntsyscalls.h
++@@ -3,8 +3,8 @@
++ #define ALL_SYSCALLS32 \
++     SYSCALL_ENTRY( 0x0000, NtAccessCheck, 32 ) \
++     SYSCALL_ENTRY( 0x0001, NtWorkerFactoryWorkerReady, 4 ) \
++-    SYSCALL_ENTRY( 0x0002, NtAcceptConnectPort, 24 ) \
++-    SYSCALL_ENTRY( 0x0003, NtMapUserPhysicalPagesScatter, 0 ) \
+++    SYSCALL_ENTRY( 0x0002, NtSetInformationThread, 16 ) \
+++    SYSCALL_ENTRY( 0x0003, NtSetContextThread, 8 ) \
++     SYSCALL_ENTRY( 0x0004, NtWaitForSingleObject, 12 ) \
++     SYSCALL_ENTRY( 0x0005, NtCallbackReturn, 12 ) \
++     SYSCALL_ENTRY( 0x0006, NtReadFile, 36 ) \
++@@ -13,8 +13,8 @@
++     SYSCALL_ENTRY( 0x0009, NtRemoveIoCompletion, 20 ) \
++     SYSCALL_ENTRY( 0x000a, NtReleaseSemaphore, 12 ) \
++     SYSCALL_ENTRY( 0x000b, NtReplyWaitReceivePort, 16 ) \
++-    SYSCALL_ENTRY( 0x000c, NtReplyPort, 8 ) \
++-    SYSCALL_ENTRY( 0x000d, NtSetInformationThread, 16 ) \
+++    SYSCALL_ENTRY( 0x000c, NtContinue, 8 ) \
+++    SYSCALL_ENTRY( 0x000d, NtAcceptConnectPort, 24 ) \
++     SYSCALL_ENTRY( 0x000e, NtSetEvent, 8 ) \
++     SYSCALL_ENTRY( 0x000f, NtClose, 4 ) \
++     SYSCALL_ENTRY( 0x0010, NtQueryObject, 20 ) \
++@@ -68,7 +68,7 @@
++     SYSCALL_ENTRY( 0x0040, NtOpenEvent, 12 ) \
++     SYSCALL_ENTRY( 0x0041, NtAdjustPrivilegesToken, 24 ) \
++     SYSCALL_ENTRY( 0x0042, NtDuplicateToken, 24 ) \
++-    SYSCALL_ENTRY( 0x0043, NtContinue, 8 ) \
+++    SYSCALL_ENTRY( 0x0043, NtReplyPort, 8 ) \
++     SYSCALL_ENTRY( 0x0044, NtQueryDefaultUILanguage, 4 ) \
++     SYSCALL_ENTRY( 0x0045, NtQueueApcThread, 20 ) \
++     SYSCALL_ENTRY( 0x0046, NtYieldExecution, 0 ) \
++@@ -119,7 +119,7 @@
++     SYSCALL_ENTRY( 0x0073, NtAssignProcessToJobObject, 8 ) \
++     SYSCALL_ENTRY( 0x0074, NtCancelIoFileEx, 12 ) \
++     SYSCALL_ENTRY( 0x0075, NtCancelSynchronousIoFile, 12 ) \
++-    SYSCALL_ENTRY( 0x0076, NtCommitTransaction, 8 ) \
+++    SYSCALL_ENTRY( 0x0076, NtGetContextThread, 8 ) \
++     SYSCALL_ENTRY( 0x0077, NtCompareObjects, 8 ) \
++     SYSCALL_ENTRY( 0x0078, NtCompareTokens, 12 ) \
++     SYSCALL_ENTRY( 0x0079, NtCompleteConnectPort, 4 ) \
++@@ -158,7 +158,7 @@
++     SYSCALL_ENTRY( 0x009a, NtFlushKey, 4 ) \
++     SYSCALL_ENTRY( 0x009b, NtFlushProcessWriteBuffers, 0 ) \
++     SYSCALL_ENTRY( 0x009c, NtFlushVirtualMemory, 16 ) \
++-    SYSCALL_ENTRY( 0x009d, NtGetContextThread, 8 ) \
+++    SYSCALL_ENTRY( 0x009d, NtCommitTransaction, 8 ) \
++     SYSCALL_ENTRY( 0x009e, NtGetCurrentProcessorNumber, 0 ) \
++     SYSCALL_ENTRY( 0x009f, NtGetNextProcess, 20 ) \
++     SYSCALL_ENTRY( 0x00a0, NtGetNextThread, 24 ) \
++@@ -229,7 +229,7 @@
++     SYSCALL_ENTRY( 0x00e1, NtRollbackTransaction, 8 ) \
++     SYSCALL_ENTRY( 0x00e2, NtSaveKey, 8 ) \
++     SYSCALL_ENTRY( 0x00e3, NtSecureConnectPort, 36 ) \
++-    SYSCALL_ENTRY( 0x00e4, NtSetContextThread, 8 ) \
+++    SYSCALL_ENTRY( 0x00e4, NtMapUserPhysicalPagesScatter, 0 ) \
++     SYSCALL_ENTRY( 0x00e5, NtSetDebugFilterState, 12 ) \
++     SYSCALL_ENTRY( 0x00e6, NtSetDefaultLocale, 8 ) \
++     SYSCALL_ENTRY( 0x00e7, NtSetDefaultUILanguage, 4 ) \
++@@ -275,8 +275,8 @@
++ #define ALL_SYSCALLS \
++     SYSCALL_ENTRY( 0x0000, NtAccessCheck, 64 ) \
++     SYSCALL_ENTRY( 0x0001, NtWorkerFactoryWorkerReady, 8 ) \
++-    SYSCALL_ENTRY( 0x0002, NtAcceptConnectPort, 48 ) \
++-    SYSCALL_ENTRY( 0x0003, NtMapUserPhysicalPagesScatter, 0 ) \
+++    SYSCALL_ENTRY( 0x0002, NtSetInformationThread, 32 ) \
+++    SYSCALL_ENTRY( 0x0003, NtSetContextThread, 16 ) \
++     SYSCALL_ENTRY( 0x0004, NtWaitForSingleObject, 24 ) \
++     SYSCALL_ENTRY( 0x0005, NtCallbackReturn, 24 ) \
++     SYSCALL_ENTRY( 0x0006, NtReadFile, 72 ) \
++@@ -285,8 +285,8 @@
++     SYSCALL_ENTRY( 0x0009, NtRemoveIoCompletion, 40 ) \
++     SYSCALL_ENTRY( 0x000a, NtReleaseSemaphore, 24 ) \
++     SYSCALL_ENTRY( 0x000b, NtReplyWaitReceivePort, 32 ) \
++-    SYSCALL_ENTRY( 0x000c, NtReplyPort, 16 ) \
++-    SYSCALL_ENTRY( 0x000d, NtSetInformationThread, 32 ) \
+++    SYSCALL_ENTRY( 0x000c, NtContinue, 16 ) \
+++    SYSCALL_ENTRY( 0x000d, NtAcceptConnectPort, 48 ) \
++     SYSCALL_ENTRY( 0x000e, NtSetEvent, 16 ) \
++     SYSCALL_ENTRY( 0x000f, NtClose, 8 ) \
++     SYSCALL_ENTRY( 0x0010, NtQueryObject, 40 ) \
++@@ -340,7 +340,7 @@
++     SYSCALL_ENTRY( 0x0040, NtOpenEvent, 24 ) \
++     SYSCALL_ENTRY( 0x0041, NtAdjustPrivilegesToken, 48 ) \
++     SYSCALL_ENTRY( 0x0042, NtDuplicateToken, 48 ) \
++-    SYSCALL_ENTRY( 0x0043, NtContinue, 16 ) \
+++    SYSCALL_ENTRY( 0x0043, NtReplyPort, 16 ) \
++     SYSCALL_ENTRY( 0x0044, NtQueryDefaultUILanguage, 8 ) \
++     SYSCALL_ENTRY( 0x0045, NtQueueApcThread, 40 ) \
++     SYSCALL_ENTRY( 0x0046, NtYieldExecution, 0 ) \
++@@ -391,7 +391,7 @@
++     SYSCALL_ENTRY( 0x0073, NtAssignProcessToJobObject, 16 ) \
++     SYSCALL_ENTRY( 0x0074, NtCancelIoFileEx, 24 ) \
++     SYSCALL_ENTRY( 0x0075, NtCancelSynchronousIoFile, 24 ) \
++-    SYSCALL_ENTRY( 0x0076, NtCommitTransaction, 16 ) \
+++    SYSCALL_ENTRY( 0x0076, NtGetContextThread, 16 ) \
++     SYSCALL_ENTRY( 0x0077, NtCompareObjects, 16 ) \
++     SYSCALL_ENTRY( 0x0078, NtCompareTokens, 24 ) \
++     SYSCALL_ENTRY( 0x0079, NtCompleteConnectPort, 8 ) \
++@@ -430,7 +430,7 @@
++     SYSCALL_ENTRY( 0x009a, NtFlushKey, 8 ) \
++     SYSCALL_ENTRY( 0x009b, NtFlushProcessWriteBuffers, 0 ) \
++     SYSCALL_ENTRY( 0x009c, NtFlushVirtualMemory, 32 ) \
++-    SYSCALL_ENTRY( 0x009d, NtGetContextThread, 16 ) \
+++    SYSCALL_ENTRY( 0x009d, NtCommitTransaction, 16 ) \
++     SYSCALL_ENTRY( 0x009e, NtGetCurrentProcessorNumber, 0 ) \
++     SYSCALL_ENTRY( 0x009f, NtGetNextProcess, 40 ) \
++     SYSCALL_ENTRY( 0x00a0, NtGetNextThread, 48 ) \
++@@ -501,7 +501,7 @@
++     SYSCALL_ENTRY( 0x00e1, NtRollbackTransaction, 16 ) \
++     SYSCALL_ENTRY( 0x00e2, NtSaveKey, 16 ) \
++     SYSCALL_ENTRY( 0x00e3, NtSecureConnectPort, 72 ) \
++-    SYSCALL_ENTRY( 0x00e4, NtSetContextThread, 16 ) \
+++    SYSCALL_ENTRY( 0x00e4, NtMapUserPhysicalPagesScatter, 0 ) \
++     SYSCALL_ENTRY( 0x00e5, NtSetDebugFilterState, 24 ) \
++     SYSCALL_ENTRY( 0x00e6, NtSetDefaultLocale, 16 ) \
++     SYSCALL_ENTRY( 0x00e7, NtSetDefaultUILanguage, 8 ) \

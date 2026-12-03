@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 03 Dec 2026 14:40:00 +0100
+Subject: [PATCH] PC5: populate KUSER_SHARED_DATA version fields and non-zero Cookie (Wine patch 1060)
+
+Because wineboot.exe does not run on PS5, KUSER_SHARED_DATA leaves
+NtMajorVersion, NtBuildNumber, NtProductType, NtSystemRoot, and Cookie
+at zero. Populate them during virtual_init_user_shared_data so 64-bit
+Windows games reading 0x7ffe0000 directly see valid Windows 10 values.
+---
+ wine/patches/1060-ntdll-populate-kuser-shared-data-version-and-cookie.patch | 35 +++++++++++++++++++
+ 1 file changed, 35 insertions(+)
+ create mode 100644 wine/patches/1060-ntdll-populate-kuser-shared-data-version-and-cookie.patch
+
+diff --git a/wine/patches/1060-ntdll-populate-kuser-shared-data-version-and-cookie.patch b/wine/patches/1060-ntdll-populate-kuser-shared-data-version-and-cookie.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1060-ntdll-populate-kuser-shared-data-version-and-cookie.patch
+@@ -0,0 +1,35 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Thu, 03 Dec 2026 14:40:00 +0100
++Subject: [PATCH] ntdll: Populate KUSER_SHARED_DATA version fields and Cookie on PS5.
++
++Initialize NtMajorVersion, NtMinorVersion, NtBuildNumber, NtProductType,
++ProductTypeIsValid, SuiteMask, NtSystemRoot, and a non-zero Cookie when
++wineboot has not populated KUSER_SHARED_DATA.
++---
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -5409,6 +5409,22 @@
++     data->ActiveProcessorCount  = peb->NumberOfProcessors;
++     data->ActiveGroupCount      = 1;
++ 
+++    /* wineboot.exe cannot run on PS5, so populate the KUSER_SHARED_DATA version/product
+++     * fields that wineboot's create_user_shared_data() would normally initialize. */
+++    if (!data->ProductTypeIsValid)
+++    {
+++        static const WCHAR system_rootW[] = {'C',':','\\','w','i','n','d','o','w','s',0};
+++        data->NtBuildNumber      = peb->OSBuildNumber ? peb->OSBuildNumber : 19043;
+++        data->NtProductType      = NtProductWinNt;
+++        data->ProductTypeIsValid = TRUE;
+++        data->NtMajorVersion     = peb->OSMajorVersion ? peb->OSMajorVersion : 10;
+++        data->NtMinorVersion     = peb->OSMinorVersion;
+++        data->SuiteMask          = VER_SUITE_SINGLEUSERTS;
+++        memcpy( data->NtSystemRoot, system_rootW, sizeof(system_rootW) );
+++    }
+++    if (!data->Cookie)
+++        data->Cookie = 0x4b7d2e91;
+++
++     switch (native_machine)
++     {
++     case IMAGE_FILE_MACHINE_I386:  data->NativeProcessorArchitecture = PROCESSOR_ARCHITECTURE_INTEL; break;
