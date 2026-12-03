@@ -58,8 +58,23 @@ good place to start.
 6. **Open a pull request** against `main`. Say what was wrong, what you changed, and how you
    tested it (which game, which console firmware, what you saw). Link the issue it fixes.
 
-A pull request that hasn't been tried on a console can't be merged: what works on a PC's
-Wine often behaves differently on the PS5.
+Keep a pull request as **Draft** until its console testing or beta testing is finished:
+what works on a PC's Wine often behaves differently on the PS5.
+
+## Automatic merging for the trusted collaborator
+
+Ready pull requests from **@youss17x** into `main` are queued for automatic squash merging.
+The author must still have write access. The **PC5 host checks** must pass, and GitHub must
+be able to merge without conflicts. Drafts wait until they are marked ready for review.
+Pull requests from other authors are handled manually.
+
+The host checks fetch the pinned sources, apply the patch series, compile the host test
+programs and run `tests/test.sh`. They do not run games on a PS5 or publish a release.
+Console and beta testing still belong before marking the pull request ready.
+
+The `main` ruleset requires a pull request and the host check from GitHub Actions, with no
+mandatory human or Code Owner approval. Force pushes and branch deletion are blocked.
+Automatic merging stops if those rules are missing; it never uses an administrator bypass.
 
 ## Where things are
 
