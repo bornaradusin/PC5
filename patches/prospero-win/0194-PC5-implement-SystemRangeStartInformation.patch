@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 03 Dec 2026 14:40:00 +0100
+Subject: [PATCH] PC5: implement NtQuerySystemInformation(SystemRangeStartInformation) (Wine patch 1062)
+
+Return the canonical kernel-space start address (0xffff800000000000 on
+64-bit, 0x80000000 on 32-bit) for SystemRangeStartInformation (class 50)
+instead of STATUS_NOT_IMPLEMENTED.
+---
+ wine/patches/1062-ntdll-implement-system-range-start-information.patch | 27 +++++++++++++++++++
+ 1 file changed, 27 insertions(+)
+ create mode 100644 wine/patches/1062-ntdll-implement-system-range-start-information.patch
+
+diff --git a/wine/patches/1062-ntdll-implement-system-range-start-information.patch b/wine/patches/1062-ntdll-implement-system-range-start-information.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1062-ntdll-implement-system-range-start-information.patch
+@@ -0,0 +1,27 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Thu, 03 Dec 2026 14:40:00 +0100
++Subject: [PATCH] ntdll: Implement SystemRangeStartInformation (class 50).
++
++Handle SystemRangeStartInformation in NtQuerySystemInformation.
++---
++diff --git a/dlls/ntdll/unix/system.c b/dlls/ntdll/unix/system.c
++--- a/dlls/ntdll/unix/system.c
+++++ b/dlls/ntdll/unix/system.c
++@@ -4145,6 +4145,16 @@
++         break;
++     }
++ 
+++    case SystemRangeStartInformation: /* 50 */
+++        len = sizeof(ULONG_PTR);
+++        if (size >= len)
+++        {
+++            if (!info) ret = STATUS_ACCESS_VIOLATION;
+++            else *(ULONG_PTR *)info = (sizeof(void *) == 8) ? (ULONG_PTR)0xffff800000000000ULL : (ULONG_PTR)0x80000000UL;
+++        }
+++        else ret = STATUS_INFO_LENGTH_MISMATCH;
+++        break;
+++
++     case SystemProcessorIdleCycleTimeInformation: /* 83 */
++     {
++         ULONG group_id = 0; /* FIXME: should probably be current CPU group id. */

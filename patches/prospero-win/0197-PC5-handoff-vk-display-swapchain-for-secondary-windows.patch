@@ -1,0 +1,76 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 03 Dec 2026 14:40:00 +0100
+Subject: [PATCH] PC5: hand off active VK_KHR_display swapchain for secondary windows (Wine patch 1065)
+
+On PS5 VK_KHR_display only exposes a single display plane. When a game
+opens a secondary Vulkan/DXGI modal window (such as a UE5 Slate dialog),
+vkCreateSwapchainKHR fails in a loop with VK_ERROR_NATIVE_WINDOW_IN_USE_KHR.
+Track the active host swapchain and surface and pass them as oldSwapchain
+on VK_ERROR_NATIVE_WINDOW_IN_USE_KHR so secondary windows can present.
+---
+ wine/patches/1065-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch | 55 +++++++++++++++++++
+ 1 file changed, 55 insertions(+)
+ create mode 100644 wine/patches/1065-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch
+
+diff --git a/wine/patches/1065-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch b/wine/patches/1065-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1065-win32u-handoff-vk-display-swapchain-for-secondary-windows.patch
+@@ -0,0 +1,55 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Thu, 03 Dec 2026 14:40:00 +0100
++Subject: [PATCH] win32u: Hand off active VK_KHR_display swapchain on VK_ERROR_NATIVE_WINDOW_IN_USE_KHR.
++
++Track the active host swapchain and surface so secondary Vulkan windows
++can retire the previous display swapchain instead of failing repeatedly
++with VK_ERROR_NATIVE_WINDOW_IN_USE_KHR on single-plane displays.
++---
++diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
++--- a/dlls/win32u/vulkan.c
+++++ b/dlls/win32u/vulkan.c
++@@ -1831,6 +1831,9 @@
++     return extents->width == rect->right - rect->left && extents->height == rect->bottom - rect->top;
++ }
++ 
+++static VkSwapchainKHR ps5_active_host_swapchain = VK_NULL_HANDLE;
+++static VkSurfaceKHR ps5_active_host_surface = VK_NULL_HANDLE;
+++
++ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwapchainCreateInfoKHR *create_info,
++                                              const VkAllocationCallbacks *allocator, VkSwapchainKHR *ret )
++ {
++@@ -1880,11 +1883,21 @@
++ 
++     if (!(swapchain = calloc( 1, sizeof(*swapchain) ))) return VK_ERROR_OUT_OF_HOST_MEMORY;
++ 
++-    if ((res = device->p_vkCreateSwapchainKHR( device->host.device, &create_info_host, NULL, &host_swapchain )))
+++    res = device->p_vkCreateSwapchainKHR( device->host.device, &create_info_host, NULL, &host_swapchain );
+++    if (res == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR && ps5_active_host_swapchain != VK_NULL_HANDLE &&
+++        ps5_active_host_surface != VK_NULL_HANDLE)
+++    {
+++        create_info_host.surface = ps5_active_host_surface;
+++        create_info_host.oldSwapchain = ps5_active_host_swapchain;
+++        res = device->p_vkCreateSwapchainKHR( device->host.device, &create_info_host, NULL, &host_swapchain );
+++    }
+++    if (res)
++     {
++         free( swapchain );
++         return res;
++     }
+++    ps5_active_host_swapchain = host_swapchain;
+++    ps5_active_host_surface = create_info_host.surface;
++ 
++     vulkan_object_init( &swapchain->obj.obj, host_swapchain );
++     swapchain->surface = surface;
++@@ -1905,6 +1918,9 @@
++     if (allocator) FIXME( "Support for allocation callbacks not implemented yet\n" );
++     if (!swapchain) return;
++ 
+++    if (swapchain->obj.host.swapchain == ps5_active_host_swapchain)
+++        ps5_active_host_swapchain = VK_NULL_HANDLE;
+++
++     device->p_vkDestroySwapchainKHR( device->host.device, swapchain->obj.host.swapchain, NULL );
++     instance->p_remove_object( instance, &swapchain->obj.obj );
++ 
