@@ -1,0 +1,257 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 03 Dec 2026 22:55:00 +0100
+Subject: [PATCH] PC5: use kstuff sud-v3 native syscall alias [0x400..0x5ff] for hot ntdll calls (Wine patch 1067)
+
+When kstuff-ng SUD is enabled and KSTUFF_SUD_MODE_QUERY advertises
+KSTUFF_SUD_CAP_NATIVE_ALIAS (0x2), route hot unhooked FreeBSD syscalls
+below 0x200 in ntdll (read, write, pread, pwrite, writev, poll, sendmsg,
+recvmsg, sched_yield) through libkernel's syscall stub using the unhooked
+[0x400..0x5ff] mirror. This avoids per-call int3/uelf traps (~7-8x faster)
+while falling back transparently to the normal libkernel entries on older
+kstuff-ng builds or when SUD is inactive.
+---
+ tools/build_wine_ps5.sh                                     |   8 +-
+ wine/patches/1067-ntdll-ps5-use-kstuff-sud-native-alias.patch |  46 +++++++++
+ wine/ps5/pw_sud_alias_libc.c                                | 124 ++++++++++++++++++++++++
+ 3 files changed, 175 insertions(+), 3 deletions(-)
+ create mode 100644 wine/patches/1067-ntdll-ps5-use-kstuff-sud-native-alias.patch
+ create mode 100644 wine/ps5/pw_sud_alias_libc.c
+
+diff --git a/tools/build_wine_ps5.sh b/tools/build_wine_ps5.sh
+--- a/tools/build_wine_ps5.sh
++++ b/tools/build_wine_ps5.sh
+@@ -431,7 +431,7 @@ link_prx() {
+ }
+ if [ "$prx_status" = 0 ]; then
+     for unit in pw_wine_prx pw_wine_dl pw_wine_dl_libc pw_wine_compat pw_wine_compat_libc \
+-            pw_wine_threads pw_wine_threads_libc pw_wine_sink pw_wine_cwd pw_wine_cwd_libc; do
++            pw_wine_threads pw_wine_threads_libc pw_wine_sink pw_wine_cwd pw_wine_cwd_libc pw_sud_alias_libc; do
+         "$sdk/bin/prospero-clang" -std=gnu11 -O2 -Wall -Wextra -Werror -fPIC \
+             -c "$root/wine/ps5/$unit.c" -o "$prx/obj/$unit.o" || fail "cannot compile $unit.c"
+     done
+@@ -439,7 +439,7 @@ if [ "$prx_status" = 0 ]; then
+     # thread registry belongs to the server alone.
+     shims=""
+     for unit in pw_wine_prx pw_wine_dl pw_wine_dl_libc pw_wine_compat pw_wine_compat_libc \
+-            pw_wine_sink pw_wine_cwd pw_wine_cwd_libc; do
++            pw_wine_sink pw_wine_cwd pw_wine_cwd_libc pw_sud_alias_libc; do
+         shims="$shims $prx/obj/$unit.o"
+     done
+     # A title cannot chdir: ntdll and wineserver each keep their own working
+@@ -449,6 +449,8 @@ if [ "$prx_status" = 0 ]; then
+             LC_ALL=C sort -u); do
+         cwd_wraps="$cwd_wraps --wrap=$name"
+     done
++    sud_alias_wraps="--wrap=read --wrap=write --wrap=pread --wrap=pwrite --wrap=writev \
++        --wrap=poll --wrap=sendmsg --wrap=recvmsg --wrap=sched_yield"
+     python3 "$root/tools/gen_prx_descriptor.py" "$prx/obj/ntdll_desc.c" \
+         __wine_main pw_wine_dl_adopt dlopen dlsym dlerror \
+         pw_wine_heap_stats pw_wine_heap_malloc pw_wine_heap_free \
+@@ -509,7 +511,7 @@ if [ "$prx_status" = 0 ]; then
+         "$sdk/bin/prospero-clang" -std=c11 -O2 -Wall -Wextra -Werror -fPIC -I"$root/wine/ps5" \
+             -c "$prx/obj/$unit.c" -o "$prx/obj/$unit.o" || fail "cannot compile $unit.c"
+     done
+-    link_prx ntdll dlls/ntdll/ntdll.so "$heap $dmem $shims $prx/obj/ntdll_desc.o $cwd_wraps"
++    link_prx ntdll dlls/ntdll/ntdll.so "$heap $dmem $shims $prx/obj/ntdll_desc.o $cwd_wraps $sud_alias_wraps"
+     link_prx win32u dlls/win32u/win32u.so "$prx/obj/win32u_desc.o" "$prx/ntdll.shared.elf"
+     # ntdll loads it with its own dlopen; it has its own heap, needs no
+     # dlfcn of its own, and signals threads through the registry ntdll fills.
+diff --git a/wine/patches/1067-ntdll-ps5-use-kstuff-sud-native-alias.patch b/wine/patches/1067-ntdll-ps5-use-kstuff-sud-native-alias.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1067-ntdll-ps5-use-kstuff-sud-native-alias.patch
+@@ -0,0 +1,46 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Thu, 03 Dec 2026 22:55:00 +0100
++Subject: [PATCH] ntdll: Enable kstuff sud-v3 native syscall alias when advertised.
++
++After enabling kstuff kekcall #8 (SUD) on a thread, query mode 2
++(KSTUFF_SUD_MODE_QUERY) and, if KSTUFF_SUD_CAP_NATIVE_ALIAS (0x2) is set,
++activate pw_sud_alias_enable(pw_native_kernel.syscall, 0x400) so hot
++unhooked FreeBSD syscalls in ntdll bypass SUD's int3 trap path.
++---
++ dlls/ntdll/unix/signal_x86_64.c | 14 ++++++++++++--
++ 1 file changed, 12 insertions(+), 2 deletions(-)
++
++diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++--- a/dlls/ntdll/unix/signal_x86_64.c
+++++ b/dlls/ntdll/unix/signal_x86_64.c
++@@ -120,6 +120,7 @@
++  * rcx=allow_len, r8=selector, r9=handler). */
++ extern long ps5_sud_kekcall( uintptr_t entry, uint64_t mode, uint64_t allow_start,
++                              uint64_t allow_len, uint64_t selector, uint64_t handler );
+++extern void pw_sud_alias_enable( uintptr_t entry, long alias_base ) __attribute__((weak));
++ __ASM_GLOBAL_FUNC( ps5_sud_kekcall,
++                    "movq %rdi,%r11\n\t"
++                    "movq %rsi,%rdi\n\t"
++@@ -3874,9 +3875,17 @@
++                                        ps5_libkernel_base, ps5_libkernel_size,
++                                        (uintptr_t)&thread_data->syscall_dispatch,
++                                        (uintptr_t)ps5_sud_handler );
+++        long sud_caps = 0;
+++        if (!sud_rc)
+++        {
+++            sud_caps = ps5_sud_kekcall( pw_native_kernel.syscall, 2, 0, 0, 0, 0 );
+++            if (sud_caps > 0 && (sud_caps & 0x2) && pw_sud_alias_enable)
+++                pw_sud_alias_enable( pw_native_kernel.syscall, 0x400 );
+++        }
++         if (!InterlockedExchange( &ps5_sud_logged, 1 ))
++-            MESSAGE( "wine-ps5: kstuff SUD enable rc=%ld allow=%p+%#lx\n",
++-                     sud_rc, (void *)ps5_libkernel_base, (unsigned long)ps5_libkernel_size );
+++            MESSAGE( "wine-ps5: kstuff SUD enable rc=%ld caps=%#lx allow=%p+%#lx\n",
+++                     sud_rc, sud_caps, (void *)ps5_libkernel_base,
+++                     (unsigned long)ps5_libkernel_size );
++     }
++ #else
++     amd64_set_gsbase( teb );
++-- 
++2.43.0
+diff --git a/wine/ps5/pw_sud_alias_libc.c b/wine/ps5/pw_sud_alias_libc.c
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/ps5/pw_sud_alias_libc.c
+@@ -0,0 +1,138 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/* Routes hot unhooked FreeBSD syscalls (< 0x200) through kstuff-ng sud-v3's
++ * unhooked native alias table [0x400..0x5ff] when KSTUFF_SUD_CAP_NATIVE_ALIAS
++ * (0x2) is advertised by KSTUFF_SUD_MODE_QUERY. Falls back directly to the
++ * real libkernel entry when SUD or the native alias capability is inactive. */
++#include <poll.h>
++#include <sched.h>
++#include <stdint.h>
++#include <sys/socket.h>
++#include <sys/syscall.h>
++#include <sys/types.h>
++#include <sys/uio.h>
++#include <unistd.h>
++
++static uintptr_t pw_sud_syscall_entry;
++static long pw_sud_alias_base;
++
++void pw_sud_alias_enable(uintptr_t entry, long alias_base)
++{
++    if (!entry || !alias_base) return;
++    __atomic_store_n(&pw_sud_syscall_entry, entry, __ATOMIC_RELAXED);
++    __atomic_store_n(&pw_sud_alias_base, alias_base, __ATOMIC_RELEASE);
++}
++
++/* Invokes syscall NUMBER through libkernel's syscall; jb cerror; ret stub at
++ * ENTRY, passing up to 4 arguments in FreeBSD syscall ABI registers
++ * (rdi, rsi, rdx, r10). Preserves libkernel's exact errno / -1 error path. */
++extern long pw_sud_syscall4(uintptr_t entry, long number,
++                            long a1, long a2, long a3, long a4);
++__asm__(
++    ".text\n"
++    ".p2align 4\n"
++    ".globl pw_sud_syscall4\n"
++    ".hidden pw_sud_syscall4\n"
++    ".type pw_sud_syscall4,@function\n"
++    "pw_sud_syscall4:\n"
++    "movq %rdi,%r11\n"
++    "movq %rsi,%rax\n"
++    "movq %rdx,%rdi\n"
++    "movq %rcx,%rsi\n"
++    "movq %r8,%rdx\n"
++    "movq %r9,%r10\n"
++    "subq $8,%rsp\n"
++    "callq *%r11\n"
++    "addq $8,%rsp\n"
++    "ret\n"
++    ".size pw_sud_syscall4,.-pw_sud_syscall4\n"
++);
++
++extern ssize_t __real_read(int fd, void *buf, size_t count);
++extern ssize_t __real_write(int fd, const void *buf, size_t count);
++extern ssize_t __real_pread(int fd, void *buf, size_t count, off_t offset);
++extern ssize_t __real_pwrite(int fd, const void *buf, size_t count, off_t offset);
++extern ssize_t __real_writev(int fd, const struct iovec *iov, int iovcnt);
++extern int __real_poll(struct pollfd *fds, nfds_t nfds, int timeout);
++extern ssize_t __real_sendmsg(int s, const struct msghdr *msg, int flags);
++extern ssize_t __real_recvmsg(int s, struct msghdr *msg, int flags);
++extern int __real_sched_yield(void);
++
++ssize_t __wrap_read(int fd, void *buf, size_t count)
++{
++    long base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base)
++        return (ssize_t)pw_sud_syscall4(pw_sud_syscall_entry, base + SYS_read,
++                                        (long)fd, (long)(uintptr_t)buf, (long)count, 0);
++    return __real_read(fd, buf, count);
++}
++
++ssize_t __wrap_write(int fd, const void *buf, size_t count)
++{
++    long base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base)
++        return (ssize_t)pw_sud_syscall4(pw_sud_syscall_entry, base + SYS_write,
++                                        (long)fd, (long)(uintptr_t)buf, (long)count, 0);
++    return __real_write(fd, buf, count);
++}
++
++ssize_t __wrap_pread(int fd, void *buf, size_t count, off_t offset)
++{
++    long base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base)
++        return (ssize_t)pw_sud_syscall4(pw_sud_syscall_entry, base + SYS_pread,
++                                        (long)fd, (long)(uintptr_t)buf, (long)count, (long)offset);
++    return __real_pread(fd, buf, count, offset);
++}
++
++ssize_t __wrap_pwrite(int fd, const void *buf, size_t count, off_t offset)
++{
++    long base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base)
++        return (ssize_t)pw_sud_syscall4(pw_sud_syscall_entry, base + SYS_pwrite,
++                                        (long)fd, (long)(uintptr_t)buf, (long)count, (long)offset);
++    return __real_pwrite(fd, buf, count, offset);
++}
++
++ssize_t __wrap_writev(int fd, const struct iovec *iov, int iovcnt)
++{
++    long base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base)
++        return (ssize_t)pw_sud_syscall4(pw_sud_syscall_entry, base + SYS_writev,
++                                        (long)fd, (long)(uintptr_t)iov, (long)iovcnt, 0);
++    return __real_writev(fd, iov, iovcnt);
++}
++
++int __wrap_poll(struct pollfd *fds, nfds_t nfds, int timeout)
++{
++    long base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base)
++        return (int)pw_sud_syscall4(pw_sud_syscall_entry, base + SYS_poll,
++                                    (long)(uintptr_t)fds, (long)nfds, (long)timeout, 0);
++    return __real_poll(fds, nfds, timeout);
++}
++
++ssize_t __wrap_sendmsg(int s, const struct msghdr *msg, int flags)
++{
++    long base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base)
++        return (ssize_t)pw_sud_syscall4(pw_sud_syscall_entry, base + SYS_sendmsg,
++                                        (long)s, (long)(uintptr_t)msg, (long)flags, 0);
++    return __real_sendmsg(s, msg, flags);
++}
++
++ssize_t __wrap_recvmsg(int s, struct msghdr *msg, int flags)
++{
++    long base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base)
++        return (ssize_t)pw_sud_syscall4(pw_sud_syscall_entry, base + SYS_recvmsg,
++                                        (long)s, (long)(uintptr_t)msg, (long)flags, 0);
++    return __real_recvmsg(s, msg, flags);
++}
++
++int __wrap_sched_yield(void)
++{
++    long base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base)
++        return (int)pw_sud_syscall4(pw_sud_syscall_entry, base + SYS_sched_yield, 0, 0, 0, 0);
++    return __real_sched_yield();
++}
+-- 
+2.43.0

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
 Date: Thu, 03 Dec 2026 14:40:00 +0100
-Subject: [PATCH] PC5: map key SUD syscalls onto non-NULL FreeBSD slots on PS5 (Wine patch 1063)
+Subject: [PATCH] PC5: map key SUD syscalls onto non-NULL FreeBSD slots on PS5 (Wine patch 1064)
 
 kstuff-ng's Syscall User Dispatch skips NULL/nosys entries in the
 FreeBSD sysent table, causing direct syscall stubs such as
@@ -9,15 +9,15 @@ NtSetContextThread (0xe4 = SYS_shmsys) to return ENOSYS instead of
 invoking the SUD handler. Swap NtSetContextThread, NtSetInformationThread,
 NtContinue, and NtGetContextThread onto guaranteed non-NULL slots.
 ---
- wine/patches/1063-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch | 128 +++++++++++++++++++
+ wine/patches/1064-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch | 128 +++++++++++++++++++
  1 file changed, 128 insertions(+)
- create mode 100644 wine/patches/1063-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch
+ create mode 100644 wine/patches/1064-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch
 
-diff --git a/wine/patches/1063-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch b/wine/patches/1063-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch
+diff --git a/wine/patches/1064-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch b/wine/patches/1064-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1063-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch
++++ b/wine/patches/1064-ntdll-map-key-sud-syscalls-to-non-null-freebsd-slots.patch
 @@ -0,0 +1,128 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

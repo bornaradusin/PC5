@@ -1,22 +1,22 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
 Date: Thu, 03 Dec 2026 14:40:00 +0100
-Subject: [PATCH] PC5: emulate DR0-DR3 hardware execute breakpoints on PS5 (Wine patch 1064)
+Subject: [PATCH] PC5: emulate DR0-DR3 hardware execute breakpoints on PS5 (Wine patch 1065)
 
 PS5 userland lacks ptrace access to CPU debug registers. Emulate
 per-thread DR0-DR3 execute breakpoints in NtSetContextThread,
 NtGetContextThread, segv_handler, and trap_handler using spinlock-
 protected mprotect(PROT_READ) page guards and TF-safe PUSHFQ emulation.
 ---
- wine/patches/1064-ntdll-emulate-dr0-dr3-execute-breakpoints-on-ps5.patch | 266 +++++++++++++++++++
+ wine/patches/1065-ntdll-emulate-dr0-dr3-execute-breakpoints-on-ps5.patch | 266 +++++++++++++++++++
  1 file changed, 266 insertions(+)
- create mode 100644 wine/patches/1064-ntdll-emulate-dr0-dr3-execute-breakpoints-on-ps5.patch
+ create mode 100644 wine/patches/1065-ntdll-emulate-dr0-dr3-execute-breakpoints-on-ps5.patch
 
-diff --git a/wine/patches/1064-ntdll-emulate-dr0-dr3-execute-breakpoints-on-ps5.patch b/wine/patches/1064-ntdll-emulate-dr0-dr3-execute-breakpoints-on-ps5.patch
+diff --git a/wine/patches/1065-ntdll-emulate-dr0-dr3-execute-breakpoints-on-ps5.patch b/wine/patches/1065-ntdll-emulate-dr0-dr3-execute-breakpoints-on-ps5.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1064-ntdll-emulate-dr0-dr3-execute-breakpoints-on-ps5.patch
++++ b/wine/patches/1065-ntdll-emulate-dr0-dr3-execute-breakpoints-on-ps5.patch
 @@ -0,0 +1,266 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
