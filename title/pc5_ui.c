@@ -5208,8 +5208,12 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             if (k & (accept | back)) {
                 say(ui, "PC5 update restarting PC5");
                 if (ui->platform.restart) {
+                    pc5_ftp_stop();
+                    pc5_web_stop();
                     ui->platform.restart(ui->platform.context);
                     /* Still here: the console refused to start PC5 again or to close it. */
+                    if (ui->settings.ftp_server) ftp_apply(ui);
+                    if (ui->settings.web_page) web_apply(ui);
                     say(ui, "PC5 problem restart: the console refused");
                     message(ui, 0, T("PC5 couldn't restart"),
                             T("The new version is installed. Close PC5 from the PS button and open it again."), S_LIBRARY);
