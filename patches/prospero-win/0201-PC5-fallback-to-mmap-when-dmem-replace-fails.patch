@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Fri, 04 Dec 2026 06:30:00 +0100
+Subject: [PATCH] PC5: fall back to anonymous mmap when pw_wine_dmem_replace fails
+
+When a program reserves a large low-VA cage (such as V8's 4 GB heap) and
+commits slices inside it with MAP_FIXED, sceKernelMapDirectMemory inside
+pw_wine_dmem_replace can return 0x80020016 (EINVAL) even with gigabytes
+of free direct memory, causing __wine_ps5_mmap to fail with ENOMEM and
+trigger V8 fatal OOM crashes.
+
+Fall back to mmap(MAP_FIXED | MAP_ANON) and register the mapping with
+pw_wine_dmem_adopt when pw_wine_dmem_replace fails, leaving the normal
+direct-memory path unchanged whenever pw_wine_dmem_replace succeeds.
+---
+ wine/ps5/pw_wine_dmem_ps5.c | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/wine/ps5/pw_wine_dmem_ps5.c b/wine/ps5/pw_wine_dmem_ps5.c
+--- a/wine/ps5/pw_wine_dmem_ps5.c
++++ b/wine/ps5/pw_wine_dmem_ps5.c
+@@ -559,9 +559,14 @@ void *__wine_ps5_mmap(void *address, size_t bytes, int protection, int flags, in
+         return address;
+     }
+     for (; at < end; at += piece)
+-        if (pw_wine_dmem_split(&dmem, at, end - at, &piece))
+-            status |= pw_wine_dmem_replace(&dmem, at, piece, (unsigned)protection & 7);
+-        else if (mmap((void *)at, piece, protection, flags, -1, 0) == MAP_FAILED)
++        if (pw_wine_dmem_split(&dmem, at, end - at, &piece)) {
++            if (pw_wine_dmem_replace(&dmem, at, piece, (unsigned)protection & 7)) {
++                if (mmap((void *)at, piece, protection, flags, -1, 0) == MAP_FAILED)
++                    status = -1;
++                else
++                    (void)pw_wine_dmem_adopt(&dmem, at, piece);
++            }
++        } else if (mmap((void *)at, piece, protection, flags, -1, 0) == MAP_FAILED)
+             status = -1;
+     if (!status) return address;
+     errno = ENOMEM;
+-- 
+2.43.0
