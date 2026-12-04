@@ -7291,6 +7291,17 @@ static void test_game(const char *fonts_path)
         pc5_controls_save(game_root, "liberty", &controls);
         pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
         CHECK(!getenv("WINE_PS5_SCHED"), "and off again");
+        /* Direct system calls (kstuff's SUD) only for a game whose Manage page says so. */
+        CHECK(!getenv("WINE_PS5_SUD"), "no direct system calls by default");
+        controls.direct_syscalls = 1;
+        pc5_controls_save(game_root, "liberty", &controls);
+        pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+        env = getenv("WINE_PS5_SUD");
+        CHECK(env && !strcmp(env, "1"), "Direct system calls on tells Wine");
+        controls.direct_syscalls = 0;
+        pc5_controls_save(game_root, "liberty", &controls);
+        pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+        CHECK(!getenv("WINE_PS5_SUD"), "and off again");
         /* Sound output: the speakers the game is offered, stereo by default. */
         env = getenv("WINE_PS5_SPEAKERS");
         CHECK(env && !strcmp(env, "2"), "stereo by default: %s", env ? env : "(none)");
@@ -8119,7 +8130,8 @@ static void test_screens(const char *fonts)
         for (int i = 0; i < 40; i++) press(ui, PC5_KEY_DOWN, &canvas);   /* Manage, the last row */
         press(ui, PC5_KEY_ACCEPT, &canvas);
         press(ui, PC5_KEY_DOWN, &canvas);
-        press(ui, PC5_KEY_DOWN, &canvas);        /* Update, after Change program and Game files */
+        press(ui, PC5_KEY_DOWN, &canvas);
+        press(ui, PC5_KEY_DOWN, &canvas);        /* Update, after Change program, Direct system calls and Game files */
         save_shot(&canvas, "game-menu-update");
         press(ui, PC5_KEY_ACCEPT, &canvas);
         until_screen(ui, "sources", &canvas);
@@ -9661,7 +9673,8 @@ static void test_files_screens(const char *fonts)
             press(ui, PC5_KEY_TRIANGLE, &canvas);
             for (int i = 0; i < 40; i++) press(ui, PC5_KEY_DOWN, &canvas);   /* Manage, the last row */
             press(ui, PC5_KEY_ACCEPT, &canvas);
-            press(ui, PC5_KEY_DOWN, &canvas);    /* Game files, after Change program */
+            press(ui, PC5_KEY_DOWN, &canvas);
+            press(ui, PC5_KEY_DOWN, &canvas);    /* Game files, after Change program and Direct system calls */
             press(ui, PC5_KEY_ACCEPT, &canvas);
             CHECK(!strcmp(pc5_ui_screen(ui), "files"), "Game files: %s", pc5_ui_screen(ui));
             pc5_ui_draw(ui, &canvas);
@@ -10615,6 +10628,11 @@ static void test_steam(void)
     pc5_controls_save(root_steam, "steamgame", &controls);
     pc5_controls_load(root_steam, "steamgame", &controls);
     CHECK(controls.steam_off, "Off kept");
+    CHECK(!controls.direct_syscalls, "Direct system calls Off by default");
+    controls.direct_syscalls = 1;
+    pc5_controls_save(root_steam, "steamgame", &controls);
+    pc5_controls_load(root_steam, "steamgame", &controls);
+    CHECK(controls.direct_syscalls && controls.steam_off, "On kept, beside the Steam emulator's Off");
 }
 
 /* An old Unity game: its program imports OpenGL, names d3d9.dll and has its _Data folder

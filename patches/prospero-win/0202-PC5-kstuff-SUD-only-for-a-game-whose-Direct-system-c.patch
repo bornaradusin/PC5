@@ -1,0 +1,75 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Wed, 25 Nov 2026 12:00:00 +0000
+Subject: [PATCH] PC5: kstuff SUD only for a game whose Direct system calls
+ option is on (Wine patch 1069)
+
+Wine patch 1058 turned kstuff-ng's Syscall User Dispatch on for every game,
+which sends every syscall of the game through kstuff. Wine patch 1069 turns
+it on only with WINE_PS5_SUD=1, which PC5 sets from the game's Direct
+system calls option (Manage).
+---
+ ...tdll-ps5-sud-only-when-the-game-asks.patch | 54 +++++++++++++++++++
+ 1 file changed, 54 insertions(+)
+ create mode 100644 wine/patches/1069-ntdll-ps5-sud-only-when-the-game-asks.patch
+
+diff --git a/wine/patches/1069-ntdll-ps5-sud-only-when-the-game-asks.patch b/wine/patches/1069-ntdll-ps5-sud-only-when-the-game-asks.patch
+new file mode 100644
+index 0000000..6bddffa
+--- /dev/null
++++ b/wine/patches/1069-ntdll-ps5-sud-only-when-the-game-asks.patch
+@@ -0,0 +1,54 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 25 Nov 2026 12:00:00 +0000
++Subject: [PATCH] ntdll: PS5: kstuff's Syscall User Dispatch only for a game
++ that asks for it.
++
++Once a thread turns kstuff-ng's SUD on, kstuff moves the whole process to
++its own system call table, and every syscall below 0x200 takes its detour,
++the game's and Wine's alike. Turn it on only with WINE_PS5_SUD=1, PC5's
++Direct system calls option for the game, so games that don't make Windows
++system calls directly keep the console's own path. The log says so once
++when it is off.
++---
++ dlls/ntdll/unix/signal_x86_64.c | 20 +++++++++++++++++++-
++ 1 file changed, 19 insertions(+), 1 deletion(-)
++
++diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++index 29fd89f..54f6648 100644
++--- a/dlls/ntdll/unix/signal_x86_64.c
+++++ b/dlls/ntdll/unix/signal_x86_64.c
++@@ -170,6 +170,23 @@ __ASM_GLOBAL_FUNC( ps5_sud_handler,
++                    "movq 0x00(%rdi),%rdi\n\t"
++                    "jmpq *__wine_syscall_dispatcher_prolog_end_ptr(%rip)" )
++ 
+++/* PC5's Direct system calls option for a game (WINE_PS5_SUD=1): kstuff's Syscall User
+++ * Dispatch puts every syscall of the whole process through kstuff, so only a game that
+++ * makes Windows system calls directly asks for it; the others keep the PS5's own path. */
+++static BOOL ps5_sud_wanted(void)
+++{
+++    static LONG wanted = -1;
+++    LONG value = __atomic_load_n( &wanted, __ATOMIC_ACQUIRE );
+++    if (value < 0)
+++    {
+++        const char *env = getenv( "WINE_PS5_SUD" );
+++        value = env && atoi( env ) > 0;
+++        if (InterlockedCompareExchange( &wanted, value, -1 ) == -1 && !value)
+++            MESSAGE( "wine-ps5: kstuff SUD off: the game's Direct system calls option is off\n" );
+++    }
+++    return value > 0;
+++}
+++
++ __attribute__((visibility("default")))
++ unsigned int __wine_prospero_native_wow64_caps( unsigned int version )
++ {
++@@ -4076,7 +4093,8 @@ void init_syscall_frame( LPTHREAD_START_ROUTINE entry, void *arg, TEB *teb )
++     if (amd64_get_fsbase( &thread_data->pthread_teb ) || !thread_data->pthread_teb)
++         _exit( 127 );
++     if (amd64_set_gsbase( teb )) _exit( 127 );
++-    if (syscall_dispatch_enabled && pw_native_kernel.syscall && ps5_libkernel_base)
+++    if (syscall_dispatch_enabled && pw_native_kernel.syscall && ps5_libkernel_base &&
+++        ps5_sud_wanted())
++     {
++         static LONG ps5_sud_logged = 0;
++         long sud_rc = ps5_sud_kekcall( pw_native_kernel.syscall, 1,

@@ -2234,11 +2234,11 @@ int pc5_game_env_name_ok(const char *name)
      * wait spins before it sleeps (Wine patch 0998; 0 off), and how long the pointer stays on
      * screen unused (Wine patch 0999; 0 always), and turning off read-ahead (Wine patch 1001; 0 off),
      * and the GiB of the high area left to a program's own addresses (Wine patch 1042: an Xbox 360
-     * recompilation's guest memory, gtav-recomp, #779). */
+     * recompilation's guest memory, gtav-recomp, #779), and Direct system calls (Wine patch 1069). */
     static const char *const profile[] = { "PW_NATIVE_PROFILE", "PW_VK_RADV_PROFILE", "PW_VK_RADV_EVENT_US",
                                            "PW_NATIVE_SLOW_SYSCALL_US", "WINE_PS5_SYNC_SPIN_US",
                                            "WINE_PS5_CURSOR_IDLE_MS", "WINE_PS5_READ_AHEAD",
-                                           "WINE_PS5_HIGH_FREE_GIB", "WINE_PS5_NO_SELF_HANDOFF" };
+                                           "WINE_PS5_HIGH_FREE_GIB", "WINE_PS5_NO_SELF_HANDOFF", "WINE_PS5_SUD" };
     for (size_t i = 0; i < sizeof(profile) / sizeof(profile[0]); i++)
         if (!strcmp(name, profile[i])) return 1;
     if (!name[0] || strlen(name) > 64 || !((name[0] >= 'A' && name[0] <= 'Z') || (name[0] >= 'a' && name[0] <= 'z') ||
@@ -2388,7 +2388,7 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
      * reads (patch 0882, WINE_PS5_SCHED=1; the profile says it too, but PC5 writes
      * only the profiles of the games it installed). */
     int memory_4gb = 0, stretch = 0, cpu_sharing = 0, video_memory_full = 0, video_memory_mb = 0, pointer_hide = 0;
-    int surround = 0;
+    int surround = 0, direct_syscalls = 0;
     game->create_kept = 0;
     game->fps_cap = 0;
     if (prefix && prefix[0]) {
@@ -2403,6 +2403,7 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
         video_memory_mb = controls.video_memory_mb >= 512 && controls.video_memory_mb <= 6144 ? controls.video_memory_mb : 0;
         pointer_hide = controls.pointer_hide;
         surround = controls.surround;
+        direct_syscalls = controls.direct_syscalls;
         /* A two-finger click mapped to a key (Keyboard & mouse): the game's, not PC5's keyboard. */
         game->create_kept = controls.create_kept && controls.mode != PC5_PAD_KEYBOARD;
         game->two_finger_key = controls.mode == PC5_PAD_KEYBOARD &&
@@ -2496,6 +2497,10 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     else setenv("PW_LARGE_ADDRESS_AWARE", "0", 1);
     if (cpu_sharing) setenv("WINE_PS5_SCHED", "1", 1);
     else unsetenv("WINE_PS5_SCHED");
+    /* Direct system calls (Manage): kstuff-ng's Syscall User Dispatch only for a game that asks
+     * for it (Wine patches 1058 and 1069), as it sends every syscall of the game through kstuff. */
+    if (direct_syscalls) setenv("WINE_PS5_SUD", "1", 1);
+    else unsetenv("WINE_PS5_SUD");
     /* Sound output: the speakers the game is offered (Wine's audio driver) and, for 5.1 or 7.1,
      * the console's port in 7.1; the title plays stereo if the console won't open that. */
     setenv("WINE_PS5_SPEAKERS", surround == 2 ? "8" : surround == 1 ? "6" : "2", 1);
@@ -2524,14 +2529,14 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     if (path[0]) setenv("WINEPATH", path, 1);
     else unsetenv("WINEPATH");
     say(game, "PC5 game fps=%d overlay=%#x corner=%d vibration=%d light=%d triggers=%d trigger_rumble=%d "
-        "trigger_resistance=%d tint=%06x frame_generation=%d fps_cap=%d memory_32bit=%s aspect_ratio=%s cpu_sharing=%d high_refresh=%d speakers=%d",
+        "trigger_resistance=%d tint=%06x frame_generation=%d fps_cap=%d memory_32bit=%s aspect_ratio=%s cpu_sharing=%d high_refresh=%d speakers=%d direct_system_calls=%d",
         game->settings.fps,
         pc5_game_overlay_lines(&game->settings), (int)game->settings.fps_corner, game->settings.vibration,
         (int)game->settings.light_bar, (int)game->settings.triggers, game->settings.trigger_rumble,
         game->settings.trigger_resistance, (unsigned)game->cover_tint, game->frame_generation,
         game->frame_generation ? 0 : game->fps_cap, memory_4gb ? "4gb" : "auto",
         stretch ? "stretch" : "keep", cpu_sharing, game->settings.high_refresh,
-        surround == 2 ? 8 : surround == 1 ? 6 : 2);
+        surround == 2 ? 8 : surround == 1 ? 6 : 2, direct_syscalls);
 }
 
 /* PC5's language from the app's folder: code as PC5 passed it. */

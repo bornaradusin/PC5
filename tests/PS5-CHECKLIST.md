@@ -700,6 +700,9 @@ controller's speaker.
 | 458 | Icewind Dale II on a USB drive (its folder in `/mnt/usb0/PC5/…`) | no "Not enough hard drive space to continue"; the game starts | `PC5 Infinity Engine free disk space shown as at most 2 GB` |
 | 459 | Open PC5 with no network (cable out, Wi-Fi off), with games in the library | the library shows as before; no wait | one `PC5 net no address for … (not asked again for 60 s)` line for each site, not hundreds |
 | 460 | Then connect the network and wait a minute | covers and backgrounds are found again | |
+| 461 | With kstuff-ng's SUD build loaded, start a game that ran on 2.6.1 (Direct system calls Off, the default) | it runs as fast as on 2.6.1 | `PC5 game … direct_system_calls=0`, then `wine-ps5: kstuff SUD off: the game's Direct system calls option is off`; no `kstuff SUD enable` line |
+| 462 | SP Football Life 2027: △ › Manage › Direct system calls, On; start it | the row says On; the game boots and reaches its menus | `direct_system_calls=1`, then `wine-ps5: kstuff SUD enable rc=0 caps=…` |
+| 463 | The same game with normal kstuff-ng (no SUD) | PC5 and the game as on 2.6.1 (SP Football Life stops early) | `wine-ps5: kstuff SUD enable rc=` with a number other than 0 |
 
 ## Custom media navigation changes (pending on PS5)
 

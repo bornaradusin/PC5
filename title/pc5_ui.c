@@ -215,7 +215,7 @@ typedef enum GameRow {
     GR_KNOWN, GR_COVER, GR_BACKGROUND, GR_HOME, GR_ICON, GR_MUSIC, GR_MUSIC_CLEAR,
     GR_BACKGROUND_IMAGE, GR_BACKGROUND_VIDEO, GR_VIDEO_CLEAR, GR_MEDIA_OPTIONS, GR_MUSIC_FILE, GR_VIDEO_FILE,
     GR_MEDIA, GR_LOADING, GR_LOADING_FILE, GR_LOADING_BACKGROUND, GR_LOADING_CLEAR,
-    GR_PROGRAM, GR_STEAM, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL
+    GR_PROGRAM, GR_STEAM, GR_DIRECT_SYSCALLS, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL
 } GameRow;
 enum { GAME_ROWS = 9, GAME_PAGES = 9, GP_MAIN = 0, GP_GRAPHICS = 1, GP_APPEARANCE = 2, GP_MANAGE = 3, GP_BACKGROUND = 4,
        GP_MUSIC = 5, GP_VIDEO = 6, GP_MEDIA = 7, GP_LOADING = 8 };
@@ -284,11 +284,12 @@ static int game_rows(const Pc5Controls *controls, int kind, int page, GameRow ro
     case GP_MANAGE:
         rows[n++] = GR_PROGRAM;
         if (kind & GAME_STEAM) rows[n++] = GR_STEAM;
+        rows[n++] = GR_DIRECT_SYSCALLS;
         if (kind & GAME_PC5) rows[n++] = GR_FILES;
         if (kind & GAME_PC5) rows[n++] = GR_UPDATE;
         rows[n++] = GR_REPORT;
         rows[n++] = GR_WORKS;
-        /* Only a game PC5 installed has a Windows of its own to make new (8 rows at most). */
+        /* Only a game PC5 installed has a Windows of its own to make new (9 rows at most). */
         if (kind & GAME_MEDIA) rows[n++] = GR_RESET;
         rows[n++] = GR_UNINSTALL;
         break;
@@ -5895,6 +5896,10 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             ui->controls.steam_off = !ui->controls.steam_off;
             controls_changed(ui);
             ui->dirty = 1;
+        } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_DIRECT_SYSCALLS) {
+            ui->controls.direct_syscalls = !ui->controls.direct_syscalls;
+            controls_changed(ui);
+            ui->dirty = 1;
         } else if ((k & accept) && row == GR_HOME) {
             home_toggle(ui, game);
         } else if (k & accept) {
@@ -7722,6 +7727,12 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
                                        : T("Stands in for Steam, which the game asks for; Off if it misbehaves");
         *value = ui->controls.steam_off ? T("Off") : T("Auto");
         break;
+    case GR_DIRECT_SYSCALLS:
+        *label = T("Direct system calls");
+        *text = ui->controls.direct_syscalls ? T("Calls the game makes to the system reach Wine; the rest go slower")
+                                             : T("Off for most games; On for one that calls the system directly");
+        *value = ui->controls.direct_syscalls ? T("On") : T("Off");
+        break;
     case GR_FILES:
         *label = T("Game files");
         *text = T("Its folder: copy, move, rename and delete its files");
@@ -7856,6 +7867,11 @@ static int setting_about(Pc5Ui *ui, GameRow row, const char *lines[6])
         lines[n++] = T("Off: the fastest for most games.");
         lines[n++] = T("On: the game's work takes turns, as on a PC. Try it if the game freezes, stutters or hangs while loading; it can be a little slower.");
         break;
+    case GR_DIRECT_SYSCALLS:
+        lines[n++] = T("A few games skip Windows' usual functions and call the system directly, as SP Football Life 2027 does. The console refuses those calls.");
+        lines[n++] = T("On: PC5 passes them on, so such a game can start. It needs kstuff-ng with SUD; with other kstuff it changes nothing.");
+        lines[n++] = T("It also sends the game's other calls a longer way, so leave it Off for a game that doesn't need it.");
+        break;
     case GR_STEAM:
         lines[n++] = T("Many PC games need Steam running to start. The console has no Steam, so PC5 stands in for it.");
         lines[n++] = T("Auto: the game starts as if Steam were running, offline.");
@@ -7925,7 +7941,7 @@ static void game_menu_screen(Pc5Ui *ui, Pc5Canvas *c, int chosen)
     }
     GameRow row = chosen >= 0 && chosen < count ? rows[chosen] : GR_PLAY;
     int changes = row == GR_CONTROLLER || row == GR_FRAMEGEN || row == GR_FPS_CAP || row == GR_RESOLUTION || row == GR_ASPECT ||
-                  row == GR_MEMORY || row == GR_VIDEO_MEMORY || row == GR_CPU_SHARING || row == GR_HOME || row == GR_STEAM ||
+                  row == GR_MEMORY || row == GR_VIDEO_MEMORY || row == GR_CPU_SHARING || row == GR_HOME || row == GR_STEAM || row == GR_DIRECT_SYSCALLS ||
                   row == GR_SOUND;
     const char *about_lines[6];
     int has_about = setting_about(ui, row, about_lines) > 0;

@@ -567,7 +567,7 @@ int main(int argc, char **argv)
     step(ui, PC5_KEY_ACCEPT, 1);           /* Manage */
     settle(ui);
     save("15m-game-menu-manage");
-    for (int i = 0; i < 4; i++) step(ui, PC5_KEY_DOWN, 1);   /* Game files, Update, Report a problem, Report it works */
+    for (int i = 0; i < 5; i++) step(ui, PC5_KEY_DOWN, 1);   /* Direct system calls, Game files, Update, Report a problem, Report it works */
     step(ui, PC5_KEY_ACCEPT, 1);
     settle(ui);
     save("15r-report-works");
