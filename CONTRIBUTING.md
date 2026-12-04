@@ -58,23 +58,21 @@ good place to start.
 6. **Open a pull request** against `main`. Say what was wrong, what you changed, and how you
    tested it (which game, which console firmware, what you saw). Link the issue it fixes.
 
-Keep a pull request as **Draft** until its console testing or beta testing is finished:
-what works on a PC's Wine often behaves differently on the PS5.
+## Collaborators with write access
 
-## Automatic merging for the trusted collaborator
+Repository collaborators can push directly to `main`, run **Actions › Build › Run workflow**,
+and create, publish or update releases without a pull request or the owner's approval.
+The Build workflow prepares a draft release; a collaborator can publish it from **Releases**.
+The build's normal compilation and tests remain part of producing the app.
 
-Ready pull requests from **@youss17x** into `main` are queued for automatic squash merging.
-The author must still have write access. The **PC5 host checks** must pass, and GitHub must
-be able to merge without conflicts. Drafts wait until they are marked ready for review.
-Pull requests from other authors are handled manually.
+Pull requests are optional for collaborators. Use one when you want feedback, or keep it as
+**Draft** while work or beta testing is ongoing. The contribution steps above remain the
+usual route for contributors who do not have write access.
 
-The host checks fetch the pinned sources, apply the patch series, compile the host test
-programs and run `tests/test.sh`. They do not run games on a PS5 or publish a release.
-Console and beta testing still belong before marking the pull request ready.
-
-The `main` ruleset requires a pull request and the host check from GitHub Actions, with no
-mandatory human or Code Owner approval. Force pushes and branch deletion are blocked.
-Automatic merging stops if those rules are missing; it never uses an administrator bypass.
+The `main` branch is protected against deletion and force pushes that rewrite history.
+Normal commits and release publishing are allowed. These protections do not prevent
+collaborators from changing or removing files in normal commits, or from managing release
+assets. Repository administration and deletion remain with the owner.
 
 ## Where things are
 
