@@ -1,0 +1,207 @@
+From ad2b0cf019d69f70acd6a936bd7336c5a74829a0 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 03:21:12 +0100
+Subject: [PATCH] PC5: extend kstuff sud-v3 native syscall alias to wineserver
+ and kevent (Wine patch 1068)
+
+When kstuff-ng sud-v3 advertises KSTUFF_SUD_CAP_NATIVE_ALIAS (0x2), also
+route wineserver.prx's hot FreeBSD syscalls (kevent, read, write, pread,
+pwrite, writev, poll, sendmsg, recvmsg, sched_yield) through the unhooked
+[0x400..0x5ff] mirror via libkernel's syscall stub. Because
+fake_sud_sysentvec applies process-wide, this eliminates per-call int3/uelf
+traps on wineserver's main kevent loop and IPC while falling back cleanly
+on older kstuff-ng.
+---
+ tools/build_wine_ps5.sh                       |  7 +-
+ ...-ps5-forward-sud-alias-to-wineserver.patch | 34 ++++++++++
+ wine/ps5/pw_sud_alias_libc.c                  | 65 +++++++++++++++++--
+ 3 files changed, 97 insertions(+), 9 deletions(-)
+ create mode 100644 wine/patches/1068-ntdll-ps5-forward-sud-alias-to-wineserver.patch
+
+diff --git a/tools/build_wine_ps5.sh b/tools/build_wine_ps5.sh
+index 3e003fc..652173e 100755
+--- a/tools/build_wine_ps5.sh
++++ b/tools/build_wine_ps5.sh
+@@ -450,7 +450,7 @@ if [ "$prx_status" = 0 ]; then
+         cwd_wraps="$cwd_wraps --wrap=$name"
+     done
+     sud_alias_wraps="--wrap=read --wrap=write --wrap=pread --wrap=pwrite --wrap=writev \
+-        --wrap=poll --wrap=sendmsg --wrap=recvmsg --wrap=sched_yield"
++        --wrap=poll --wrap=sendmsg --wrap=recvmsg --wrap=sched_yield --wrap=kevent"
+     python3 "$root/tools/gen_prx_descriptor.py" "$prx/obj/ntdll_desc.c" \
+         __wine_main pw_wine_dl_adopt dlopen dlsym dlerror \
+         pw_wine_heap_stats pw_wine_heap_malloc pw_wine_heap_free \
+@@ -471,7 +471,8 @@ if [ "$prx_status" = 0 ]; then
+         pw_wine_set_remote_kill \
+         pw_wineserver_mutex_backend \
+         pw_wineserver_sync_backend \
+-        pw_cwd_share_changes
++        pw_cwd_share_changes \
++        pw_sud_alias_enable
+     python3 "$root/tools/gen_prx_descriptor.py" "$prx/obj/wowprospero_desc.c" __wine_unix_call_funcs
+     python3 "$root/tools/gen_prx_descriptor.py" "$prx/obj/wineps5_desc.c" \
+         __wine_unix_call_funcs __wine_unix_call_wow64_funcs
+@@ -518,7 +519,7 @@ if [ "$prx_status" = 0 ]; then
+     link_prx wineserver server/wineserver "$heap $prx/obj/pw_wine_compat.o \
+         $prx/obj/pw_wine_compat_libc.o $prx/obj/pw_wine_threads.o \
+         $prx/obj/pw_wine_threads_libc.o $prx/obj/wineserver_desc.o \
+-        $prx/obj/pw_wine_cwd.o $prx/obj/pw_wine_cwd_libc.o $cwd_wraps"
++        $prx/obj/pw_wine_cwd.o $prx/obj/pw_wine_cwd_libc.o $prx/obj/pw_sud_alias_libc.o $cwd_wraps $sud_alias_wraps"
+     # The WoW64 CPU backend (wine/wowprospero): its Unix library runs i386
+     # code through the IA-32 DBT and imports ntdll's functions like win32u.
+     wow=""
+diff --git a/wine/patches/1068-ntdll-ps5-forward-sud-alias-to-wineserver.patch b/wine/patches/1068-ntdll-ps5-forward-sud-alias-to-wineserver.patch
+new file mode 100644
+index 0000000..4cae3c7
+--- /dev/null
++++ b/wine/patches/1068-ntdll-ps5-forward-sud-alias-to-wineserver.patch
+@@ -0,0 +1,34 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Fri, 04 Dec 2026 03:20:00 +0100
++Subject: [PATCH] ntdll: Forward kstuff sud-v3 native syscall alias activation to wineserver.
++
++Register wineserver.prx's pw_sud_alias_enable callback with ntdll's
++pw_sud_alias_register_peer when connecting to the in-process server so
++wineserver's hot syscalls (kevent, read, write, poll, pread, pwrite,
++writev, sendmsg, recvmsg) also use the unhooked [0x400..0x5ff] mirror
++once SUD advertises KSTUFF_SUD_CAP_NATIVE_ALIAS.
++---
++ dlls/ntdll/unix/server.c | 6 ++++++
++ 1 file changed, 6 insertions(+)
++
++diff --git a/dlls/ntdll/unix/server.c b/dlls/ntdll/unix/server.c
++--- a/dlls/ntdll/unix/server.c
+++++ b/dlls/ntdll/unix/server.c
++@@ -1992,6 +1992,12 @@ static int connect_inprocess_server(void)
++ #ifdef __PROSPERO__
++     {
++         void (*set_remote)( int (*)( pid_t, long, int ) ) = dlsym( module, "pw_wine_set_remote_kill" );
++         if (set_remote && ps5_remote_kill) set_remote( ps5_remote_kill );
++     }
+++    {
+++        extern void pw_sud_alias_register_peer( void (*peer)( uintptr_t, long ) ) __attribute__((weak));
+++        void (*enable_server_sud)( uintptr_t, long ) = dlsym( module, "pw_sud_alias_enable" );
+++        if (enable_server_sud && pw_sud_alias_register_peer)
+++            pw_sud_alias_register_peer( enable_server_sud );
+++    }
++ #endif
++     if ((fd = connect_server( nls_dir )) == -1)
++         fatal_error( "the in-process server %s did not start\n", module_path );
++-- 
++2.43.0
+diff --git a/wine/ps5/pw_sud_alias_libc.c b/wine/ps5/pw_sud_alias_libc.c
+index d6d38d3..dd20ba4 100644
+--- a/wine/ps5/pw_sud_alias_libc.c
++++ b/wine/ps5/pw_sud_alias_libc.c
+@@ -3,30 +3,49 @@
+  * unhooked native alias table [0x400..0x5ff] when KSTUFF_SUD_CAP_NATIVE_ALIAS
+  * (0x2) is advertised by KSTUFF_SUD_MODE_QUERY. Falls back directly to the
+  * real libkernel entry when SUD or the native alias capability is inactive. */
+-#include <poll.h>
+-#include <sched.h>
+-#include <stdint.h>
++#include <sys/types.h>
++#include <sys/event.h>
+ #include <sys/socket.h>
+ #include <sys/syscall.h>
+-#include <sys/types.h>
+ #include <sys/uio.h>
++#include <poll.h>
++#include <sched.h>
++#include <stdint.h>
+ #include <unistd.h>
+ 
++typedef void (*pw_sud_peer_fn)(uintptr_t entry, long alias_base);
++
+ static uintptr_t pw_sud_syscall_entry;
+ static long pw_sud_alias_base;
++static pw_sud_peer_fn pw_sud_peer;
+ 
+ void pw_sud_alias_enable(uintptr_t entry, long alias_base)
+ {
++    pw_sud_peer_fn peer;
+     if (!entry || !alias_base) return;
+     __atomic_store_n(&pw_sud_syscall_entry, entry, __ATOMIC_RELAXED);
+     __atomic_store_n(&pw_sud_alias_base, alias_base, __ATOMIC_RELEASE);
++    peer = __atomic_load_n(&pw_sud_peer, __ATOMIC_ACQUIRE);
++    if (peer) peer(entry, alias_base);
++}
++
++void pw_sud_alias_register_peer(pw_sud_peer_fn peer)
++{
++    long base;
++    if (!peer) return;
++    __atomic_store_n(&pw_sud_peer, peer, __ATOMIC_RELEASE);
++    base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base) peer(__atomic_load_n(&pw_sud_syscall_entry, __ATOMIC_RELAXED), base);
+ }
+ 
+ /* Invokes syscall NUMBER through libkernel's syscall; jb cerror; ret stub at
+- * ENTRY, passing up to 4 arguments in FreeBSD syscall ABI registers
+- * (rdi, rsi, rdx, r10). Preserves libkernel's exact errno / -1 error path. */
++ * ENTRY, passing up to 4 or 6 arguments in FreeBSD syscall ABI registers
++ * (rdi, rsi, rdx, r10, r8, r9). Preserves libkernel's exact errno / -1 path. */
+ extern long pw_sud_syscall4(uintptr_t entry, long number,
+                             long a1, long a2, long a3, long a4);
++extern long pw_sud_syscall6(uintptr_t entry, long number,
++                            long a1, long a2, long a3, long a4,
++                            long a5, long a6);
+ __asm__(
+     ".text\n"
+     ".p2align 4\n"
+@@ -45,6 +64,24 @@ __asm__(
+     "addq $8,%rsp\n"
+     "ret\n"
+     ".size pw_sud_syscall4,.-pw_sud_syscall4\n"
++    ".p2align 4\n"
++    ".globl pw_sud_syscall6\n"
++    ".hidden pw_sud_syscall6\n"
++    ".type pw_sud_syscall6,@function\n"
++    "pw_sud_syscall6:\n"
++    "movq %rdi,%r11\n"
++    "movq %rsi,%rax\n"
++    "movq %rdx,%rdi\n"
++    "movq %rcx,%rsi\n"
++    "movq %r8,%rdx\n"
++    "movq %r9,%r10\n"
++    "movq 8(%rsp),%r8\n"
++    "movq 16(%rsp),%r9\n"
++    "subq $8,%rsp\n"
++    "callq *%r11\n"
++    "addq $8,%rsp\n"
++    "ret\n"
++    ".size pw_sud_syscall6,.-pw_sud_syscall6\n"
+ );
+ 
+ extern ssize_t __real_read(int fd, void *buf, size_t count);
+@@ -56,6 +93,9 @@ extern int __real_poll(struct pollfd *fds, nfds_t nfds, int timeout);
+ extern ssize_t __real_sendmsg(int s, const struct msghdr *msg, int flags);
+ extern ssize_t __real_recvmsg(int s, struct msghdr *msg, int flags);
+ extern int __real_sched_yield(void);
++extern int __real_kevent(int kq, const struct kevent *changelist, int nchanges,
++                         struct kevent *eventlist, int nevents,
++                         const struct timespec *timeout);
+ 
+ ssize_t __wrap_read(int fd, void *buf, size_t count)
+ {
+@@ -136,3 +176,16 @@ int __wrap_sched_yield(void)
+         return (int)pw_sud_syscall4(pw_sud_syscall_entry, base + SYS_sched_yield, 0, 0, 0, 0);
+     return __real_sched_yield();
+ }
++
++int __wrap_kevent(int kq, const struct kevent *changelist, int nchanges,
++                  struct kevent *eventlist, int nevents,
++                  const struct timespec *timeout)
++{
++    long base = __atomic_load_n(&pw_sud_alias_base, __ATOMIC_ACQUIRE);
++    if (base)
++        return (int)pw_sud_syscall6(pw_sud_syscall_entry, base + SYS_kevent,
++                                    (long)kq, (long)(uintptr_t)changelist, (long)nchanges,
++                                    (long)(uintptr_t)eventlist, (long)nevents,
++                                    (long)(uintptr_t)timeout);
++    return __real_kevent(kq, changelist, nchanges, eventlist, nevents, timeout);
++}
+-- 
+2.43.0
+
