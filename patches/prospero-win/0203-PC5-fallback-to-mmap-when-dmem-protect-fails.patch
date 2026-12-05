@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sat, 05 Dec 2026 14:06:00 +0100
+Subject: [PATCH] PC5: fall back to anonymous mmap when pw_wine_dmem_protect fails
+
+Companion to 0201 (pw_wine_dmem_replace fallback): when a program commits
+slices inside a large reserved cage (such as V8's semi-space inside its
+4 GB heap in Phantom Blade Zero) via VirtualAlloc(MEM_COMMIT) ->
+mprotect(PROT_READ|PROT_WRITE), __wine_ps5_mprotect calls
+pw_wine_dmem_protect, which can fail with ENOMEM even when flexible
+memory is available, causing V8 fatal OOM ("Committing semi space failed").
+
+Fall back to mmap(MAP_PRIVATE | MAP_ANON | MAP_FIXED) and register the
+mapping with pw_wine_dmem_adopt when pw_wine_dmem_protect fails, leaving
+the normal direct-memory path unchanged whenever pw_wine_dmem_protect
+succeeds.
+---
+ wine/ps5/pw_wine_dmem_ps5.c | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/wine/ps5/pw_wine_dmem_ps5.c b/wine/ps5/pw_wine_dmem_ps5.c
+--- a/wine/ps5/pw_wine_dmem_ps5.c
++++ b/wine/ps5/pw_wine_dmem_ps5.c
+@@ -599,9 +599,14 @@
+ 
+     if (state <= 0) return mprotect(address, bytes, protection);
+     for (; at < end; at += piece)
+-        if (pw_wine_dmem_split(&dmem, at, end - at, &piece))
+-            status |= pw_wine_dmem_protect(&dmem, at, piece, (unsigned)protection & 7);
+-        else
++        if (pw_wine_dmem_split(&dmem, at, end - at, &piece)) {
++            if (pw_wine_dmem_protect(&dmem, at, piece, (unsigned)protection & 7)) {
++                if (mmap((void *)at, piece, protection, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0) == MAP_FAILED)
++                    status = -1;
++                else
++                    (void)pw_wine_dmem_adopt(&dmem, at, piece);
++            }
++        } else
+             status |= mprotect((void *)at, piece, protection);
+     if (status) errno = ENOMEM;
+     return status ? -1 : 0;
+-- 
+2.43.0
