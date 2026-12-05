@@ -10687,6 +10687,22 @@ static void test_steam(void)
     pc5_controls_save(root_steam, "steamgame", &controls);
     pc5_controls_load(root_steam, "steamgame", &controls);
     CHECK(controls.cpu_cores == 8, "CPU cores 8 kept");
+    /* Deep UE5 plugin path (8 levels down, as in Bodycam's SteamCorePro_5.5). */
+    {
+        char deep_game[PC5_PATH], deep_exe[PC5_PATH], deep_dll[PC5_PATH];
+        char deep_found[PC5_STEAM_DLLS][PC5_PATH];
+        path(deep_game, sizeof(deep_game), "%s/deep-ue5", root_steam);
+        path(deep_exe, sizeof(deep_exe), "%s/Bodycam/Binaries/Win64/Bodycam-Win64-Shipping.exe", deep_game);
+        path(deep_dll, sizeof(deep_dll),
+             "%s/Bodycam/Plugins/SteamCorePro_5.5/Source/ThirdParty/SteamLibrary/redistributable_bin/Win64/steam_api64.dll",
+             deep_game);
+        write_text(deep_exe, "MZ");
+        write_text(deep_dll, "MZ");
+        CHECK(pc5_steam_find(root_steam, "deep-ue5", deep_game, deep_exe, deep_found, PC5_STEAM_DLLS) == 1 &&
+                  !strcmp(deep_found[0],
+                          "Bodycam/Plugins/SteamCorePro_5.5/Source/ThirdParty/SteamLibrary/redistributable_bin/Win64/steam_api64.dll"),
+              "UE5 plugin steam_api64.dll found 8 levels deep");
+    }
 }
 
 /* An old Unity game: its program imports OpenGL, names d3d9.dll and has its _Data folder

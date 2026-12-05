@@ -13,7 +13,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-enum { FIND_DEPTH = 6, FIND_ENTRIES = 40000 };
+/* Deep UE5 plugin trees (such as Bodycam's Bodycam/Plugins/SteamCorePro_5.5/Source/ThirdParty/
+ * SteamLibrary/redistributable_bin/Win64/steam_api64.dll) place steam_api64.dll 8 levels down. */
+enum { FIND_DEPTH = 10, FIND_ENTRIES = 40000 };
 
 static void find_in(const char *dir, const char *relative, int depth, int *visited, char found[][PC5_PATH], int max,
                     int *count)
