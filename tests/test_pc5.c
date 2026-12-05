@@ -734,6 +734,17 @@ static void test_pe(void)
                       !pc5_pe_unreal_d3d12(re4, PC5_IMPORT_D3D9) && !pc5_pe_unreal_d3d12(lone, PC5_IMPORT_DXGI) &&
                       !pc5_pe_unreal_d3d12(lone, PC5_IMPORT_D3D9),
                   "Resident Evil 4 (2023) by its name and its engine's data, not the 2007 port");
+            /* Resident Evil Village (#861): same RE Engine dynamic Direct3D 12 load. */
+            char re8[PC5_PATH], re8_pak[PC5_PATH], re8_lone[PC5_PATH];
+            path(re8, sizeof(re8), "%s/re8-village/re8.exe", work);
+            write_text(re8, "MZ ... dxgi.dll ...");
+            path(re8_pak, sizeof(re8_pak), "%s/re8-village/re_chunk_000.pak", work);
+            write_text(re8_pak, "chunk");
+            path(re8_lone, sizeof(re8_lone), "%s/re8-empty/re8.exe", work);
+            write_text(re8_lone, "MZ ... dxgi.dll ...");
+            CHECK(pc5_pe_unreal_d3d12(re8, PC5_IMPORT_DXGI) && pc5_pe_unreal_d3d12(re8, 0) &&
+                      !pc5_pe_unreal_d3d12(re8, PC5_IMPORT_D3D9) && !pc5_pe_unreal_d3d12(re8_lone, PC5_IMPORT_DXGI),
+                  "Resident Evil Village (#861) by re8.exe and re_chunk_000.pak");
         }
         /* Another folder of Binaries (Gears Tactics' Steam), but not a 32-bit one's, Binaries
          * itself or a folder only ending in it. */
