@@ -124,6 +124,10 @@ typedef struct Pc5Controls {
     int stretch;                  /* 1: the picture stretched to fill the 16:9 screen, 0: its own shape */
     int cpu_sharing;              /* 1: the game's threads take turns on the CPUs, as on a PC (prospero-win's
                                    * [runtime] thread_scheduling); 0: each keeps its CPU until it waits */
+    /* Limit how many CPU cores Wine reports to the game (Wine patch 0958, CPU_TOPOLOGY):
+     * 0 (All, the default) leaves every PS5 core visible; 4, 6 or 8 caps it to that many.
+     * "cpu_cores = all|4|6|8". */
+    int cpu_cores;
     Pc5Graphics graphics;         /* who turns the game's Direct3D or DirectDraw into Vulkan */
     int steam_off;                /* 1: Valve's steam_api DLL as the game has it; 0, Auto: the Steam emulator (pc5_steam.h) */
     /* 1: the Windows system calls a game makes directly reach Wine (kstuff-ng's Syscall User

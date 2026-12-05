@@ -7313,6 +7313,27 @@ static void test_game(const char *fonts_path)
         pc5_controls_save(game_root, "liberty", &controls);
         pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
         CHECK(!getenv("WINE_PS5_SUD"), "and off again");
+        /* CPU cores: unset (All) by default, 4/6/8 set CPU_TOPOLOGY for Wine. */
+        CHECK(!getenv("CPU_TOPOLOGY") && !getenv("WINE_CPU_TOPOLOGY"), "all CPU cores by default");
+        controls.cpu_cores = 4;
+        pc5_controls_save(game_root, "liberty", &controls);
+        pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+        env = getenv("CPU_TOPOLOGY");
+        CHECK(env && !strcmp(env, "4:0,1,2,3"), "4 CPU cores sets CPU_TOPOLOGY: %s", env ? env : "(none)");
+        controls.cpu_cores = 6;
+        pc5_controls_save(game_root, "liberty", &controls);
+        pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+        env = getenv("CPU_TOPOLOGY");
+        CHECK(env && !strcmp(env, "6:0,1,2,3,4,5"), "6 CPU cores sets CPU_TOPOLOGY: %s", env ? env : "(none)");
+        controls.cpu_cores = 8;
+        pc5_controls_save(game_root, "liberty", &controls);
+        pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+        env = getenv("CPU_TOPOLOGY");
+        CHECK(env && !strcmp(env, "8:0,1,2,3,4,5,6,7"), "8 CPU cores sets CPU_TOPOLOGY: %s", env ? env : "(none)");
+        controls.cpu_cores = 0;
+        pc5_controls_save(game_root, "liberty", &controls);
+        pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+        CHECK(!getenv("CPU_TOPOLOGY"), "and All unsets CPU_TOPOLOGY again");
         /* Sound output: the speakers the game is offered, stereo by default. */
         env = getenv("WINE_PS5_SPEAKERS");
         CHECK(env && !strcmp(env, "2"), "stereo by default: %s", env ? env : "(none)");
@@ -8627,11 +8648,20 @@ static void test_screens(const char *fonts)
     CHECK(controls_has("orbital-nine", "cpu_sharing = on\n"), "CPU sharing on");
     press(ui, PC5_KEY_RIGHT, &canvas);
     CHECK(controls_has("orbital-nine", "cpu_sharing = off\n"), "then off");
-    press(ui, PC5_KEY_DOWN, &canvas);       /* the last row of Graphics: still CPU sharing */
+    press(ui, PC5_KEY_DOWN, &canvas);       /* CPU cores: 4, 6, 8, All, and still the last row of Graphics */
     press(ui, PC5_KEY_ACCEPT, &canvas);
-    CHECK(controls_has("orbital-nine", "cpu_sharing = on\n"), "the last row: CPU sharing");
-    press(ui, PC5_KEY_ACCEPT, &canvas);
-    CHECK(controls_has("orbital-nine", "cpu_sharing = off\n"), "and off");
+    CHECK(controls_has("orbital-nine", "cpu_cores = 4\n"), "CPU cores: 4");
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    CHECK(controls_has("orbital-nine", "cpu_cores = 6\n"), "then 6");
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    CHECK(controls_has("orbital-nine", "cpu_cores = 8\n"), "then 8");
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    CHECK(controls_has("orbital-nine", "cpu_cores = all\n"), "then All again");
+    press(ui, PC5_KEY_DOWN, &canvas);       /* the last row of Graphics: still CPU cores */
+    press(ui, PC5_KEY_LEFT, &canvas);
+    CHECK(controls_has("orbital-nine", "cpu_cores = 8\n"), "the last row: CPU cores");
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    CHECK(controls_has("orbital-nine", "cpu_cores = all\n"), "and All");
     press(ui, PC5_KEY_BACK, &canvas);       /* the first page again, on Graphics */
     CHECK(!strcmp(pc5_ui_screen(ui), "game-menu"), "Back: the first page: %s", pc5_ui_screen(ui));
     press(ui, PC5_KEY_DOWN, &canvas);       /* Sound output: Stereo, 5.1, 7.1 and round, both ways */
@@ -10644,6 +10674,19 @@ static void test_steam(void)
     pc5_controls_save(root_steam, "steamgame", &controls);
     pc5_controls_load(root_steam, "steamgame", &controls);
     CHECK(controls.direct_syscalls && controls.steam_off, "On kept, beside the Steam emulator's Off");
+    CHECK(controls.cpu_cores == 0, "CPU cores All by default");
+    controls.cpu_cores = 4;
+    pc5_controls_save(root_steam, "steamgame", &controls);
+    pc5_controls_load(root_steam, "steamgame", &controls);
+    CHECK(controls.cpu_cores == 4, "CPU cores 4 kept");
+    controls.cpu_cores = 6;
+    pc5_controls_save(root_steam, "steamgame", &controls);
+    pc5_controls_load(root_steam, "steamgame", &controls);
+    CHECK(controls.cpu_cores == 6, "CPU cores 6 kept");
+    controls.cpu_cores = 8;
+    pc5_controls_save(root_steam, "steamgame", &controls);
+    pc5_controls_load(root_steam, "steamgame", &controls);
+    CHECK(controls.cpu_cores == 8, "CPU cores 8 kept");
 }
 
 /* An old Unity game: its program imports OpenGL, names d3d9.dll and has its _Data folder

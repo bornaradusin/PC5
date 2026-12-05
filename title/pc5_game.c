@@ -2387,7 +2387,7 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
      * whose large-address flag asks for it, as on Windows), and CPU sharing, which Wine's server
      * reads (patch 0882, WINE_PS5_SCHED=1; the profile says it too, but PC5 writes
      * only the profiles of the games it installed). */
-    int memory_4gb = 0, stretch = 0, cpu_sharing = 0, video_memory_full = 0, video_memory_mb = 0, pointer_hide = 0;
+    int memory_4gb = 0, stretch = 0, cpu_sharing = 0, cpu_cores = 0, video_memory_full = 0, video_memory_mb = 0, pointer_hide = 0;
     int surround = 0, direct_syscalls = 0;
     game->create_kept = 0;
     game->fps_cap = 0;
@@ -2399,6 +2399,7 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
         memory_4gb = controls.memory_4gb;
         stretch = controls.stretch;
         cpu_sharing = controls.cpu_sharing;
+        cpu_cores = controls.cpu_cores;
         video_memory_full = controls.video_memory_full;
         video_memory_mb = controls.video_memory_mb >= 512 && controls.video_memory_mb <= 6144 ? controls.video_memory_mb : 0;
         pointer_hide = controls.pointer_hide;
@@ -2497,6 +2498,14 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     else setenv("PW_LARGE_ADDRESS_AWARE", "0", 1);
     if (cpu_sharing) setenv("WINE_PS5_SCHED", "1", 1);
     else unsetenv("WINE_PS5_SCHED");
+    /* CPU cores (Graphics): limit how many logical CPUs Wine reports (Wine patch 0958,
+     * CPU_TOPOLOGY). 0 (All) leaves every PS5 core visible; env.txt, applied after, can
+     * still set CPU_TOPOLOGY or WINE_CPU_TOPOLOGY itself. */
+    unsetenv("WINE_CPU_TOPOLOGY");
+    if (cpu_cores == 4) setenv("CPU_TOPOLOGY", "4:0,1,2,3", 1);
+    else if (cpu_cores == 6) setenv("CPU_TOPOLOGY", "6:0,1,2,3,4,5", 1);
+    else if (cpu_cores == 8) setenv("CPU_TOPOLOGY", "8:0,1,2,3,4,5,6,7", 1);
+    else unsetenv("CPU_TOPOLOGY");
     /* Direct system calls (Manage): kstuff-ng's Syscall User Dispatch only for a game that asks
      * for it (Wine patches 1058 and 1069), as it sends every syscall of the game through kstuff. */
     if (direct_syscalls) setenv("WINE_PS5_SUD", "1", 1);
@@ -2529,13 +2538,13 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     if (path[0]) setenv("WINEPATH", path, 1);
     else unsetenv("WINEPATH");
     say(game, "PC5 game fps=%d overlay=%#x corner=%d vibration=%d light=%d triggers=%d trigger_rumble=%d "
-        "trigger_resistance=%d tint=%06x frame_generation=%d fps_cap=%d memory_32bit=%s aspect_ratio=%s cpu_sharing=%d high_refresh=%d speakers=%d direct_system_calls=%d",
+        "trigger_resistance=%d tint=%06x frame_generation=%d fps_cap=%d memory_32bit=%s aspect_ratio=%s cpu_sharing=%d cpu_cores=%d high_refresh=%d speakers=%d direct_system_calls=%d",
         game->settings.fps,
         pc5_game_overlay_lines(&game->settings), (int)game->settings.fps_corner, game->settings.vibration,
         (int)game->settings.light_bar, (int)game->settings.triggers, game->settings.trigger_rumble,
         game->settings.trigger_resistance, (unsigned)game->cover_tint, game->frame_generation,
         game->frame_generation ? 0 : game->fps_cap, memory_4gb ? "4gb" : "auto",
-        stretch ? "stretch" : "keep", cpu_sharing, game->settings.high_refresh,
+        stretch ? "stretch" : "keep", cpu_sharing, cpu_cores, game->settings.high_refresh,
         surround == 2 ? 8 : surround == 1 ? 6 : 2, direct_syscalls);
 }
 

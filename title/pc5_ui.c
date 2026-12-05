@@ -211,13 +211,13 @@ static int page_rows(const Pc5Settings *set, int page, int offer_update, Setting
 /* The game's groups and media submenus each have their own page. */
 typedef enum GameRow {
     GR_PLAY, GR_CONTROLLER, GR_BUTTONS, GR_CREATE, GR_POINTER, GR_GRAPHICS, GR_SOUND, GR_APPEARANCE, GR_MANAGE,
-    GR_GRAPHICS_API, GR_FRAMEGEN, GR_FPS_CAP, GR_RESOLUTION, GR_ASPECT, GR_MEMORY, GR_VIDEO_MEMORY, GR_CPU_SHARING,
+    GR_GRAPHICS_API, GR_FRAMEGEN, GR_FPS_CAP, GR_RESOLUTION, GR_ASPECT, GR_MEMORY, GR_VIDEO_MEMORY, GR_CPU_SHARING, GR_CPU_CORES,
     GR_KNOWN, GR_COVER, GR_BACKGROUND, GR_HOME, GR_ICON, GR_MUSIC, GR_MUSIC_CLEAR,
     GR_BACKGROUND_IMAGE, GR_BACKGROUND_VIDEO, GR_VIDEO_CLEAR, GR_MEDIA_OPTIONS, GR_MUSIC_FILE, GR_VIDEO_FILE,
     GR_MEDIA, GR_LOADING, GR_LOADING_FILE, GR_LOADING_BACKGROUND, GR_LOADING_CLEAR,
     GR_PROGRAM, GR_STEAM, GR_DIRECT_SYSCALLS, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL
 } GameRow;
-enum { GAME_ROWS = 9, GAME_PAGES = 9, GP_MAIN = 0, GP_GRAPHICS = 1, GP_APPEARANCE = 2, GP_MANAGE = 3, GP_BACKGROUND = 4,
+enum { GAME_ROWS = 10, GAME_PAGES = 9, GP_MAIN = 0, GP_GRAPHICS = 1, GP_APPEARANCE = 2, GP_MANAGE = 3, GP_BACKGROUND = 4,
        GP_MUSIC = 5, GP_VIDEO = 6, GP_MEDIA = 7, GP_LOADING = 8 };
 static const char *const game_page_titles[GAME_PAGES] = { "", N_("Graphics"), N_("Appearance"), N_("Manage"), N_("Background"),
                                                         N_("Library music"), N_("Background video"),
@@ -260,6 +260,7 @@ static int game_rows(const Pc5Controls *controls, int kind, int page, GameRow ro
         if (kind & GAME_32BIT) rows[n++] = GR_MEMORY;
         if (kind & (GAME_32BIT | GAME_DXGI)) rows[n++] = GR_VIDEO_MEMORY;
         rows[n++] = GR_CPU_SHARING;
+        rows[n++] = GR_CPU_CORES;
         break;
     case GP_APPEARANCE:
         rows[n++] = GR_MEDIA;
@@ -5892,6 +5893,12 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             ui->controls.cpu_sharing = !ui->controls.cpu_sharing;
             controls_changed(ui);
             ui->dirty = 1;
+        } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_CPU_CORES) {
+            static const int core_choices[4] = { 0, 4, 6, 8 };
+            int cur = ui->controls.cpu_cores == 4 ? 1 : ui->controls.cpu_cores == 6 ? 2 : ui->controls.cpu_cores == 8 ? 3 : 0;
+            ui->controls.cpu_cores = core_choices[(cur + ((k & PC5_KEY_LEFT) ? 3 : 1)) % 4];
+            controls_changed(ui);
+            ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_STEAM) {
             ui->controls.steam_off = !ui->controls.steam_off;
             controls_changed(ui);
@@ -7624,6 +7631,12 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
         *text = ui->controls.cpu_sharing ? T("The game's work takes turns, as on a PC: steadier for some games") : T("Fastest for most games; turn on if it freezes or stutters");
         *value = ui->controls.cpu_sharing ? T("On") : T("Off");
         break;
+    case GR_CPU_CORES:
+        *label = T("CPU cores");
+        *text = ui->controls.cpu_cores ? T("Limits how many processor cores the game sees; All for most games")
+                                       : T("All of the console's cores; try 4 if a game hangs or won't start");
+        *value = ui->controls.cpu_cores == 4 ? "4" : ui->controls.cpu_cores == 6 ? "6" : ui->controls.cpu_cores == 8 ? "8" : T("All");
+        break;
     case GR_COVER:
         *label = T("Cover");
         *text = T("Another of those found, or search by another name");
@@ -7867,6 +7880,11 @@ static int setting_about(Pc5Ui *ui, GameRow row, const char *lines[6])
         lines[n++] = T("Off: the fastest for most games.");
         lines[n++] = T("On: the game's work takes turns, as on a PC. Try it if the game freezes, stutters or hangs while loading; it can be a little slower.");
         break;
+    case GR_CPU_CORES:
+        lines[n++] = T("Limits how many processor cores the game is told the console has.");
+        lines[n++] = T("All: every core, right for most games.");
+        lines[n++] = T("4, 6 or 8: try 4 for a game that hangs on a black screen or runs badly with all cores, such as SP Football Life 2027.");
+        break;
     case GR_DIRECT_SYSCALLS:
         lines[n++] = T("A few games skip Windows' usual functions and call the system directly, as SP Football Life 2027 does. The console refuses those calls.");
         lines[n++] = T("On: PC5 passes them on, so such a game can start. It needs kstuff-ng with SUD; with other kstuff it changes nothing.");
@@ -7941,7 +7959,7 @@ static void game_menu_screen(Pc5Ui *ui, Pc5Canvas *c, int chosen)
     }
     GameRow row = chosen >= 0 && chosen < count ? rows[chosen] : GR_PLAY;
     int changes = row == GR_CONTROLLER || row == GR_FRAMEGEN || row == GR_FPS_CAP || row == GR_RESOLUTION || row == GR_ASPECT ||
-                  row == GR_MEMORY || row == GR_VIDEO_MEMORY || row == GR_CPU_SHARING || row == GR_HOME || row == GR_STEAM || row == GR_DIRECT_SYSCALLS ||
+                  row == GR_MEMORY || row == GR_VIDEO_MEMORY || row == GR_CPU_SHARING || row == GR_CPU_CORES || row == GR_HOME || row == GR_STEAM || row == GR_DIRECT_SYSCALLS ||
                   row == GR_SOUND;
     const char *about_lines[6];
     int has_about = setting_about(ui, row, about_lines) > 0;

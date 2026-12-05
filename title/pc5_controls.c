@@ -312,6 +312,11 @@ static void controls_parse(char *data, Pc5Controls *controls)
         } else if (!strcmp(name, "cpu_sharing")) {
             if (!strcmp(value, "on")) controls->cpu_sharing = 1;
             else if (!strcmp(value, "off")) controls->cpu_sharing = 0;
+        } else if (!strcmp(name, "cpu_cores")) {
+            if (!strcmp(value, "all")) controls->cpu_cores = 0;
+            else if (!strcmp(value, "4")) controls->cpu_cores = 4;
+            else if (!strcmp(value, "6")) controls->cpu_cores = 6;
+            else if (!strcmp(value, "8")) controls->cpu_cores = 8;
         } else if (!strcmp(name, "speakers")) {
             if (!strcmp(value, "2")) controls->surround = 0;
             else if (!strcmp(value, "6")) controls->surround = 1;
@@ -383,6 +388,7 @@ int pc5_controls_save(const char *root, const char *id, const Pc5Controls *contr
                                    "# Triangle on the game, then Resolution\nresolution = %s\n"
                                    "# Triangle on the game, then Aspect ratio\naspect_ratio = %s\n"
                                    "# Triangle on the game, then Stutter fix\ncpu_sharing = %s\n"
+                                   "# Triangle on the game, then Graphics, then CPU cores: all, 4, 6 or 8\ncpu_cores = %s\n"
                                    "# Triangle on the game, then Graphics mode: auto, wine_vulkan (Alternative), wine (Compatibility), wine_2d (2D only) or windows_only (Windows only)\ngraphics_api = %s\n"
                                    "# Triangle on the game, then Manage, then Steam emulator: auto or off\n"
                                    "steam_emulator = %s\n"
@@ -404,6 +410,7 @@ int pc5_controls_save(const char *root, const char *id, const Pc5Controls *contr
                             pc5_video_memory_key(controls),
                             controls->resolution == 2 ? "2160p" : controls->resolution == 1 ? "1440p" : "1080p",
                             controls->stretch ? "stretch" : "keep", controls->cpu_sharing ? "on" : "off",
+                            controls->cpu_cores == 4 ? "4" : controls->cpu_cores == 6 ? "6" : controls->cpu_cores == 8 ? "8" : "all",
                             graphics_keys[controls->graphics % PC5_GRAPHICS_COUNT], controls->steam_off ? "off" : "auto",
                             controls->direct_syscalls ? "on" : "off",
                             controls->pointer_hide ? "hides" : "shown", controls->create_kept ? "kept" : "sent",
