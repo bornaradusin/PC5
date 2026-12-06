@@ -9,8 +9,8 @@ slot at 0x7ffe1000 shares a host page with read-only KUSER_SHARED_DATA
 set_process_instrumentation_callback, NtSetInformationProcess with
 ProcessInstrumentationCallback faults with STATUS_ACCESS_VIOLATION.
 ---
- ...s5-mprotect-host-page-for-instrumentation-callback.patch | 34 +++++++++++++++++++++
- 1 file changed, 34 insertions(+)
+ ...s5-mprotect-host-page-for-instrumentation-callback.patch | 39 +++++++++++++++++++++
+ 1 file changed, 39 insertions(+)
  create mode 100644 wine/patches/1070-ntdll-ps5-mprotect-host-page-for-instrumentation-callback.patch
 
 diff --git a/wine/patches/1070-ntdll-ps5-mprotect-host-page-for-instrumentation-callback.patch b/wine/patches/1070-ntdll-ps5-mprotect-host-page-for-instrumentation-callback.patch
@@ -18,7 +18,7 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/wine/patches/1070-ntdll-ps5-mprotect-host-page-for-instrumentation-callback.patch
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,39 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
 +Date: Sun, 06 Dec 2026 20:00:00 +0100
@@ -28,13 +28,13 @@ index 0000000..1111111
 +with read-only KUSER_SHARED_DATA. Temporarily lift PROT_WRITE around the
 +InterlockedExchangePointer update, matching signal_init_process.
 +---
-+ dlls/ntdll/unix/signal_x86_64.c | 7 ++++++-
-+ 1 file changed, 6 insertions(+), 1 deletion(-)
++ dlls/ntdll/unix/signal_x86_64.c | 11 +++++++++--
++ 1 file changed, 9 insertions(+), 2 deletions(-)
 +
 +diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
 +--- a/dlls/ntdll/unix/signal_x86_64.c
 ++++ b/dlls/ntdll/unix/signal_x86_64.c
-+@@ -760,16 +760,19 @@ static pthread_mutex_t instrumentation_callback_mutex = PTHREAD_MUTEX_INITIALIZE
++@@ -551,12 +551,19 @@
 + void set_process_instrumentation_callback( void *callback )
 + {
 +     void *ptr = (char *)user_shared_data + page_size;
@@ -44,14 +44,16 @@ index 0000000..1111111
 + 
 +     server_enter_uninterrupted_section( &instrumentation_callback_mutex, &sigset );
 +     old = InterlockedExchangePointer( &instrumentation_callback, callback );
-+     if ((!old && callback) || (old && !callback))
-+     {
-+         void *target = callback ? (void *)__wine_syscall_dispatcher_instrumentation
-+                                 : (void *)__wine_syscall_dispatcher;
++-    if (!old && callback)      InterlockedExchangePointer( ptr, __wine_syscall_dispatcher_instrumentation );
++-    else if (old && !callback) InterlockedExchangePointer( ptr, __wine_syscall_dispatcher );
+++    if ((!old && callback) || (old && !callback))
+++    {
+++        void *target = callback ? (void *)__wine_syscall_dispatcher_instrumentation
+++                                : (void *)__wine_syscall_dispatcher;
 ++        if (host_page > page_size) mprotect( user_shared_data, host_page, PROT_READ | PROT_WRITE );
-+         InterlockedExchangePointer( ptr, target );
+++        InterlockedExchangePointer( ptr, target );
 ++        if (host_page > page_size) mprotect( user_shared_data, host_page, PROT_READ );
-+     }
+++    }
 +     server_leave_uninterrupted_section( &instrumentation_callback_mutex, &sigset );
 + }
 +-- 
