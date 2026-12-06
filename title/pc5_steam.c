@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: Steam's library swapped for gbe_fork's, and Steam's DRM wrapper recognised (pc5_steam.h). */
 #include "pc5_steam.h"
+#include "pc5_steam_base.h"
 #include "pc5_identity.h"
 #include "pc5_pe.h"
 
@@ -306,8 +307,30 @@ static int write_settings(const char *dll, const char *valve, const char *game_d
             pc5_buf_free(&data);
         }
     }
-    if (write_if_missing(settings, "configs.user.ini", user, sizeof(user) - 1) ||
-        write_if_missing(settings, "configs.main.ini", main_ini, sizeof(main_ini) - 1) ||
+    char account[PC5_NAME] = "", refresh[4200] = "";
+    uint64_t steamid = 0;
+    int has_online_user = !steam_session(account, sizeof(account), refresh, sizeof(refresh), &steamid) &&
+                          account[0] && steamid != 0;
+    memset(refresh, 0, sizeof(refresh));
+    if (has_online_user) {
+        char user_ini[320];
+        int un = snprintf(user_ini, sizeof(user_ini),
+                          "# PC5: Steam Online identity for gbe_fork\n[user::general]\naccount_name=%s\naccount_steamid=%llu\nlanguage=english\n",
+                          account, (unsigned long long)steamid);
+        if (un > 0 && (size_t)un < sizeof(user_ini) && !pc5_join(file, sizeof(file), settings, "configs.user.ini")) {
+            Pc5Buf cur = { 0 };
+            int overwrite = !pc5_exists(file);
+            if (!overwrite && !pc5_read_file(file, &cur, 4096) && !pc5_buf_terminate(&cur)) {
+                if (strstr((const char *)cur.data, "# PC5:") && !strstr((const char *)cur.data, "account_steamid="))
+                    overwrite = 1;
+            }
+            pc5_buf_free(&cur);
+            if (overwrite && pc5_write_file(file, user_ini, (size_t)un)) return -1;
+        }
+    } else if (write_if_missing(settings, "configs.user.ini", user, sizeof(user) - 1)) {
+        return -1;
+    }
+    if (write_if_missing(settings, "configs.main.ini", main_ini, sizeof(main_ini) - 1) ||
         write_if_missing(settings, "configs.app.ini", app_ini, sizeof(app_ini) - 1))
         return -1;
     Pc5Buf original = { 0 }, interfaces = { 0 };
@@ -456,14 +479,24 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
     char note[PC5_PATH];
     uint32_t known = on && count ? known_app_id(root, id, game_dir, NULL, 0) : 0;
     if (app_id_note(root, id, note, sizeof(note))) known = 0;
+    int online_signed_in = on && pc5_steam_signed_in(NULL, 0);
     for (int i = 0; i < count && !status; i++) {
-        char dll[PC5_PATH], valve[PC5_PATH], emulator[PC5_PATH];
+        char dll[PC5_PATH], valve[PC5_PATH], emulator[PC5_PATH], online_dll[PC5_PATH], gbe_side[PC5_PATH];
         const char *name = strrchr(found[i], '/');
         name = name ? name + 1 : found[i];
         int bits64 = !strcasecmp(name, "steam_api64.dll");
         if (pc5_join(dll, sizeof(dll), game_dir, found[i]) || pc5_format(valve, sizeof(valve), "%s.pc5-valve", dll) ||
             pc5_format(emulator, sizeof(emulator), "%s/pc5/steam/%s", app, bits64 ? "steam_api64.dll" : "steam_api.dll"))
             continue;
+        char dir[PC5_PATH];
+        pc5_copy(dir, sizeof(dir), dll);
+        char *slash = strrchr(dir, '/');
+        if (slash) *slash = 0;
+        int has_gbe_side = bits64 && !pc5_join(gbe_side, sizeof(gbe_side), dir, "steam_api64_gbe.dll");
+        int use_online = online_signed_in && bits64 && has_gbe_side &&
+                         !pc5_format(online_dll, sizeof(online_dll), "%s/pc5/steam/steam_api64_online.dll", app) &&
+                         pc5_is_file(online_dll);
+        const char *desired = use_online ? online_dll : emulator;
         /* Valve's (signed by Valve: a new one after an update too), or PC5's emulator with Valve's
          * kept beside it (an earlier PC5's emulator among them), or another one, left alone. */
         char added[PC5_PATH];
@@ -476,6 +509,7 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
                 snprintf(error, size, "PC5 can't take its Steam emulator away from %s.", name);
                 status = -1;
             } else {
+                if (has_gbe_side) unlink(gbe_side);
                 changed++;
             }
             continue;
@@ -486,6 +520,7 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
                     snprintf(error, size, "PC5 can't take its Steam emulator away from %s.", name);
                     status = -1;
                 } else {
+                    if (has_gbe_side) unlink(gbe_side);
                     changed++;
                 }
                 continue;
@@ -495,6 +530,7 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
                     snprintf(error, size, "PC5 can't put Steam's %s back.", name);
                     status = -1;
                 } else {
+                    if (has_gbe_side) unlink(gbe_side);
                     changed++;
                 }
             }
@@ -506,7 +542,7 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
             break;
         }
         if (valve_signed) {
-            if (copy_file(dll, valve) || copy_file(emulator, dll)) {
+            if (copy_file(dll, valve) || (use_online && copy_file(emulator, gbe_side)) || copy_file(desired, dll)) {
                 snprintf(error, size, "PC5 can't put the Steam emulator in place of %s.", name);
                 status = -1;
                 continue;
@@ -514,13 +550,25 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
             changed++;
         } else if (!valve_kept) {
             continue;
-        } else if (!same_file(dll, emulator)) {   /* an earlier PC5's emulator */
-            if (copy_file(emulator, dll)) {
-                snprintf(error, size, "PC5 can't update the Steam emulator in place of %s.", name);
-                status = -1;
-                continue;
+        } else {
+            if (use_online && (!pc5_is_file(gbe_side) || !same_file(gbe_side, emulator))) {
+                if (copy_file(emulator, gbe_side)) {
+                    snprintf(error, size, "PC5 can't put the Steam emulator beside %s.", name);
+                    status = -1;
+                    continue;
+                }
+                changed++;
+            } else if (!use_online && has_gbe_side && pc5_is_file(gbe_side)) {
+                unlink(gbe_side);
             }
-            changed++;
+            if (!same_file(dll, desired)) {
+                if (copy_file(desired, dll)) {
+                    snprintf(error, size, "PC5 can't update the Steam emulator in place of %s.", name);
+                    status = -1;
+                    continue;
+                }
+                changed++;
+            }
         }
         if (write_settings(dll, valve, game_dir, program, known, note)) {
             snprintf(error, size, "PC5 can't write the Steam emulator's settings beside %s.", name);

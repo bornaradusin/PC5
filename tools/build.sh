@@ -802,6 +802,12 @@ EOF_SOURCES
     cp "$B/gbe/release/regular/x64/steam_api64.dll" "$B/gbe/release/regular/x86/steam_api.dll" "$app/pc5/steam/"
     { echo "$GBE_DLL64_SHA256  $app/pc5/steam/steam_api64.dll"; echo "$GBE_DLL32_SHA256  $app/pc5/steam/steam_api.dll"; } |
         sha256sum --check --status || { echo "build.sh: gbe_fork's DLLs aren't its $GBE_RELEASE release's" >&2; return 1; }
+    # PC5's Steam Online proxy DLL (over gbe_fork as steam_api64_gbe.dll) for real Valve auth tickets.
+    python3 "$here/tools/steam-online-proxy/gen_def.py" "$app/pc5/steam/steam_api64.dll" "$B/gbe/steam_api64.def"
+    x86_64-w64-mingw32-gcc -shared -O2 -Wall -Wextra -Werror \
+        "$here/tools/steam-online-proxy/pc5_steam_proxy.c" "$B/gbe/steam_api64.def" \
+        -lws2_32 -static-libgcc -o "$app/pc5/steam/steam_api64_online.dll"
+    x86_64-w64-mingw32-strip "$app/pc5/steam/steam_api64_online.dll"
     cp "$B/downloads/gbe_fork-$GBE_RELEASE-LICENSE" "$app/LICENSES/gbe_fork/LICENSE"
     rm -rf "$B/gbe"
     # XAudio2 and XACT come from the PS5 Wine build (its FAudio fix) with their debug data in,

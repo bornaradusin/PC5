@@ -22,6 +22,28 @@
 #include <time.h>
 #include <unistd.h>
 
+#ifdef PW_PC5
+#include "pc5_identity.h"
+#include "pc5_net.h"
+#include "pc5_steam_store.h"
+#include "pc5_steam_online.h"
+void pc5_net_ps5_init(const char *app, void (*log)(const char *line));
+static void *game_ws_open(const char *url, char *error, size_t size) { return pc5_ws_open(url, error, size); }
+static int game_ws_send(void *ws, const void *data, size_t size) { return pc5_ws_send((Pc5Ws *)ws, data, size); }
+static int game_ws_recv(void *ws, Pc5Buf *out, size_t cap, int timeout_ms) { return pc5_ws_recv((Pc5Ws *)ws, out, cap, timeout_ms); }
+static void game_ws_close(void *ws) { pc5_ws_close((Pc5Ws *)ws); }
+
+static uint32_t read_steam_appid_file(const char *path)
+{
+    Pc5Buf b = { 0 };
+    uint32_t id = 0;
+    if (!pc5_read_file(path, &b, 64) && !pc5_buf_terminate(&b))
+        id = (uint32_t)strtoul((const char *)b.data, NULL, 10);
+    pc5_buf_free(&b);
+    return id;
+}
+#endif
+
 enum { LIGHT_EVERY_MS = 100 };
 
 static void say(Pc5GameSession *game, const char *format, ...) __attribute__((format(printf, 2, 3)));
@@ -2735,6 +2757,51 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     redist_path(root, prefix, path, sizeof(path));
     if (path[0]) setenv("WINEPATH", path, 1);
     else unsetenv("WINEPATH");
+
+#ifdef PW_PC5
+    unsetenv("PC5_STEAM_ONLINE_HOST");
+    unsetenv("PC5_STEAM_ONLINE_PORT");
+    unsetenv("PC5_STEAM_ONLINE_TOKEN");
+    unsetenv("PC5_STEAM_ONLINE_APPID");
+    if (root && root[0] && prefix && prefix[0] && strcmp(prefix, "default")) {
+        uint32_t steam_appid = 0;
+        char folder[PC5_PATH], appid_path[PC5_PATH];
+        if (!pc5_game_folder(root, prefix, folder, sizeof(folder)) &&
+            !pc5_join(appid_path, sizeof(appid_path), folder, "steam_appid.txt"))
+            steam_appid = read_steam_appid_file(appid_path);
+        if (!steam_appid) {
+            Pc5Identity ident;
+            if (!pc5_identity_read(root, prefix, &ident) && ident.steam_appid)
+                steam_appid = ident.steam_appid;
+        }
+        if (steam_appid) {
+            pc5_net_ps5_init(app, game->ops.log);
+            const Pc5SteamNet snet = { NULL, pc5_net_get, pc5_net_request, pc5_net_download,
+                                       game_ws_open, game_ws_send, game_ws_recv, game_ws_close, pc5_net_random };
+            pc5_steam_store_init(root, &snet);
+            if (pc5_steam_signed_in(NULL, 0)) {
+                uint16_t port = 0;
+                char token[64] = { 0 }, account[PC5_NAME] = { 0 }, err[256] = { 0 };
+                uint64_t steamid = 0;
+                game->steam_online = pc5_steam_online_start(steam_appid, 0, &port, token, sizeof(token),
+                                                            &steamid, account, sizeof(account), err, sizeof(err));
+                if (game->steam_online && port) {
+                    char port_s[16], appid_s[16];
+                    snprintf(port_s, sizeof(port_s), "%u", (unsigned)port);
+                    snprintf(appid_s, sizeof(appid_s), "%u", steam_appid);
+                    setenv("PC5_STEAM_ONLINE_HOST", "127.0.0.1", 1);
+                    setenv("PC5_STEAM_ONLINE_PORT", port_s, 1);
+                    setenv("PC5_STEAM_ONLINE_TOKEN", token, 1);
+                    setenv("PC5_STEAM_ONLINE_APPID", appid_s, 1);
+                    say(game, "PC5 Steam Online: ready on 127.0.0.1:%u appid=%u steamid=%llu account=%s",
+                        (unsigned)port, steam_appid, (unsigned long long)steamid, account);
+                } else {
+                    say(game, "PC5 Steam Online: unavailable for appid=%u (%s)", steam_appid, err);
+                }
+            }
+        }
+    }
+#endif
     say(game, "PC5 game fps=%d overlay=%#x corner=%d vibration=%d light=%d triggers=%d trigger_rumble=%d "
         "trigger_resistance=%d tint=%06x frame_generation=%d fps_cap=%d memory_32bit=%s aspect_ratio=%s cpu_sharing=%d cpu_cores=%d high_refresh=%d speakers=%d direct_system_calls=%d",
         game->settings.fps,
@@ -3230,6 +3297,12 @@ void pc5_game_keyboard_typed(Pc5GameSession *game, size_t count)
 void pc5_game_end(Pc5GameSession *game, int pad)
 {
     Pc5Trigger off = { .mode = PC5_TRIGGER_OFF };
+#ifdef PW_PC5
+    if (game->steam_online) {
+        pc5_steam_online_stop(game->steam_online);
+        game->steam_online = NULL;
+    }
+#endif
     if (game->keyboard_open && game->ops.keyboard_close) game->ops.keyboard_close();
     game->keyboard_open = 0;
     if (pad >= 0 && game->triggers_sent && game->ops.triggers) game->ops.triggers(pad, &off, &off);

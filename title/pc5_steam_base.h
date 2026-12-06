@@ -89,9 +89,14 @@ int steam_random(void *data, size_t size);
 
 /* ---- the CM connection (pc5_steam_cm.c) ---- */
 enum {
-    EMSG_MULTI = 1, EMSG_SERVICE_RESPONSE = 147, EMSG_SERVICE_CALL = 151, EMSG_HEARTBEAT = 703, EMSG_LOGON_RESPONSE = 751,
-    EMSG_LOGGED_OFF = 757, EMSG_LICENSE_LIST = 780, EMSG_DEPOT_KEY = 5438, EMSG_DEPOT_KEY_RESPONSE = 5439,
-    EMSG_LOGON = 5514, EMSG_PICS_INFO = 8903, EMSG_PICS_INFO_RESPONSE = 8904, EMSG_PICS_TOKENS = 8905,
+    EMSG_MULTI = 1, EMSG_SERVICE_RESPONSE = 147, EMSG_SERVICE_CALL = 151,
+    EMSG_HEARTBEAT = 703, EMSG_CLIENT_GAMES_PLAYED = 742, EMSG_LOGON_RESPONSE = 751,
+    EMSG_LOGGED_OFF = 757, EMSG_CLIENT_GAME_CONNECT_TOKENS = 779, EMSG_LICENSE_LIST = 780,
+    EMSG_CLIENT_GET_APP_OWNERSHIP_TICKET = 857, EMSG_CLIENT_GET_APP_OWNERSHIP_TICKET_RESPONSE = 858,
+    EMSG_CLIENT_TICKET_AUTH_COMPLETE = 5429, EMSG_CLIENT_AUTH_LIST = 5432,
+    EMSG_DEPOT_KEY = 5438, EMSG_DEPOT_KEY_RESPONSE = 5439,
+    EMSG_LOGON = 5514, EMSG_CLIENT_AUTH_LIST_ACK = 5575,
+    EMSG_PICS_INFO = 8903, EMSG_PICS_INFO_RESPONSE = 8904, EMSG_PICS_TOKENS = 8905,
     EMSG_PICS_TOKENS_RESPONSE = 8906, EMSG_HELLO = 9805,
 };
 typedef struct SteamLicense {
@@ -108,9 +113,18 @@ int cm_logon(Cm *cm, const char *account, const char *refresh, char *error, size
  * answer to it in parts: until on_answer returns 1); *eresult the header's. 0, or -1. */
 int cm_job(Cm *cm, int emsg, const char *target, const Pc5Buf *body, int (*on_answer)(void *, const uint8_t *, size_t),
            void *context, int *eresult, int timeout_ms);
+/* Send a fire-and-forget protobuf CM message (no job id). 0, or -1. */
+int cm_send_msg(Cm *cm, int emsg, const Pc5Buf *body);
+/* Pump incoming CM messages and heartbeats for up to wait_ms. 0, or -1 on disconnect. */
+int cm_pump(Cm *cm, int wait_ms);
 /* The licenses Steam pushed after the logon. */
 const SteamLicense *cm_licenses(Cm *cm, int *count);
 uint64_t cm_steamid(Cm *cm);
+uint32_t cm_public_ip(Cm *cm);
+uint64_t cm_connect_ms(Cm *cm);
+int cm_logged_on(Cm *cm);
+int cm_gc_token_count(Cm *cm);
+int cm_take_gc_token(Cm *cm, uint8_t *out, size_t max_len, size_t *out_len);
 void cm_close(Cm *cm);
 
 /* ---- the account (pc5_steam_auth.c) ---- */

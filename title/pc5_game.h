@@ -118,6 +118,7 @@ typedef struct Pc5GameSession {
     int hud_shown;
     int hud_magnified;            /* the overlay's cursor at twice its size: 1, 0, -1 not asked yet */
     int hud_magnify_refused;      /* the console refused it once: not asked again */
+    struct Pc5SteamOnline *steam_online;
     uint64_t hud_second_at, hud_second_frames;
     unsigned hud_seconds;         /* the overlay's updates, for the lines a large one shows */
     PwPc5HudStats stats;          /* what PC5 measured last for the overlay */

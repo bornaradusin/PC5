@@ -12,7 +12,7 @@
 #define ANONYMOUS_STEAMID 0x0110000100000000ull
 #define PROTO_MASK 0x80000000u
 
-enum { MAX_MESSAGE = 8 << 20, LICENSES = 4096 };
+enum { MAX_MESSAGE = 8 << 20, LICENSES = 4096, MAX_GC_TOKENS = 32, MAX_GC_TOKEN_LEN = 32 };
 
 struct Cm {
     void *ws;
@@ -22,12 +22,18 @@ struct Cm {
     int logged_on;
     int heartbeat_s;
     time_t last_heartbeat;
+    uint32_t public_ip;
+    uint64_t connect_ms;
     volatile int *cancel;
     /* the logon's answer */
     int logon_done, logon_eresult;
     /* the licenses */
     SteamLicense *licenses;
     int license_count, licenses_done;
+    /* GC tokens pushed by Steam CM for auth session tickets */
+    uint8_t gc_tokens[MAX_GC_TOKENS][MAX_GC_TOKEN_LEN];
+    size_t gc_token_lens[MAX_GC_TOKENS];
+    int gc_token_count;
     /* a job waiting: its id, and what to do with an answer */
     uint64_t waiting_job;
     int (*on_answer)(void *, const uint8_t *, size_t);
@@ -186,11 +192,20 @@ static int handle(Cm *cm, const uint8_t *frame, size_t size, int depth)
         PbReader r;
         PbField f;
         int eresult = 2, hb = 0, legacy = 0;
+        uint32_t pub_ip = 0, dep_ip = 0;
         pb_reader(&r, body, body_size);
         while (pb_next(&r, &f) > 0) {
             if (f.field == 1 && f.wire == 0) eresult = (int32_t)f.value;
             else if (f.field == 2 && f.wire == 0) legacy = (int32_t)f.value;
             else if (f.field == 3 && f.wire == 0) hb = (int32_t)f.value;
+            else if (f.field == 4 && f.wire == 0) dep_ip = (uint32_t)f.value;
+            else if (f.field == 15 && f.wire == 2) {
+                PbReader ipr;
+                PbField ipf;
+                pb_reader(&ipr, f.data, f.size);
+                while (pb_next(&ipr, &ipf) > 0)
+                    if (ipf.field == 1 && ipf.wire == 5) pub_ip = (uint32_t)ipf.value;
+            }
         }
         cm->logon_eresult = eresult;
         cm->logon_done = 1;
@@ -198,8 +213,28 @@ static int handle(Cm *cm, const uint8_t *frame, size_t size, int depth)
             if (h.steamid) cm->steamid = h.steamid;
             if (h.session) cm->session = h.session;
             cm->heartbeat_s = hb > 0 ? hb : legacy > 0 ? legacy : 9;
+            cm->public_ip = pub_ip ? pub_ip : dep_ip;
+            cm->connect_ms = now_ms();
             cm->logged_on = 1;
             cm->last_heartbeat = time(NULL);
+        }
+        return 0;
+    }
+    case EMSG_CLIENT_GAME_CONNECT_TOKENS: {
+        PbReader r;
+        PbField f;
+        pb_reader(&r, body, body_size);
+        while (pb_next(&r, &f) > 0) {
+            if (f.field == 2 && f.wire == 2 && f.size > 0 && f.size <= MAX_GC_TOKEN_LEN) {
+                if (cm->gc_token_count >= MAX_GC_TOKENS) {
+                    memmove(cm->gc_tokens[0], cm->gc_tokens[1], (MAX_GC_TOKENS - 1) * MAX_GC_TOKEN_LEN);
+                    memmove(&cm->gc_token_lens[0], &cm->gc_token_lens[1], (MAX_GC_TOKENS - 1) * sizeof(size_t));
+                    cm->gc_token_count = MAX_GC_TOKENS - 1;
+                }
+                memcpy(cm->gc_tokens[cm->gc_token_count], f.data, f.size);
+                cm->gc_token_lens[cm->gc_token_count] = f.size;
+                cm->gc_token_count++;
+            }
         }
         return 0;
     }
@@ -376,6 +411,16 @@ int cm_job(Cm *cm, int emsg, const char *target, const Pc5Buf *body, int (*on_an
     return cm->job_done ? 0 : -1;
 }
 
+int cm_send_msg(Cm *cm, int emsg, const Pc5Buf *body)
+{
+    return cm_send(cm, emsg, 0, NULL, body);
+}
+
+int cm_pump(Cm *cm, int wait_ms)
+{
+    return pump(cm, wait_ms);
+}
+
 const SteamLicense *cm_licenses(Cm *cm, int *count)
 {
     *count = cm->license_count;
@@ -385,6 +430,41 @@ const SteamLicense *cm_licenses(Cm *cm, int *count)
 uint64_t cm_steamid(Cm *cm)
 {
     return cm->steamid;
+}
+
+uint32_t cm_public_ip(Cm *cm)
+{
+    return cm->public_ip;
+}
+
+uint64_t cm_connect_ms(Cm *cm)
+{
+    return cm->connect_ms;
+}
+
+int cm_logged_on(Cm *cm)
+{
+    return cm->logged_on;
+}
+
+int cm_gc_token_count(Cm *cm)
+{
+    return cm->gc_token_count;
+}
+
+int cm_take_gc_token(Cm *cm, uint8_t *out, size_t max_len, size_t *out_len)
+{
+    if (cm->gc_token_count <= 0) return -1;
+    size_t n = cm->gc_token_lens[0];
+    if (n > max_len) return -1;
+    memcpy(out, cm->gc_tokens[0], n);
+    *out_len = n;
+    cm->gc_token_count--;
+    if (cm->gc_token_count > 0) {
+        memmove(cm->gc_tokens[0], cm->gc_tokens[1], (size_t)cm->gc_token_count * MAX_GC_TOKEN_LEN);
+        memmove(&cm->gc_token_lens[0], &cm->gc_token_lens[1], (size_t)cm->gc_token_count * sizeof(size_t));
+    }
+    return 0;
 }
 
 void cm_close(Cm *cm)
