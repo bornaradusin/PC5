@@ -134,7 +134,7 @@ static void *epic_job_main(void *arg)
 {
     Pc5EpicJob *job = arg;
     const Pc5EpicHttp *http = pc5_epic_http();
-    char bearer[2200], error[PC5_ERROR] = "";
+    char bearer[4200], error[PC5_ERROR] = "";
     int signed_out = 0;
 
     if (pc5_epic_bearer(bearer, sizeof(bearer), &signed_out, error, sizeof(error))) {

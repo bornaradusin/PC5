@@ -23,9 +23,11 @@ static char epic_root[PC5_PATH];
 static Pc5EpicHttp epic_http;
 static pthread_mutex_t epic_lock = PTHREAD_MUTEX_INITIALIZER;
 
+enum { EPIC_TOKEN_MAX = 4096 };
+
 typedef struct EpicSession {
-    char refresh_token[1024];
-    char access_token[2048];
+    char refresh_token[EPIC_TOKEN_MAX];
+    char access_token[EPIC_TOKEN_MAX];
     char account_id[64];
     char display_name[PC5_NAME];
     int64_t access_expires;
@@ -179,7 +181,10 @@ static int parse_token_response(const Pc5Buf *resp, EpicSession *out, char *erro
     uint32_t aid = pc5_json_get(&json, 0, "account_id");
     uint32_t dname = pc5_json_get(&json, 0, "displayName");
     double expires_in = pc5_json_number(&json, pc5_json_get(&json, 0, "expires_in"), 7200);
-    int bad = !acc || !ref || pc5_json_text(&json, acc, out->access_token, sizeof(out->access_token)) ||
+    int bad = !acc || !ref ||
+              (size_t)(json.tokens[acc].end - json.tokens[acc].start) >= sizeof(out->access_token) ||
+              (size_t)(json.tokens[ref].end - json.tokens[ref].start) >= sizeof(out->refresh_token) ||
+              pc5_json_text(&json, acc, out->access_token, sizeof(out->access_token)) ||
               pc5_json_text(&json, ref, out->refresh_token, sizeof(out->refresh_token));
     if (!bad) {
         if (aid) pc5_json_text(&json, aid, out->account_id, sizeof(out->account_id));
@@ -268,12 +273,12 @@ int pc5_epic_bearer(char *out, size_t size, int *signed_out, char *error, size_t
         pthread_mutex_unlock(&epic_lock);
         return err ? -1 : 0;
     }
-    char refresh[1024];
+    char refresh[EPIC_TOKEN_MAX];
     pc5_copy(refresh, sizeof(refresh), epic_session.refresh_token);
     pthread_mutex_unlock(&epic_lock);
 
     if (!epic_http.post) { snprintf(error, error_size, "Network is not available."); return -1; }
-    char body[1200];
+    char body[EPIC_TOKEN_MAX + 256];
     if (pc5_format(body, sizeof(body), "grant_type=refresh_token&refresh_token=%s&token_type=eg1", refresh)) {
         memset(refresh, 0, sizeof(refresh));
         return -1;
@@ -437,7 +442,7 @@ int pc5_epic_library_load(Pc5EpicLibrary *library, int fresh, void (*progress)(v
 {
     memset(library, 0, sizeof(*library));
     if (!epic_http.get) { snprintf(error, size, "Network is not available."); return -1; }
-    char bearer[2200];
+    char bearer[EPIC_TOKEN_MAX + 16];
     int signed_out = 0;
     if (pc5_epic_bearer(bearer, sizeof(bearer), &signed_out, error, size)) return -1;
 

@@ -237,7 +237,7 @@ static int tls_get(Tls *t, const char *host, uint16_t port, const char *path, co
 {
     uint32_t address = 0;
     int r;
-    char request[PATH_MAX_URL + 1024];
+    char request[PATH_MAX_URL + 4096];
 
     mbedtls_ssl_init(&t->ssl);
     mbedtls_ssl_config_init(&t->conf);
@@ -759,7 +759,7 @@ static int request_locked(const char *method, const char *url, const char *autho
                           const void *body, size_t body_size, Pc5Buf *out, size_t max, int *status,
                           const char *header_name, char *header_out, size_t header_size)
 {
-    char host[256], path[PATH_MAX_URL], head[PATH_MAX_URL + 1024];
+    char host[256], path[PATH_MAX_URL], head[PATH_MAX_URL + 4096];
     uint16_t port;
     Tls t;
 

@@ -11924,23 +11924,32 @@ typedef struct MockEpic {
     char expected_chunk_url[512];
 } MockEpic;
 
+static void fill_eg1(char *out, size_t len, const char *tail)
+{
+    size_t tlen = strlen(tail);
+    memcpy(out, "eg1~", 4);
+    memset(out + 4, 'A', len - 4 - tlen);
+    memcpy(out + len - tlen, tail, tlen + 1);
+}
+
 static int mock_epic_post(void *ctx, const char *url, const char *auth, const char *ct, const void *body,
                           size_t body_size, Pc5Buf *out, size_t max, int *status)
 {
     (void)ctx; (void)auth; (void)ct; (void)max;
     out->len = 0;
     if (!strstr(url, "/account/api/oauth/token")) { *status = 404; return 0; }
+    char acc[2600], ref[1600];
+    fill_eg1(acc, 2500, "_ACC_END");
+    fill_eg1(ref, 1500, "_REF_END");
     if (body && body_size && strstr((const char *)body, "code=goodcode1234567890")) {
-        const char *json = "{\"access_token\":\"acc_123\",\"refresh_token\":\"ref_456\","
-                           "\"account_id\":\"acct99\",\"displayName\":\"EpicTester\",\"expires_in\":7200}";
-        pc5_buf_puts(out, json);
+        pc5_buf_printf(out, "{\"access_token\":\"%s\",\"refresh_token\":\"%s\","
+                            "\"account_id\":\"acct99\",\"displayName\":\"EpicTester\",\"expires_in\":7200}", acc, ref);
         *status = 200;
         return 0;
     }
-    if (body && body_size && strstr((const char *)body, "refresh_token=ref_456")) {
-        const char *json = "{\"access_token\":\"acc_789\",\"refresh_token\":\"ref_456\","
-                           "\"account_id\":\"acct99\",\"displayName\":\"EpicTester\",\"expires_in\":7200}";
-        pc5_buf_puts(out, json);
+    if (body && body_size && strstr((const char *)body, ref)) {
+        pc5_buf_printf(out, "{\"access_token\":\"%s\",\"refresh_token\":\"%s\","
+                            "\"account_id\":\"acct99\",\"displayName\":\"EpicTester\",\"expires_in\":7200}", acc, ref);
         *status = 200;
         return 0;
     }
@@ -11953,7 +11962,7 @@ static int mock_epic_get(void *ctx, const char *url, const char *auth, Pc5Buf *o
 {
     (void)ctx; (void)max;
     out->len = 0;
-    if (!auth || strncmp(auth, "Bearer ", 7)) { *status = 401; return 0; }
+    if (!auth || strncmp(auth, "Bearer eg1~", 11) || !strstr(auth, "_ACC_END")) { *status = 401; return 0; }
     if (strstr(url, "/assets/Windows?label=Live")) {
         const char *json = "["
             "{\"appName\":\"SampleApp\",\"namespace\":\"ns1\",\"catalogItemId\":\"cat1\",\"buildVersion\":\"1.0\"},"
