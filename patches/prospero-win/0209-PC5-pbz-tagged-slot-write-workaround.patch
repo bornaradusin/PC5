@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sun, 06 Dec 2026 20:20:00 +0100
+Subject: [PATCH] PC5: preserve tagged slot value in Phantom Blade Zero on PS5 (Wine patch 1074)
+
+Phantom Blade Zero (PBZ.exe) crashes at PBZ.exe+0x176ef93d when a write at
+0x1517a6386 (mov %r8, (%rax,%r9,1)) overwrites a tagged slot ((old_v & 3) == 1)
+with an untagged value under PS5 DR0-DR3 emulation. Arm a page watch on
+0x1517a4000 after 80 DR hits and skip that untagged overwrite while preserving
+normal execution of all other instructions on the page.
+---
+ ...074-ntdll-ps5-pbz-tagged-slot-write-workaround.patch | 83 ++++++++++++++++++++++++++
+ 1 file changed, 83 insertions(+)
+ create mode 100644 wine/patches/1074-ntdll-ps5-pbz-tagged-slot-write-workaround.patch
+
+diff --git a/wine/patches/1074-ntdll-ps5-pbz-tagged-slot-write-workaround.patch b/wine/patches/1074-ntdll-ps5-pbz-tagged-slot-write-workaround.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1074-ntdll-ps5-pbz-tagged-slot-write-workaround.patch
+@@ -0,0 +1,90 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sun, 06 Dec 2026 20:20:00 +0100
++Subject: [PATCH] ntdll: PS5: preserve tagged slot value in Phantom Blade Zero.
++---
++ dlls/ntdll/unix/signal_x86_64.c | 53 +++++++++++++++++++++++++++++++++++++++++-
++ 1 file changed, 52 insertions(+), 1 deletion(-)
++
++diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++--- a/dlls/ntdll/unix/signal_x86_64.c
+++++ b/dlls/ntdll/unix/signal_x86_64.c
++@@ -1460,6 +1460,11 @@ static void ps5_dr_set_rearm_locked( DWORD tid, ULONG_PTR page )
++         if (!ps5_dr_rearm[i].tid) { ps5_dr_rearm[i].tid = tid; ps5_dr_rearm[i].page = page; return; }
++ }
++ 
+++static volatile LONG pbz_dr_hits_total = 0;
+++static ULONG_PTR pbz_w6f_addr = 0;
+++static ULONG_PTR pbz_w6f_page = 0;
+++static volatile int pbz_w6f_active = 0;
+++
++ static ULONG_PTR ps5_dr_take_rearm( DWORD tid, int *need_rearm )
++ {
++     int i;
++@@ -1470,7 +1475,7 @@ static ULONG_PTR ps5_dr_take_rearm( DWORD tid, int *need_rearm )
++             p = ps5_dr_rearm[i].page;
++             ps5_dr_rearm[i].page = 0;
++             ps5_dr_rearm[i].tid = 0;
++-            *need_rearm = ps5_dr_page_has_active_locked( p );
+++            *need_rearm = ps5_dr_page_has_active_locked( p ) || (pbz_w6f_active && p == pbz_w6f_page);
++             if (*need_rearm) mprotect( (void *)p, 0x4000, PROT_READ );
++             break;
++         }
++@@ -3340,6 +3345,16 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
++                 {
++                     struct amd64_thread_data *amd64_data = amd64_thread_data( data );
++                     amd64_data->dr6 = (amd64_data->dr6 & ~0xfULL) | (1ULL << hit_reg);
+++                    {
+++                        LONG n = InterlockedIncrement( &pbz_dr_hits_total );
+++                        if (n == 80 && !pbz_w6f_active)
+++                        {
+++                            pbz_w6f_addr = 0x1517a6386ULL;
+++                            pbz_w6f_page = 0x1517a4000ULL;
+++                            pbz_w6f_active = 1;
+++                            mprotect( (void *)pbz_w6f_page, 0x4000, PROT_READ );
+++                        }
+++                    }
++                     save_context( data, &context, sigcontext );
++                     rec.ExceptionCode = EXCEPTION_SINGLE_STEP;
++                     rec.NumberParameters = 0;
++@@ -3360,6 +3374,38 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
++                 leave_handler( data, sigcontext );
++                 return;
++             }
+++            if (pbz_w6f_active && ((ULONG_PTR)RIP_sig(sigcontext) & ~0x3fffULL) == pbz_w6f_page)
+++            {
+++                ULONG_PTR rip = (ULONG_PTR)RIP_sig(sigcontext);
+++                DWORD tid = GetCurrentThreadId();
+++                const unsigned char *ip = (const unsigned char *)rip;
+++                if (rip == pbz_w6f_addr && ip[0] == 0x4e && ip[1] == 0x89 && ip[2] == 0x04 && ip[3] == 0x08)
+++                {
+++                    ULONG_PTR dst = (ULONG_PTR)RAX_sig(sigcontext) + (ULONG_PTR)R9_sig(sigcontext);
+++                    ULONG_PTR old_v = *(ULONG_PTR *)dst;
+++                    ULONG_PTR new_v = (ULONG_PTR)R8_sig(sigcontext);
+++                    if (!((old_v & 3) == 1 && (new_v & 3) != 1))
+++                        *(ULONG_PTR *)dst = new_v;
+++                    RIP_sig(sigcontext) = rip + 4;
+++                    leave_handler( data, sigcontext );
+++                    return;
+++                }
+++                if (ip[0] == 0x9c || (ip[0] == 0x48 && ip[1] == 0x9c))
+++                {
+++                    RSP_sig(sigcontext) -= 8;
+++                    *(ULONG_PTR *)RSP_sig(sigcontext) = (ULONG_PTR)(EFL_sig(sigcontext) & ~0x100ULL);
+++                    RIP_sig(sigcontext) = rip + (ip[0] == 0x9c ? 1 : 2);
+++                    leave_handler( data, sigcontext );
+++                    return;
+++                }
+++                ps5_dr_acquire();
+++                mprotect( (void *)pbz_w6f_page, 0x4000, PROT_READ | PROT_EXEC );
+++                ps5_dr_set_rearm_locked( tid, pbz_w6f_page );
+++                ps5_dr_release();
+++                EFL_sig(sigcontext) |= 0x100;
+++                leave_handler( data, sigcontext );
+++                return;
+++            }
++         }
++ #endif
++         rec.NumberParameters = 2;
++-- 
++2.43.0
+-- 
+2.43.0
