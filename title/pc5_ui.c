@@ -417,6 +417,13 @@ typedef struct UpdateJob {
     Pc5Update result;
 } UpdateJob;
 
+/* Smoothed download speed tracker shared by GOG, Epic and Steam download screens. */
+typedef struct StoreSpeed {
+    uint64_t at, bytes;
+    double rate;
+    int active;
+} StoreSpeed;
+
 /* GOG (pc5_ui_gog.h): the account's games, the library's loader and a download. */
 typedef struct GogUi {
     int ready;
@@ -436,6 +443,7 @@ typedef struct GogUi {
     char job_prefix[PC5_ID];
     int update_state;          /* 0 not asked, 1 newest, 2 newer one, -1 couldn't tell */
     char update_error[PC5_ERROR];
+    StoreSpeed speed;
 } GogUi;
 
 /* Epic Games (pc5_ui_epic.h): the account's games, the library's loader and a download. */
@@ -454,6 +462,7 @@ typedef struct EpicUi {
     Pc5EpicJob *job;
     int job_handed;
     char job_app[128];
+    StoreSpeed speed;
 } EpicUi;
 
 /* Steam (pc5_ui_steam.h): the account's games, the library's loader, the sign-in and a download. */
@@ -477,6 +486,7 @@ typedef struct SteamUi {
     uint32_t job_app;
     int update_state;          /* 0 not asked, 1 newest, 2 newer one, -1 couldn't tell */
     char update_error[PC5_ERROR];
+    StoreSpeed speed;
 } SteamUi;
 
 /* A game's installer (pc5_ui_unpack.h): the installers of the source chosen, what they hold, and
@@ -9778,6 +9788,57 @@ int pc5_make_card(const Pc5Fonts *fonts, const char *title, const Pc5Image *icon
     if (fonts && fonts->atlas)
         pc5_text_wrap(&c, fonts, PC5_FACE_CARD, 36, 500, cw - 72, 3, 56, C_TEXT, title, 1);
     return 0;
+}
+
+static void store_speed_reset(StoreSpeed *s)
+{
+    memset(s, 0, sizeof(*s));
+}
+
+static void store_speed_update(StoreSpeed *s, uint64_t now, uint64_t done, int downloading)
+{
+    if (!downloading) {
+        s->active = 0;
+        s->rate = 0;
+        return;
+    }
+    if (!s->active) {
+        s->active = 1;
+        s->at = now;
+        s->bytes = done;
+        s->rate = 0;
+        return;
+    }
+    if (now > s->at && now - s->at >= 1000) {
+        double inst = done >= s->bytes ? (double)(done - s->bytes) * 1000.0 / (double)(now - s->at) : 0;
+        s->rate = s->rate > 0 ? s->rate * 0.6 + inst * 0.4 : inst;
+        s->at = now;
+        s->bytes = done;
+    }
+}
+
+static void store_draw_progress(Pc5Ui *ui, Pc5Canvas *c, float x, float y, float w, uint64_t done_bytes,
+                                uint64_t total_bytes, uint32_t files_done, uint32_t files_total, const StoreSpeed *sp)
+{
+    char line[300], done[32], total[32], speed[32], left[64] = "";
+    progress_bar(c, x + 64, y + 236, w - 128, total_bytes ? (double)done_bytes / (double)total_bytes : 0,
+                 pc5_mix(C_ACCENT, C_TEXT, 60));
+    pc5_size_text(done_bytes, done, sizeof(done));
+    pc5_size_text(total_bytes, total, sizeof(total));
+    if (sp && sp->rate > 1024) {
+        pc5_size_text((uint64_t)sp->rate, speed, sizeof(speed));
+        if (total_bytes > done_bytes) {
+            double seconds = (double)(total_bytes - done_bytes) / sp->rate;
+            if (seconds < 60) pc5_tf(left, sizeof(left), " \xc2\xb7 under a minute left");
+            else pc5_tf(left, sizeof(left), " \xc2\xb7 about %d min left", (int)(seconds / 60 + 0.5));
+        }
+        pc5_tf(line, sizeof(line), "%s of %s \xc2\xb7 %s/s%s", done, total, speed, left);
+    } else {
+        pc5_tf(line, sizeof(line), "%s of %s \xc2\xb7 measuring the speed", done, total);
+    }
+    pc5_text(c, &ui->fonts, PC5_FACE_BODY, (int)x + 64, (int)y + 306, C_DIM, line, (int)w - 128, 0);
+    pc5_tf(line, sizeof(line), "%u of %u files", (unsigned)files_done, (unsigned)files_total);
+    pc5_text(c, &ui->fonts, PC5_FACE_SMALL, (int)x + 64, (int)y + 348, C_FAINT, line, (int)w - 128, 0);
 }
 
 #include "pc5_ui_gog.h"

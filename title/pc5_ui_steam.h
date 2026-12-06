@@ -204,6 +204,7 @@ static void steam_job_begin(Pc5Ui *ui, int update)
     ui->steam.job_update = update;
     ui->steam.job_app = g->appid;
     ui->steam.job_handed = 0;
+    store_speed_reset(&ui->steam.speed);
     say(ui, "PC5 Steam %s app=%u", update ? "update" : "download", g->appid);
     go(ui, S_STEAM_WORK);
 }
@@ -329,6 +330,7 @@ static void steam_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back)
     case S_STEAM_WORK: {
         Pc5SteamStatus st;
         pc5_steam_status(ui->steam.job, &st);
+        store_speed_update(&ui->steam.speed, ui->now, st.done, st.phase == PC5_STEAM_DOWNLOADING);
         ui->dirty = 1;
         if (!ui->steam.job) { go(ui, S_STEAM); break; }
         if (st.phase == PC5_STEAM_DONE && !ui->steam.job_handed) {
@@ -515,7 +517,7 @@ static void steam_draw_work(Pc5Ui *ui, Pc5Canvas *c)
 {
     Pc5SteamStatus st;
     float w = 1180, h = 560, x = (W - w) / 2, y = (H - h) / 2;
-    char title[PC5_NAME + 40], line[300], done[32], total[32];
+    char title[PC5_NAME + 40], line[300], total[32];
     pc5_steam_status(ui->steam.job, &st);
     dim(c, 150);
     panel(c, x, y, w, h);
@@ -537,18 +539,14 @@ static void steam_draw_work(Pc5Ui *ui, Pc5Canvas *c)
                                                            : T("Finishing");
     pc5_text(c, &ui->fonts, PC5_FACE_LABEL, (int)x + 64, (int)y + 186, C_TEXT, step, (int)w - 128, 0);
     if (st.phase == PC5_STEAM_DOWNLOADING && st.total) {
-        progress_bar(c, x + 64, y + 236, w - 128, (double)st.done / (double)st.total, pc5_mix(C_ACCENT, C_TEXT, 60));
-        pc5_size_text(st.done, done, sizeof(done));
-        pc5_size_text(st.total, total, sizeof(total));
-        pc5_tf(line, sizeof(line), "%s of %s \xc2\xb7 file %u of %u", done, total, st.files_done, st.files);
-        pc5_text(c, &ui->fonts, PC5_FACE_BODY, (int)x + 64, (int)y + 320, C_DIM, line, (int)w - 128, 0);
+        store_draw_progress(ui, c, x, y, w, st.done, st.total, st.files_done, st.files, &ui->steam.speed);
     } else {
         spinner(c, x + w - 100, y + 176, 22, ui->now, C_TEXT);
     }
     if (st.game_size && !ui->steam.job_update) {
         pc5_size_text(st.game_size, total, sizeof(total));
         pc5_tf(line, sizeof(line), "Installed it takes %s", total);
-        pc5_text(c, &ui->fonts, PC5_FACE_SMALL, (int)x + 64, (int)y + 380, C_DIM, line, (int)w - 128, 0);
+        pc5_text(c, &ui->fonts, PC5_FACE_SMALL, (int)x + 64, (int)y + 392, C_DIM, line, (int)w - 128, 0);
     }
     Hint list[] = { { G_SQUARE, T("Stop") }, { back_glyph(ui), T("Leave it running") } };
     hints(ui, c, (int)x + 64, (int)(y + h - 50), list, 2);
