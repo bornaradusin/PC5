@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sun, 06 Dec 2026 20:01:00 +0100
+Subject: [PATCH] PC5: share direct-memory backing for MAP_PRIVATE | MAP_FIXED PS5DMEM1 views
+
+Protectors such as Riot Packman (2XKO) unmap the main executable at
+0x140000000, remap it as a PAGE_EXECUTE_WRITECOPY (MAP_PRIVATE | MAP_FIXED)
+view of a large PS5DMEM1 anonymous section, and decrypt pages on demand
+through a second read-write view of the same section. Eagerly copying the
+initial bytes into private memory prevented decrypted pages from ever
+appearing at 0x140000000.
+
+Map fixed PS5DMEM1 views directly onto hdr.phys_offset + offset regardless
+of MAP_SHARED vs MAP_PRIVATE so dual-view updates remain coherent.
+---
+ wine/ps5/pw_wine_dmem_ps5.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/wine/ps5/pw_wine_dmem_ps5.c b/wine/ps5/pw_wine_dmem_ps5.c
+--- a/wine/ps5/pw_wine_dmem_ps5.c
++++ b/wine/ps5/pw_wine_dmem_ps5.c
+@@ -460,7 +460,7 @@ void *__wine_ps5_mmap(void *address, size_t bytes, int protection, int flags, in
+                 errno = EINVAL;
+                 return MAP_FAILED;
+             }
+-            if ((flags & MAP_SHARED) && (flags & MAP_FIXED) && (uintptr_t)address == at) {
++            if ((flags & MAP_FIXED) && (uintptr_t)address == at) {
+                 static int logged;
+ 
+                 for (cur = at; cur < end; cur += piece)
+-- 
+2.43.0

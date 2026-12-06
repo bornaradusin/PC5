@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sun, 06 Dec 2026 20:04:00 +0100
+Subject: [PATCH] PC5: align KiUserExceptionDispatcher call offset to +0x29 (Wine patch 1073)
+
+Protectors that parse ntdll!KiUserExceptionDispatcher expect the call to
+RtlDispatchException at +0x29 (disp32 at +0x2a, next IP at +0x2e) and a
+40 55 56 57 prologue at the target, matching Windows 10/11 x64. Pad
+KiUserExceptionDispatcher by 4 bytes before the call and route through a
+register-preserving thunk starting with 40 55 56 57.
+---
+ ...ntdll-align-kiuserexceptiondispatcher-call-offset.patch | 41 ++++++++++++++++++++++
+ 1 file changed, 41 insertions(+)
+ create mode 100644 wine/patches/1073-ntdll-align-kiuserexceptiondispatcher-call-offset.patch
+
+diff --git a/wine/patches/1073-ntdll-align-kiuserexceptiondispatcher-call-offset.patch b/wine/patches/1073-ntdll-align-kiuserexceptiondispatcher-call-offset.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1073-ntdll-align-kiuserexceptiondispatcher-call-offset.patch
+@@ -0,0 +1,37 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sun, 06 Dec 2026 20:04:00 +0100
++Subject: [PATCH] ntdll: Align KiUserExceptionDispatcher call offset to +0x29.
++---
++ dlls/ntdll/signal_x86_64.c | 11 ++++++++++-
++ 1 file changed, 10 insertions(+), 1 deletion(-)
++
++diff --git a/dlls/ntdll/signal_x86_64.c b/dlls/ntdll/signal_x86_64.c
++--- a/dlls/ntdll/signal_x86_64.c
+++++ b/dlls/ntdll/signal_x86_64.c
++@@ -337,6 +337,13 @@ static void WINAPI dispatch_exception( EXCEPTION_RECORD *rec, CONTEXT *context )
++ /*******************************************************************
++  *		KiUserExceptionDispatcher (NTDLL.@)
++  */
+++__ASM_GLOBAL_FUNC( dispatch_exception_thunk,
+++                   ".byte 0x40,0x55,0x56,0x57\n\t"
+++                   "pop %rdi\n\t"
+++                   "pop %rsi\n\t"
+++                   "pop %rbp\n\t"
+++                   "jmp " __ASM_NAME("dispatch_exception") )
+++
++ __ASM_GLOBAL_FUNC( KiUserExceptionDispatcher,
++                    __ASM_SEH(".seh_pushframe\n\t")
++                    __ASM_SEH(".seh_stackalloc 0x590\n\t")
++@@ -371,7 +379,8 @@ __ASM_GLOBAL_FUNC( KiUserExceptionDispatcher,
++                    "call *%rax\n"
++                    "1:\tmov %rsp,%rdx\n\t" /* context */
++                    "lea 0x4f0(%rsp),%rcx\n\t" /* rec */
++-                   "call " __ASM_NAME("dispatch_exception") "\n\t"
+++                   ".byte 0x0f,0x1f,0x40,0x00\n\t"
+++                   "call " __ASM_NAME("dispatch_exception_thunk") "\n\t"
++                    "int3" )
++ 
++ 
++-- 
++2.43.0
+-- 
+2.43.0

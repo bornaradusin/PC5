@@ -1,0 +1,140 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sun, 06 Dec 2026 20:02:00 +0100
+Subject: [PATCH] PC5: support multi-page subpage_step and skip subpage_hot on execute faults (Wine patch 1071)
+
+On PS5 (16 KiB host pages), a single instruction can fault across two or
+more subpage-protected host pages (for example instruction fetch plus a
+data operand or stack access). A single-slot subpage_step left subsequent
+faults unhandled and crashed the process; additionally, promoting a host
+page to whole on EXCEPTION_EXECUTE_FAULT exposed encrypted PAGE_NOACCESS
+4 KiB neighbours as PROT_EXEC.
+
+Track up to 4 stepped host pages per instruction, close pending stepped
+pages on real exceptions, and disable subpage_hot for execute faults.
+---
+ ...ntdll-ps5-multi-page-subpage-step-and-no-exec-hot.patch | 99 +++++++++++++++++++++++
+ 1 file changed, 99 insertions(+)
+ create mode 100644 wine/patches/1071-ntdll-ps5-multi-page-subpage-step-and-no-exec-hot.patch
+
+diff --git a/wine/patches/1071-ntdll-ps5-multi-page-subpage-step-and-no-exec-hot.patch b/wine/patches/1071-ntdll-ps5-multi-page-subpage-step-and-no-exec-hot.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1071-ntdll-ps5-multi-page-subpage-step-and-no-exec-hot.patch
+@@ -0,0 +1,113 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sun, 06 Dec 2026 20:02:00 +0100
++Subject: [PATCH] ntdll: PS5: support multi-page subpage_step and skip subpage_hot on execute faults.
++---
++ dlls/ntdll/unix/signal_x86_64.c |  3 ++-
++ dlls/ntdll/unix/unix_private.h  |  3 ++-
++ dlls/ntdll/unix/virtual.c       | 31 ++++++++++++++++++++++++-------
++ 3 files changed, 28 insertions(+), 9 deletions(-)
++
++diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++--- a/dlls/ntdll/unix/signal_x86_64.c
+++++ b/dlls/ntdll/unix/signal_x86_64.c
++@@ -3135,11 +3135,12 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
++ #endif
++             )
++         {
++             /* a neighbour's protection only: run the instruction, then close the host page */
++-            if (data->subpage_step) EFL_sig(sigcontext) |= 0x100;
+++            if (data->subpage_step_count) EFL_sig(sigcontext) |= 0x100;
++             leave_handler( data, sigcontext );
++             return;
++         }
+++        if (virtual_subpage_step_done( data )) EFL_sig(sigcontext) &= ~0x100;
++         if (rec.ExceptionCode == EXCEPTION_ACCESS_VIOLATION &&
++             rec.ExceptionInformation[0] == EXCEPTION_EXECUTE_FAULT)
++         {
++diff --git a/dlls/ntdll/unix/unix_private.h b/dlls/ntdll/unix/unix_private.h
++--- a/dlls/ntdll/unix/unix_private.h
+++++ b/dlls/ntdll/unix/unix_private.h
++@@ -122,7 +122,8 @@ struct thread_data
++     unsigned int ps5_mutex_token; /* occupies the padding before ps5_sleep_asked on x86_64 */
++ #endif
++     LONGLONG     ps5_sleep_asked;   /* microseconds of sleep asked since then */
++-    void        *subpage_step;      /* host page to close again after a single step (virtual_handle_fault) */
+++    void        *subpage_step[4];   /* host pages to close again after a single step (virtual_handle_fault) */
+++    unsigned int subpage_step_count;
++     char         debug_info[0x800]; /* debug_info structure */
++     char         signal_stack[];    /* signal stack */
++     /* char kernel_stack[] */
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -5352,7 +5352,7 @@ NTSTATUS virtual_handle_fault( struct thread_data *data, EXCEPTION_RECORD *rec,
++                 ret = STATUS_SUCCESS;
++         }
++     }
++-    if (ret == STATUS_ACCESS_VIOLATION && host_page_size != page_size && !data->subpage_step)
+++    if (ret == STATUS_ACCESS_VIOLATION && host_page_size != page_size && data->subpage_step_count < ARRAY_SIZE(data->subpage_step))
++     {
++         /* The page itself allows the access and the host page only refuses it for a
++          * neighbour's sake: open the host page for one instruction, and close it
++@@ -5360,15 +5360,19 @@ NTSTATUS virtual_handle_fault( struct thread_data *data, EXCEPTION_RECORD *rec,
++         int need = err == EXCEPTION_WRITE_FAULT ? PROT_WRITE : err == EXCEPTION_EXECUTE_FAULT ? PROT_EXEC : PROT_READ;
++         int prot = get_unix_prot( get_page_vprot( addr ) );
++         char *protected_page;
+++        unsigned int i, already_open = 0;
++ 
++-        if (!(prot & need))
+++        for (i = 0; i < data->subpage_step_count; i++)
+++            if (data->subpage_step[i] == page) { already_open = 1; break; }
+++
+++        if (already_open || !(prot & need))
++             ;
++         else if (get_host_page_unix_prot( page, NULL, NULL, 0, 0 ) & need)
++         {
++             /* another thread kept the host page whole while this access faulted */
++             if (subpage_whole( page )) ret = STATUS_SUCCESS;
++         }
++-        else if (subpage_hot( page, err == EXCEPTION_WRITE_FAULT, &protected_page ))
+++        else if (err != EXCEPTION_EXECUTE_FAULT && subpage_hot( page, err == EXCEPTION_WRITE_FAULT, &protected_page ))
++         {
++             /* Accesses beside a protected page come too often to step each one. Beside a
++              * read-only page, report a write to that page instead, as if this one had
++@@ -5380,10 +5384,17 @@ NTSTATUS virtual_handle_fault( struct thread_data *data, EXCEPTION_RECORD *rec,
++         }
++         else if (!mprotect_exec( page, host_page_size, get_unix_prot( get_host_page_vprot( page ) ) ))
++         {
++-            data->subpage_step = page;
+++            data->subpage_step[data->subpage_step_count++] = page;
++             ret = STATUS_SUCCESS;
++         }
++     }
+++    if (ret != STATUS_SUCCESS && data->subpage_step_count)
+++    {
+++        unsigned int i;
+++        for (i = 0; i < data->subpage_step_count; i++)
+++            mprotect_range( data->subpage_step[i], host_page_size, 0, 0 );
+++        data->subpage_step_count = 0;
+++    }
++     fault_top_note( addr, err, get_page_vprot( addr ), vprot, ret, rec->ExceptionAddress );
++     mutex_unlock( &virtual_mutex );
++     rec->ExceptionCode = ret;
++@@ -5398,12 +5409,13 @@ NTSTATUS virtual_handle_fault( struct thread_data *data, EXCEPTION_RECORD *rec,
++  */
++ BOOL virtual_subpage_step_done( struct thread_data *data )
++ {
++-    char *page = data->subpage_step;
+++    unsigned int i, count = data->subpage_step_count;
++ 
++-    if (!page) return FALSE;
+++    if (!count) return FALSE;
++     mutex_lock( &virtual_mutex );  /* no need for signal masking inside signal handler */
++-    mprotect_range( page, host_page_size, 0, 0 );
++-    data->subpage_step = NULL;
+++    for (i = 0; i < count; i++)
+++        mprotect_range( data->subpage_step[i], host_page_size, 0, 0 );
+++    data->subpage_step_count = 0;
++     mutex_unlock( &virtual_mutex );
++     return TRUE;
++ }
++-- 
++2.43.0
+-- 
+2.43.0

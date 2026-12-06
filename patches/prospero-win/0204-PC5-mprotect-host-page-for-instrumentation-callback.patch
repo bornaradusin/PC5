@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sun, 06 Dec 2026 20:00:00 +0100
+Subject: [PATCH] PC5: unprotect host page when updating ProcessInstrumentationCallback on PS5 (Wine patch 1070)
+
+On PS5 (16 KiB host pages > 4 KiB Windows pages), the syscall dispatcher
+slot at 0x7ffe1000 shares a host page with read-only KUSER_SHARED_DATA
+(0x7ffe0000). Without temporarily mprotecting the host page RW in
+set_process_instrumentation_callback, NtSetInformationProcess with
+ProcessInstrumentationCallback faults with STATUS_ACCESS_VIOLATION.
+---
+ ...s5-mprotect-host-page-for-instrumentation-callback.patch | 34 +++++++++++++++++++++
+ 1 file changed, 34 insertions(+)
+ create mode 100644 wine/patches/1070-ntdll-ps5-mprotect-host-page-for-instrumentation-callback.patch
+
+diff --git a/wine/patches/1070-ntdll-ps5-mprotect-host-page-for-instrumentation-callback.patch b/wine/patches/1070-ntdll-ps5-mprotect-host-page-for-instrumentation-callback.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1070-ntdll-ps5-mprotect-host-page-for-instrumentation-callback.patch
+@@ -0,0 +1,37 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sun, 06 Dec 2026 20:00:00 +0100
++Subject: [PATCH] ntdll: PS5: mprotect host page around 0x7ffe1000 in set_process_instrumentation_callback.
++
++When host_page > page_size (16 KiB on PS5), 0x7ffe1000 shares a host page
++with read-only KUSER_SHARED_DATA. Temporarily lift PROT_WRITE around the
++InterlockedExchangePointer update, matching signal_init_process.
++---
++ dlls/ntdll/unix/signal_x86_64.c | 7 ++++++-
++ 1 file changed, 6 insertions(+), 1 deletion(-)
++
++diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++--- a/dlls/ntdll/unix/signal_x86_64.c
+++++ b/dlls/ntdll/unix/signal_x86_64.c
++@@ -760,16 +760,19 @@ static pthread_mutex_t instrumentation_callback_mutex = PTHREAD_MUTEX_INITIALIZE
++ void set_process_instrumentation_callback( void *callback )
++ {
++     void *ptr = (char *)user_shared_data + page_size;
+++    const size_t host_page = virtual_host_page_size();
++     sigset_t sigset;
++     void *old;
++ 
++     server_enter_uninterrupted_section( &instrumentation_callback_mutex, &sigset );
++     old = InterlockedExchangePointer( &instrumentation_callback, callback );
++     if ((!old && callback) || (old && !callback))
++     {
++         void *target = callback ? (void *)__wine_syscall_dispatcher_instrumentation
++                                 : (void *)__wine_syscall_dispatcher;
+++        if (host_page > page_size) mprotect( user_shared_data, host_page, PROT_READ | PROT_WRITE );
++         InterlockedExchangePointer( ptr, target );
+++        if (host_page > page_size) mprotect( user_shared_data, host_page, PROT_READ );
++     }
++     server_leave_uninterrupted_section( &instrumentation_callback_mutex, &sigset );
++ }
++-- 
++2.43.0
+-- 
+2.43.0

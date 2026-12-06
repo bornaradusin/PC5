@@ -1,0 +1,62 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sun, 06 Dec 2026 20:03:00 +0100
+Subject: [PATCH] PC5: map NtCreateThreadEx onto non-NULL FreeBSD SUD slot 0x8a (Wine patch 1072)
+
+FreeBSD syscall slot 139 (0x8b, obs_4.2) is a NULL/nosys entry skipped by
+kstuff-ng Syscall User Dispatch. Games invoking NtCreateThreadEx via
+direct syscall received ENOSYS and hung waiting on the worker thread.
+Swap NtCreateThreadEx (0x8b) with NtCreateSymbolicLinkObject (0x8a =
+SYS_utimes) in both 32-bit and 64-bit syscall tables.
+---
+ ...ntdll-map-ntcreatethreadex-to-non-null-freebsd-slot.patch | 41 ++++++++++++++++++++++
+ 1 file changed, 41 insertions(+)
+ create mode 100644 wine/patches/1072-ntdll-map-ntcreatethreadex-to-non-null-freebsd-slot.patch
+
+diff --git a/wine/patches/1072-ntdll-map-ntcreatethreadex-to-non-null-freebsd-slot.patch b/wine/patches/1072-ntdll-map-ntcreatethreadex-to-non-null-freebsd-slot.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1072-ntdll-map-ntcreatethreadex-to-non-null-freebsd-slot.patch
+@@ -0,0 +1,39 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sun, 06 Dec 2026 20:03:00 +0100
++Subject: [PATCH] ntdll: Map NtCreateThreadEx onto non-NULL FreeBSD slot 0x8a.
++
++Swap NtCreateThreadEx (0x8b <-> 0x8a, NtCreateSymbolicLinkObject) in both
++32-bit and 64-bit syscall tables so kstuff-ng SUD intercepts direct
++NtCreateThreadEx syscalls.
++---
++ dlls/ntdll/ntsyscalls.h | 8 ++++----
++ 1 file changed, 4 insertions(+), 4 deletions(-)
++
++diff --git a/dlls/ntdll/ntsyscalls.h b/dlls/ntdll/ntsyscalls.h
++--- a/dlls/ntdll/ntsyscalls.h
+++++ b/dlls/ntdll/ntsyscalls.h
++@@ -139,8 +139,8 @@
++     SYSCALL_ENTRY( 0x0087, NtCreatePort, 20 ) \
++     SYSCALL_ENTRY( 0x0088, NtCreateSectionEx, 36 ) \
++     SYSCALL_ENTRY( 0x0089, NtCreateSemaphore, 20 ) \
++-    SYSCALL_ENTRY( 0x008a, NtCreateSymbolicLinkObject, 16 ) \
++-    SYSCALL_ENTRY( 0x008b, NtCreateThreadEx, 44 ) \
+++    SYSCALL_ENTRY( 0x008a, NtCreateThreadEx, 44 ) \
+++    SYSCALL_ENTRY( 0x008b, NtCreateSymbolicLinkObject, 16 ) \
++     SYSCALL_ENTRY( 0x008c, NtCreateTimer, 16 ) \
++     SYSCALL_ENTRY( 0x008d, NtCreateToken, 52 ) \
++     SYSCALL_ENTRY( 0x008e, NtCreateTransaction, 40 ) \
++@@ -411,8 +411,8 @@
++     SYSCALL_ENTRY( 0x0087, NtCreatePort, 40 ) \
++     SYSCALL_ENTRY( 0x0088, NtCreateSectionEx, 72 ) \
++     SYSCALL_ENTRY( 0x0089, NtCreateSemaphore, 40 ) \
++-    SYSCALL_ENTRY( 0x008a, NtCreateSymbolicLinkObject, 32 ) \
++-    SYSCALL_ENTRY( 0x008b, NtCreateThreadEx, 88 ) \
+++    SYSCALL_ENTRY( 0x008a, NtCreateThreadEx, 88 ) \
+++    SYSCALL_ENTRY( 0x008b, NtCreateSymbolicLinkObject, 32 ) \
++     SYSCALL_ENTRY( 0x008c, NtCreateTimer, 32 ) \
++     SYSCALL_ENTRY( 0x008d, NtCreateToken, 104 ) \
++     SYSCALL_ENTRY( 0x008e, NtCreateTransaction, 80 ) \
++-- 
++2.43.0
+-- 
+2.43.0
