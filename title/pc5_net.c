@@ -325,6 +325,31 @@ static int exchange(const char *host, uint16_t port, const char *path, const cha
     return 0;
 }
 
+static int header_value_once(const char *headers, const char *name, char *out, size_t size)
+{
+    size_t length = strlen(name);
+    int found = 0;
+    for (const char *line = strstr(headers, "\r\n"); line && line[2]; line = strstr(line + 2, "\r\n")) {
+        const char *p = line + 2;
+        size_t k = 0;
+        while (k < length && p[k] && pc5_lower((unsigned char)p[k]) == pc5_lower((unsigned char)name[k])) k++;
+        if (k == length && p[k] == ':') {
+            if (found) {
+                pc5_copy(out, size, "\x01");
+                return 0;
+            }
+            p += k + 1;
+            while (*p == ' ' || *p == '\t') p++;
+            size_t n = 0;
+            while (p[n] && p[n] != '\r' && n + 1 < size) { out[n] = p[n]; n++; }
+            out[n] = 0;
+            if (p[n] && p[n] != '\r') return -1;
+            found = 1;
+        }
+    }
+    return found ? 0 : -1;
+}
+
 static int header_value(const char *headers, const char *name, char *out, size_t size)
 {
     size_t length = strlen(name);
@@ -783,12 +808,8 @@ static int request_locked(const char *method, const char *url, const char *conte
     if (header_name && header_out && header_size) {
         /* the header once; twice is as good as malformed: header_out "\x01" */
         char first[256];
-        if (!header_value((char *)out->data, header_name, first, sizeof(first))) {
+        if (!header_value_once((char *)out->data, header_name, first, sizeof(first)))
             pc5_copy(header_out, header_size, first);
-            /* a second one after the first */
-            char *after = strstr((char *)out->data, first);
-            if (after && !header_value(after, header_name, first, sizeof(first))) pc5_copy(header_out, header_size, "\x01");
-        }
     }
     if (take_body(out, (size_t)(end - (char *)out->data) + 4, (char *)out->data)) {
         note("PC5 net %s: the answer was cut short", host);

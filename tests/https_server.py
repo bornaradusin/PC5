@@ -33,6 +33,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
         agent = self.headers.get("User-Agent", "")
         if self.path == "/small":
             self.send_body(b'{"hello":"world"}')
+        elif self.path == "/eresult":
+            self.send_response(200)
+            self.send_header("X-EResult", "1")
+            self.send_header("Content-Length", "2")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(b"ok")
+        elif self.path == "/eresult-dup":
+            self.send_response(200)
+            self.send_header("X-EResult", "1")
+            self.send_header("X-EResult", "2")
+            self.send_header("Content-Length", "2")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(b"ok")
         elif self.path == "/agent":
             self.send_body(agent.encode())
         elif self.path == "/authorization":

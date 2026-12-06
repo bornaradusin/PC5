@@ -244,6 +244,14 @@ int main(int argc, char **argv)
     /* And a plain request still works after them. */
     snprintf(url, sizeof(url), "https://localhost:%s/small", argv[3]);
     CHECK(!pc5_net_get(NULL, url, &body, 1 << 20, &status) && status == 200 && body.len == 17, "get after downloads");
+    /* A single X-EResult: 1 must not be mistaken for a duplicate because "1" appears in HTTP/1.1. */
+    char eresult[32];
+    snprintf(url, sizeof(url), "https://localhost:%s/eresult", argv[3]);
+    CHECK(!pc5_net_request(NULL, "GET", url, NULL, NULL, 0, &body, 1 << 20, &status, "X-EResult", eresult, sizeof(eresult)) &&
+          status == 200 && !strcmp(eresult, "1"), "single X-EResult: 1 read cleanly: '%s'", eresult);
+    snprintf(url, sizeof(url), "https://localhost:%s/eresult-dup", argv[3]);
+    CHECK(!pc5_net_request(NULL, "GET", url, NULL, NULL, 0, &body, 1 << 20, &status, "X-EResult", eresult, sizeof(eresult)) &&
+          status == 200 && eresult[0] == 1, "duplicate X-EResult flagged as malformed");
     pc5_buf_free(&body);
     free(got.data);
     printf("test_net: %d checks, %d failed\n", checks, failures);
