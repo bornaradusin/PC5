@@ -11,6 +11,7 @@
 #include "pc5_settings.h"
 #include "pc5_sound.h"
 #include "pc5_steam_store.h"
+#include "pc5_epic.h"
 #include "pc5_ui.h"
 #include "pc5_upgrade.h"
 
@@ -633,6 +634,10 @@ void pc5_console_run(const Pc5Console *config)
         const Pc5SteamNet steam_net = { NULL, pc5_net_get, pc5_net_request, pc5_net_download, steam_ws_open, steam_ws_send,
                                         steam_ws_recv, steam_ws_close, pc5_net_random };
         pc5_steam_store_init(config->root, &steam_net);
+    }
+    {
+        const Pc5EpicHttp epic_http = { NULL, pc5_net_get_authorized, pc5_net_post_authorized, pc5_net_download_with };
+        pc5_epic_init(config->root, &epic_http);
     }
     platform = (Pc5Platform){ NULL, { NULL, pc5_net_get, pc5_net_download, pc5_net_get_authorized, pc5_net_download_with }, clock_text, play, log_line, notify_text,
                               unix_time, enter == 0, restart, sound_try, keyboard_open, keyboard_state, keyboard_close, music_play, music_play_options };

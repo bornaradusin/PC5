@@ -65,6 +65,10 @@ void pc5_web_appearance_finish(int success);
 int pc5_web_gog_begin(char *url, size_t size);
 int pc5_web_gog_state(char *text, size_t size);
 void pc5_web_gog_end(void);
+/* Signing in to Epic Games from a phone (pc5_web_epic.h). */
+int pc5_web_epic_begin(char *url, size_t size);
+int pc5_web_epic_state(char *text, size_t size);
+void pc5_web_epic_end(void);
 
 /* For the tests: a path sent to the INSTALL folder ("Neon Drift/data/a.pak"), checked: 0 when
  * every part is a plain name (no "", ".", "..", backslash or control character), -1 otherwise. */

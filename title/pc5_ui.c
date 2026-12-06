@@ -28,6 +28,7 @@
 #include "pc5_update.h"
 #include "pc5_upgrade.h"
 #include "pc5_gog.h"
+#include "pc5_epic.h"
 #include "pc5_steam_store.h"
 #include "pc5_inno.h"
 
@@ -85,7 +86,7 @@ typedef enum Screen {
     S_MUSIC_IMPORT, S_VIDEO_IMPORT, S_PHONE_QR, S_COMPAT_SEARCH, S_COMPAT_REPORT, S_MEDIA_OPTIONS, S_LOOK_CONFIRM, S_LOOK_WORK,
     S_MEDIA_DELETE, S_COMPAT_SHARE, S_SETTING_ABOUT, S_RESET_CONFIRM, S_KNOWN_CONFIRM, S_CLEANUP_CONFIRM, S_CLEANING,
     S_GOG, S_GOG_SIGNIN, S_GOG_GAME, S_GOG_WORK, S_GOG_SIGNOUT, S_STEAM, S_STEAM_SIGNIN, S_STEAM_TYPING, S_STEAM_GAME,
-    S_STEAM_WORK, S_STEAM_SIGNOUT, S_UNPACK_READ, S_UNPACK_ASK, S_UNPACK
+    S_STEAM_WORK, S_STEAM_SIGNOUT, S_EPIC, S_EPIC_SIGNIN, S_EPIC_GAME, S_EPIC_WORK, S_EPIC_SIGNOUT, S_UNPACK_READ, S_UNPACK_ASK, S_UNPACK
 } Screen;
 
 static const char *const screen_names[] = { "start", "covers", "library", "settings", "about", "scan", "sources",
@@ -102,7 +103,8 @@ static const char *const screen_names[] = { "start", "covers", "library", "setti
                                             "media-delete", "compat-share", "setting-about", "reset-confirm", "known-confirm",
                                             "cleanup-confirm", "cleaning", "gog", "gog-signin", "gog-game", "gog-work",
                                             "gog-signout", "steam", "steam-signin", "steam-typing", "steam-game",
-                                            "steam-work", "steam-signout", "unpack-read", "unpack-ask", "unpack" };
+                                            "steam-work", "steam-signout", "epic", "epic-signin", "epic-game", "epic-work",
+                                            "epic-signout", "unpack-read", "unpack-ask", "unpack" };
 
 /* One game of several being installed in a row. */
 typedef enum QueueState { Q_WAITING, Q_INSTALLED, Q_FAILED, Q_STOPPED, Q_SKIPPED } QueueState;
@@ -132,7 +134,7 @@ typedef enum SettingRow {
     SR_OVERLAY_SIZE, SR_VIBRATION, SR_LIGHT, SR_TRIGGERS, SR_TRIGGER_RUMBLE, SR_TRIGGER_RESISTANCE,
     SR_STARTUP_SOUND, SR_STARTUP_VOLUME, SR_KEEP_LOGS, SR_PICTURES, SR_CHECK_ON_OPEN, SR_CHECK_NOW, SR_UPDATE_NOW,
     SR_FILES, SR_FTP, SR_WEB, SR_PHONE_LIBRARY, SR_NETWORK, SR_REMOTE_USER, SR_REMOTE_PASSWORD, SR_LANGUAGE, SR_KEYBOARD,
-    SR_HIGH_REFRESH, SR_CHECK_COPIES, SR_OTHER_PROGRAMS, SR_CLEANUP, SR_GOG, SR_STEAM,
+    SR_HIGH_REFRESH, SR_CHECK_COPIES, SR_OTHER_PROGRAMS, SR_CLEANUP, SR_GOG, SR_STEAM, SR_EPIC,
     SR_SOURCE   /* a picture source: SR_SOURCE + its index (pc5_cover.h) */
 } SettingRow;
 
@@ -144,7 +146,7 @@ static const char *const page_titles[SETTING_PAGES] = { N_("Settings"), N_("In g
  * startup sound (system_row). */
 enum { ROW_MAINTENANCE = 0, ROW_GAMES = 1, ROW_OVERLAY = 2, ROW_FILES = 3, ROW_SYSTEM = 4, ROW_NETWORK = 5, ROW_ABOUT = 6 };
 /* Game maintenance's rows. */
-enum { ROW_INSTALL = 0, ROW_UNINSTALL = 1, ROW_COMPATIBILITY = 2, ROW_CLEANUP = 3, ROW_GOG = 4, ROW_STEAM = 5 };
+enum { ROW_INSTALL = 0, ROW_UNINSTALL = 1, ROW_COMPATIBILITY = 2, ROW_CLEANUP = 3, ROW_GOG = 4, ROW_STEAM = 5, ROW_EPIC = 6 };
 
 /* A page's rows: the triggers' strengths only while they are used, the startup sound's
  * volume only while there is one, Update now only while there is a newer PC5 it can install
@@ -190,6 +192,7 @@ static int page_rows(const Pc5Settings *set, int page, int offer_update, Setting
         rows[n++] = SR_CLEANUP;
         rows[n++] = SR_GOG;
         rows[n++] = SR_STEAM;
+        rows[n++] = SR_EPIC;
     } else if (page == PAGE_NETWORK) {
         rows[n++] = SR_FTP;
         rows[n++] = SR_WEB;
@@ -435,6 +438,24 @@ typedef struct GogUi {
     char update_error[PC5_ERROR];
 } GogUi;
 
+/* Epic Games (pc5_ui_epic.h): the account's games, the library's loader and a download. */
+typedef struct EpicUi {
+    int ready;
+    pthread_mutex_t lock;
+    char name[PC5_NAME];
+    Pc5EpicLibrary library, loaded_library;
+    int menu;
+    pthread_t load_thread;
+    int load_thread_started, load_fresh, load_result;
+    atomic_int loading, load_done, load_total;
+    char load_error[PC5_ERROR];
+    int web_temporary;
+    char signin_error[PC5_ERROR];
+    Pc5EpicJob *job;
+    int job_handed;
+    char job_app[128];
+} EpicUi;
+
 /* Steam (pc5_ui_steam.h): the account's games, the library's loader, the sign-in and a download. */
 typedef struct SteamUi {
     int ready;
@@ -481,6 +502,7 @@ typedef struct UnpackUi {
 
 struct Pc5Ui {
     GogUi gog;
+    EpicUi epic;
     SteamUi steam;
     UnpackUi unpack;
     Pc5UiConfig config;
@@ -1161,6 +1183,7 @@ Pc5Ui *pc5_ui_create(const Pc5UiConfig *config, const Pc5Platform *platform)
 }
 
 static void gog_destroy(Pc5Ui *ui);
+static void epic_destroy(Pc5Ui *ui);
 static void steam_destroy(Pc5Ui *ui);
 static void unpack_destroy(Pc5Ui *ui);
 
@@ -1168,6 +1191,7 @@ void pc5_ui_destroy(Pc5Ui *ui)
 {
     if (!ui) return;
     gog_destroy(ui);
+    epic_destroy(ui);
     steam_destroy(ui);
     unpack_destroy(ui);
     pc5_matrix_destroy(ui->launch_matrix);
@@ -2631,6 +2655,14 @@ static void setting_text(Pc5Ui *ui, SettingRow row, const char **label, char *ab
         *label = T("Steam games");
         if (pc5_steam_signed_in(name, sizeof(name))) pc5_tf(about, about_size, "Signed in as %s: install and update the games you own", name);
         else pc5_copy(about, about_size, T("Sign in with your Steam account, then install the games you own"));
+        pc5_copy(value, value_size, "\xe2\x80\xba");
+        break;
+    }
+    case SR_EPIC: {
+        char name[PC5_NAME];
+        *label = T("Epic Games");
+        if (pc5_epic_signed_in(name, sizeof(name))) pc5_tf(about, about_size, "Signed in as %s: install the Windows games you own", name);
+        else pc5_copy(about, about_size, T("Sign in with your Epic Games account, then install the games you own"));
         pc5_copy(value, value_size, "\xe2\x80\xba");
         break;
     }
@@ -5052,7 +5084,11 @@ enum { BOOT_SHOW_MS = 1700, BOOT_FADE_MS = 500 };
 static void gog_open(Pc5Ui *ui);
 static void gog_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
 static void gog_draw(Pc5Ui *ui, Pc5Canvas *c);
+static void epic_open(Pc5Ui *ui);
+static void epic_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
+static void epic_draw(Pc5Ui *ui, Pc5Canvas *c);
 static void gog_destroy(Pc5Ui *ui);
+static void epic_destroy(Pc5Ui *ui);
 static void steam_open(Pc5Ui *ui);
 static void steam_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
 static void steam_draw(Pc5Ui *ui, Pc5Canvas *c);
@@ -5378,6 +5414,7 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             case SR_MAINTENANCE: settings_open(ui, PAGE_MAINTENANCE, 0); break;
             case SR_CLEANUP: cleanup_open(ui); break;
             case SR_GOG: gog_open(ui); break;
+            case SR_EPIC: epic_open(ui); break;
             case SR_STEAM: steam_open(ui); break;
             case SR_NETWORK: settings_open(ui, PAGE_NETWORK, 0); break;
             case SR_REMOTE_USER:
@@ -6400,6 +6437,13 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
     case S_GOG_WORK:
     case S_GOG_SIGNOUT:
         gog_update(ui, k, accept, back);
+        break;
+    case S_EPIC:
+    case S_EPIC_SIGNIN:
+    case S_EPIC_GAME:
+    case S_EPIC_WORK:
+    case S_EPIC_SIGNOUT:
+        epic_update(ui, k, accept, back);
         break;
     case S_STEAM:
     case S_STEAM_SIGNIN:
@@ -9367,6 +9411,11 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_GOG_GAME:
     case S_GOG_WORK:
     case S_GOG_SIGNOUT: gog_draw(ui, c); break;
+    case S_EPIC:
+    case S_EPIC_SIGNIN:
+    case S_EPIC_GAME:
+    case S_EPIC_WORK:
+    case S_EPIC_SIGNOUT: epic_draw(ui, c); break;
     case S_STEAM:
     case S_STEAM_SIGNIN:
     case S_STEAM_TYPING:
@@ -9732,5 +9781,6 @@ int pc5_make_card(const Pc5Fonts *fonts, const char *title, const Pc5Image *icon
 }
 
 #include "pc5_ui_gog.h"
+#include "pc5_ui_epic.h"
 #include "pc5_ui_steam.h"
 #include "pc5_ui_unpack.h"

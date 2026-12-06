@@ -53,6 +53,10 @@ int pc5_net_download_with(void *context, const char *url, const char *authorizat
 int pc5_net_request(void *context, const char *method, const char *url, const char *content_type, const void *body,
                     size_t body_size, Pc5Buf *out, size_t max, int *status, const char *header_name, char *header_out,
                     size_t header_size);
+/* POST body to url (https:// only) with "Authorization: <authorization>" (NULL: none) and
+ * "Content-Type: <content_type>" (NULL: none). 0 when an answer came, -1 when none did. */
+int pc5_net_post_authorized(void *context, const char *url, const char *authorization, const char *content_type,
+                            const void *body, size_t body_size, Pc5Buf *out, size_t max, int *status);
 
 /* A WebSocket (RFC 6455) over TLS: wss://host[:port]/path, checked against the roots like any
  * other address. One binary message is sent whole; a message read is its frames joined (a ping is

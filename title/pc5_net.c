@@ -755,9 +755,9 @@ static int tls_write_all(Tls *t, const void *data, size_t size)
     return 0;
 }
 
-static int request_locked(const char *method, const char *url, const char *content_type, const void *body,
-                          size_t body_size, Pc5Buf *out, size_t max, int *status, const char *header_name,
-                          char *header_out, size_t header_size)
+static int request_locked(const char *method, const char *url, const char *authorization, const char *content_type,
+                          const void *body, size_t body_size, Pc5Buf *out, size_t max, int *status,
+                          const char *header_name, char *header_out, size_t header_size)
 {
     char host[256], path[PATH_MAX_URL], head[PATH_MAX_URL + 1024];
     uint16_t port;
@@ -773,8 +773,9 @@ static int request_locked(const char *method, const char *url, const char *conte
     }
     if (pc5_format(head, sizeof(head),
                    "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\nAccept: */*\r\n"
-                   "Accept-Encoding: identity\r\nConnection: close\r\n%s%s%s",
-                   method, path, host, content_type ? "Content-Type: " : "", content_type ? content_type : "",
+                   "Accept-Encoding: identity\r\nConnection: close\r\n%s%s%s%s%s%s",
+                   method, path, host, authorization ? "Authorization: " : "", authorization ? authorization : "",
+                   authorization ? "\r\n" : "", content_type ? "Content-Type: " : "", content_type ? content_type : "",
                    content_type ? "\r\n" : ""))
         return -1;
     if (body || !strcmp(method, "POST")) {
@@ -828,8 +829,25 @@ int pc5_net_request(void *context, const char *method, const char *url, const ch
         for (const char *p = content_type; *p; p++)
             if (*p < ' ' || *p > '~') return -1;
     pthread_mutex_lock(&net_lock);
-    int result = request_locked(method, url, content_type, body, body_size, out, max, status, header_name, header_out,
-                                header_size);
+    int result = request_locked(method, url, NULL, content_type, body, body_size, out, max, status, header_name,
+                                header_out, header_size);
+    pthread_mutex_unlock(&net_lock);
+    return result;
+}
+
+int pc5_net_post_authorized(void *context, const char *url, const char *authorization, const char *content_type,
+                            const void *body, size_t body_size, Pc5Buf *out, size_t max, int *status)
+{
+    (void)context;
+    if (authorization)
+        for (const char *p = authorization; *p; p++)
+            if (*p < ' ' || *p > '~') return -1;
+    if (content_type)
+        for (const char *p = content_type; *p; p++)
+            if (*p < ' ' || *p > '~') return -1;
+    pthread_mutex_lock(&net_lock);
+    int result = request_locked("POST", url, authorization, content_type, body, body_size, out, max, status, NULL,
+                                NULL, 0);
     pthread_mutex_unlock(&net_lock);
     return result;
 }

@@ -1008,6 +1008,7 @@ static void upload(Conn *c, const char *relative)
 #include "pc5_web_localize.h"
 #include "pc5_web_phone.h"
 #include "pc5_web_gog.h"
+#include "pc5_web_epic.h"
 #include "pc5_web_library.h"
 
 static void answer(Conn *c)
@@ -1021,6 +1022,7 @@ static void answer(Conn *c)
         return;
     }
     if (!strncmp(p, "/gog/", 5)) { gog_answer(c, p + 5); return; }
+    if (!strncmp(p, "/epic/", 6)) { epic_answer(c, p + 6); return; }
     if (phone_only()) { respond_text(c, 404, "Not here"); return; }
     if (!strcmp(p, "/") || !strcmp(p, "/index.html")) {
         size_t size = 0;

@@ -35,6 +35,7 @@ void pc5_web_host_init(void);   /* the same */
 #include "pc5_sound.h"
 #include "pc5_steam.h"
 #include "pc5_gog.h"
+#include "pc5_epic.h"
 #include "pc5_steam_base.h"
 #include "mbedtls/aes.h"
 #include "pc5_tile.h"
@@ -11915,6 +11916,230 @@ static void test_inno(void)
     pc5_buf_free(&slice2);
 }
 
+/* ---- Epic Games Store (pc5_epic.h) -------------------------------------------------------- */
+
+typedef struct MockEpic {
+    Pc5Buf manifest;
+    Pc5Buf chunk;
+    char expected_chunk_url[512];
+} MockEpic;
+
+static int mock_epic_post(void *ctx, const char *url, const char *auth, const char *ct, const void *body,
+                          size_t body_size, Pc5Buf *out, size_t max, int *status)
+{
+    (void)ctx; (void)auth; (void)ct; (void)max;
+    out->len = 0;
+    if (!strstr(url, "/account/api/oauth/token")) { *status = 404; return 0; }
+    if (body && body_size && strstr((const char *)body, "code=goodcode1234567890")) {
+        const char *json = "{\"access_token\":\"acc_123\",\"refresh_token\":\"ref_456\","
+                           "\"account_id\":\"acct99\",\"displayName\":\"EpicTester\",\"expires_in\":7200}";
+        pc5_buf_puts(out, json);
+        *status = 200;
+        return 0;
+    }
+    if (body && body_size && strstr((const char *)body, "refresh_token=ref_456")) {
+        const char *json = "{\"access_token\":\"acc_789\",\"refresh_token\":\"ref_456\","
+                           "\"account_id\":\"acct99\",\"displayName\":\"EpicTester\",\"expires_in\":7200}";
+        pc5_buf_puts(out, json);
+        *status = 200;
+        return 0;
+    }
+    pc5_buf_puts(out, "{\"errorMessage\":\"Invalid code\"}");
+    *status = 400;
+    return 0;
+}
+
+static int mock_epic_get(void *ctx, const char *url, const char *auth, Pc5Buf *out, size_t max, int *status)
+{
+    (void)ctx; (void)max;
+    out->len = 0;
+    if (!auth || strncmp(auth, "Bearer ", 7)) { *status = 401; return 0; }
+    if (strstr(url, "/assets/Windows?label=Live")) {
+        const char *json = "["
+            "{\"appName\":\"SampleApp\",\"namespace\":\"ns1\",\"catalogItemId\":\"cat1\",\"buildVersion\":\"1.0\"},"
+            "{\"appName\":\"UE_5.4\",\"namespace\":\"ue\",\"catalogItemId\":\"ue5\",\"buildVersion\":\"5.4\"}"
+            "]";
+        pc5_buf_puts(out, json);
+        *status = 200;
+        return 0;
+    }
+    if (strstr(url, "/bulk/items")) {
+        const char *json = "{\"cat1\":{\"title\":\"Sample Epic Game\","
+                           "\"categories\":[{\"path\":\"games\"}],"
+                           "\"keyImages\":[{\"type\":\"DieselGameBoxTall\",\"url\":\"https://cdn.example/cover.jpg\"}]}}";
+        pc5_buf_puts(out, json);
+        *status = 200;
+        return 0;
+    }
+    if (strstr(url, "/assets/v2/platform/Windows/")) {
+        const char *json = "{\"elements\":[{\"manifests\":[{\"uri\":\"https://cdn.example/builds/game.manifest\"}]}]}";
+        pc5_buf_puts(out, json);
+        *status = 200;
+        return 0;
+    }
+    *status = 404;
+    return 0;
+}
+
+static int mock_epic_download(void *ctx, const char *url, const char *auth, const char *headers, const Pc5Sink *sink,
+                              int *status)
+{
+    MockEpic *m = ctx;
+    (void)auth; (void)headers;
+    if (strstr(url, "game.manifest")) {
+        *status = 200;
+        return sink->write(sink->context, m->manifest.data, m->manifest.len);
+    }
+    if (!strcmp(url, m->expected_chunk_url)) {
+        *status = 200;
+        return sink->write(sink->context, m->chunk.data, m->chunk.len);
+    }
+    *status = 404;
+    return 0;
+}
+
+static void put_u32(Pc5Buf *b, uint32_t v)
+{
+    uint8_t d[4] = { (uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16), (uint8_t)(v >> 24) };
+    pc5_buf_put(b, d, 4);
+}
+static void put_u64(Pc5Buf *b, uint64_t v) { put_u32(b, (uint32_t)v); put_u32(b, (uint32_t)(v >> 32)); }
+static void put_u8(Pc5Buf *b, uint8_t v) { pc5_buf_put(b, &v, 1); }
+static void put_fstr(Pc5Buf *b, const char *s)
+{
+    if (!s || !*s) { put_u32(b, 0); return; }
+    uint32_t n = (uint32_t)strlen(s) + 1;
+    put_u32(b, n);
+    pc5_buf_put(b, s, n);
+}
+
+static void test_epic(void)
+{
+    char code[128], err[PC5_ERROR] = "", name[PC5_NAME] = "", root[PC5_PATH], inst[PC5_PATH];
+    /* Paste extraction: JSON, URL, raw code, and invalid pastes */
+    CHECK(!pc5_epic_code_from_paste("{\"redirectUrl\":\"https://x\",\"authorizationCode\":\"abcdef0123456789abcdef0123456789\"}",
+                                    code, sizeof(code)) && !strcmp(code, "abcdef0123456789abcdef0123456789"),
+          "Epic paste: JSON authorizationCode");
+    CHECK(!pc5_epic_code_from_paste("https://www.epicgames.com/id/api/redirect?code=goodcode1234567890&x=1",
+                                    code, sizeof(code)) && !strcmp(code, "goodcode1234567890"),
+          "Epic paste: URL query code");
+    CHECK(!pc5_epic_code_from_paste("  \"goodcode1234567890\" \n", code, sizeof(code)) &&
+          !strcmp(code, "goodcode1234567890"), "Epic paste: raw quoted code");
+    CHECK(pc5_epic_code_from_paste("short", code, sizeof(code)) &&
+          pc5_epic_code_from_paste("{\"other\":\"value\"}", code, sizeof(code)),
+          "Epic paste: invalid rejected");
+
+    /* Build a minimal binary Epic manifest + stored chunk */
+    const uint8_t payload[] = "Hello Epic PS5!";
+    size_t plen = sizeof(payload) - 1;
+    uint8_t sha[20];
+    pc5_epic_sha1(payload, plen, sha);
+    MockEpic mock = { 0 };
+
+    /* Chunk binary (magic 0xB1FE3AA2, 41-byte header, stored_as=0) */
+    put_u32(&mock.chunk, 0xB1FE3AA2u);
+    put_u32(&mock.chunk, 2);   /* version */
+    put_u32(&mock.chunk, 41);  /* header_size */
+    put_u32(&mock.chunk, (uint32_t)plen); /* data_size */
+    put_u32(&mock.chunk, 0x11111111u); put_u32(&mock.chunk, 0x22222222u);
+    put_u32(&mock.chunk, 0x33333333u); put_u32(&mock.chunk, 0x44444444u);
+    put_u64(&mock.chunk, 0x0123456789ABCDEFULL);
+    put_u8(&mock.chunk, 0);    /* stored_as = raw */
+    pc5_buf_put(&mock.chunk, payload, plen);
+
+    /* Manifest body: Meta + ChunkDataList + FileManifestList */
+    Pc5Buf mbody = { 0 }, meta = { 0 }, cdl = { 0 }, fml = { 0 };
+    put_u8(&meta, 0); put_u32(&meta, 18); put_u8(&meta, 0); put_u32(&meta, 1);
+    put_fstr(&meta, "SampleApp"); put_fstr(&meta, "1.0"); put_fstr(&meta, "Bin/Game.exe");
+    put_u32(&mbody, (uint32_t)(meta.len + 4)); pc5_buf_put(&mbody, meta.data, meta.len);
+
+    put_u8(&cdl, 0); put_u32(&cdl, 1);
+    put_u32(&cdl, 0x11111111u); put_u32(&cdl, 0x22222222u); put_u32(&cdl, 0x33333333u); put_u32(&cdl, 0x44444444u);
+    put_u64(&cdl, 0x0123456789ABCDEFULL);
+    pc5_buf_put(&cdl, sha, 20);
+    put_u8(&cdl, 7);
+    put_u32(&cdl, (uint32_t)plen);
+    put_u64(&cdl, mock.chunk.len);
+    put_u32(&mbody, (uint32_t)(cdl.len + 4)); pc5_buf_put(&mbody, cdl.data, cdl.len);
+
+    put_u8(&fml, 0); put_u32(&fml, 1);
+    put_fstr(&fml, "Bin/Game.exe");
+    put_fstr(&fml, "");
+    pc5_buf_put(&fml, sha, 20);
+    put_u8(&fml, 0);
+    put_u32(&fml, 0); /* 0 install tags */
+    put_u32(&fml, 1); /* 1 chunk part */
+    put_u32(&fml, 28);
+    put_u32(&fml, 0x11111111u); put_u32(&fml, 0x22222222u); put_u32(&fml, 0x33333333u); put_u32(&fml, 0x44444444u);
+    put_u32(&fml, 0); put_u32(&fml, (uint32_t)plen);
+    put_u32(&mbody, (uint32_t)(fml.len + 4)); pc5_buf_put(&mbody, fml.data, fml.len);
+
+    /* Manifest header (41 bytes) */
+    uint8_t msha[20];
+    pc5_epic_sha1(mbody.data, mbody.len, msha);
+    put_u32(&mock.manifest, 0x44BEC00Cu);
+    put_u32(&mock.manifest, 41);
+    put_u32(&mock.manifest, (uint32_t)mbody.len);
+    put_u32(&mock.manifest, (uint32_t)mbody.len);
+    pc5_buf_put(&mock.manifest, msha, 20);
+    put_u8(&mock.manifest, 0);
+    put_u32(&mock.manifest, 18);
+    pc5_buf_put(&mock.manifest, mbody.data, mbody.len);
+    pc5_buf_free(&meta); pc5_buf_free(&cdl); pc5_buf_free(&fml); pc5_buf_free(&mbody);
+
+    snprintf(mock.expected_chunk_url, sizeof(mock.expected_chunk_url),
+             "https://cdn.example/builds/ChunksV4/07/0123456789ABCDEF_11111111222222223333333344444444.chunk");
+
+    /* Direct manifest parse + chunk decode checks */
+    Pc5EpicManifest parsed;
+    CHECK(!pc5_epic_manifest_parse(mock.manifest.data, mock.manifest.len, &parsed, err, sizeof(err)) &&
+          parsed.chunk_count == 1 && parsed.file_count == 1 && !strcmp(parsed.files[0].path, "Bin/Game.exe") &&
+          parsed.total_install == plen, "Epic binary manifest parsed cleanly: %s", err);
+    uint8_t dec[64];
+    CHECK(pc5_epic_chunk_decode(mock.chunk.data, mock.chunk.len, dec, sizeof(dec)) == (long)plen &&
+          !memcmp(dec, payload, plen), "Epic chunk decoded cleanly");
+    pc5_epic_manifest_free(&parsed);
+
+    /* End-to-end sign-in, library load, cache, download & SHA-1 verification */
+    path(root, sizeof(root), "%s/epic-root", work);
+    path(inst, sizeof(inst), "%s/epic-install", work);
+    pc5_mkdirs(root); pc5_mkdirs(inst);
+    Pc5EpicHttp http = { &mock, mock_epic_get, mock_epic_post, mock_epic_download };
+    pc5_epic_init(root, &http);
+    CHECK(!pc5_epic_signed_in(name, sizeof(name)), "Epic starts signed out");
+    CHECK(!pc5_epic_sign_in("goodcode1234567890", err, sizeof(err)) && pc5_epic_signed_in(name, sizeof(name)) &&
+          !strcmp(name, "EpicTester"), "Epic sign-in works: %s", err);
+
+    Pc5EpicLibrary lib = { 0 };
+    CHECK(!pc5_epic_library_load(&lib, 1, NULL, NULL, err, sizeof(err)) && lib.count == 1 &&
+          !strcmp(lib.games[0].title, "Sample Epic Game"), "Epic library loaded & UE filtered: %s", err);
+
+    Pc5EpicJob *job = pc5_epic_install_begin(&lib.games[0], inst, err, sizeof(err));
+    CHECK(job != NULL, "Epic download job started: %s", err);
+    if (job) {
+        Pc5EpicStatus st = { 0 };
+        for (int tries = 0; tries < 200; tries++) {
+            pc5_epic_status(job, &st);
+            if (st.phase >= PC5_EPIC_DONE) break;
+            struct timespec ts = { 0, 10 * 1000 * 1000 };
+            nanosleep(&ts, NULL);
+        }
+        CHECK(st.phase == PC5_EPIC_DONE && st.files_done == 1 && st.done == plen,
+              "Epic download completed & SHA-1 verified (phase=%d err=%s)", st.phase, st.error);
+        pc5_epic_end(job);
+        char out_file[PC5_PATH];
+        path(out_file, sizeof(out_file), "%s/Sample Epic Game/Bin/Game.exe", inst);
+        CHECK(file_holds_text(out_file, "Hello Epic PS5!"), "Epic downloaded file matches payload");
+    }
+
+    pc5_epic_library_free(&lib);
+    pc5_epic_sign_out();
+    CHECK(!pc5_epic_signed_in(NULL, 0), "Epic sign-out clears session");
+    pc5_buf_free(&mock.manifest);
+    pc5_buf_free(&mock.chunk);
+}
+
+
 int main(int argc, char **argv)
 {
     char fonts[PC5_PATH];
@@ -11971,6 +12196,7 @@ int main(int argc, char **argv)
     test_identity();
     test_steam();
     test_gog();
+    test_epic();
     test_steam_store();
     test_inno();
     test_dotnet_heap();
