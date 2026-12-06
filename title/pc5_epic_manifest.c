@@ -287,7 +287,7 @@ int pc5_epic_manifest_parse(const uint8_t *data, size_t size, Pc5EpicManifest *o
             out->files[i].part_count = pc;
             if (out->part_count + pc > parts_cap) {
                 while (out->part_count + pc > parts_cap) parts_cap *= 2;
-                Pc5EpicChunkPart *grown = realloc(out->parts, (size_t)parts_cap * sizeof(*out->parts));
+                Pc5EpicChunkPart *grown = pc5_realloc(out->parts, (size_t)parts_cap * sizeof(*out->parts));
                 if (!grown) { snprintf(error, error_size, "Out of memory."); goto fail; }
                 out->parts = grown;
             }

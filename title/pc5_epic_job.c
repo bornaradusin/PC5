@@ -134,10 +134,15 @@ static void *epic_job_main(void *arg)
 {
     Pc5EpicJob *job = arg;
     const Pc5EpicHttp *http = pc5_epic_http();
-    char bearer[4200], error[PC5_ERROR] = "";
+    size_t bearer_size = 16400;
+    char *bearer = pc5_alloc(bearer_size);
+    char error[PC5_ERROR] = "";
     int signed_out = 0;
 
-    if (pc5_epic_bearer(bearer, sizeof(bearer), &signed_out, error, sizeof(error))) {
+    if (!bearer) { set_error(job, "Out of memory.", 0); return NULL; }
+    if (pc5_epic_bearer(bearer, bearer_size, &signed_out, error, sizeof(error))) {
+        memset(bearer, 0, bearer_size);
+        pc5_free(bearer);
         set_error(job, error, signed_out);
         return NULL;
     }
@@ -145,11 +150,13 @@ static void *epic_job_main(void *arg)
     char manifest_url[2048] = "", cdn_base[1024] = "";
     if (fetch_manifest_urls(&job->game, bearer, manifest_url, sizeof(manifest_url), cdn_base, sizeof(cdn_base),
                             error, sizeof(error))) {
-        memset(bearer, 0, sizeof(bearer));
+        memset(bearer, 0, bearer_size);
+        pc5_free(bearer);
         set_error(job, error, 0);
         return NULL;
     }
-    memset(bearer, 0, sizeof(bearer));
+    memset(bearer, 0, bearer_size);
+    pc5_free(bearer);
     if (atomic_load(&job->cancel)) { set_error(job, "Cancelled.", 0); return NULL; }
 
     /* Download manifest binary */
@@ -346,7 +353,7 @@ Pc5EpicJob *pc5_epic_install_begin(const Pc5EpicGame *game, const char *install_
     job->status.phase = PC5_EPIC_PLANNING;
     pthread_mutex_init(&job->lock, NULL);
     atomic_init(&job->cancel, 0);
-    if (pthread_create(&job->thread, NULL, epic_job_main, job)) {
+    if (pc5_thread_start(&job->thread, epic_job_main, job, 0)) {
         pthread_mutex_destroy(&job->lock);
         pc5_free(job);
         snprintf(error, size, "Couldn't start the download thread.");

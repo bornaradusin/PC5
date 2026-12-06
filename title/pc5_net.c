@@ -237,7 +237,7 @@ static int tls_get(Tls *t, const char *host, uint16_t port, const char *path, co
 {
     uint32_t address = 0;
     int r;
-    char request[PATH_MAX_URL + 4096];
+    Pc5Buf request = { 0 };
 
     mbedtls_ssl_init(&t->ssl);
     mbedtls_ssl_config_init(&t->conf);
@@ -264,22 +264,24 @@ static int tls_get(Tls *t, const char *host, uint16_t port, const char *path, co
             goto fail;
         }
     }
-    if (pc5_format(request, sizeof(request),
-                   "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\nAccept: */*\r\n%s%s%s%s"
-                   "Accept-Encoding: identity\r\nConnection: close\r\n\r\n", path, host,
-                   authorization ? "Authorization: " : "", authorization ? authorization : "", authorization ? "\r\n" : "",
-                   extra ? extra : ""))
+    if (pc5_buf_printf(&request,
+                       "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\nAccept: */*\r\n%s%s%s%s"
+                       "Accept-Encoding: identity\r\nConnection: close\r\n\r\n", path, host,
+                       authorization ? "Authorization: " : "", authorization ? authorization : "", authorization ? "\r\n" : "",
+                       extra ? extra : ""))
         goto fail;
-    for (size_t done = 0, length = strlen(request); done < length;) {
-        r = mbedtls_ssl_write(&t->ssl, (const unsigned char *)request + done, length - done);
+    for (size_t done = 0; done < request.len;) {
+        r = mbedtls_ssl_write(&t->ssl, request.data + done, request.len - done);
         if (r == MBEDTLS_ERR_SSL_WANT_READ || r == MBEDTLS_ERR_SSL_WANT_WRITE) continue;
         if (r <= 0) goto fail;
         done += (size_t)r;
     }
-    memset(request, 0, sizeof(request));   /* the key isn't left on the stack */
+    if (request.data) memset(request.data, 0, request.len);   /* the key isn't left in memory */
+    pc5_buf_free(&request);
     return 0;
 fail:
-    memset(request, 0, sizeof(request));
+    if (request.data) memset(request.data, 0, request.len);
+    pc5_buf_free(&request);
     tls_close(t);
     return -1;
 }
@@ -759,7 +761,8 @@ static int request_locked(const char *method, const char *url, const char *autho
                           const void *body, size_t body_size, Pc5Buf *out, size_t max, int *status,
                           const char *header_name, char *header_out, size_t header_size)
 {
-    char host[256], path[PATH_MAX_URL], head[PATH_MAX_URL + 4096];
+    char host[256], path[PATH_MAX_URL];
+    Pc5Buf head = { 0 };
     uint16_t port;
     Tls t;
 
@@ -771,22 +774,36 @@ static int request_locked(const char *method, const char *url, const char *autho
         note("PC5 net not an https address: %.200s", url);
         return -1;
     }
-    if (pc5_format(head, sizeof(head),
-                   "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\nAccept: */*\r\n"
-                   "Accept-Encoding: identity\r\nConnection: close\r\n%s%s%s%s%s%s",
-                   method, path, host, authorization ? "Authorization: " : "", authorization ? authorization : "",
-                   authorization ? "\r\n" : "", content_type ? "Content-Type: " : "", content_type ? content_type : "",
-                   content_type ? "\r\n" : ""))
+    if (pc5_buf_printf(&head,
+                       "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\nAccept: */*\r\n"
+                       "Accept-Encoding: identity\r\nConnection: close\r\n%s%s%s%s%s%s",
+                       method, path, host, authorization ? "Authorization: " : "", authorization ? authorization : "",
+                       authorization ? "\r\n" : "", content_type ? "Content-Type: " : "", content_type ? content_type : "",
+                       content_type ? "\r\n" : "")) {
+        if (head.data) memset(head.data, 0, head.len);
+        pc5_buf_free(&head);
         return -1;
-    if (body || !strcmp(method, "POST")) {
-        size_t n = strlen(head);
-        if (pc5_format(head + n, sizeof(head) - n, "Content-Length: %llu\r\n", (unsigned long long)body_size)) return -1;
     }
-    size_t n = strlen(head);
-    if (pc5_format(head + n, sizeof(head) - n, "\r\n")) return -1;
-    if (tls_open(&t, host, port, NULL, NULL, NULL)) return -1;
-    int failed = tls_write_all(&t, head, strlen(head)) || (body_size && tls_write_all(&t, body, body_size));
-    memset(head, 0, sizeof(head));
+    if (body || !strcmp(method, "POST")) {
+        if (pc5_buf_printf(&head, "Content-Length: %llu\r\n", (unsigned long long)body_size)) {
+            if (head.data) memset(head.data, 0, head.len);
+            pc5_buf_free(&head);
+            return -1;
+        }
+    }
+    if (pc5_buf_puts(&head, "\r\n")) {
+        if (head.data) memset(head.data, 0, head.len);
+        pc5_buf_free(&head);
+        return -1;
+    }
+    if (tls_open(&t, host, port, NULL, NULL, NULL)) {
+        if (head.data) memset(head.data, 0, head.len);
+        pc5_buf_free(&head);
+        return -1;
+    }
+    int failed = tls_write_all(&t, head.data, head.len) || (body_size && tls_write_all(&t, body, body_size));
+    if (head.data) memset(head.data, 0, head.len);
+    pc5_buf_free(&head);
     if (failed) { tls_close(&t); return -1; }
     for (;;) {
         if (pc5_buf_reserve(out, 32 * 1024)) { tls_close(&t); return -1; }

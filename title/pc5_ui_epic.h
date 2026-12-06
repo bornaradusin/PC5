@@ -55,7 +55,7 @@ static void epic_load(Pc5Ui *ui, int fresh)
     atomic_store(&ui->epic.load_done, 0);
     atomic_store(&ui->epic.load_total, 0);
     atomic_store(&ui->epic.loading, 1);
-    if (!pthread_create(&ui->epic.load_thread, NULL, epic_load_main, ui)) ui->epic.load_thread_started = 1;
+    if (!pc5_thread_start(&ui->epic.load_thread, epic_load_main, ui, 0)) ui->epic.load_thread_started = 1;
     else atomic_store(&ui->epic.loading, 0);
 }
 

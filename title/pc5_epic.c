@@ -23,7 +23,7 @@ static char epic_root[PC5_PATH];
 static Pc5EpicHttp epic_http;
 static pthread_mutex_t epic_lock = PTHREAD_MUTEX_INITIALIZER;
 
-enum { EPIC_TOKEN_MAX = 4096 };
+enum { EPIC_TOKEN_MAX = 16384 };
 
 typedef struct EpicSession {
     char refresh_token[EPIC_TOKEN_MAX];
@@ -53,7 +53,7 @@ static int session_load_locked(void)
 {
     char path[PC5_PATH];
     Pc5Buf buf = { 0 };
-    if (session_path(path, sizeof(path)) || pc5_read_file(path, &buf, 16 * 1024) || pc5_buf_terminate(&buf)) {
+    if (session_path(path, sizeof(path)) || pc5_read_file(path, &buf, 64 * 1024) || pc5_buf_terminate(&buf)) {
         pc5_buf_free(&buf);
         return -1;
     }
@@ -181,9 +181,10 @@ static int parse_token_response(const Pc5Buf *resp, EpicSession *out, char *erro
     uint32_t aid = pc5_json_get(&json, 0, "account_id");
     uint32_t dname = pc5_json_get(&json, 0, "displayName");
     double expires_in = pc5_json_number(&json, pc5_json_get(&json, 0, "expires_in"), 7200);
-    int bad = !acc || !ref ||
-              (size_t)(json.tokens[acc].end - json.tokens[acc].start) >= sizeof(out->access_token) ||
-              (size_t)(json.tokens[ref].end - json.tokens[ref].start) >= sizeof(out->refresh_token) ||
+    size_t acc_len = acc ? (size_t)(json.tokens[acc].end - json.tokens[acc].start) : 0;
+    size_t ref_len = ref ? (size_t)(json.tokens[ref].end - json.tokens[ref].start) : 0;
+    int too_long = (acc && acc_len >= sizeof(out->access_token)) || (ref && ref_len >= sizeof(out->refresh_token));
+    int bad = !acc || !ref || too_long ||
               pc5_json_text(&json, acc, out->access_token, sizeof(out->access_token)) ||
               pc5_json_text(&json, ref, out->refresh_token, sizeof(out->refresh_token));
     if (!bad) {
@@ -193,6 +194,8 @@ static int parse_token_response(const Pc5Buf *resp, EpicSession *out, char *erro
                                             out->account_id[0] ? out->account_id : "Epic Player");
         out->access_expires = (int64_t)time(NULL) + (int64_t)(expires_in > 120 ? expires_in - 60 : 60);
         out->valid = 1;
+    } else if (too_long) {
+        snprintf(error, size, "Epic Games token too long (%u/%u).", (unsigned)acc_len, (unsigned)ref_len);
     } else {
         uint32_t msg = pc5_json_get(&json, 0, "errorMessage");
         char m[256] = "";
@@ -224,17 +227,25 @@ int pc5_epic_sign_in(const char *code, char *error, size_t size)
         snprintf(error, size, "Epic Games didn't answer. Check the internet connection and try again.");
         return -1;
     }
-    EpicSession next = { 0 };
-    int bad = status != 200 || parse_token_response(&resp, &next, error, size);
+    EpicSession *next = pc5_alloc(sizeof(*next));
+    if (!next) {
+        if (resp.data) memset(resp.data, 0, resp.len);
+        pc5_buf_free(&resp);
+        snprintf(error, size, "Out of memory.");
+        return -1;
+    }
+    int bad = status != 200 || parse_token_response(&resp, next, error, size);
     if (bad && status != 200 && !error[0]) snprintf(error, size, "Epic Games refused the code (%d).", status);
     if (resp.data) memset(resp.data, 0, resp.len);
     pc5_buf_free(&resp);
-    if (bad) return -1;
+    if (bad) { memset(next, 0, sizeof(*next)); pc5_free(next); return -1; }
 
     pthread_mutex_lock(&epic_lock);
-    epic_session = next;
+    epic_session = *next;
     int save_err = session_save_locked();
     pthread_mutex_unlock(&epic_lock);
+    memset(next, 0, sizeof(*next));
+    pc5_free(next);
     if (save_err) { snprintf(error, size, "PC5 couldn't save the Epic Games sign-in."); return -1; }
     return 0;
 }
@@ -273,22 +284,23 @@ int pc5_epic_bearer(char *out, size_t size, int *signed_out, char *error, size_t
         pthread_mutex_unlock(&epic_lock);
         return err ? -1 : 0;
     }
-    char refresh[EPIC_TOKEN_MAX];
-    pc5_copy(refresh, sizeof(refresh), epic_session.refresh_token);
+    Pc5Buf body = { 0 };
+    int fmt_err = pc5_buf_printf(&body, "grant_type=refresh_token&refresh_token=%s&token_type=eg1",
+                                 epic_session.refresh_token);
     pthread_mutex_unlock(&epic_lock);
 
-    if (!epic_http.post) { snprintf(error, error_size, "Network is not available."); return -1; }
-    char body[EPIC_TOKEN_MAX + 256];
-    if (pc5_format(body, sizeof(body), "grant_type=refresh_token&refresh_token=%s&token_type=eg1", refresh)) {
-        memset(refresh, 0, sizeof(refresh));
+    if (fmt_err || !epic_http.post) {
+        if (body.data) memset(body.data, 0, body.len);
+        pc5_buf_free(&body);
+        snprintf(error, error_size, fmt_err ? "Out of memory." : "Network is not available.");
         return -1;
     }
-    memset(refresh, 0, sizeof(refresh));
     Pc5Buf resp = { 0 };
     int status = 0;
     int r = epic_http.post(epic_http.context, EPIC_TOKEN_URL, EPIC_BASIC_AUTH, "application/x-www-form-urlencoded",
-                           body, strlen(body), &resp, 64 * 1024, &status);
-    memset(body, 0, sizeof(body));
+                           body.data, body.len, &resp, 64 * 1024, &status);
+    if (body.data) memset(body.data, 0, body.len);
+    pc5_buf_free(&body);
     if (r || status >= 500 || status == 429) {
         pc5_buf_free(&resp);
         snprintf(error, error_size, "Epic Games didn't answer. Check the internet connection.");
@@ -302,17 +314,22 @@ int pc5_epic_bearer(char *out, size_t size, int *signed_out, char *error, size_t
         snprintf(error, error_size, "Epic Games ended the sign-in. Sign in again.");
         return -1;
     }
-    EpicSession next = { 0 };
-    int bad = status != 200 || parse_token_response(&resp, &next, error, error_size);
+    EpicSession *next = pc5_alloc(sizeof(*next));
+    int bad = !next || status != 200 || parse_token_response(&resp, next, error, error_size);
     if (resp.data) memset(resp.data, 0, resp.len);
     pc5_buf_free(&resp);
-    if (bad) return -1;
+    if (bad) {
+        if (next) { memset(next, 0, sizeof(*next)); pc5_free(next); }
+        return -1;
+    }
 
     pthread_mutex_lock(&epic_lock);
-    epic_session = next;
+    epic_session = *next;
     session_save_locked();
     int err = pc5_format(out, size, "Bearer %s", epic_session.access_token);
     pthread_mutex_unlock(&epic_lock);
+    memset(next, 0, sizeof(*next));
+    pc5_free(next);
     return err ? -1 : 0;
 }
 
@@ -442,15 +459,22 @@ int pc5_epic_library_load(Pc5EpicLibrary *library, int fresh, void (*progress)(v
 {
     memset(library, 0, sizeof(*library));
     if (!epic_http.get) { snprintf(error, size, "Network is not available."); return -1; }
-    char bearer[EPIC_TOKEN_MAX + 16];
+    size_t bearer_size = EPIC_TOKEN_MAX + 16;
+    char *bearer = pc5_alloc(bearer_size);
+    if (!bearer) { snprintf(error, size, "Out of memory."); return -1; }
     int signed_out = 0;
-    if (pc5_epic_bearer(bearer, sizeof(bearer), &signed_out, error, size)) return -1;
+    if (pc5_epic_bearer(bearer, bearer_size, &signed_out, error, size)) {
+        memset(bearer, 0, bearer_size);
+        pc5_free(bearer);
+        return -1;
+    }
 
     Pc5Buf resp = { 0 };
     int status = 0;
     int r = epic_http.get(epic_http.context, EPIC_ASSETS_URL, bearer, &resp, 4u << 20, &status);
     if (r || status != 200) {
-        memset(bearer, 0, sizeof(bearer));
+        memset(bearer, 0, bearer_size);
+        pc5_free(bearer);
         pc5_buf_free(&resp);
         snprintf(error, size, status == 401 ? "Epic Games ended the sign-in. Sign in again."
                                             : "Couldn't read your Epic Games library (%d).", status);
@@ -459,7 +483,8 @@ int pc5_epic_library_load(Pc5EpicLibrary *library, int fresh, void (*progress)(v
 
     Pc5Json json;
     if (pc5_json_parse(&json, (const char *)resp.data, resp.len, 65536) || json.tokens[0].type != PC5_JSON_ARRAY) {
-        memset(bearer, 0, sizeof(bearer));
+        memset(bearer, 0, bearer_size);
+        pc5_free(bearer);
         pc5_buf_free(&resp);
         snprintf(error, size, "Epic Games library answer couldn't be read.");
         return -1;
@@ -469,7 +494,8 @@ int pc5_epic_library_load(Pc5EpicLibrary *library, int fresh, void (*progress)(v
     Pc5EpicGame *list = total ? pc5_alloc((size_t)total * sizeof(*list)) : NULL;
     if (total && !list) {
         pc5_json_free(&json);
-        memset(bearer, 0, sizeof(bearer));
+        memset(bearer, 0, bearer_size);
+        pc5_free(bearer);
         pc5_buf_free(&resp);
         snprintf(error, size, "Out of memory.");
         return -1;
@@ -503,7 +529,8 @@ int pc5_epic_library_load(Pc5EpicLibrary *library, int fresh, void (*progress)(v
         list[count++] = g;
     }
     pc5_json_free(&json);
-    memset(bearer, 0, sizeof(bearer));
+    memset(bearer, 0, bearer_size);
+    pc5_free(bearer);
     pc5_buf_free(&resp);
 
     if (count > 1) qsort(list, (size_t)count, sizeof(*list), cmp_epic_game);
@@ -539,7 +566,7 @@ int pc5_epic_library_cached(Pc5EpicLibrary *library)
         if (!f[0] || !f[1] || !f[2] || !f[4]) continue;
         if (count == cap) {
             cap *= 2;
-            Pc5EpicGame *grown = realloc(list, (size_t)cap * sizeof(*list));
+            Pc5EpicGame *grown = pc5_realloc(list, (size_t)cap * sizeof(*list));
             if (!grown) break;
             list = grown;
         }
