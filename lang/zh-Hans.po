@@ -345,8 +345,8 @@ msgid "PC5 ran out of memory planning the work."
 msgstr "PC5规划操作时内存不足。"
 
 #: title/pc5_files.c:385 title/pc5_files.c:406 title/pc5_files.c:419
-#: title/pc5_library.c:3040 title/pc5_library.c:3294 title/pc5_library.c:3304
-#: title/pc5_library.c:3317
+#: title/pc5_library.c:3072 title/pc5_library.c:3326 title/pc5_library.c:3336
+#: title/pc5_library.c:3349
 #, c-format
 msgid "PC5 can't write %s: %s."
 msgstr "PC5无法写入%s：%s。"
@@ -356,7 +356,7 @@ msgstr "PC5无法写入%s：%s。"
 msgid "PC5 ran out of memory copying %s."
 msgstr "PC5复制%s时内存不足。"
 
-#: title/pc5_files.c:427 title/pc5_library.c:2137
+#: title/pc5_files.c:427 title/pc5_library.c:2169
 #, c-format
 msgid "PC5 can't put %s in place: %s."
 msgstr "PC5无法放置%s：%s。"
@@ -394,34 +394,34 @@ msgstr "端口%u已被占用，或没有网络。"
 msgid "PC5 can't start it."
 msgstr "PC5无法启动它。"
 
-#: title/pc5_game.c:2163
+#: title/pc5_game.c:2175
 msgid "The app's path is too long."
 msgstr "应用的路径太长。"
 
-#: title/pc5_game.c:2169
+#: title/pc5_game.c:2181
 msgid "PC5 can't read the app's .NET runtime."
 msgstr "PC5无法读取应用的.NET运行时。"
 
-#: title/pc5_game.c:2194
+#: title/pc5_game.c:2206
 msgid "A path of the .NET runtime is too long."
 msgstr ".NET运行时的某个路径太长。"
 
-#: title/pc5_game.c:2199
+#: title/pc5_game.c:2211
 msgid "PC5 can't make the .NET runtime's folders: is the console full?"
 msgstr "PC5无法创建.NET运行时的文件夹：主机存储空间满了吗？"
 
-#: title/pc5_game.c:2210
+#: title/pc5_game.c:2222
 #, c-format
 msgid ""
 "The app's .NET runtime has no %.80s. Copy the PPSA11018 folder to the "
 "console again."
 msgstr "应用的.NET运行时缺少%.80s。请重新将PPSA11018文件夹复制到主机。"
 
-#: title/pc5_game.c:2216
+#: title/pc5_game.c:2228
 msgid "PC5 can't copy the .NET runtime: is the console full?"
 msgstr "PC5无法复制.NET运行时：主机存储空间满了吗？"
 
-#: title/pc5_game.c:2224
+#: title/pc5_game.c:2236
 msgid "PC5 can't finish the .NET runtime's copy."
 msgstr "PC5无法完成.NET运行时的复制。"
 
@@ -568,7 +568,7 @@ msgid ""
 "Plug in the USB drive with %.100s: it plays from the folder %.200s on it."
 msgstr "请插入装有%.100s的USB存储设备：游戏从该设备上的文件夹%.200s运行。"
 
-#: title/pc5_library.c:175 title/pc5_library.c:3922 title/pc5_library.c:3973
+#: title/pc5_library.c:175 title/pc5_library.c:3954 title/pc5_library.c:4005
 #, c-format
 msgid "PC5 can't make the game's folder: %s."
 msgstr "PC5无法创建游戏的文件夹：%s。"
@@ -578,200 +578,200 @@ msgstr "PC5无法创建游戏的文件夹：%s。"
 msgid "PC5 can't link the game's folder on the USB drive: %s."
 msgstr "PC5无法链接USB存储设备上的游戏文件夹：%s。"
 
-#: title/pc5_library.c:706 title/pc5_library.c:723
+#: title/pc5_library.c:738 title/pc5_library.c:755
 msgid "Choose one of the game's programs."
 msgstr "请选择游戏的一个程序。"
 
-#: title/pc5_library.c:719 title/pc5_library.c:934 title/pc5_library.c:1179
+#: title/pc5_library.c:751 title/pc5_library.c:966 title/pc5_library.c:1211
 msgid "PC5's notes on this game are missing."
 msgstr "PC5关于此游戏的记录丢失了。"
 
-#: title/pc5_library.c:731
+#: title/pc5_library.c:763
 msgid "That program is too deep in the game's folder for Windows."
 msgstr "该程序在游戏文件夹中的位置太深，Windows无法使用。"
 
-#: title/pc5_library.c:736 title/pc5_library.c:2154 title/pc5_library.c:3481
-#: title/pc5_library.c:3484 title/pc5_library.c:3493 title/pc5_library.c:3567
-#: title/pc5_library.c:3719 title/pc5_library.c:3935
+#: title/pc5_library.c:768 title/pc5_library.c:2186 title/pc5_library.c:3513
+#: title/pc5_library.c:3516 title/pc5_library.c:3525 title/pc5_library.c:3599
+#: title/pc5_library.c:3751 title/pc5_library.c:3967
 #, c-format
 msgid "PC5 can't write its notes: %s."
 msgstr "PC5无法写入记录：%s。"
 
-#: title/pc5_library.c:757
+#: title/pc5_library.c:789
 msgid "PC5 is out of memory."
 msgstr "PC5内存不足。"
 
-#: title/pc5_library.c:761
+#: title/pc5_library.c:793
 #, c-format
 msgid "%.200s doesn't start any of the game's programs."
 msgstr "%.200s不会启动游戏的任何程序。"
 
-#: title/pc5_library.c:1044
+#: title/pc5_library.c:1076
 msgid "The game's launch options are too long: 511 characters at most."
 msgstr "游戏的启动选项太长：最多511个字符。"
 
-#: title/pc5_library.c:1061
+#: title/pc5_library.c:1093
 msgid "The game's path is too long for Windows."
 msgstr "游戏的路径对Windows来说太长。"
 
-#: title/pc5_library.c:1077 title/pc5_library.c:1258
+#: title/pc5_library.c:1109 title/pc5_library.c:1290
 #, c-format
 msgid "PC5 can't write the game's profile: %s."
 msgstr "PC5无法写入游戏的配置文件：%s。"
 
-#: title/pc5_library.c:1204
+#: title/pc5_library.c:1236
 #, c-format
 msgid "The program its launcher started isn't one of the game's: %.200s"
 msgstr "启动器启动的程序不属于该游戏：%.200s"
 
-#: title/pc5_library.c:1218
+#: title/pc5_library.c:1250
 msgid "The arguments its launcher gave are too long."
 msgstr "启动器给出的参数太长。"
 
-#: title/pc5_library.c:1240
+#: title/pc5_library.c:1272
 #, c-format
 msgid "Its programs kept starting each other: %d hand-offs in a row."
 msgstr "它的程序不断相互启动：连续交接了%d次。"
 
-#: title/pc5_library.c:1254
+#: title/pc5_library.c:1286
 msgid "The program's path is too long for Windows."
 msgstr "程序的路径对Windows来说太长。"
 
-#: title/pc5_library.c:1316
+#: title/pc5_library.c:1348
 #, c-format
 msgid "Its profile has a mistake (%s)."
 msgstr "它的配置文件有错误（%s）。"
 
-#: title/pc5_library.c:1333
+#: title/pc5_library.c:1365
 msgid "Its Windows folder is missing."
 msgstr "它的Windows文件夹不见了。"
 
-#: title/pc5_library.c:1337
+#: title/pc5_library.c:1369
 msgid "Resetting its Windows isn't finished: close PC5 and open it again."
 msgstr ""
 
-#: title/pc5_library.c:1479
+#: title/pc5_library.c:1511
 #, c-format
 msgid "PC5 can't delete %s: %s."
 msgstr "PC5无法删除%s：%s。"
 
-#: title/pc5_library.c:1579 title/pc5_library.c:1921 title/pc5_library.c:1979
-#: title/pc5_library.c:2450
+#: title/pc5_library.c:1611 title/pc5_library.c:1953 title/pc5_library.c:2011
+#: title/pc5_library.c:2482
 #, c-format
 msgid "PC5 can't move the game's folder: %s."
 msgstr "PC5无法移动游戏的文件夹：%s。"
 
-#: title/pc5_library.c:1588 title/pc5_library.c:1928
+#: title/pc5_library.c:1620 title/pc5_library.c:1960
 #, c-format
 msgid "PC5 can't delete the game's profile: %s."
 msgstr "PC5无法删除游戏的配置文件：%s。"
 
-#: title/pc5_library.c:1602 title/pc5_library.c:1861 title/pc5_library.c:1913
-#: title/pc5_library.c:2371 title/pc5_library.c:2397 title/pc5_library.c:2406
-#: title/pc5_library.c:2446 title/pc5_library.c:3632 title/pc5_library.c:3640
-#: title/pc5_library.c:3686 title/pc5_library.c:3722
+#: title/pc5_library.c:1634 title/pc5_library.c:1893 title/pc5_library.c:1945
+#: title/pc5_library.c:2403 title/pc5_library.c:2429 title/pc5_library.c:2438
+#: title/pc5_library.c:2478 title/pc5_library.c:3664 title/pc5_library.c:3672
+#: title/pc5_library.c:3718 title/pc5_library.c:3754
 msgid "A path is too long."
 msgstr "路径太长。"
 
-#: title/pc5_library.c:1805
+#: title/pc5_library.c:1837
 msgid "PC5 can't read the game's folder."
 msgstr "PC5无法读取游戏的文件夹。"
 
-#: title/pc5_library.c:1813 title/pc5_library.c:2134 title/pc5_library.c:3230
+#: title/pc5_library.c:1845 title/pc5_library.c:2166 title/pc5_library.c:3262
 #, c-format
 msgid "A path in the game is too long: %s."
 msgstr "游戏中有路径太长：%s。"
 
-#: title/pc5_library.c:1822
+#: title/pc5_library.c:1854
 #, c-format
 msgid "PC5 can't keep %s: %s."
 msgstr "PC5无法保留%s：%s。"
 
-#: title/pc5_library.c:1853 title/pc5_library.c:1870 title/pc5_library.c:2240
-#: title/pc5_library.c:2271 title/pc5_library.c:2321 title/pc5_library.c:2329
-#: title/pc5_library.c:2360 title/pc5_library.c:2380 title/pc5_library.c:2977
-#: title/pc5_library.c:3067 title/pc5_library.c:3103 title/pc5_library.c:3380
-#: title/pc5_library.c:3648 title/pc5_library.c:3702 title/pc5_ui.c:3359
+#: title/pc5_library.c:1885 title/pc5_library.c:1902 title/pc5_library.c:2272
+#: title/pc5_library.c:2303 title/pc5_library.c:2353 title/pc5_library.c:2361
+#: title/pc5_library.c:2392 title/pc5_library.c:2412 title/pc5_library.c:3009
+#: title/pc5_library.c:3099 title/pc5_library.c:3135 title/pc5_library.c:3412
+#: title/pc5_library.c:3680 title/pc5_library.c:3734 title/pc5_ui.c:3359
 msgid "Out of memory."
 msgstr "内存不足。"
 
-#: title/pc5_library.c:1877 title/pc5_library.c:1887
+#: title/pc5_library.c:1909 title/pc5_library.c:1919
 #, c-format, fuzzy
 msgid "PC5 can't keep the saves apart: %s."
 msgstr "PC5无法移动存档：%s。"
 
-#: title/pc5_library.c:1947
+#: title/pc5_library.c:1979
 #, c-format
 msgid "PC5 can't put the saves in place: %s."
 msgstr "PC5无法放回存档：%s。"
 
-#: title/pc5_library.c:1962
+#: title/pc5_library.c:1994
 msgid "This game's saves can't be kept apart from it."
 msgstr "此游戏的存档无法与游戏分开保留。"
 
-#: title/pc5_library.c:1968
+#: title/pc5_library.c:2000
 #, c-format
 msgid "PC5 can't make its saves folder: %s."
 msgstr "PC5无法创建存档文件夹：%s。"
 
-#: title/pc5_library.c:1972
+#: title/pc5_library.c:2004
 msgid "PC5 is still keeping this game's saves from before: start PC5 again."
 msgstr "PC5仍在保留此游戏之前的存档：请重新启动PC5。"
 
-#: title/pc5_library.c:2005
+#: title/pc5_library.c:2037
 #, c-format
 msgid "PC5 can't move the saves: %s."
 msgstr "PC5无法移动存档：%s。"
 
-#: title/pc5_library.c:2092
+#: title/pc5_library.c:2124
 #, c-format
 msgid "A path in the update is too long: %s."
 msgstr "更新中有路径太长：%s。"
 
-#: title/pc5_library.c:2174
+#: title/pc5_library.c:2206
 #, c-format
 msgid "PC5 can't write the game's list of files: %s."
 msgstr "PC5无法写入游戏的文件列表：%s。"
 
-#: title/pc5_library.c:2299 title/pc5_library.c:2336
+#: title/pc5_library.c:2331 title/pc5_library.c:2368
 #, c-format
 msgid "PC5 can't move %.150s into the new Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:2416 title/pc5_library.c:2422 title/pc5_library.c:2428
+#: title/pc5_library.c:2448 title/pc5_library.c:2454 title/pc5_library.c:2460
 #, c-format
 msgid "PC5 can't keep the old registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:2454 title/pc5_library.c:3504
+#: title/pc5_library.c:2486 title/pc5_library.c:3536
 #, c-format
 msgid "PC5 can't put the game in place: %s."
 msgstr "PC5无法放置游戏：%s。"
 
-#: title/pc5_library.c:2793
+#: title/pc5_library.c:2825
 msgid ""
 "PC5's Windows template is missing from the app: copy the PC5 folder again."
 msgstr "应用中缺少PC5的Windows模板：请重新复制PC5文件夹。"
 
-#: title/pc5_library.c:2817
+#: title/pc5_library.c:2849
 msgid "PC5's Windows template is damaged: copy the PC5 folder again."
 msgstr "PC5的Windows模板已损坏：请重新复制PC5文件夹。"
 
-#: title/pc5_library.c:2899 title/pc5_library.c:2959
+#: title/pc5_library.c:2931 title/pc5_library.c:2991
 #, c-format
 msgid "PC5 can't make its folders in %s: %s."
 msgstr "PC5无法在%s中创建文件夹：%s。"
 
-#: title/pc5_library.c:2910
+#: title/pc5_library.c:2942
 #, c-format
 msgid "PC5 can't make its folder on the USB drive: %s."
 msgstr "PC5无法在USB存储设备上创建文件夹：%s。"
 
-#: title/pc5_library.c:2913
+#: title/pc5_library.c:2945
 msgid "PC5 can't name the game's folder on the USB drive."
 msgstr "PC5无法为USB存储设备上的游戏文件夹命名。"
 
-#: title/pc5_library.c:2931
+#: title/pc5_library.c:2963
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s here, too slow to play from (%.0f needed). "
@@ -780,22 +780,22 @@ msgid ""
 msgstr ""
 "该驱动器在此处的读取速度为%.0f MB/s，太慢，无法直接运行游戏（需要%.0f）。请插到背面的端口或正面的USB-C端口。仍可安装到主机。"
 
-#: title/pc5_library.c:2939
+#: title/pc5_library.c:2971
 #, c-format
 msgid ""
 "Not enough space on the USB drive: the game needs %s and it has %s free."
 msgstr "USB存储设备空间不足：游戏需要%s，而它只剩%s可用。"
 
-#: title/pc5_library.c:2943
+#: title/pc5_library.c:2975
 msgid ""
 "Only a game on a USB drive can play from it: this folder isn't on one."
 msgstr "只有USB存储设备上的游戏才能直接从设备运行：此文件夹不在USB存储设备上。"
 
-#: title/pc5_library.c:2945
+#: title/pc5_library.c:2977
 msgid "A game in PC5's INSTALL folder is installed, not played from there."
 msgstr "PC5的INSTALL文件夹中的游戏会被安装，而不是从那里运行。"
 
-#: title/pc5_library.c:2950
+#: title/pc5_library.c:2982
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s in this USB port, too slow to play from (at "
@@ -806,163 +806,163 @@ msgstr ""
 "该驱动器在此USB端口的读取速度为%.0f "
 "MB/s，太慢，无法直接运行游戏（至少需要%.0f）。初代PS5正面的USB-A端口速度较慢：请将驱动器插到背面的端口或正面的USB-C端口。此端口仍可用于安装。"
 
-#: title/pc5_library.c:2956
+#: title/pc5_library.c:2988
 msgid "The game's program is too deep in its folder for Windows."
 msgstr "游戏的程序在其文件夹中的位置太深，Windows无法使用。"
 
-#: title/pc5_library.c:2964
+#: title/pc5_library.c:2996
 #, c-format
 msgid "Not enough space: the game needs %s and the console has %s free."
 msgstr "空间不足：游戏需要%s，而主机只剩%s可用。"
 
-#: title/pc5_library.c:2967
+#: title/pc5_library.c:2999
 msgid "PC5 can't name the game."
 msgstr "PC5无法为游戏命名。"
 
-#: title/pc5_library.c:2970 title/pc5_library.c:3396
+#: title/pc5_library.c:3002 title/pc5_library.c:3428
 #, c-format
 msgid "PC5 can't start the install: %s."
 msgstr "PC5无法开始安装：%s。"
 
-#: title/pc5_library.c:3013 title/pc5_library.c:3026
+#: title/pc5_library.c:3045 title/pc5_library.c:3058
 msgid "A path in the Windows template is too long."
 msgstr "Windows模板中有路径太长。"
 
-#: title/pc5_library.c:3014
+#: title/pc5_library.c:3046
 #, c-format
 msgid "PC5 can't put back the game's registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:3029 title/pc5_library.c:3034 title/pc5_library.c:3238
+#: title/pc5_library.c:3061 title/pc5_library.c:3066 title/pc5_library.c:3270
 #: title/pc5_tile.c:522
 #, c-format
 msgid "PC5 can't make %s: %s."
 msgstr "PC5无法创建%s：%s。"
 
-#: title/pc5_library.c:3037
+#: title/pc5_library.c:3069
 #, c-format
 msgid "PC5's Windows template is missing %s."
 msgstr "PC5的Windows模板缺少%s。"
 
-#: title/pc5_library.c:3056
+#: title/pc5_library.c:3088
 #, c-format
 msgid "PC5 can't copy %s: %s."
 msgstr "PC5无法复制%s：%s。"
 
-#: title/pc5_library.c:3081
+#: title/pc5_library.c:3113
 #, c-format
 msgid "PC5 can't read %s on the USB drive: %s."
 msgstr "PC5无法读取USB存储设备上的%s：%s。"
 
-#: title/pc5_library.c:3245 title/pc5_library.c:3257
+#: title/pc5_library.c:3277 title/pc5_library.c:3289
 #, c-format
 msgid "PC5 can't read back %s: %s."
 msgstr "PC5无法回读%s：%s。"
 
-#: title/pc5_library.c:3245
+#: title/pc5_library.c:3277
 #, c-format
 msgid "PC5 can't open %s on the USB drive: %s."
 msgstr "PC5无法打开USB存储设备上的%s：%s。"
 
-#: title/pc5_library.c:3258
+#: title/pc5_library.c:3290
 #, c-format
 msgid "The USB drive stopped answering while PC5 copied %s (%s)."
 msgstr "PC5复制%s时，USB存储设备停止响应（%s）。"
 
-#: title/pc5_library.c:3327
+#: title/pc5_library.c:3359
 #, c-format
 msgid ""
 "The copy of %s doesn't match the USB drive. The drive or its cable may be "
 "failing; nothing was kept."
 msgstr "%s的副本与USB存储设备上的不一致。驱动器或数据线可能出现故障；未保留任何内容。"
 
-#: title/pc5_library.c:3446 title/pc5_library.c:3458
+#: title/pc5_library.c:3478 title/pc5_library.c:3490
 #, c-format
 msgid ""
 "The game couldn't be put back in the INSTALL folder: it is in %.180s."
 msgstr "游戏无法放回INSTALL文件夹：它位于%.180s。"
 
-#: title/pc5_library.c:3497
+#: title/pc5_library.c:3529
 #, c-format
 msgid "PC5 can't save the cover: %s."
 msgstr "PC5无法保存封面：%s。"
 
-#: title/pc5_library.c:3613
+#: title/pc5_library.c:3645
 msgid "PC5 didn't install this game, so it can't update it."
 msgstr "此游戏不是PC5安装的，因此无法更新。"
 
-#: title/pc5_library.c:3615
+#: title/pc5_library.c:3647
 #, c-format
 msgid ""
 "%s plays from its USB drive: copy the newer version over its folder %s "
 "there."
 msgstr "%s从其USB存储设备运行：请将新版本复制覆盖到该设备上的文件夹%s。"
 
-#: title/pc5_library.c:3620 title/pc5_library.c:3682
+#: title/pc5_library.c:3652 title/pc5_library.c:3714
 msgid "The game's folder is missing: uninstall it and install it again."
 msgstr "游戏的文件夹不见了：请卸载后重新安装。"
 
-#: title/pc5_library.c:3623
+#: title/pc5_library.c:3655
 #, c-format
 msgid ""
 "This folder doesn't have %s, the program %s starts. Choose the folder of a "
 "newer copy of %s."
 msgstr "此文件夹中没有%s（%s启动的程序）。请选择较新版本%s的文件夹。"
 
-#: title/pc5_library.c:3637
+#: title/pc5_library.c:3669
 #, c-format
 msgid "Not enough space: the update needs %s and the console has %s free."
 msgstr "空间不足：更新需要%s，而主机只剩%s可用。"
 
-#: title/pc5_library.c:3643
+#: title/pc5_library.c:3675
 msgid ""
 "An earlier update of this game isn't finished: close PC5 and open it again "
 "to finish it."
 msgstr "此游戏的上一次更新尚未完成：请关闭PC5并重新打开以完成更新。"
 
-#: title/pc5_library.c:3645
+#: title/pc5_library.c:3677
 #, c-format
 msgid "PC5 can't start the update: %s."
 msgstr "PC5无法开始更新：%s。"
 
-#: title/pc5_library.c:3680
+#: title/pc5_library.c:3712
 msgid ""
 "PC5 didn't install this game in a Windows of its own, so its Windows can't "
 "be reset."
 msgstr ""
 
-#: title/pc5_library.c:3685
+#: title/pc5_library.c:3717
 #, fuzzy
 msgid ""
 "An update or a reset of this game isn't finished: close PC5 and open it "
 "again to finish it."
 msgstr "此游戏的上一次更新尚未完成：请关闭PC5并重新打开以完成更新。"
 
-#: title/pc5_library.c:3691
+#: title/pc5_library.c:3723
 #, c-format, fuzzy
 msgid ""
 "Not enough space: a new Windows needs %s and the console has %s free."
 msgstr "空间不足：更新需要%s，而主机只剩%s可用。"
 
-#: title/pc5_library.c:3695
+#: title/pc5_library.c:3727
 #, c-format
 msgid "PC5 can't start resetting its Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:3838
+#: title/pc5_library.c:3870
 msgid ""
 "Kept saves can't be put back for a game that plays from its USB drive."
 msgstr "从USB存储设备运行的游戏无法放回保留的存档。"
 
-#: title/pc5_library.c:3845
+#: title/pc5_library.c:3877
 msgid "The install has begun already."
 msgstr "安装已经开始了。"
 
-#: title/pc5_library.c:3875
+#: title/pc5_library.c:3907
 msgid "PC5 can't read the kept saves."
 msgstr "PC5无法读取保留的存档。"
 
-#: title/pc5_library.c:3947
+#: title/pc5_library.c:3979
 #, c-format
 msgid "PC5 can't make the game's folder on the USB drive: %s."
 msgstr "PC5无法在USB存储设备上创建游戏的文件夹：%s。"
