@@ -1,74 +1,136 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 17f41b48d70a0ff15756db9a97555748de14e344 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
-Date: Sun, 06 Dec 2026 20:20:00 +0100
-Subject: [PATCH] PC5: preserve tagged slot value in Phantom Blade Zero on PS5 (Wine patch 1074)
+Date: Mon, 7 Dec 2026 01:23:23 +0100
+Subject: [PATCH] PC5: preserve tagged slot value and harden PS5 DR0-DR3
+ single-step (Wine patch 1074)
 
 Phantom Blade Zero (PBZ.exe) crashes at PBZ.exe+0x176ef93d when a write at
 0x1517a6386 (mov %r8, (%rax,%r9,1)) overwrites a tagged slot ((old_v & 3) == 1)
-with an untagged value under PS5 DR0-DR3 emulation. Arm a page watch on
-0x1517a4000 after 80 DR hits and skip that untagged overwrite while preserving
-normal execution of all other instructions on the page.
+with an untagged value under PS5 DR0-DR3 emulation. Arm the page watch on
+0x1517a4000 immediately on the first DR hit once 0x1517a6386 is mapped with
+its expected opcode (4e 89 04 08), prevent ps5_dr_sync / DR hits from clearing
+PROT_READ on the watched page, and serialize DR/watch single-step transitions.
 ---
- ...074-ntdll-ps5-pbz-tagged-slot-write-workaround.patch | 83 ++++++++++++++++++++++++++
- 1 file changed, 83 insertions(+)
+ ...ps5-pbz-tagged-slot-write-workaround.patch | 154 ++++++++++++++++++
+ 1 file changed, 154 insertions(+)
  create mode 100644 wine/patches/1074-ntdll-ps5-pbz-tagged-slot-write-workaround.patch
 
 diff --git a/wine/patches/1074-ntdll-ps5-pbz-tagged-slot-write-workaround.patch b/wine/patches/1074-ntdll-ps5-pbz-tagged-slot-write-workaround.patch
 new file mode 100644
-index 0000000..1111111
+index 0000000..6a6969f
 --- /dev/null
 +++ b/wine/patches/1074-ntdll-ps5-pbz-tagged-slot-write-workaround.patch
-@@ -0,0 +1,90 @@
-+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+@@ -0,0 +1,154 @@
++From 75dc2b3ef33906fb94e142b24ec1c1aa3542e8e1 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
-+Date: Sun, 06 Dec 2026 20:20:00 +0100
-+Subject: [PATCH] ntdll: PS5: preserve tagged slot value in Phantom Blade Zero.
++Date: Mon, 7 Dec 2026 01:23:23 +0100
++Subject: [PATCH] ntdll: PS5: preserve tagged slot value and harden DR0-DR3
++ single-step.
++
 +---
-+ dlls/ntdll/unix/signal_x86_64.c | 53 +++++++++++++++++++++++++++++++++++++++++-
-+ 1 file changed, 52 insertions(+), 1 deletion(-)
++ dlls/ntdll/unix/signal_x86_64.c | 83 +++++++++++++++++++++++++++++++--
++ 1 file changed, 80 insertions(+), 3 deletions(-)
 +
 +diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++index 6272eaa..1e79620 100644
 +--- a/dlls/ntdll/unix/signal_x86_64.c
 ++++ b/dlls/ntdll/unix/signal_x86_64.c
-+@@ -1460,6 +1460,11 @@ static void ps5_dr_set_rearm_locked( DWORD tid, ULONG_PTR page )
-+         if (!ps5_dr_rearm[i].tid) { ps5_dr_rearm[i].tid = tid; ps5_dr_rearm[i].page = page; return; }
++@@ -1329,6 +1329,13 @@ static int ps5_dr_page_has_active_locked( ULONG_PTR page )
++     return 0;
 + }
 + 
 ++static volatile LONG pbz_dr_hits_total = 0;
 ++static ULONG_PTR pbz_w6f_addr = 0;
 ++static ULONG_PTR pbz_w6f_page = 0;
 ++static volatile int pbz_w6f_active = 0;
+++static volatile LONG pbz_w6f_step_owner = 0;
+++static volatile LONG ps5_dr_step_owner = 0;
 ++
-+ static ULONG_PTR ps5_dr_take_rearm( DWORD tid, int *need_rearm )
++ static void ps5_dr_sync( DWORD tid, const struct amd64_thread_data *amd64_data )
 + {
-+     int i;
-+@@ -1470,7 +1475,7 @@ static ULONG_PTR ps5_dr_take_rearm( DWORD tid, int *need_rearm )
++     ULONG_PTR old_pages[4], arm_pages[4];
++@@ -1336,6 +1343,8 @@ static void ps5_dr_sync( DWORD tid, const struct amd64_thread_data *amd64_data )
++     ULONG64 dr[4] = { amd64_data->dr0, amd64_data->dr1, amd64_data->dr2, amd64_data->dr3 };
++     ULONG64 dr7 = amd64_data->dr7;
++ 
+++    while (ps5_dr_step_owner != 0 && ps5_dr_step_owner != (LONG)tid)
+++        __asm__ volatile( "pause" );
++     ps5_dr_acquire();
++     for (i = 0; i < PS5_DR_MAX; i++)
++     {
++@@ -1370,7 +1379,7 @@ static void ps5_dr_sync( DWORD tid, const struct amd64_thread_data *amd64_data )
++         mprotect( (void *)arm_pages[i], 0x4000, PROT_READ );
++     for (i = 0; i < old_cnt; i++)
++     {
++-        if (!ps5_dr_page_has_active_locked( old_pages[i] ))
+++        if (!ps5_dr_page_has_active_locked( old_pages[i] ) && !(pbz_w6f_active && old_pages[i] == pbz_w6f_page))
++             mprotect( (void *)old_pages[i], 0x4000, PROT_READ | PROT_EXEC );
++     }
++     ps5_dr_release();
++@@ -1398,8 +1407,12 @@ static ULONG_PTR ps5_dr_take_rearm( DWORD tid, int *need_rearm )
 +             p = ps5_dr_rearm[i].page;
 +             ps5_dr_rearm[i].page = 0;
 +             ps5_dr_rearm[i].tid = 0;
 +-            *need_rearm = ps5_dr_page_has_active_locked( p );
 ++            *need_rearm = ps5_dr_page_has_active_locked( p ) || (pbz_w6f_active && p == pbz_w6f_page);
 +             if (*need_rearm) mprotect( (void *)p, 0x4000, PROT_READ );
+++            if (p == pbz_w6f_page && pbz_w6f_step_owner == (LONG)tid)
+++                InterlockedExchange( &pbz_w6f_step_owner, 0 );
+++            if (ps5_dr_step_owner == (LONG)tid)
+++                InterlockedExchange( &ps5_dr_step_owner, 0 );
 +             break;
 +         }
-+@@ -3340,6 +3345,16 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
++     }
++@@ -3287,11 +3300,16 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
++                 }
++                 if (hit_reg >= 0)
++                 {
++-                    if (!ps5_dr_page_has_active_locked( rip_page ))
+++                    if (!ps5_dr_page_has_active_locked( rip_page ) && !(pbz_w6f_active && rip_page == pbz_w6f_page))
++                         mprotect( (void *)rip_page, 0x4000, PROT_READ | PROT_EXEC );
++                 }
++                 else
++                 {
+++                    ps5_dr_release();
+++                    while (ps5_dr_step_owner != (LONG)tid &&
+++                           InterlockedCompareExchange( &ps5_dr_step_owner, (LONG)tid, 0 ) != 0)
+++                        __asm__ volatile( "pause" );
+++                    ps5_dr_acquire();
++                     mprotect( (void *)rip_page, 0x4000, PROT_READ | PROT_EXEC );
++                     ps5_dr_set_rearm_locked( tid, rip_page );
++                 }
++@@ -3304,6 +3322,30 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
 +                 {
 +                     struct amd64_thread_data *amd64_data = amd64_thread_data( data );
 +                     amd64_data->dr6 = (amd64_data->dr6 & ~0xfULL) | (1ULL << hit_reg);
 ++                    {
-++                        LONG n = InterlockedIncrement( &pbz_dr_hits_total );
-++                        if (n == 80 && !pbz_w6f_active)
+++                        InterlockedIncrement( &pbz_dr_hits_total );
+++                        if (!pbz_w6f_active)
 ++                        {
-++                            pbz_w6f_addr = 0x1517a6386ULL;
-++                            pbz_w6f_page = 0x1517a4000ULL;
-++                            pbz_w6f_active = 1;
-++                            mprotect( (void *)pbz_w6f_page, 0x4000, PROT_READ );
+++                            const ULONG_PTR target = 0x1517a6386ULL;
+++                            const ULONG_PTR page = 0x1517a4000ULL;
+++                            if (mprotect( (void *)page, 0x4000, PROT_READ | PROT_EXEC ) == 0)
+++                            {
+++                                const unsigned char *p = (const unsigned char *)target;
+++                                if (p[0] == 0x4e && p[1] == 0x89 && p[2] == 0x04 && p[3] == 0x08)
+++                                {
+++                                    ps5_dr_acquire();
+++                                    if (!pbz_w6f_active)
+++                                    {
+++                                        pbz_w6f_addr = target;
+++                                        pbz_w6f_page = page;
+++                                        pbz_w6f_active = 1;
+++                                        mprotect( (void *)pbz_w6f_page, 0x4000, PROT_READ );
+++                                    }
+++                                    ps5_dr_release();
+++                                }
+++                            }
 ++                        }
 ++                    }
 +                     save_context( data, &context, sigcontext );
 +                     rec.ExceptionCode = EXCEPTION_SINGLE_STEP;
 +                     rec.NumberParameters = 0;
-+@@ -3360,6 +3374,38 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
++@@ -3324,6 +3366,41 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
 +                 leave_handler( data, sigcontext );
 +                 return;
 +             }
@@ -96,6 +158,9 @@ index 0000000..1111111
 ++                    leave_handler( data, sigcontext );
 ++                    return;
 ++                }
+++                while (pbz_w6f_step_owner != (LONG)tid &&
+++                       InterlockedCompareExchange( &pbz_w6f_step_owner, (LONG)tid, 0 ) != 0)
+++                    __asm__ __volatile__( "pause" );
 ++                ps5_dr_acquire();
 ++                mprotect( (void *)pbz_w6f_page, 0x4000, PROT_READ | PROT_EXEC );
 ++                ps5_dr_set_rearm_locked( tid, pbz_w6f_page );
@@ -109,5 +174,7 @@ index 0000000..1111111
 +         rec.NumberParameters = 2;
 +-- 
 +2.43.0
++
 -- 
 2.43.0
+
