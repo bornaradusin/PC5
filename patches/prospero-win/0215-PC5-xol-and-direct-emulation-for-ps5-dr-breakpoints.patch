@@ -1,15 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
-Date: Mon, 07 Dec 2026 18:40:00 +0100
-Subject: [PATCH] PC5: use XOL and direct emulation for PS5 DR0-DR3 breakpoints (Wine patch 1080)
+Date: Mon, 07 Dec 2026 18:55:00 +0100
+Subject: [PATCH] PC5: use W^X XOL and direct emulation for PS5 DR0-DR3 breakpoints (Wine patch 1080)
 
-Eliminates almost all mprotect(PROT_READ | PROT_EXEC) toggles on watched
-DR0-DR3 and pbz_w6f 16 KiB pages by directly emulating nop/pushfq/jmp/jcc/
-call/ret and executing position-independent instructions out-of-line (XOL)
-with transparent SEH fault recovery.
+Eliminates mprotect(PROT_READ | PROT_EXEC) toggles on watched DR0-DR3 and
+pbz_w6f 16 KiB pages by directly emulating nop/pushfq/jmp/jcc/call/ret and
+executing position-independent instructions out-of-line on a W^X XOL page.
 ---
- wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch | 549 ++++++++++++++++++++++
- 1 file changed, 549 insertions(+)
+ wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch | 552 ++++++++++++++++++++++
+ 1 file changed, 552 insertions(+)
  create mode 100644 wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
 
 diff --git a/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch b/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
@@ -17,16 +16,15 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
-@@ -0,0 +1,549 @@
+@@ -0,0 +1,552 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
-+Date: Mon, 07 Dec 2026 18:40:00 +0100
-+Subject: [PATCH] ntdll: PS5: use XOL and direct emulation for DR0-DR3 single-stepping.
++Date: Mon, 07 Dec 2026 18:55:00 +0100
++Subject: [PATCH] ntdll: PS5: use W^X XOL and direct emulation for DR0-DR3 single-stepping.
 +
 +Emulate nop, pushfq, jmp, jcc, call, and ret directly in segv_handler and
-+execute position-independent instructions out-of-line on a dedicated XOL page
-+so watched DR0-DR3 and pbz_w6f pages stay PROT_READ without opening an
-+mprotect(PROT_READ | PROT_EXEC) window for concurrent threads.
++execute position-independent instructions out-of-line on a dedicated W^X XOL
++page (RW -> memcpy -> RX) so watched DR0-DR3 and pbz_w6f pages stay PROT_READ.
 +---
 +diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
 +--- a/dlls/ntdll/unix/signal_x86_64.c
@@ -48,7 +46,7 @@ index 0000000..1111111
 +     }
 ++    if (!ps5_dr_xol_page && !ps5_dr_xol_disabled && arm_cnt > 0)
 ++    {
-++        void *p = anon_mmap_alloc( 0x4000, PROT_READ | PROT_WRITE | PROT_EXEC );
+++        void *p = anon_mmap_alloc( 0x4000, PROT_READ | PROT_WRITE );
 ++        if (p != MAP_FAILED) ps5_dr_xol_page = p;
 ++        else ps5_dr_xol_disabled = 1;
 ++    }
@@ -301,7 +299,7 @@ index 0000000..1111111
 + #endif
 + 
 + NTSTATUS WINAPI NtSetContextThread( HANDLE handle, const CONTEXT *context )
-+@@ -3377,92 +3591,122 @@
++@@ -3377,92 +3591,124 @@
 + #ifdef __PROSPERO__
 +         if (ERROR_sig(sigcontext) & 0x10)
 +         {
@@ -391,7 +389,9 @@ index 0000000..1111111
 ++                            ps5_dr_acquire();
 ++                            if (xol && ilen > 0)
 ++                            {
+++                                mprotect( xol, 0x4000, PROT_READ | PROT_WRITE );
 ++                                memcpy( xol, (const void *)rip, ilen );
+++                                mprotect( xol, 0x4000, PROT_READ | PROT_EXEC );
 ++                                ps5_dr_set_rearm_locked( tid, rip_page, rip, rip + ilen );
 ++                                RIP_sig(sigcontext) = (ULONG_PTR)xol;
 ++                            }
@@ -490,7 +490,7 @@ index 0000000..1111111
 +             }
 +             if (pbz_w6f_active && ((ULONG_PTR)RIP_sig(sigcontext) & ~0x3fffULL) == pbz_w6f_page)
 +             {
-+@@ -3480,26 +3724,50 @@
++@@ -3480,26 +3726,52 @@
 +                     leave_handler( data, sigcontext );
 +                     return;
 +                 }
@@ -522,7 +522,9 @@ index 0000000..1111111
 ++                    ps5_dr_acquire();
 ++                    if (xol && ilen > 0)
 ++                    {
+++                        mprotect( xol, 0x4000, PROT_READ | PROT_WRITE );
 ++                        memcpy( xol, ip, ilen );
+++                        mprotect( xol, 0x4000, PROT_READ | PROT_EXEC );
 ++                        ps5_dr_set_rearm_locked( tid, pbz_w6f_page, rip, rip + ilen );
 ++                        RIP_sig(sigcontext) = (ULONG_PTR)xol;
 ++                    }
@@ -552,7 +554,7 @@ index 0000000..1111111
 + #endif
 +         rec.NumberParameters = 2;
 +         rec.ExceptionInformation[0] = (ERROR_sig(sigcontext) >> 1) & 0x09;
-+@@ -3582,9 +3850,11 @@
++@@ -3582,9 +3854,11 @@
 +     if (TRAP_sig(sigcontext) == TRAP_x86_TRCTRAP)
 +     {
 +         int need_rearm = 0;
