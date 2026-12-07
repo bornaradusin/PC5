@@ -2569,6 +2569,17 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     /* Sound output: the speakers the game is offered (Wine's audio driver) and, for 5.1 or 7.1,
      * the console's port in 7.1; the title plays stereo if the console won't open that. */
     setenv("WINE_PS5_SPEAKERS", surround == 2 ? "8" : surround == 1 ? "6" : "2", 1);
+    /* DirectX 12 Ultimate feature level 12_2 for Forza Horizon 6 (bypasses FH204
+     * "Your graphics card is not supported"); env.txt, applied after, can still override. */
+    unsetenv("VKD3D_FEATURE_LEVEL");
+    if (prefix && prefix[0]) {
+        char prog[PC5_PATH];
+        if (!pc5_game_program(root, prefix, prog, sizeof(prog)) &&
+            pc5_ends_with_ci(prog, "forzahorizon6.exe")) {
+            setenv("VKD3D_FEATURE_LEVEL", "12_2", 1);
+            say(game, "PC5 Forza Horizon 6: VKD3D_FEATURE_LEVEL=12_2");
+        }
+    }
     /* The game's own settings it reads from its environment (pc5/env.txt, pc5_game.h). */
     {
         char names[512];
