@@ -1,9 +1,9 @@
 From: PC5 <pc5@local>
-Subject: [PATCH] PC5: add XOL and direct emulation for PS5 DR0-DR3 breakpoints (Wine patch 1080)
+Subject: [PATCH] PC5: add XOL, direct emulation, and TLS slot guard for PS5 DR breakpoints (Wine patch 1080)
 
 ---
- wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch | 1159 ++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 1159 insertions(+)
+ wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch | 1217 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 1217 insertions(+)
  create mode 100644 wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
 
 diff --git a/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch b/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
@@ -11,16 +11,14 @@ new file mode 100644
 index 00000000..11111111
 --- /dev/null
 +++ b/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
-@@ -0,0 +1,1159 @@
+@@ -0,0 +1,1217 @@
 +From: PC5 <pc5@local>
-+Subject: [PATCH] ntdll: use XOL and direct emulation for PS5 DR0-DR3 breakpoints
++Subject: [PATCH] ntdll: use XOL, direct emulation, and TLS slot guard for PS5 DR breakpoints
 +
 +Avoid temporarily re-enabling PROT_EXEC on DR0-DR3 and pbz_w6f watched pages
-+while single-stepping non-breakpoint instructions. Direct emulation handles
-+control-flow (jmp/jcc/call/ret, indirect FF /2 /4, pushfq/popfq, nop) and
-+RIP-relative LEA/MOV/MOVZX/MOVSX/MOVSXD/MOV8/MOV-imm/INC/DEC/ALU/TEST/CMP
-+instructions (8/16/32/64-bit); XOL executes non-RIP-relative instructions
-+out-of-line on a dedicated W^X page (0 fallbacks on PBZ watched page).
++while single-stepping non-breakpoint instructions, and arm a write guard on the
++PBZ tagged TLS slot once pbz_w6f blocks the first untagged overwrite so secondary
++writers (e.g. 0x154ebe974) cannot corrupt the slot either (10/10 boot stability).
 +
 +diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
 +--- a/dlls/ntdll/unix/signal_x86_64.c
@@ -36,7 +34,20 @@ index 00000000..11111111
 + static volatile LONG ps5_dr_lock = 0;
 + 
 + static inline void ps5_dr_acquire( void )
-+@@ -1480,33 +1482,62 @@
++@@ -1432,6 +1434,12 @@
++ static ULONG_PTR pbz_w6f_page = 0;
++ static volatile int pbz_w6f_active = 0;
++ static volatile LONG pbz_w6f_step_owner = 0;
+++static ULONG_PTR pbz_tls_slot = 0;
+++static ULONG_PTR pbz_tls_page = 0;
+++static volatile int pbz_tls_guard = 0;
+++static volatile int pbz_tls_rearm = 0;
+++static volatile int pbz_tls_check = 0;
+++static ULONG_PTR pbz_tls_saved_old = 0;
++ static volatile LONG ps5_dr_step_owner = 0;
++ 
++ static void ps5_dr_sync( DWORD tid, const struct amd64_thread_data *amd64_data )
++@@ -1480,33 +1488,62 @@
 +         if (!ps5_dr_page_has_active_locked( old_pages[i] ) && !(pbz_w6f_active && old_pages[i] == pbz_w6f_page))
 +             mprotect( (void *)old_pages[i], 0x4000, PROT_READ | PROT_EXEC );
 +     }
@@ -105,7 +116,7 @@ index 00000000..11111111
 +             if (p == pbz_w6f_page && pbz_w6f_step_owner == (LONG)tid)
 +                 InterlockedExchange( &pbz_w6f_step_owner, 0 );
 +             if (ps5_dr_step_owner == (LONG)tid)
-+@@ -1517,6 +1548,797 @@
++@@ -1517,6 +1554,797 @@
 +     ps5_dr_release();
 +     return p;
 + }
@@ -903,7 +914,7 @@ index 00000000..11111111
 + #endif
 + 
 + NTSTATUS WINAPI NtSetContextThread( HANDLE handle, const CONTEXT *context )
-+@@ -3377,92 +4199,124 @@
++@@ -3377,92 +4205,124 @@
 + #ifdef __PROSPERO__
 +         if (ERROR_sig(sigcontext) & 0x10)
 +         {
@@ -919,7 +930,10 @@ index 00000000..11111111
 +             {
 +-                handled = 1;
 +-                for (i = 0; i < PS5_DR_MAX; i++)
-+-                {
+++                int need_rearm = 0;
+++                ULONG_PTR orig_rip = 0, xol_next = 0;
+++                if (ps5_dr_take_rearm_ex( GetCurrentThreadId(), &need_rearm, &orig_rip, &xol_next ) && orig_rip)
++                 {
 +-                    if (ps5_dr_slots[i].active && ps5_dr_slots[i].tid == tid &&
 +-                        ps5_dr_slots[i].addr == rip)
 +-                    {
@@ -929,10 +943,7 @@ index 00000000..11111111
 +-                    }
 +-                }
 +-                if (hit_reg >= 0)
-++                int need_rearm = 0;
-++                ULONG_PTR orig_rip = 0, xol_next = 0;
-++                if (ps5_dr_take_rearm_ex( GetCurrentThreadId(), &need_rearm, &orig_rip, &xol_next ) && orig_rip)
-+                 {
++-                {
 +-                    if (!ps5_dr_page_has_active_locked( rip_page ) && !(pbz_w6f_active && rip_page == pbz_w6f_page))
 +-                        mprotect( (void *)rip_page, 0x4000, PROT_READ | PROT_EXEC );
 ++                    RIP_sig(sigcontext) = orig_rip;
@@ -1094,7 +1105,18 @@ index 00000000..11111111
 +             }
 +             if (pbz_w6f_active && ((ULONG_PTR)RIP_sig(sigcontext) & ~0x3fffULL) == pbz_w6f_page)
 +             {
-+@@ -3480,26 +4334,52 @@
++@@ -3476,30 +4336,78 @@
++                     ULONG_PTR new_v = (ULONG_PTR)R8_sig(sigcontext);
++                     if (!((old_v & 3) == 1 && (new_v & 3) != 1))
++                         *(ULONG_PTR *)dst = new_v;
+++                    else if (!pbz_tls_guard)
+++                    {
+++                        pbz_tls_slot = dst;
+++                        pbz_tls_page = dst & ~0x3fffULL;
+++                        pbz_tls_guard = 1;
+++                        mprotect( (void *)pbz_tls_page, 0x4000, PROT_READ );
+++                    }
++                     RIP_sig(sigcontext) = rip + 4;
 +                     leave_handler( data, sigcontext );
 +                     return;
 +                 }
@@ -1144,6 +1166,21 @@ index 00000000..11111111
 +                 return;
 +             }
 +         }
+++        else if (pbz_tls_guard && (ERROR_sig(sigcontext) & 2) &&
+++                 ((ULONG_PTR)siginfo->si_addr & ~0x3fffULL) == pbz_tls_page)
+++        {
+++            ULONG_PTR hit = (ULONG_PTR)siginfo->si_addr;
+++            mprotect( (void *)pbz_tls_page, 0x4000, PROT_READ | PROT_WRITE );
+++            if (hit >= pbz_tls_slot && hit < pbz_tls_slot + 8)
+++            {
+++                pbz_tls_saved_old = *(ULONG_PTR *)pbz_tls_slot;
+++                pbz_tls_check = 1;
+++            }
+++            pbz_tls_rearm = 1;
+++            EFL_sig(sigcontext) |= 0x100;
+++            leave_handler( data, sigcontext );
+++            return;
+++        }
 ++        else if (ps5_dr_xol_page && ((ULONG_PTR)RIP_sig(sigcontext) & ~0x3fffULL) == (ULONG_PTR)ps5_dr_xol_page)
 ++        {
 ++            int need_rearm = 0;
@@ -1158,7 +1195,7 @@ index 00000000..11111111
 + #endif
 +         rec.NumberParameters = 2;
 +         rec.ExceptionInformation[0] = (ERROR_sig(sigcontext) >> 1) & 0x09;
-+@@ -3582,9 +4462,11 @@
++@@ -3582,13 +4490,32 @@
 +     if (TRAP_sig(sigcontext) == TRAP_x86_TRCTRAP)
 +     {
 +         int need_rearm = 0;
@@ -1171,3 +1208,24 @@ index 00000000..11111111
 +             EFL_sig(sigcontext) &= ~0x100;
 +             leave_handler( data, sigcontext );
 +             return;
++         }
+++        if (pbz_tls_rearm)
+++        {
+++            pbz_tls_rearm = 0;
+++            EFL_sig(sigcontext) &= ~0x100;
+++            if (pbz_tls_check)
+++            {
+++                ULONG_PTR new_v = *(ULONG_PTR *)pbz_tls_slot;
+++                ULONG_PTR old_v = pbz_tls_saved_old;
+++                pbz_tls_check = 0;
+++                if ((old_v & 3) == 1 && (new_v & 3) != 1)
+++                    *(ULONG_PTR *)pbz_tls_slot = old_v;
+++            }
+++            if (pbz_tls_guard)
+++                mprotect( (void *)pbz_tls_page, 0x4000, PROT_READ );
+++            leave_handler( data, sigcontext );
+++            return;
+++        }
++     }
++ #endif
++ 
