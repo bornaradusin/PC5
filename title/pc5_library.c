@@ -237,7 +237,7 @@ static int own_dll(const char *name)
         "api-ms-win-crt-locale-l1-1-0", "api-ms-win-crt-math-l1-1-0", "api-ms-win-crt-runtime-l1-1-0",
         "api-ms-win-crt-stdio-l1-1-0", "api-ms-win-crt-time-l1-1-0", "atl140", "concrt140", "msvcp140", "msvcp140_1",
         "msvcp140_2", "msvcp140_atomic_wait", "msvcp140_codecvt_ids", "msvcr140", "ucrtbase", "vcomp140",
-        "vcruntime140", "vcruntime140_1",
+        "vcruntime140", "vcruntime140_1", "ddraw",
     };
     static const char *const families[] = { "d3dcompiler_", "d3dx9_", "d3dx10_", "d3dx11_" };
     for (size_t i = 0; i < sizeof(runtimes) / sizeof(runtimes[0]); i++)
