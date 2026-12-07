@@ -8,15 +8,15 @@ amd_ags_x64 reporting GCN4 with 0 CUs/WGPs/ROPs. Report PS5 RDNA2 specs
 (36 CUs, 18 WGPs, 64 ROPs, 2233 MHz core, 1750 MHz mem, 448 GB/s, 10.28 TFLOPS)
 capped to max_asicFamily for the requested AGS version.
 ---
- wine/patches/1079-amd_ags_x64-report-ps5-rdna2-specs-without-libdrm.patch | 29 ++++++++++++++++++++++
+ wine/patches/1079-amd-ags-x64-report-ps5-rdna2-specs-without-libdrm.patch | 29 ++++++++++++++++++++++
  1 file changed, 29 insertions(+)
- create mode 100644 wine/patches/1079-amd_ags_x64-report-ps5-rdna2-specs-without-libdrm.patch
+ create mode 100644 wine/patches/1079-amd-ags-x64-report-ps5-rdna2-specs-without-libdrm.patch
 
-diff --git a/wine/patches/1079-amd_ags_x64-report-ps5-rdna2-specs-without-libdrm.patch b/wine/patches/1079-amd_ags_x64-report-ps5-rdna2-specs-without-libdrm.patch
+diff --git a/wine/patches/1079-amd-ags-x64-report-ps5-rdna2-specs-without-libdrm.patch b/wine/patches/1079-amd-ags-x64-report-ps5-rdna2-specs-without-libdrm.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1079-amd_ags_x64-report-ps5-rdna2-specs-without-libdrm.patch
++++ b/wine/patches/1079-amd-ags-x64-report-ps5-rdna2-specs-without-libdrm.patch
 @@ -0,0 +1,29 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
