@@ -2,8 +2,8 @@ From: PC5 <pc5@local>
 Subject: [PATCH] PC5: add XOL and direct emulation for PS5 DR0-DR3 breakpoints (Wine patch 1080)
 
 ---
- wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch | 836 ++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 836 insertions(+)
+ wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch | 1159 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 1159 insertions(+)
  create mode 100644 wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
 
 diff --git a/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch b/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
@@ -11,15 +11,16 @@ new file mode 100644
 index 00000000..11111111
 --- /dev/null
 +++ b/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
-@@ -0,0 +1,836 @@
+@@ -0,0 +1,1159 @@
 +From: PC5 <pc5@local>
 +Subject: [PATCH] ntdll: use XOL and direct emulation for PS5 DR0-DR3 breakpoints
 +
 +Avoid temporarily re-enabling PROT_EXEC on DR0-DR3 and pbz_w6f watched pages
 +while single-stepping non-breakpoint instructions. Direct emulation handles
 +control-flow (jmp/jcc/call/ret, indirect FF /2 /4, pushfq/popfq, nop) and
-+RIP-relative LEA/MOV/MOVZX/MOVSX/MOVSXD/MOV8/MOV-imm instructions; XOL executes
-+non-RIP-relative instructions out-of-line on a dedicated W^X page.
++RIP-relative LEA/MOV/MOVZX/MOVSX/MOVSXD/MOV8/MOV-imm/INC/DEC/ALU/TEST/CMP
++instructions (8/16/32/64-bit); XOL executes non-RIP-relative instructions
++out-of-line on a dedicated W^X page (0 fallbacks on PBZ watched page).
 +
 +diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
 +--- a/dlls/ntdll/unix/signal_x86_64.c
@@ -104,7 +105,7 @@ index 00000000..11111111
 +             if (p == pbz_w6f_page && pbz_w6f_step_owner == (LONG)tid)
 +                 InterlockedExchange( &pbz_w6f_step_owner, 0 );
 +             if (ps5_dr_step_owner == (LONG)tid)
-+@@ -1517,6 +1548,475 @@
++@@ -1517,6 +1548,797 @@
 +     ps5_dr_release();
 +     return p;
 + }
@@ -228,6 +229,81 @@ index 00000000..11111111
 ++    }
 ++}
 ++
+++static void ps5_dr_alu64( int alu, ULONG64 *dst, ULONG64 src, ULONG64 *efl )
+++{
+++    ULONG64 f = *efl, d = *dst;
+++    switch (alu)
+++    {
+++    case 0: __asm__ __volatile__( "pushq %0\n\tpopfq\n\taddq %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 1: __asm__ __volatile__( "pushq %0\n\tpopfq\n\torq  %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 2: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tadcq %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 3: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tsbbq %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 4: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tandq %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 5: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tsubq %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 6: __asm__ __volatile__( "pushq %0\n\tpopfq\n\txorq %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 7: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tcmpq %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f) : "r"(d), "r"(src) : "cc" ); break;
+++    }
+++    *efl = f;
+++    if (alu != 7) *dst = d;
+++}
+++
+++static void ps5_dr_alu32( int alu, UINT32 *dst, UINT32 src, ULONG64 *efl )
+++{
+++    ULONG64 f = *efl;
+++    UINT32 d = *dst;
+++    switch (alu)
+++    {
+++    case 0: __asm__ __volatile__( "pushq %0\n\tpopfq\n\taddl %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 1: __asm__ __volatile__( "pushq %0\n\tpopfq\n\torl  %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 2: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tadcl %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 3: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tsbbl %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 4: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tandl %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 5: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tsubl %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 6: __asm__ __volatile__( "pushq %0\n\tpopfq\n\txorl %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 7: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tcmpl %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f) : "r"(d), "r"(src) : "cc" ); break;
+++    }
+++    *efl = f;
+++    if (alu != 7) *dst = d;
+++}
+++
+++static void ps5_dr_alu16( int alu, unsigned short *dst, unsigned short src, ULONG64 *efl )
+++{
+++    ULONG64 f = *efl;
+++    unsigned short d = *dst;
+++    switch (alu)
+++    {
+++    case 0: __asm__ __volatile__( "pushq %0\n\tpopfq\n\taddw %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 1: __asm__ __volatile__( "pushq %0\n\tpopfq\n\torw  %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 2: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tadcw %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 3: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tsbbw %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 4: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tandw %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 5: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tsubw %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 6: __asm__ __volatile__( "pushq %0\n\tpopfq\n\txorw %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+r"(d) : "r"(src) : "cc" ); break;
+++    case 7: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tcmpw %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f) : "r"(d), "r"(src) : "cc" ); break;
+++    }
+++    *efl = f;
+++    if (alu != 7) *dst = d;
+++}
+++
+++static void ps5_dr_alu8( int alu, unsigned char *dst, unsigned char src, ULONG64 *efl )
+++{
+++    ULONG64 f = *efl;
+++    unsigned char d = *dst;
+++    switch (alu)
+++    {
+++    case 0: __asm__ __volatile__( "pushq %0\n\tpopfq\n\taddb %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+q"(d) : "q"(src) : "cc" ); break;
+++    case 1: __asm__ __volatile__( "pushq %0\n\tpopfq\n\torb  %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+q"(d) : "q"(src) : "cc" ); break;
+++    case 2: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tadcb %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+q"(d) : "q"(src) : "cc" ); break;
+++    case 3: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tsbbb %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+q"(d) : "q"(src) : "cc" ); break;
+++    case 4: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tandb %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+q"(d) : "q"(src) : "cc" ); break;
+++    case 5: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tsubb %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+q"(d) : "q"(src) : "cc" ); break;
+++    case 6: __asm__ __volatile__( "pushq %0\n\tpopfq\n\txorb %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f), "+q"(d) : "q"(src) : "cc" ); break;
+++    case 7: __asm__ __volatile__( "pushq %0\n\tpopfq\n\tcmpb %2, %1\n\tpushfq\n\tpopq %0" : "+r"(f) : "q"(d), "q"(src) : "cc" ); break;
+++    }
+++    *efl = f;
+++    if (alu != 7) *dst = d;
+++}
+++
 ++static int ps5_dr_emulate_direct( ucontext_t *sigcontext )
 ++{
 ++    ULONG_PTR rip = (ULONG_PTR)RIP_sig(sigcontext);
@@ -269,10 +345,11 @@ index 00000000..11111111
 ++        }
 ++    }
 ++
-++    /* RIP-relative LEA / MOV / MOVZX / MOVSX / MOVSXD / MOV8 / MOV imm */
+++    /* RIP-relative LEA / MOV / MOVZX / MOVSX / MOVSXD / MOV8 / MOV imm / ALU */
 ++    {
-++        int i = 0, rex = 0;
-++        if ((ip[0] & 0xf0) == 0x40) { rex = ip[0]; i = 1; }
+++        int i = 0, op16 = 0, rex = 0;
+++        if (ip[0] == 0x66) { op16 = 1; i = 1; }
+++        if ((ip[i] & 0xf0) == 0x40) { rex = ip[i]; i++; }
 ++        if ((ip[i] == 0x8d || ip[i] == 0x8b || ip[i] == 0x89 || ip[i] == 0x63 ||
 ++             ip[i] == 0x8a || ip[i] == 0x88) &&
 ++            (ip[i + 1] & 0xc7) == 0x05)
@@ -285,7 +362,7 @@ index 00000000..11111111
 ++            addr = rip + ilen + (LONG_PTR)disp;
 ++            if (rp)
 ++            {
-++                if (ip[i] == 0x8d) /* lea r, [rip+disp32] */
+++                if (ip[i] == 0x8d && !op16) /* lea r, [rip+disp32] */
 ++                {
 ++                    *rp = (rex & 8) ? (ULONG64)addr : (ULONG64)(UINT32)addr;
 ++                    RIP_sig(sigcontext) = rip + ilen;
@@ -293,13 +370,16 @@ index 00000000..11111111
 ++                }
 ++                if (ip[i] == 0x8b) /* mov r, [rip+disp32] */
 ++                {
-++                    *rp = (rex & 8) ? *(const ULONG64 *)addr : (ULONG64)*(const UINT32 *)addr;
+++                    if (rex & 8) *rp = *(const ULONG64 *)addr;
+++                    else if (op16) *rp = (*rp & ~0xffffULL) | (ULONG64)*(const unsigned short *)addr;
+++                    else *rp = (ULONG64)*(const UINT32 *)addr;
 ++                    RIP_sig(sigcontext) = rip + ilen;
 ++                    return 1;
 ++                }
 ++                if (ip[i] == 0x89) /* mov [rip+disp32], r */
 ++                {
 ++                    if (rex & 8) *(ULONG64 *)addr = *rp;
+++                    else if (op16) *(unsigned short *)addr = (unsigned short)(*rp & 0xffff);
 ++                    else *(UINT32 *)addr = (UINT32)*rp;
 ++                    RIP_sig(sigcontext) = rip + ilen;
 ++                    return 1;
@@ -395,6 +475,248 @@ index 00000000..11111111
 ++            else *(UINT32 *)addr = (UINT32)imm;
 ++            RIP_sig(sigcontext) = rip + ilen;
 ++            return 1;
+++        }
+++        if ((ip[i] == 0xfe || ip[i] == 0xff) && (ip[i + 1] & 0xc7) == 0x05)
+++        {
+++            unsigned char sub = (ip[i + 1] >> 3) & 7;
+++            if (sub == 0 || sub == 1) /* inc/dec [rip+disp32] */
+++            {
+++                int disp, ilen = i + 6;
+++                ULONG_PTR addr;
+++                ULONG64 efl = (EFL_sig(sigcontext) & 0x8d5ULL) | 0x202ULL;
+++                memcpy( &disp, ip + i + 2, 4 );
+++                addr = rip + ilen + (LONG_PTR)disp;
+++                if (ip[i] == 0xfe)
+++                {
+++                    if (sub == 0)
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\tincb (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr) : "memory", "cc" );
+++                    else
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\tdecb (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr) : "memory", "cc" );
+++                }
+++                else if (rex & 8)
+++                {
+++                    if (sub == 0)
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\tincq (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr) : "memory", "cc" );
+++                    else
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\tdecq (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr) : "memory", "cc" );
+++                }
+++                else
+++                {
+++                    if (sub == 0)
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\tincl (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr) : "memory", "cc" );
+++                    else
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\tdecl (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr) : "memory", "cc" );
+++                }
+++                EFL_sig(sigcontext) = (EFL_sig(sigcontext) & ~0x8d5ULL) | (efl & 0x8d5ULL);
+++                RIP_sig(sigcontext) = rip + ilen;
+++                return 1;
+++            }
+++        }
+++        if ((ip[i] == 0x80 || ip[i] == 0x83) && (ip[i + 1] & 0xc7) == 0x05) /* ALU [rip+disp32], imm8 */
+++        {
+++            int alu = (ip[i + 1] >> 3) & 7;
+++            int disp, ilen = i + 7;
+++            ULONG_PTR addr;
+++            ULONG64 efl = (EFL_sig(sigcontext) & 0x8d5ULL) | 0x202ULL;
+++            memcpy( &disp, ip + i + 2, 4 );
+++            addr = rip + ilen + (LONG_PTR)disp;
+++            if (ip[i] == 0x80)
+++            {
+++                unsigned char v = *(unsigned char *)addr;
+++                ps5_dr_alu8( alu, &v, ip[i + 6], &efl );
+++                if (alu != 7) *(unsigned char *)addr = v;
+++            }
+++            else if (rex & 8)
+++            {
+++                ULONG64 v = *(ULONG64 *)addr;
+++                ps5_dr_alu64( alu, &v, (ULONG64)(LONG64)(signed char)ip[i + 6], &efl );
+++                if (alu != 7) *(ULONG64 *)addr = v;
+++            }
+++            else
+++            {
+++                UINT32 v = *(UINT32 *)addr;
+++                ps5_dr_alu32( alu, &v, (UINT32)(int)(signed char)ip[i + 6], &efl );
+++                if (alu != 7) *(UINT32 *)addr = v;
+++            }
+++            EFL_sig(sigcontext) = (EFL_sig(sigcontext) & ~0x8d5ULL) | (efl & 0x8d5ULL);
+++            RIP_sig(sigcontext) = rip + ilen;
+++            return 1;
+++        }
+++        if (ip[i] == 0x81 && (ip[i + 1] & 0xc7) == 0x05) /* ALU [rip+disp32], imm32 */
+++        {
+++            int alu = (ip[i + 1] >> 3) & 7;
+++            int disp, imm, ilen = i + 10;
+++            ULONG_PTR addr;
+++            ULONG64 efl = (EFL_sig(sigcontext) & 0x8d5ULL) | 0x202ULL;
+++            memcpy( &disp, ip + i + 2, 4 );
+++            memcpy( &imm, ip + i + 6, 4 );
+++            addr = rip + ilen + (LONG_PTR)disp;
+++            if (rex & 8)
+++            {
+++                ULONG64 v = *(ULONG64 *)addr;
+++                ps5_dr_alu64( alu, &v, (ULONG64)(LONG64)imm, &efl );
+++                if (alu != 7) *(ULONG64 *)addr = v;
+++            }
+++            else
+++            {
+++                UINT32 v = *(UINT32 *)addr;
+++                ps5_dr_alu32( alu, &v, (UINT32)imm, &efl );
+++                if (alu != 7) *(UINT32 *)addr = v;
+++            }
+++            EFL_sig(sigcontext) = (EFL_sig(sigcontext) & ~0x8d5ULL) | (efl & 0x8d5ULL);
+++            RIP_sig(sigcontext) = rip + ilen;
+++            return 1;
+++        }
+++        if ((ip[i] & 0xc4) == 0x00 && (ip[i] & 7) <= 3 && (ip[i + 1] & 0xc7) == 0x05) /* ALU 00..3b [rip+disp32] */
+++        {
+++            int alu = (ip[i] >> 3) & 7;
+++            int dir = ip[i] & 3;
+++            int reg = ((ip[i + 1] >> 3) & 7) | ((rex & 4) ? 8 : 0);
+++            int disp, ilen = i + 6;
+++            ULONG64 *rp = ps5_dr_reg_ptr( sigcontext, reg );
+++            ULONG_PTR addr;
+++            memcpy( &disp, ip + i + 2, 4 );
+++            addr = rip + ilen + (LONG_PTR)disp;
+++            if (rp)
+++            {
+++                ULONG64 efl = (EFL_sig(sigcontext) & 0x8d5ULL) | 0x202ULL;
+++                if (dir == 0 || dir == 2) /* 8-bit */
+++                {
+++                    ULONG64 *hp = (!rex && reg >= 4) ? ps5_dr_reg_ptr( sigcontext, reg - 4 ) : rp;
+++                    unsigned char rv = (!rex && reg >= 4) ? (unsigned char)((*hp >> 8) & 0xff) : (unsigned char)(*rp & 0xff);
+++                    unsigned char mv = *(unsigned char *)addr;
+++                    if (dir == 0)
+++                    {
+++                        ps5_dr_alu8( alu, &mv, rv, &efl );
+++                        if (alu != 7) *(unsigned char *)addr = mv;
+++                    }
+++                    else
+++                    {
+++                        ps5_dr_alu8( alu, &rv, mv, &efl );
+++                        if (alu != 7)
+++                        {
+++                            if (!rex && reg >= 4) *hp = (*hp & ~0xff00ULL) | ((ULONG64)rv << 8);
+++                            else *rp = (*rp & ~0xffULL) | (ULONG64)rv;
+++                        }
+++                    }
+++                }
+++                else if (rex & 8) /* 64-bit */
+++                {
+++                    ULONG64 rv = *rp, mv = *(ULONG64 *)addr;
+++                    if (dir == 1)
+++                    {
+++                        ps5_dr_alu64( alu, &mv, rv, &efl );
+++                        if (alu != 7) *(ULONG64 *)addr = mv;
+++                    }
+++                    else
+++                    {
+++                        ps5_dr_alu64( alu, &rv, mv, &efl );
+++                        if (alu != 7) *rp = rv;
+++                    }
+++                }
+++                else if (op16) /* 16-bit */
+++                {
+++                    unsigned short rv = (unsigned short)(*rp & 0xffff), mv = *(unsigned short *)addr;
+++                    if (dir == 1)
+++                    {
+++                        ps5_dr_alu16( alu, &mv, rv, &efl );
+++                        if (alu != 7) *(unsigned short *)addr = mv;
+++                    }
+++                    else
+++                    {
+++                        ps5_dr_alu16( alu, &rv, mv, &efl );
+++                        if (alu != 7) *rp = (*rp & ~0xffffULL) | (ULONG64)rv;
+++                    }
+++                }
+++                else /* 32-bit */
+++                {
+++                    UINT32 rv = (UINT32)*rp, mv = *(UINT32 *)addr;
+++                    if (dir == 1)
+++                    {
+++                        ps5_dr_alu32( alu, &mv, rv, &efl );
+++                        if (alu != 7) *(UINT32 *)addr = mv;
+++                    }
+++                    else
+++                    {
+++                        ps5_dr_alu32( alu, &rv, mv, &efl );
+++                        if (alu != 7) *rp = (ULONG64)rv;
+++                    }
+++                }
+++                EFL_sig(sigcontext) = (EFL_sig(sigcontext) & ~0x8d5ULL) | (efl & 0x8d5ULL);
+++                RIP_sig(sigcontext) = rip + ilen;
+++                return 1;
+++            }
+++        }
+++        if (ip[i] == 0xf6 && (ip[i + 1] == 0x05 || ip[i + 1] == 0x0d)) /* test byte [rip+disp32], imm8 */
+++        {
+++            int disp, ilen = i + 7;
+++            ULONG_PTR addr;
+++            unsigned char imm = ip[i + 6];
+++            ULONG64 efl = (EFL_sig(sigcontext) & 0x8d5ULL) | 0x202ULL;
+++            memcpy( &disp, ip + i + 2, 4 );
+++            addr = rip + ilen + (LONG_PTR)disp;
+++            __asm__ __volatile__( "pushq %0\n\tpopfq\n\ttestb %2, (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr), "q"(imm) : "cc" );
+++            EFL_sig(sigcontext) = (EFL_sig(sigcontext) & ~0x8d5ULL) | (efl & 0x8d5ULL);
+++            RIP_sig(sigcontext) = rip + ilen;
+++            return 1;
+++        }
+++        if (ip[i] == 0xf7 && (ip[i + 1] == 0x05 || ip[i + 1] == 0x0d)) /* test dword/qword [rip+disp32], imm32 */
+++        {
+++            int disp, imm, ilen = i + 10;
+++            ULONG_PTR addr;
+++            ULONG64 efl = (EFL_sig(sigcontext) & 0x8d5ULL) | 0x202ULL;
+++            memcpy( &disp, ip + i + 2, 4 );
+++            memcpy( &imm, ip + i + 6, 4 );
+++            addr = rip + ilen + (LONG_PTR)disp;
+++            if (rex & 8)
+++            {
+++                ULONG64 imm64 = (ULONG64)(LONG64)imm;
+++                __asm__ __volatile__( "pushq %0\n\tpopfq\n\ttestq %2, (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr), "r"(imm64) : "cc" );
+++            }
+++            else
+++            {
+++                UINT32 imm32 = (UINT32)imm;
+++                __asm__ __volatile__( "pushq %0\n\tpopfq\n\ttestl %2, (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr), "r"(imm32) : "cc" );
+++            }
+++            EFL_sig(sigcontext) = (EFL_sig(sigcontext) & ~0x8d5ULL) | (efl & 0x8d5ULL);
+++            RIP_sig(sigcontext) = rip + ilen;
+++            return 1;
+++        }
+++        if ((ip[i] == 0x39 || ip[i] == 0x3b || ip[i] == 0x85) && (ip[i + 1] & 0xc7) == 0x05)
+++        {
+++            int reg = ((ip[i + 1] >> 3) & 7) | ((rex & 4) ? 8 : 0);
+++            int disp, ilen = i + 6;
+++            ULONG64 *rp = ps5_dr_reg_ptr( sigcontext, reg );
+++            ULONG_PTR addr;
+++            memcpy( &disp, ip + i + 2, 4 );
+++            addr = rip + ilen + (LONG_PTR)disp;
+++            if (rp)
+++            {
+++                ULONG64 efl = (EFL_sig(sigcontext) & 0x8d5ULL) | 0x202ULL;
+++                if (rex & 8)
+++                {
+++                    ULONG64 rv = *rp;
+++                    if (ip[i] == 0x39)
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\tcmpq %2, (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr), "r"(rv) : "cc" );
+++                    else if (ip[i] == 0x3b)
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\tcmpq (%1), %2\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr), "r"(rv) : "cc" );
+++                    else
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\ttestq %2, (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr), "r"(rv) : "cc" );
+++                }
+++                else
+++                {
+++                    UINT32 rv = (UINT32)*rp;
+++                    if (ip[i] == 0x39)
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\tcmpl %2, (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr), "r"(rv) : "cc" );
+++                    else if (ip[i] == 0x3b)
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\tcmpl (%1), %2\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr), "r"(rv) : "cc" );
+++                    else
+++                        __asm__ __volatile__( "pushq %0\n\tpopfq\n\ttestl %2, (%1)\n\tpushfq\n\tpopq %0" : "+r"(efl) : "r"(addr), "r"(rv) : "cc" );
+++                }
+++                EFL_sig(sigcontext) = (EFL_sig(sigcontext) & ~0x8d5ULL) | (efl & 0x8d5ULL);
+++                RIP_sig(sigcontext) = rip + ilen;
+++                return 1;
+++            }
 ++        }
 ++    }
 ++
@@ -504,13 +826,14 @@ index 00000000..11111111
 ++    while (i < 4)
 ++    {
 ++        if (p[i] == 0x66) { op16 = 1; i++; }
-++        else if (p[i] == 0xf0) { i++; }
+++        else if (p[i] == 0x67 || p[i] == 0xf0) { i++; }
 ++        else break;
 ++    }
 ++    if ((p[i] & 0xf0) == 0x40) { rex = p[i]; i++; }
 ++    op = p[i++];
 ++
-++    if ((op >= 0x50 && op <= 0x5f) || (op >= 0x91 && op <= 0x99)) return i;
+++    if ((op >= 0x50 && op <= 0x5f) || (op >= 0x91 && op <= 0x99) ||
+++        op == 0x9e || op == 0x9f || op == 0xf5 || op == 0xf8 || op == 0xf9 || op == 0xfc || op == 0xfd) return i;
 ++    if (op >= 0xb0 && op <= 0xb7) return i + 1;
 ++    if (op >= 0xb8 && op <= 0xbf) return i + ((rex & 8) ? 8 : (op16 ? 2 : 4));
 ++    if (op == 0x6a || op == 0xa8 || ((op & 0xc7) == 0x04)) return i + 1;
@@ -521,15 +844,15 @@ index 00000000..11111111
 ++        unsigned char op2 = p[i++];
 ++        if (op2 >= 0xc8 && op2 <= 0xcf) return i; /* bswap */
 ++        if (op2 == 0x1f || (op2 >= 0x40 && op2 <= 0x4f) || (op2 >= 0x90 && op2 <= 0x9f) ||
-++            op2 == 0xaf || op2 == 0xb0 || op2 == 0xb1 ||
-++            op2 == 0xb6 || op2 == 0xb7 || op2 == 0xbe || op2 == 0xbf ||
-++            op2 == 0xc0 || op2 == 0xc1 ||
-++            op2 == 0xa3 || op2 == 0xab || op2 == 0xb3 || op2 == 0xbb || op2 == 0xbc || op2 == 0xbd)
+++            op2 == 0xa3 || op2 == 0xa5 || op2 == 0xab || op2 == 0xad || op2 == 0xaf ||
+++            op2 == 0xb0 || op2 == 0xb1 || op2 == 0xb3 ||
+++            op2 == 0xb6 || op2 == 0xb7 || op2 == 0xbb || op2 == 0xbc || op2 == 0xbd ||
+++            op2 == 0xbe || op2 == 0xbf || op2 == 0xc0 || op2 == 0xc1)
 ++        {
 ++            mlen = ps5_dr_modrm_len( p + i, &rip_rel );
 ++            return rip_rel ? 0 : i + mlen;
 ++        }
-++        if (op2 == 0xba)
+++        if (op2 == 0xa4 || op2 == 0xac || op2 == 0xba)
 ++        {
 ++            mlen = ps5_dr_modrm_len( p + i, &rip_rel );
 ++            return rip_rel ? 0 : i + mlen + 1;
@@ -580,7 +903,7 @@ index 00000000..11111111
 + #endif
 + 
 + NTSTATUS WINAPI NtSetContextThread( HANDLE handle, const CONTEXT *context )
-+@@ -3377,92 +3877,124 @@
++@@ -3377,92 +4199,124 @@
 + #ifdef __PROSPERO__
 +         if (ERROR_sig(sigcontext) & 0x10)
 +         {
@@ -771,7 +1094,7 @@ index 00000000..11111111
 +             }
 +             if (pbz_w6f_active && ((ULONG_PTR)RIP_sig(sigcontext) & ~0x3fffULL) == pbz_w6f_page)
 +             {
-+@@ -3480,26 +4012,52 @@
++@@ -3480,26 +4334,52 @@
 +                     leave_handler( data, sigcontext );
 +                     return;
 +                 }
@@ -835,7 +1158,7 @@ index 00000000..11111111
 + #endif
 +         rec.NumberParameters = 2;
 +         rec.ExceptionInformation[0] = (ERROR_sig(sigcontext) >> 1) & 0x09;
-+@@ -3582,9 +4140,11 @@
++@@ -3582,9 +4462,11 @@
 +     if (TRAP_sig(sigcontext) == TRAP_x86_TRCTRAP)
 +     {
 +         int need_rearm = 0;
