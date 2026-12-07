@@ -1,0 +1,571 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Mon, 07 Dec 2026 18:40:00 +0100
+Subject: [PATCH] PC5: use XOL and direct emulation for PS5 DR0-DR3 breakpoints (Wine patch 1080)
+
+Eliminates almost all mprotect(PROT_READ | PROT_EXEC) toggles on watched
+DR0-DR3 and pbz_w6f 16 KiB pages by directly emulating nop/pushfq/jmp/jcc/
+call/ret and executing position-independent instructions out-of-line (XOL)
+with transparent SEH fault recovery.
+---
+ wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch | 549 ++++++++++++++++++++++
+ 1 file changed, 549 insertions(+)
+ create mode 100644 wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
+
+diff --git a/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch b/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1080-ntdll-ps5-xol-and-direct-emulation-for-dr-breakpoints.patch
+@@ -0,0 +1,549 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Mon, 07 Dec 2026 18:40:00 +0100
++Subject: [PATCH] ntdll: PS5: use XOL and direct emulation for DR0-DR3 single-stepping.
++
++Emulate nop, pushfq, jmp, jcc, call, and ret directly in segv_handler and
++execute position-independent instructions out-of-line on a dedicated XOL page
++so watched DR0-DR3 and pbz_w6f pages stay PROT_READ without opening an
++mprotect(PROT_READ | PROT_EXEC) window for concurrent threads.
++---
++diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++--- a/dlls/ntdll/unix/signal_x86_64.c
+++++ b/dlls/ntdll/unix/signal_x86_64.c
++@@ -1406,7 +1406,9 @@
++ #define PS5_DR_MAX 256
++ struct ps5_dr_slot { ULONG_PTR page; ULONG_PTR addr; DWORD tid; int reg; int active; };
++ static struct ps5_dr_slot ps5_dr_slots[PS5_DR_MAX];
++-static struct { DWORD tid; ULONG_PTR page; } ps5_dr_rearm[PS5_DR_MAX];
+++static struct { DWORD tid; ULONG_PTR page; ULONG_PTR orig_rip; ULONG_PTR xol_next_rip; } ps5_dr_rearm[PS5_DR_MAX];
+++static unsigned char *ps5_dr_xol_page = NULL;
+++static volatile int ps5_dr_xol_disabled = 0;
++ static volatile LONG ps5_dr_lock = 0;
++ 
++ static inline void ps5_dr_acquire( void )
++@@ -1480,33 +1482,62 @@
++         if (!ps5_dr_page_has_active_locked( old_pages[i] ) && !(pbz_w6f_active && old_pages[i] == pbz_w6f_page))
++             mprotect( (void *)old_pages[i], 0x4000, PROT_READ | PROT_EXEC );
++     }
+++    if (!ps5_dr_xol_page && !ps5_dr_xol_disabled && arm_cnt > 0)
+++    {
+++        void *p = anon_mmap_alloc( 0x4000, PROT_READ | PROT_WRITE | PROT_EXEC );
+++        if (p != MAP_FAILED) ps5_dr_xol_page = p;
+++        else ps5_dr_xol_disabled = 1;
+++    }
++     ps5_dr_release();
++ }
++ 
++-static void ps5_dr_set_rearm_locked( DWORD tid, ULONG_PTR page )
+++static void ps5_dr_set_rearm_locked( DWORD tid, ULONG_PTR page, ULONG_PTR orig_rip, ULONG_PTR xol_next_rip )
++ {
++     int i;
++     for (i = 0; i < PS5_DR_MAX; i++)
++-        if (ps5_dr_rearm[i].tid == tid) { ps5_dr_rearm[i].page = page; return; }
+++        if (ps5_dr_rearm[i].tid == tid)
+++        {
+++            ps5_dr_rearm[i].page = page;
+++            ps5_dr_rearm[i].orig_rip = orig_rip;
+++            ps5_dr_rearm[i].xol_next_rip = xol_next_rip;
+++            return;
+++        }
++     for (i = 0; i < PS5_DR_MAX; i++)
++-        if (!ps5_dr_rearm[i].tid) { ps5_dr_rearm[i].tid = tid; ps5_dr_rearm[i].page = page; return; }
+++        if (!ps5_dr_rearm[i].tid)
+++        {
+++            ps5_dr_rearm[i].tid = tid;
+++            ps5_dr_rearm[i].page = page;
+++            ps5_dr_rearm[i].orig_rip = orig_rip;
+++            ps5_dr_rearm[i].xol_next_rip = xol_next_rip;
+++            return;
+++        }
++ }
++ 
++-static ULONG_PTR ps5_dr_take_rearm( DWORD tid, int *need_rearm )
+++static ULONG_PTR ps5_dr_take_rearm_ex( DWORD tid, int *need_rearm, ULONG_PTR *orig_rip_out, ULONG_PTR *xol_next_out )
++ {
++     int i;
++     ULONG_PTR p = 0;
++     *need_rearm = 0;
+++    if (orig_rip_out) *orig_rip_out = 0;
+++    if (xol_next_out) *xol_next_out = 0;
++     ps5_dr_acquire();
++     for (i = 0; i < PS5_DR_MAX; i++)
++     {
++         if (ps5_dr_rearm[i].tid == tid && ps5_dr_rearm[i].page)
++         {
+++            ULONG_PTR xol_next = ps5_dr_rearm[i].xol_next_rip;
++             p = ps5_dr_rearm[i].page;
+++            if (orig_rip_out) *orig_rip_out = ps5_dr_rearm[i].orig_rip;
+++            if (xol_next_out) *xol_next_out = xol_next;
++             ps5_dr_rearm[i].page = 0;
+++            ps5_dr_rearm[i].orig_rip = 0;
+++            ps5_dr_rearm[i].xol_next_rip = 0;
++             ps5_dr_rearm[i].tid = 0;
++-            *need_rearm = ps5_dr_page_has_active_locked( p ) || (pbz_w6f_active && p == pbz_w6f_page);
++-            if (*need_rearm) mprotect( (void *)p, 0x4000, PROT_READ );
+++            if (!xol_next)
+++            {
+++                *need_rearm = ps5_dr_page_has_active_locked( p ) || (pbz_w6f_active && p == pbz_w6f_page);
+++                if (*need_rearm) mprotect( (void *)p, 0x4000, PROT_READ );
+++            }
++             if (p == pbz_w6f_page && pbz_w6f_step_owner == (LONG)tid)
++                 InterlockedExchange( &pbz_w6f_step_owner, 0 );
++             if (ps5_dr_step_owner == (LONG)tid)
++@@ -1517,6 +1548,189 @@
++     ps5_dr_release();
++     return p;
++ }
+++
+++static int ps5_dr_eval_jcc( unsigned char cc, ULONG64 efl )
+++{
+++    int cf = (efl >> 0) & 1;
+++    int pf = (efl >> 2) & 1;
+++    int zf = (efl >> 6) & 1;
+++    int sf = (efl >> 7) & 1;
+++    int of = (efl >> 11) & 1;
+++    int taken = 0;
+++    switch (cc & 0xe)
+++    {
+++    case 0x0: taken = of; break;
+++    case 0x2: taken = cf; break;
+++    case 0x4: taken = zf; break;
+++    case 0x6: taken = cf | zf; break;
+++    case 0x8: taken = sf; break;
+++    case 0xa: taken = pf; break;
+++    case 0xc: taken = (sf != of); break;
+++    case 0xe: taken = zf | (sf != of); break;
+++    }
+++    return (cc & 1) ? !taken : taken;
+++}
+++
+++static int ps5_dr_emulate_direct( ucontext_t *sigcontext )
+++{
+++    ULONG_PTR rip = (ULONG_PTR)RIP_sig(sigcontext);
+++    const unsigned char *ip = (const unsigned char *)rip;
+++    unsigned char b0 = ip[0];
+++
+++    if (b0 == 0x90)
+++    {
+++        RIP_sig(sigcontext) = rip + 1;
+++        return 1;
+++    }
+++    if (b0 == 0x9c || (b0 == 0x48 && ip[1] == 0x9c))
+++    {
+++        RSP_sig(sigcontext) -= 8;
+++        *(ULONG_PTR *)RSP_sig(sigcontext) = (ULONG_PTR)(EFL_sig(sigcontext) & ~0x100ULL);
+++        RIP_sig(sigcontext) = rip + (b0 == 0x9c ? 1 : 2);
+++        return 1;
+++    }
+++    if (b0 == 0xeb)
+++    {
+++        RIP_sig(sigcontext) = rip + 2 + (signed char)ip[1];
+++        return 1;
+++    }
+++    if (b0 == 0xe9)
+++    {
+++        int rel;
+++        memcpy( &rel, ip + 1, 4 );
+++        RIP_sig(sigcontext) = rip + 5 + (LONG_PTR)rel;
+++        return 1;
+++    }
+++    if (b0 >= 0x70 && b0 <= 0x7f)
+++    {
+++        int taken = ps5_dr_eval_jcc( b0 & 0xf, EFL_sig(sigcontext) );
+++        RIP_sig(sigcontext) = rip + 2 + (taken ? (signed char)ip[1] : 0);
+++        return 1;
+++    }
+++    if (b0 == 0x0f && ip[1] >= 0x80 && ip[1] <= 0x8f)
+++    {
+++        int rel, taken = ps5_dr_eval_jcc( ip[1] & 0xf, EFL_sig(sigcontext) );
+++        memcpy( &rel, ip + 2, 4 );
+++        RIP_sig(sigcontext) = rip + 6 + (taken ? (LONG_PTR)rel : 0);
+++        return 1;
+++    }
+++    if (b0 == 0xe8)
+++    {
+++        int rel;
+++        memcpy( &rel, ip + 1, 4 );
+++        RSP_sig(sigcontext) -= 8;
+++        *(ULONG_PTR *)RSP_sig(sigcontext) = rip + 5;
+++        RIP_sig(sigcontext) = rip + 5 + (LONG_PTR)rel;
+++        return 1;
+++    }
+++    if (b0 == 0xc3)
+++    {
+++        ULONG_PTR ret_addr = *(ULONG_PTR *)RSP_sig(sigcontext);
+++        RSP_sig(sigcontext) += 8;
+++        RIP_sig(sigcontext) = ret_addr;
+++        return 1;
+++    }
+++    return 0;
+++}
+++
+++static int ps5_dr_modrm_len( const unsigned char *p, int *rip_rel )
+++{
+++    unsigned char modrm = p[0];
+++    unsigned char mod = (modrm >> 6) & 3;
+++    unsigned char rm = modrm & 7;
+++    int len = 1;
+++    *rip_rel = 0;
+++    if (mod == 3) return 1;
+++    if (mod == 0 && rm == 5) { *rip_rel = 1; return 5; }
+++    if (rm == 4)
+++    {
+++        unsigned char sib = p[1];
+++        len++;
+++        if (mod == 0 && (sib & 7) == 5) len += 4;
+++    }
+++    if (mod == 1) len += 1;
+++    else if (mod == 2) len += 4;
+++    return len;
+++}
+++
+++static int ps5_dr_xol_insn_len( const unsigned char *p )
+++{
+++    int i = 0, op16 = 0, rex = 0, rip_rel = 0, mlen;
+++    unsigned char op, reg;
+++
+++    while (i < 4)
+++    {
+++        if (p[i] == 0x66) { op16 = 1; i++; }
+++        else if (p[i] == 0xf0) { i++; }
+++        else break;
+++    }
+++    if ((p[i] & 0xf0) == 0x40) { rex = p[i]; i++; }
+++    op = p[i++];
+++
+++    if (op >= 0x50 && op <= 0x5f) return i;
+++    if (op >= 0xb0 && op <= 0xb7) return i + 1;
+++    if (op >= 0xb8 && op <= 0xbf) return i + ((rex & 8) ? 8 : (op16 ? 2 : 4));
+++    if (op == 0x6a) return i + 1;
+++    if (op == 0x68) return i + (op16 ? 2 : 4);
+++
+++    if (op == 0x0f)
+++    {
+++        unsigned char op2 = p[i++];
+++        if (op2 == 0x1f || (op2 >= 0x40 && op2 <= 0x4f) || (op2 >= 0x90 && op2 <= 0x9f) ||
+++            op2 == 0xaf || op2 == 0xb6 || op2 == 0xb7 || op2 == 0xbe || op2 == 0xbf ||
+++            op2 == 0xa3 || op2 == 0xab || op2 == 0xb3 || op2 == 0xbb || op2 == 0xbc || op2 == 0xbd)
+++        {
+++            mlen = ps5_dr_modrm_len( p + i, &rip_rel );
+++            return rip_rel ? 0 : i + mlen;
+++        }
+++        if (op2 == 0xba)
+++        {
+++            mlen = ps5_dr_modrm_len( p + i, &rip_rel );
+++            return rip_rel ? 0 : i + mlen + 1;
+++        }
+++        return 0;
+++    }
+++
+++    if (((op & 0xc4) == 0x00 && (op & 7) <= 3) ||
+++        (op >= 0x84 && op <= 0x8b) || op == 0x8d || op == 0x63 ||
+++        (op >= 0xd0 && op <= 0xd3))
+++    {
+++        mlen = ps5_dr_modrm_len( p + i, &rip_rel );
+++        return rip_rel ? 0 : i + mlen;
+++    }
+++    if (op == 0x80 || op == 0x83 || op == 0xc0 || op == 0xc1 || op == 0xc6 || op == 0x6b)
+++    {
+++        mlen = ps5_dr_modrm_len( p + i, &rip_rel );
+++        return rip_rel ? 0 : i + mlen + 1;
+++    }
+++    if (op == 0x81 || op == 0xc7 || op == 0x69)
+++    {
+++        mlen = ps5_dr_modrm_len( p + i, &rip_rel );
+++        return rip_rel ? 0 : i + mlen + (op16 ? 2 : 4);
+++    }
+++    if (op == 0xf6 || op == 0xf7)
+++    {
+++        reg = (p[i] >> 3) & 7;
+++        mlen = ps5_dr_modrm_len( p + i, &rip_rel );
+++        if (rip_rel) return 0;
+++        if (reg <= 1) return i + mlen + (op == 0xf6 ? 1 : (op16 ? 2 : 4));
+++        return i + mlen;
+++    }
+++    if (op == 0xfe || op == 0xff)
+++    {
+++        reg = (p[i] >> 3) & 7;
+++        if (op == 0xfe && reg > 1) return 0;
+++        if (op == 0xff && reg != 0 && reg != 1 && reg != 6) return 0;
+++        mlen = ps5_dr_modrm_len( p + i, &rip_rel );
+++        return rip_rel ? 0 : i + mlen;
+++    }
+++    return 0;
+++}
+++
+++static unsigned char *ps5_dr_get_xol_page( void )
+++{
+++    return ps5_dr_xol_disabled ? NULL : ps5_dr_xol_page;
+++}
++ #endif
++ 
++ NTSTATUS WINAPI NtSetContextThread( HANDLE handle, const CONTEXT *context )
++@@ -3377,92 +3591,122 @@
++ #ifdef __PROSPERO__
++         if (ERROR_sig(sigcontext) & 0x10)
++         {
++-            ULONG_PTR rip = (ULONG_PTR)RIP_sig(sigcontext);
++-            ULONG_PTR rip_page = rip & ~0x3fffULL;
++-            DWORD tid = GetCurrentThreadId();
++-            int handled = 0, hit_reg = -1, i;
++-
++-            ps5_dr_acquire();
++-            if (ps5_dr_page_has_active_locked( rip_page ))
+++            int xol_data_fault = 0;
+++            if (ps5_dr_xol_page && ((ULONG_PTR)RIP_sig(sigcontext) & ~0x3fffULL) == (ULONG_PTR)ps5_dr_xol_page)
++             {
++-                handled = 1;
++-                for (i = 0; i < PS5_DR_MAX; i++)
+++                int need_rearm = 0;
+++                ULONG_PTR orig_rip = 0, xol_next = 0;
+++                if (ps5_dr_take_rearm_ex( GetCurrentThreadId(), &need_rearm, &orig_rip, &xol_next ) && orig_rip)
++                 {
++-                    if (ps5_dr_slots[i].active && ps5_dr_slots[i].tid == tid &&
++-                        ps5_dr_slots[i].addr == rip)
++-                    {
++-                        hit_reg = ps5_dr_slots[i].reg;
++-                        ps5_dr_slots[i].active = 0;
++-                        break;
++-                    }
++-                }
++-                if (hit_reg >= 0)
++-                {
++-                    if (!ps5_dr_page_has_active_locked( rip_page ) && !(pbz_w6f_active && rip_page == pbz_w6f_page))
++-                        mprotect( (void *)rip_page, 0x4000, PROT_READ | PROT_EXEC );
+++                    RIP_sig(sigcontext) = orig_rip;
+++                    EFL_sig(sigcontext) &= ~0x100;
+++                    rec.ExceptionAddress = (void *)orig_rip;
+++                    ps5_dr_xol_disabled = 1;
++                 }
++-                else
+++            }
+++            if (!xol_data_fault)
+++            {
+++                ULONG_PTR rip = (ULONG_PTR)RIP_sig(sigcontext);
+++                ULONG_PTR rip_page = rip & ~0x3fffULL;
+++                DWORD tid = GetCurrentThreadId();
+++                int handled = 0, hit_reg = -1, direct_done = 0, i;
+++
+++                ps5_dr_acquire();
+++                if (ps5_dr_page_has_active_locked( rip_page ))
++                 {
++-                    ps5_dr_release();
++-                    while (ps5_dr_step_owner != (LONG)tid &&
++-                           InterlockedCompareExchange( &ps5_dr_step_owner, (LONG)tid, 0 ) != 0)
++-                        __asm__ volatile( "pause" );
++-                    ps5_dr_acquire();
++-                    mprotect( (void *)rip_page, 0x4000, PROT_READ | PROT_EXEC );
++-                    ps5_dr_set_rearm_locked( tid, rip_page );
+++                    handled = 1;
+++                    for (i = 0; i < PS5_DR_MAX; i++)
+++                    {
+++                        if (ps5_dr_slots[i].active && ps5_dr_slots[i].tid == tid &&
+++                            ps5_dr_slots[i].addr == rip)
+++                        {
+++                            hit_reg = ps5_dr_slots[i].reg;
+++                            ps5_dr_slots[i].active = 0;
+++                            break;
+++                        }
+++                    }
+++                    if (hit_reg >= 0)
+++                    {
+++                        if (!ps5_dr_page_has_active_locked( rip_page ) && !(pbz_w6f_active && rip_page == pbz_w6f_page))
+++                            mprotect( (void *)rip_page, 0x4000, PROT_READ | PROT_EXEC );
+++                    }
+++                    else
+++                    {
+++                        ps5_dr_release();
+++                        if (ps5_dr_emulate_direct( sigcontext ))
+++                        {
+++                            direct_done = 1;
+++                            ps5_dr_acquire();
+++                        }
+++                        else
+++                        {
+++                            int ilen = ps5_dr_xol_insn_len( (const unsigned char *)rip );
+++                            unsigned char *xol = ilen > 0 ? ps5_dr_get_xol_page() : NULL;
+++                            while (ps5_dr_step_owner != (LONG)tid &&
+++                                   InterlockedCompareExchange( &ps5_dr_step_owner, (LONG)tid, 0 ) != 0)
+++                                __asm__ volatile( "pause" );
+++                            ps5_dr_acquire();
+++                            if (xol && ilen > 0)
+++                            {
+++                                memcpy( xol, (const void *)rip, ilen );
+++                                ps5_dr_set_rearm_locked( tid, rip_page, rip, rip + ilen );
+++                                RIP_sig(sigcontext) = (ULONG_PTR)xol;
+++                            }
+++                            else
+++                            {
+++                                mprotect( (void *)rip_page, 0x4000, PROT_READ | PROT_EXEC );
+++                                ps5_dr_set_rearm_locked( tid, rip_page, 0, 0 );
+++                            }
+++                        }
+++                    }
++                 }
++-            }
++-            ps5_dr_release();
+++                ps5_dr_release();
++ 
++-            if (handled)
++-            {
++-                if (hit_reg >= 0)
+++                if (handled)
++                 {
++-                    struct amd64_thread_data *amd64_data = amd64_thread_data( data );
++-                    amd64_data->dr6 = (amd64_data->dr6 & ~0xfULL) | (1ULL << hit_reg);
+++                    if (direct_done)
++                     {
++-                        InterlockedIncrement( &pbz_dr_hits_total );
++-                        if (!pbz_w6f_active)
+++                        leave_handler( data, sigcontext );
+++                        return;
+++                    }
+++                    if (hit_reg >= 0)
+++                    {
+++                        struct amd64_thread_data *amd64_data = amd64_thread_data( data );
+++                        amd64_data->dr6 = (amd64_data->dr6 & ~0xfULL) | (1ULL << hit_reg);
++                         {
++-                            const ULONG_PTR target = 0x1517a6386ULL;
++-                            const ULONG_PTR page = 0x1517a4000ULL;
++-                            if (mprotect( (void *)page, 0x4000, PROT_READ | PROT_EXEC ) == 0)
+++                            InterlockedIncrement( &pbz_dr_hits_total );
+++                            if (!pbz_w6f_active)
++                             {
++-                                const unsigned char *p = (const unsigned char *)target;
++-                                if (p[0] == 0x4e && p[1] == 0x89 && p[2] == 0x04 && p[3] == 0x08)
+++                                const ULONG_PTR target = 0x1517a6386ULL;
+++                                const ULONG_PTR page = 0x1517a4000ULL;
+++                                if (mprotect( (void *)page, 0x4000, PROT_READ | PROT_EXEC ) == 0)
++                                 {
++-                                    ps5_dr_acquire();
++-                                    if (!pbz_w6f_active)
+++                                    const unsigned char *p = (const unsigned char *)target;
+++                                    if (p[0] == 0x4e && p[1] == 0x89 && p[2] == 0x04 && p[3] == 0x08)
++                                     {
++-                                        pbz_w6f_addr = target;
++-                                        pbz_w6f_page = page;
++-                                        pbz_w6f_active = 1;
++-                                        mprotect( (void *)pbz_w6f_page, 0x4000, PROT_READ );
+++                                        ps5_dr_acquire();
+++                                        if (!pbz_w6f_active)
+++                                        {
+++                                            pbz_w6f_addr = target;
+++                                            pbz_w6f_page = page;
+++                                            pbz_w6f_active = 1;
+++                                            mprotect( (void *)pbz_w6f_page, 0x4000, PROT_READ );
+++                                        }
+++                                        ps5_dr_release();
++                                     }
++-                                    ps5_dr_release();
++                                 }
++                             }
++                         }
+++                        save_context( data, &context, sigcontext );
+++                        rec.ExceptionCode = EXCEPTION_SINGLE_STEP;
+++                        rec.NumberParameters = 0;
+++                        setup_raise_exception( data, sigcontext, &rec, &context );
+++                        return;
++                     }
++-                    save_context( data, &context, sigcontext );
++-                    rec.ExceptionCode = EXCEPTION_SINGLE_STEP;
++-                    rec.NumberParameters = 0;
++-                    setup_raise_exception( data, sigcontext, &rec, &context );
++-                    return;
++-                }
++-                if (*(const unsigned char *)rip == 0x9c ||
++-                    (*(const unsigned char *)rip == 0x48 && *(const unsigned char *)(rip + 1) == 0x9c))
++-                {
++-                    RSP_sig(sigcontext) -= 8;
++-                    *(ULONG_PTR *)RSP_sig(sigcontext) = (ULONG_PTR)(EFL_sig(sigcontext) & ~0x100ULL);
++-                    RIP_sig(sigcontext) = rip + (*(const unsigned char *)rip == 0x9c ? 1 : 2);
++-                    ps5_dr_take_rearm( tid, &i );
+++                    EFL_sig(sigcontext) |= 0x100;
++                     leave_handler( data, sigcontext );
++                     return;
++                 }
++-                EFL_sig(sigcontext) |= 0x100;
++-                leave_handler( data, sigcontext );
++-                return;
++             }
++             if (pbz_w6f_active && ((ULONG_PTR)RIP_sig(sigcontext) & ~0x3fffULL) == pbz_w6f_page)
++             {
++@@ -3480,26 +3724,50 @@
++                     leave_handler( data, sigcontext );
++                     return;
++                 }
++-                if (ip[0] == 0x9c || (ip[0] == 0x48 && ip[1] == 0x9c))
+++                if (ps5_dr_emulate_direct( sigcontext ))
++                 {
++-                    RSP_sig(sigcontext) -= 8;
++-                    *(ULONG_PTR *)RSP_sig(sigcontext) = (ULONG_PTR)(EFL_sig(sigcontext) & ~0x100ULL);
++-                    RIP_sig(sigcontext) = rip + (ip[0] == 0x9c ? 1 : 2);
++                     leave_handler( data, sigcontext );
++                     return;
++                 }
++-                while (pbz_w6f_step_owner != (LONG)tid &&
++-                       InterlockedCompareExchange( &pbz_w6f_step_owner, (LONG)tid, 0 ) != 0)
++-                    __asm__ __volatile__( "pause" );
++-                ps5_dr_acquire();
++-                mprotect( (void *)pbz_w6f_page, 0x4000, PROT_READ | PROT_EXEC );
++-                ps5_dr_set_rearm_locked( tid, pbz_w6f_page );
++-                ps5_dr_release();
+++                {
+++                    int ilen = ps5_dr_xol_insn_len( ip );
+++                    unsigned char *xol = ilen > 0 ? ps5_dr_get_xol_page() : NULL;
+++                    while (pbz_w6f_step_owner != (LONG)tid &&
+++                           InterlockedCompareExchange( &pbz_w6f_step_owner, (LONG)tid, 0 ) != 0)
+++                        __asm__ __volatile__( "pause" );
+++                    while (ps5_dr_step_owner != (LONG)tid &&
+++                           InterlockedCompareExchange( &ps5_dr_step_owner, (LONG)tid, 0 ) != 0)
+++                        __asm__ __volatile__( "pause" );
+++                    ps5_dr_acquire();
+++                    if (xol && ilen > 0)
+++                    {
+++                        memcpy( xol, ip, ilen );
+++                        ps5_dr_set_rearm_locked( tid, pbz_w6f_page, rip, rip + ilen );
+++                        RIP_sig(sigcontext) = (ULONG_PTR)xol;
+++                    }
+++                    else
+++                    {
+++                        mprotect( (void *)pbz_w6f_page, 0x4000, PROT_READ | PROT_EXEC );
+++                        ps5_dr_set_rearm_locked( tid, pbz_w6f_page, 0, 0 );
+++                    }
+++                    ps5_dr_release();
+++                }
++                 EFL_sig(sigcontext) |= 0x100;
++                 leave_handler( data, sigcontext );
++                 return;
++             }
++         }
+++        else if (ps5_dr_xol_page && ((ULONG_PTR)RIP_sig(sigcontext) & ~0x3fffULL) == (ULONG_PTR)ps5_dr_xol_page)
+++        {
+++            int need_rearm = 0;
+++            ULONG_PTR orig_rip = 0, xol_next = 0;
+++            if (ps5_dr_take_rearm_ex( GetCurrentThreadId(), &need_rearm, &orig_rip, &xol_next ) && orig_rip)
+++            {
+++                RIP_sig(sigcontext) = orig_rip;
+++                EFL_sig(sigcontext) &= ~0x100;
+++                rec.ExceptionAddress = (void *)orig_rip;
+++            }
+++        }
++ #endif
++         rec.NumberParameters = 2;
++         rec.ExceptionInformation[0] = (ERROR_sig(sigcontext) >> 1) & 0x09;
++@@ -3582,9 +3850,11 @@
++     if (TRAP_sig(sigcontext) == TRAP_x86_TRCTRAP)
++     {
++         int need_rearm = 0;
++-        ULONG_PTR dr_rearm = ps5_dr_take_rearm( GetCurrentThreadId(), &need_rearm );
+++        ULONG_PTR orig_rip = 0, xol_next = 0;
+++        ULONG_PTR dr_rearm = ps5_dr_take_rearm_ex( GetCurrentThreadId(), &need_rearm, &orig_rip, &xol_next );
++         if (dr_rearm)
++         {
+++            if (xol_next) RIP_sig(sigcontext) = xol_next;
++             EFL_sig(sigcontext) &= ~0x100;
++             leave_handler( data, sigcontext );
++             return;
++-- 
++2.43.0
+-- 
+2.43.0
