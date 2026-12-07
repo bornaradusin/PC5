@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Mon, 07 Dec 2026 17:44:00 +0100
+Subject: [PATCH] PC5: guard CloseHandle(NULL) in wininet urlcache (Wine patch 1078)
+
+wininet's urlcache called CloseHandle(container->mapping) even when mapping
+was NULL, which tripped native DLL CloseHandle hooks comparing against a
+zero-initialized handle.
+---
+ wine/patches/1078-wininet-guard-closehandle-null-in-urlcache.patch | 39 ++++++++++++++++++++++
+ 1 file changed, 39 insertions(+)
+ create mode 100644 wine/patches/1078-wininet-guard-closehandle-null-in-urlcache.patch
+
+diff --git a/wine/patches/1078-wininet-guard-closehandle-null-in-urlcache.patch b/wine/patches/1078-wininet-guard-closehandle-null-in-urlcache.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1078-wininet-guard-closehandle-null-in-urlcache.patch
+@@ -0,0 +1,39 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Mon, 07 Dec 2026 17:44:00 +0100
++Subject: [PATCH] wininet: Guard CloseHandle(NULL) in urlcache.
++
++Only call CloseHandle(container->mapping) when container->mapping is non-NULL.
++---
++diff --git a/dlls/wininet/urlcache.c b/dlls/wininet/urlcache.c
++--- a/dlls/wininet/urlcache.c
+++++ b/dlls/wininet/urlcache.c
++@@ -439,7 +439,7 @@
++         header->capacity_in_blocks = blocks_no;
++ 
++         UnmapViewOfFile(header);
++-        CloseHandle(container->mapping);
+++        if (container->mapping) CloseHandle(container->mapping);
++         container->mapping = mapping;
++         container->file_size = file_size;
++         return ERROR_SUCCESS;
++@@ -528,7 +528,7 @@
++     }
++ 
++     UnmapViewOfFile(header);
++-    CloseHandle(container->mapping);
+++    if (container->mapping) CloseHandle(container->mapping);
++     container->mapping = mapping;
++     container->file_size = file_size;
++     return ERROR_SUCCESS;
++@@ -667,7 +667,7 @@
++  */
++ static void cache_container_close_index(cache_container *pContainer)
++ {
++-    CloseHandle(pContainer->mapping);
+++    if (pContainer->mapping) CloseHandle(pContainer->mapping);
++     pContainer->mapping = NULL;
++ }
++ 
++-- 
++2.43.0
+-- 
+2.43.0

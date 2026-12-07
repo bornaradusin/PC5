@@ -1,0 +1,87 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Mon, 07 Dec 2026 17:44:00 +0100
+Subject: [PATCH] PC5: map NtQueryInformationFile and NtCreateEvent onto non-NULL SUD slots (Wine patch 1075)
+
+FreeBSD syscall slots 0x11 (SYS_obreak) and 0x48 (SYS_vadvise) are NULL/nosys
+entries skipped by kstuff-ng Syscall User Dispatch. Swap NtQueryInformationFile
+(0x11 <-> 0x14, NtFindAtom) and NtCreateEvent (0x48 <-> 0x4b, NtFlushBuffersFile)
+in both 32-bit and 64-bit syscall tables.
+---
+ wine/patches/1075-ntdll-map-ntqueryinformationfile-and-ntcreateevent-to-non-null-freebsd-slots.patch | 65 ++++++++++++++++++++++
+ 1 file changed, 65 insertions(+)
+ create mode 100644 wine/patches/1075-ntdll-map-ntqueryinformationfile-and-ntcreateevent-to-non-null-freebsd-slots.patch
+
+diff --git a/wine/patches/1075-ntdll-map-ntqueryinformationfile-and-ntcreateevent-to-non-null-freebsd-slots.patch b/wine/patches/1075-ntdll-map-ntqueryinformationfile-and-ntcreateevent-to-non-null-freebsd-slots.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1075-ntdll-map-ntqueryinformationfile-and-ntcreateevent-to-non-null-freebsd-slots.patch
+@@ -0,0 +1,65 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Mon, 07 Dec 2026 17:44:00 +0100
++Subject: [PATCH] ntdll: Map NtQueryInformationFile (0x14) and NtCreateEvent (0x4b) onto non-NULL FreeBSD slots.
++
++Avoid NULL FreeBSD syscall slots 0x11 and 0x48 so kstuff-ng SUD intercepts
++direct NtQueryInformationFile and NtCreateEvent syscalls.
++---
++diff --git a/dlls/ntdll/ntsyscalls.h b/dlls/ntdll/ntsyscalls.h
++--- a/dlls/ntdll/ntsyscalls.h
+++++ b/dlls/ntdll/ntsyscalls.h
++@@ -18,10 +18,10 @@
++     SYSCALL_ENTRY( 0x000e, NtSetEvent, 8 ) \
++     SYSCALL_ENTRY( 0x000f, NtClose, 4 ) \
++     SYSCALL_ENTRY( 0x0010, NtQueryObject, 20 ) \
++-    SYSCALL_ENTRY( 0x0011, NtQueryInformationFile, 20 ) \
+++    SYSCALL_ENTRY( 0x0011, NtFindAtom, 12 ) \
++     SYSCALL_ENTRY( 0x0012, NtOpenKey, 12 ) \
++     SYSCALL_ENTRY( 0x0013, NtEnumerateValueKey, 24 ) \
++-    SYSCALL_ENTRY( 0x0014, NtFindAtom, 12 ) \
+++    SYSCALL_ENTRY( 0x0014, NtQueryInformationFile, 20 ) \
++     SYSCALL_ENTRY( 0x0015, NtQueryDefaultLocale, 8 ) \
++     SYSCALL_ENTRY( 0x0016, NtQueryKey, 20 ) \
++     SYSCALL_ENTRY( 0x0017, NtQueryValueKey, 24 ) \
++@@ -73,10 +73,10 @@
++     SYSCALL_ENTRY( 0x0045, NtQueueApcThread, 20 ) \
++     SYSCALL_ENTRY( 0x0046, NtYieldExecution, 0 ) \
++     SYSCALL_ENTRY( 0x0047, NtAddAtom, 12 ) \
++-    SYSCALL_ENTRY( 0x0048, NtCreateEvent, 20 ) \
+++    SYSCALL_ENTRY( 0x0048, NtFlushBuffersFile, 8 ) \
++     SYSCALL_ENTRY( 0x0049, NtQueryVolumeInformationFile, 20 ) \
++     SYSCALL_ENTRY( 0x004a, NtCreateSection, 28 ) \
++-    SYSCALL_ENTRY( 0x004b, NtFlushBuffersFile, 8 ) \
+++    SYSCALL_ENTRY( 0x004b, NtCreateEvent, 20 ) \
++     SYSCALL_ENTRY( 0x004c, NtApphelpCacheControl, 0 ) \
++     SYSCALL_ENTRY( 0x004d, NtCreateProcessEx, 0 ) \
++     SYSCALL_ENTRY( 0x004e, NtCreateThread, 32 ) \
++@@ -290,10 +290,10 @@
++     SYSCALL_ENTRY( 0x000e, NtSetEvent, 16 ) \
++     SYSCALL_ENTRY( 0x000f, NtClose, 8 ) \
++     SYSCALL_ENTRY( 0x0010, NtQueryObject, 40 ) \
++-    SYSCALL_ENTRY( 0x0011, NtQueryInformationFile, 40 ) \
+++    SYSCALL_ENTRY( 0x0011, NtFindAtom, 24 ) \
++     SYSCALL_ENTRY( 0x0012, NtOpenKey, 24 ) \
++     SYSCALL_ENTRY( 0x0013, NtEnumerateValueKey, 48 ) \
++-    SYSCALL_ENTRY( 0x0014, NtFindAtom, 24 ) \
+++    SYSCALL_ENTRY( 0x0014, NtQueryInformationFile, 40 ) \
++     SYSCALL_ENTRY( 0x0015, NtQueryDefaultLocale, 16 ) \
++     SYSCALL_ENTRY( 0x0016, NtQueryKey, 40 ) \
++     SYSCALL_ENTRY( 0x0017, NtQueryValueKey, 48 ) \
++@@ -345,10 +345,10 @@
++     SYSCALL_ENTRY( 0x0045, NtQueueApcThread, 40 ) \
++     SYSCALL_ENTRY( 0x0046, NtYieldExecution, 0 ) \
++     SYSCALL_ENTRY( 0x0047, NtAddAtom, 24 ) \
++-    SYSCALL_ENTRY( 0x0048, NtCreateEvent, 40 ) \
+++    SYSCALL_ENTRY( 0x0048, NtFlushBuffersFile, 16 ) \
++     SYSCALL_ENTRY( 0x0049, NtQueryVolumeInformationFile, 40 ) \
++     SYSCALL_ENTRY( 0x004a, NtCreateSection, 56 ) \
++-    SYSCALL_ENTRY( 0x004b, NtFlushBuffersFile, 16 ) \
+++    SYSCALL_ENTRY( 0x004b, NtCreateEvent, 40 ) \
++     SYSCALL_ENTRY( 0x004c, NtApphelpCacheControl, 0 ) \
++     SYSCALL_ENTRY( 0x004d, NtCreateProcessEx, 0 ) \
++     SYSCALL_ENTRY( 0x004e, NtCreateThread, 64 ) \
++-- 
++2.43.0
+-- 
+2.43.0

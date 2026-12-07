@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Mon, 07 Dec 2026 17:44:00 +0100
+Subject: [PATCH] PC5: report PS5 RDNA2 GPU specs in builtin amd_ags_x64 without libdrm (Wine patch 1079)
+
+On PS5, init_unix_lib() fails because libdrm is unavailable, leaving builtin
+amd_ags_x64 reporting GCN4 with 0 CUs/WGPs/ROPs. Report PS5 RDNA2 specs
+(36 CUs, 18 WGPs, 64 ROPs, 2233 MHz core, 1750 MHz mem, 448 GB/s, 10.28 TFLOPS)
+capped to max_asicFamily for the requested AGS version.
+---
+ wine/patches/1079-amd_ags_x64-report-ps5-rdna2-specs-without-libdrm.patch | 29 ++++++++++++++++++++++
+ 1 file changed, 29 insertions(+)
+ create mode 100644 wine/patches/1079-amd_ags_x64-report-ps5-rdna2-specs-without-libdrm.patch
+
+diff --git a/wine/patches/1079-amd_ags_x64-report-ps5-rdna2-specs-without-libdrm.patch b/wine/patches/1079-amd_ags_x64-report-ps5-rdna2-specs-without-libdrm.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1079-amd_ags_x64-report-ps5-rdna2-specs-without-libdrm.patch
+@@ -0,0 +1,29 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Mon, 07 Dec 2026 17:44:00 +0100
++Subject: [PATCH] amd_ags_x64: Report PS5 RDNA2 specs when unix libdrm is unavailable.
++
++Populate RDNA2 ASIC family and PS5 compute/clock specs when init_unix_lib() fails.
++---
++diff --git a/dlls/amd_ags_x64/amd_ags_x64_main.c b/dlls/amd_ags_x64/amd_ags_x64_main.c
++--- a/dlls/amd_ags_x64/amd_ags_x64_main.c
+++++ b/dlls/amd_ags_x64/amd_ags_x64_main.c
++@@ -847,7 +847,15 @@
++             }
++             else
++             {
++-                SET_DEVICE_FIELD(device, asicFamily, AsicFamily, context->version, AsicFamily_GCN4);
+++                SET_DEVICE_FIELD(device, asicFamily, AsicFamily, context->version,
+++                        min(AsicFamily_RDNA2, amd_ags_info[context->version].max_asicFamily));
+++                SET_DEVICE_FIELD(device, numCUs, int, context->version, 36);
+++                SET_DEVICE_FIELD(device, numWGPs, int, context->version, 18);
+++                SET_DEVICE_FIELD(device, numROPs, int, context->version, 64);
+++                SET_DEVICE_FIELD(device, coreClock, int, context->version, 2233);
+++                SET_DEVICE_FIELD(device, memoryClock, int, context->version, 1750);
+++                SET_DEVICE_FIELD(device, memoryBandwidth, int, context->version, 448);
+++                SET_DEVICE_FIELD(device, teraFlops, float, context->version, 10.28f);
++             }
++             if (vk_properties->deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU && !hide_apu())
++             {
++-- 
++2.43.0
+-- 
+2.43.0

@@ -1,0 +1,116 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Mon, 07 Dec 2026 17:44:00 +0100
+Subject: [PATCH] PC5: implement ProcessWorkingSetWatch(Ex) and SystemBootEnvironmentInformation (Wine patch 1077)
+
+Implement NtSetInformationProcess(ProcessWorkingSetWatch), NtQueryInformationProcess
+(ProcessWorkingSetWatch / ProcessWorkingSetWatchEx), and NtQuerySystemInformation
+(SystemBootEnvironmentInformation, 0x5a) returning UEFI firmware info.
+---
+ wine/patches/1077-ntdll-implement-working-set-watch-and-boot-environment-info.patch | 95 ++++++++++++++++++++++
+ 1 file changed, 95 insertions(+)
+ create mode 100644 wine/patches/1077-ntdll-implement-working-set-watch-and-boot-environment-info.patch
+
+diff --git a/wine/patches/1077-ntdll-implement-working-set-watch-and-boot-environment-info.patch b/wine/patches/1077-ntdll-implement-working-set-watch-and-boot-environment-info.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1077-ntdll-implement-working-set-watch-and-boot-environment-info.patch
+@@ -0,0 +1,95 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Mon, 07 Dec 2026 17:44:00 +0100
++Subject: [PATCH] ntdll: Implement ProcessWorkingSetWatch(Ex) and SystemBootEnvironmentInformation.
++
++Handle ProcessWorkingSetWatch/Ex and SystemBootEnvironmentInformation (0x5a)
++for titles querying working-set telemetry and UEFI boot environment.
++---
++diff --git a/dlls/ntdll/unix/process.c b/dlls/ntdll/unix/process.c
++--- a/dlls/ntdll/unix/process.c
+++++ b/dlls/ntdll/unix/process.c
++@@ -1514,7 +1514,34 @@
++     UNIMPLEMENTED_INFO_CLASS(ProcessLdtSize);
++     UNIMPLEMENTED_INFO_CLASS(ProcessIoPortHandlers);
++     UNIMPLEMENTED_INFO_CLASS(ProcessPooledUsageAndLimits);
++-    UNIMPLEMENTED_INFO_CLASS(ProcessWorkingSetWatch);
+++    case ProcessWorkingSetWatch:
+++    case ProcessWorkingSetWatchEx:
+++        if (class == ProcessWorkingSetWatchEx)
+++        {
+++            len = 64;
+++            if (size >= len && info)
+++            {
+++                ULONG_PTR *e = info;
+++                memset( info, 0, len );
+++                e[0] = 0x140001000ULL;
+++                e[1] = 0x140001000ULL;
+++                e[2] = GetCurrentThreadId();
+++                e[3] = 0;
+++                ret = STATUS_SUCCESS;
+++            }
+++            else ret = STATUS_INFO_LENGTH_MISMATCH;
+++        }
+++        else
+++        {
+++            len = 16;
+++            if (size >= len && info)
+++            {
+++                memset( info, 0, len );
+++                ret = STATUS_NO_MORE_ENTRIES;
+++            }
+++            else ret = STATUS_INFO_LENGTH_MISMATCH;
+++        }
+++        break;
++     UNIMPLEMENTED_INFO_CLASS(ProcessUserModeIOPL);
++     UNIMPLEMENTED_INFO_CLASS(ProcessEnableAlignmentFaultFixup);
++     UNIMPLEMENTED_INFO_CLASS(ProcessWx86Information);
++@@ -2315,6 +2342,10 @@
++         FIXME( "ProcessPowerThrottlingState - stub\n" );
++         return STATUS_SUCCESS;
++ 
+++    case ProcessWorkingSetWatch:
+++        FIXME( "ProcessWorkingSetWatch - stub\n" );
+++        return STATUS_SUCCESS;
+++
++     default:
++         FIXME( "(%p,0x%08x,%p,0x%08x) stub\n", handle, class, info, size );
++         ret = STATUS_NOT_IMPLEMENTED;
++diff --git a/dlls/ntdll/unix/system.c b/dlls/ntdll/unix/system.c
++--- a/dlls/ntdll/unix/system.c
+++++ b/dlls/ntdll/unix/system.c
++@@ -4216,6 +4216,31 @@
++         break;
++     }
++ 
+++    case 0x5a:  /* SystemBootEnvironmentInformation */
+++    {
+++        struct
+++        {
+++            GUID BootIdentifier;
+++            ULONG FirmwareType;
+++            ULONG Reserved;
+++            ULONGLONG BootFlags;
+++        } *boot_info = info;
+++
+++        len = sizeof(*boot_info);
+++        if (size >= len)
+++        {
+++            memset( boot_info, 0, len );
+++            boot_info->BootIdentifier.Data1 = 0x12345678;
+++            boot_info->BootIdentifier.Data2 = 0x9abc;
+++            boot_info->BootIdentifier.Data3 = 0x4def;
+++            boot_info->BootIdentifier.Data4[0] = 0x80;
+++            boot_info->BootIdentifier.Data4[1] = 0x01;
+++            boot_info->FirmwareType = 2; /* FirmwareTypeUefi */
+++        }
+++        else ret = STATUS_INFO_LENGTH_MISMATCH;
+++        break;
+++    }
+++
++     case SystemCodeIntegrityInformation:  /* 103 */
++     {
++         SYSTEM_CODEINTEGRITY_INFORMATION *integrity_info = info;
++-- 
++2.43.0
+-- 
+2.43.0

@@ -254,28 +254,55 @@ static int by_name(const void *a, const void *b)
     return strcmp(*(const char *const *)a, *(const char *const *)b);
 }
 
+static int has_own_dll(const char *own_dlls, const char *name)
+{
+    size_t len;
+    if (!own_dlls || !name || !name[0]) return 0;
+    len = strlen(name);
+    for (const char *p = own_dlls; *p; ) {
+        const char *comma = strchr(p, ',');
+        size_t n = comma ? (size_t)(comma - p) : strlen(p);
+        if (n == len && !memcmp(p, name, len)) return 1;
+        if (!comma) break;
+        p = comma + 1;
+    }
+    return 0;
+}
+
 int pc5_own_dlls(const char *folder, char *out, size_t size)
 {
     char names[64][40], *sorted[64];
     size_t count = 0, used = 0;
+    int has_ags = 0, has_ags_backup = 0;
     DIR *dir;
     struct dirent *entry;
 
     if (size) out[0] = 0;
     if (!size || !(dir = opendir(folder))) return 0;
-    while ((entry = readdir(dir)) && count < 64) {
+    while ((entry = readdir(dir)) && count < 63) {
         size_t n = strlen(entry->d_name);
         if (n < 5 || n - 4 >= sizeof(names[0]) || !pc5_ends_with_ci(entry->d_name, ".dll")) continue;
         for (size_t i = 0; i < n - 4; i++)
             names[count][i] = (char)((entry->d_name[i] >= 'A' && entry->d_name[i] <= 'Z') ? entry->d_name[i] + 32
                                                                                           : entry->d_name[i]);
         names[count][n - 4] = 0;
+        if (!strcmp(names[count], "amd_ags_x64")) has_ags = 1;
+        else if (!strncmp(names[count], "amd_ags_x64", 11) && (names[count][11] == '_' || names[count][11] == '.'))
+            has_ags_backup = 1;
         if (own_dll(names[count])) {
             sorted[count] = names[count];
             count++;
         }
     }
     closedir(dir);
+    /* A game folder with both amd_ags_x64.dll and a renamed original (amd_ags_x64_rne.dll,
+     * amd_ags_x64_orig.dll, ...) is using a proxy/loader DLL that must run native instead of
+     * being shadowed by Wine's builtin amd_ags_x64. */
+    if (has_ags && has_ags_backup && count < 64) {
+        strcpy(names[count], "amd_ags_x64");
+        sorted[count] = names[count];
+        count++;
+    }
     qsort(sorted, count, sizeof(sorted[0]), by_name);
     for (size_t i = 0; i < count; i++) {
         size_t n = strlen(sorted[i]);
@@ -318,8 +345,12 @@ int pc5_profile_text_at(const char *id, const Pc5Info *info, const char *argumen
      * AMD-sponsored game ships (amd_ags_x64.dll) to ask the Radeon driver its version, is
      * always Wine's (patch 0978, Proton's): the game's own finds no driver, and Marvel's
      * Spider-Man Remastered then says the graphics driver is too old. */
-    const char *overrides = info->api == PC5_API_D3D12 ? "d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64=b"
-                                                       : "d3d8,d3d9,d3d10core,d3d11,dxgi=n;d3d12,d3d12core,amd_ags_x64=b";
+    int native_ags = has_own_dll(own_dlls, "amd_ags_x64");
+    const char *overrides = info->api == PC5_API_D3D12
+                                ? (native_ags ? "d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64_rne=b"
+                                              : "d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64=b")
+                                : (native_ags ? "d3d8,d3d9,d3d10core,d3d11,dxgi=n;d3d12,d3d12core,amd_ags_x64_rne=b"
+                                              : "d3d8,d3d9,d3d10core,d3d11,dxgi=n;d3d12,d3d12core,amd_ags_x64=b");
     /* Graphics API (pc5_controls.h): Wine's own Direct3D, all of it Wine's (its dxgi with
      * its d3d11 or d3d12), on OpenGL through Zink or, WineD3D on Vulkan, drawing with
      * Vulkan itself (WINE_D3D_CONFIG, which prospero-win's [debug] env passes on). A
@@ -335,7 +366,8 @@ int pc5_profile_text_at(const char *id, const Pc5Info *info, const char *argumen
     if (chosen == PC5_GRAPHICS_WINDOWS_ONLY) {
         graphics = "gdi";
     } else if (chosen != PC5_GRAPHICS_AUTO && info->api != PC5_API_DDRAW) {
-        overrides = "d3d8,d3d9,d3d10core,d3d11,dxgi,d3d12,d3d12core,amd_ags_x64=b";
+        overrides = native_ags ? "d3d8,d3d9,d3d10core,d3d11,dxgi,d3d12,d3d12core=b"
+                               : "d3d8,d3d9,d3d10core,d3d11,dxgi,d3d12,d3d12core,amd_ags_x64=b";
         graphics = chosen == PC5_GRAPHICS_WINE && info->api != PC5_API_D3D12 ? "opengl" : "dxvk";
     }
     /* Without OpenGL (graphics = dxvk), Wine's own Direct3D draws with Vulkan too: a DirectDraw

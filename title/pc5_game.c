@@ -1574,6 +1574,18 @@ int pc5_prefix_runtimes(const char *root, const char *prefix)
         if (append_text(system, vc1451)) return -1;
         changed = 1;
     }
+    /* PlayFab Game Save (Forza Horizon 6 and other GDK titles): force the Win32 in-proc
+     * save provider so games do not fail initialization (E:0-0-L-8) waiting on missing
+     * Windows Gaming Services / GRTS COM objects. */
+    int held_gs = file_holds(system, "\"ForceUseInprocGameSaves\"=dword:00000001");
+    if (held_gs < 0) return -1;
+    if (!held_gs) {
+        static const char gaming_services[] =
+            "\n[Software\\\\Microsoft\\\\GamingServices]\n"
+            "\"ForceUseInprocGameSaves\"=dword:00000001\n";
+        if (append_text(system, gaming_services)) return -1;
+        changed = 1;
+    }
     if (!(!prefix || !prefix[0] || !strcmp(prefix, "default")
             ? pc5_format(user, sizeof(user), "%s/prefix/user.reg", root)
             : pc5_format(user, sizeof(user), "%s/prefixes/%s/user.reg", root, prefix)) &&

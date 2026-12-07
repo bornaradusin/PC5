@@ -765,6 +765,12 @@ EOF_SOURCES
         --cpu-dll "$PW/.deps/wine-host/build/dlls/wowprospero/x86_64-windows/wowprospero.dll" \
         --vkd3d "$B/vkd3d/vkd3d-proton-$VKD3D_VERSION.tar.zst" --dxvk "$B/dxvk" \
         --mono "$B/downloads/wine-mono-$MONO_VERSION-x86.msi" --mono-version "$MONO_VERSION" --out "$app"
+    # Alias builtin amd_ags_x64.dll as amd_ags_x64_rne.dll so games with a native proxy
+    # amd_ags_x64.dll forwarding to amd_ags_x64_rne.dll (amd_ags_x64_rne=b) use Wine's AGS.
+    if [[ -f "$app/win/wine/lib/wine/x86_64-windows/amd_ags_x64.dll" ]]; then
+        cp "$app/win/wine/lib/wine/x86_64-windows/amd_ags_x64.dll" \
+           "$app/win/wine/lib/wine/x86_64-windows/amd_ags_x64_rne.dll"
+    fi
     # The DXVK the template has, which PC5 gives games installed with an earlier one (pc5_game.c).
     # DXVK and VKD3D-Proton by name: a game installed before either changed gets both again.
     # The name PC5 compares with a game's copy (pc5_prefix_dxvk), with a short hash of both
