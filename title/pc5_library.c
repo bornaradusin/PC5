@@ -1110,6 +1110,7 @@ int pc5_profile_refresh(const char *root, const char *id, char *error, size_t si
     else index_update(root, file, 1);
     /* A start of the game's own program: any hand-offs before it are done with. */
     if (!pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/handoff-count.txt", root, id)) unlink(path);
+    if (!pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/handoff-parent.txt", root, id)) unlink(path);
     return status;
 }
 
@@ -1269,6 +1270,7 @@ int pc5_handoff_take(const char *root, const char *id, char *error, size_t size)
     pc5_buf_free(&count_text);
     if (count >= HANDOFFS_IN_A_ROW) {
         unlink(count_file);
+        if (!pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/handoff-parent.txt", root, id)) unlink(path);
         snprintf(error, size, N_("Its programs kept starting each other: %d hand-offs in a row."), count);
         return -1;
     }
@@ -1294,6 +1296,33 @@ int pc5_handoff_take(const char *root, const char *id, char *error, size_t size)
                                                                                                : "\n[debug]\nwinedebug = %s\n",
                                       channels))
             text[n] = 0;
+    }
+    {
+        /* Remember the launcher's basename so the handed-off program can see it
+         * in CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS) (Wine patch 1082). */
+        Pc5Buf prev = { 0 };
+        char parent_file[PC5_PATH];
+        const char *parent = NULL;
+        if (!pc5_read_file(path, &prev, 16384) && !pc5_buf_terminate(&prev)) {
+            for (char *p = (char *)prev.data; p && *p; ) {
+                char *nl = strchr(p, '\n');
+                if (nl) *nl = 0;
+                if (!strncmp(p, "executable = ", 13)) {
+                    const char *exe = p + 13;
+                    size_t elen = strlen(exe);
+                    while (elen && (exe[elen - 1] == '\r' || exe[elen - 1] == ' ')) ((char *)exe)[--elen] = 0;
+                    const char *s1 = strrchr(exe, '\\'), *s2 = strrchr(exe, '/');
+                    const char *s = s1 && s2 ? (s1 > s2 ? s1 : s2) : (s1 ? s1 : s2);
+                    parent = s ? s + 1 : exe;
+                    break;
+                }
+                p = nl ? nl + 1 : NULL;
+            }
+        }
+        if (parent && parent[0] &&
+            !pc5_format(parent_file, sizeof(parent_file), "%s/prefixes/%s/pc5/handoff-parent.txt", root, id))
+            pc5_write_file(parent_file, parent, strlen(parent));
+        pc5_buf_free(&prev);
     }
     if (pc5_write_file(path, text, strlen(text))) {
         snprintf(error, size, N_("PC5 can't write the game's profile: %s."), strerror(errno));

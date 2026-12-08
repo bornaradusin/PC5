@@ -2600,6 +2600,26 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
         unsetenv("PW_HANDOFF");
         unsetenv("PW_HANDOFF_DIR");
     }
+    /* When this launch came from a launcher hand-off, tell Wine the launcher's
+     * basename so CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS) still lists it
+     * (Wine patch 1082; fixes RDR2 #874). */
+    unsetenv("PW_HANDOFF_PARENT");
+    if (prefix && prefix[0] && strcmp(prefix, "default")) {
+        char parent_file[PC5_PATH];
+        Pc5Buf parent_buf = { 0 };
+        if (!pc5_format(parent_file, sizeof(parent_file), "%s/prefixes/%s/pc5/handoff-parent.txt", root, prefix) &&
+            !pc5_read_file(parent_file, &parent_buf, 260) && !pc5_buf_terminate(&parent_buf)) {
+            char *p = (char *)parent_buf.data;
+            size_t n = strlen(p);
+            while (n && (p[n - 1] == '\n' || p[n - 1] == '\r' || p[n - 1] == ' ')) p[--n] = 0;
+            if (p[0]) {
+                setenv("PW_HANDOFF_PARENT", p, 1);
+                say(game, "PC5 hand-off parent=%s", p);
+            }
+            unlink(parent_file);
+        }
+        pc5_buf_free(&parent_buf);
+    }
     if (memory_4gb) unsetenv("PW_LARGE_ADDRESS_AWARE");
     else setenv("PW_LARGE_ADDRESS_AWARE", "0", 1);
     if (cpu_sharing) setenv("WINE_PS5_SCHED", "1", 1);

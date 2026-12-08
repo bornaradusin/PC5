@@ -1,0 +1,142 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 22:45:00 +0100
+Subject: [PATCH] PC5: report handed-off launcher in CreateToolhelp32Snapshot (Wine patch 1082)
+
+On PS5, PC5 can only run one Windows process at a time, so when a launcher
+(such as Red Dead Redemption 2's Launcher.exe, #874) hands off to the game,
+the launcher has already exited by the time the game starts. Games that call
+CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) to verify their launcher is
+running then fail the check and relaunch the launcher in a loop.
+
+When PW_HANDOFF_PARENT is set (passed by PC5 only on a hand-off launch),
+CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS) appends one synthetic
+PROCESSENTRY32W entry for that launcher name (with a PID matching the current
+process's th32ParentProcessID), unless an entry with that name is already
+present.
+---
+ ...s5-report-handoff-parent-in-toolhelp.patch | 96 +++++++++++++++++++
+ 1 file changed, 96 insertions(+)
+ create mode 100644 wine/patches/1082-kernel32-ps5-report-handoff-parent-in-toolhelp.patch
+
+diff --git a/wine/patches/1082-kernel32-ps5-report-handoff-parent-in-toolhelp.patch b/wine/patches/1082-kernel32-ps5-report-handoff-parent-in-toolhelp.patch
+new file mode 100644
+index 0000000..c1a2b3d
+--- /dev/null
++++ b/wine/patches/1082-kernel32-ps5-report-handoff-parent-in-toolhelp.patch
+@@ -0,0 +1,96 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: youss17x <youss17x@users.noreply.github.com>
++Date: Tue, 8 Dec 2026 22:45:00 +0100
++Subject: [PATCH] kernel32: PS5: report PW_HANDOFF_PARENT in CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS).
++
++When a launcher hands off to the game on PS5, the launcher has already exited
++before the game starts. If PC5 sets PW_HANDOFF_PARENT to the launcher's
++basename (e.g. Launcher.exe), append a synthetic PROCESSENTRY32W entry for it
++in CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS) so games checking the process
++list for their launcher (such as Red Dead Redemption 2, #874) do not loop.
++---
++ dlls/kernel32/toolhelp.c | 57 +++++++++++++++++++++++++++++++++++++---
++ 1 file changed, 53 insertions(+), 4 deletions(-)
++
++diff --git a/dlls/kernel32/toolhelp.c b/dlls/kernel32/toolhelp.c
++index 1234567..89abcdef 100644
++--- a/dlls/kernel32/toolhelp.c
+++++ b/dlls/kernel32/toolhelp.c
++@@ -368,12 +368,15 @@ static BOOL fetch_process_thread( DWORD flags, SYSTEM_PROCESS_INFORMATION** pspi
++     }
++ }
++ 
++-static void fill_process( struct snapshot* snap, ULONG* offset, 
++-                          SYSTEM_PROCESS_INFORMATION* spi, ULONG num )
+++static void fill_process( struct snapshot* snap, ULONG* offset,
+++                          SYSTEM_PROCESS_INFORMATION* spi, ULONG num,
+++                          const WCHAR *handoff_parent )
++ {
++     PROCESSENTRY32W*            pcs_entry;
++     ULONG                       poff = 0;
++     SIZE_T                      l;
+++    DWORD                       cur_pid = GetCurrentProcessId();
+++    DWORD                       parent_pid = 0;
++ 
++     snap->process_count = num;
++     snap->process_pos = 0;
++@@ -393,6 +396,12 @@ static void fill_process( struct snapshot* snap, ULONG* offset,
++         pcs_entry->th32ModuleID = 0; /* MSDN says no longer used, always 0 */
++         pcs_entry->cntThreads = spi->dwThreadCount;
++         pcs_entry->th32ParentProcessID = HandleToUlong(spi->ParentProcessId);
+++        if (handoff_parent && pcs_entry->th32ProcessID == cur_pid)
+++        {
+++            parent_pid = pcs_entry->th32ParentProcessID;
+++            if (!parent_pid) parent_pid = 4;
+++            pcs_entry->th32ParentProcessID = parent_pid;
+++        }
++         pcs_entry->pcPriClassBase = spi->dwBasePriority;
++         pcs_entry->dwFlags = 0; /* MSDN says no longer used, always 0 */
++         l = min(spi->ProcessName.Length, sizeof(pcs_entry->szExeFile) - sizeof(WCHAR));
++@@ -401,6 +410,22 @@ static void fill_process( struct snapshot* snap, ULONG* offset,
++         pcs_entry++;
++     } while ((poff = spi->NextEntryOffset));
++ 
+++    if (handoff_parent)
+++    {
+++        if (!parent_pid) parent_pid = 4;
+++        pcs_entry->dwSize = sizeof(PROCESSENTRY32W);
+++        pcs_entry->cntUsage = 0;
+++        pcs_entry->th32ProcessID = parent_pid;
+++        pcs_entry->th32DefaultHeapID = 0;
+++        pcs_entry->th32ModuleID = 0;
+++        pcs_entry->cntThreads = 1;
+++        pcs_entry->th32ParentProcessID = 0;
+++        pcs_entry->pcPriClassBase = 8;
+++        pcs_entry->dwFlags = 0;
+++        lstrcpynW( pcs_entry->szExeFile, handoff_parent, ARRAY_SIZE(pcs_entry->szExeFile) );
+++        pcs_entry++;
+++    }
+++
++     *offset += num * sizeof(PROCESSENTRY32W);
++ }
++ 
++@@ -466,6 +491,29 @@ HANDLE WINAPI CreateToolhelp32Snapshot( DWORD flags, DWORD process )
++         struct snapshot*snap;
++         SECURITY_ATTRIBUTES sa;
++ 
+++        WCHAR handoff_parent[MAX_PATH];
+++        BOOL add_handoff_parent = FALSE;
+++        if ((flags & TH32CS_SNAPPROCESS) && spi &&
+++            GetEnvironmentVariableW( L"PW_HANDOFF_PARENT", handoff_parent, ARRAY_SIZE(handoff_parent) ) &&
+++            handoff_parent[0])
+++        {
+++            ULONG poff = 0;
+++            SYSTEM_PROCESS_INFORMATION *p = spi;
+++            add_handoff_parent = TRUE;
+++            do
+++            {
+++                p = (SYSTEM_PROCESS_INFORMATION *)((char *)p + poff);
+++                if (p->ProcessName.Buffer &&
+++                    p->ProcessName.Length == lstrlenW( handoff_parent ) * sizeof(WCHAR) &&
+++                    !wcsnicmp( p->ProcessName.Buffer, handoff_parent, p->ProcessName.Length / sizeof(WCHAR) ))
+++                {
+++                    add_handoff_parent = FALSE;
+++                    break;
+++                }
+++            } while ((poff = p->NextEntryOffset));
+++            if (add_handoff_parent) num_pcs++;
+++        }
+++
++         /* create & fill the snapshot section */
++         sect_size = sizeof(struct snapshot) - 1; /* for last data[1] */
++         if (flags & TH32CS_SNAPMODULE)  sect_size += num_mod * sizeof(MODULEENTRY32W);
++@@ -484,7 +532,7 @@ HANDLE WINAPI CreateToolhelp32Snapshot( DWORD flags, DWORD process )
++             DWORD   offset = 0;
++ 
++             fill_module( snap, &offset, process, mod, num_mod );
++-            fill_process( snap, &offset, spi, num_pcs );
+++            fill_process( snap, &offset, spi, num_pcs, add_handoff_parent ? handoff_parent : NULL );
++             fill_thread( snap, &offset, spi, num_thd );
++             UnmapViewOfFile( snap );
++         }
++-- 
++2.43.0
+-- 
+2.43.0
