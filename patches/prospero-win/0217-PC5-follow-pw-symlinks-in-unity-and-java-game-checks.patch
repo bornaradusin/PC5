@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 20:00:00 +0100
+Subject: [PATCH] PC5: follow .pw-symlinks in unity_game() and java_game() for USB games
+
+Games played from a USB drive are linked into drive_c/Games/.pw-symlinks
+(Wine's virtual link table) rather than POSIX symlinks. Previously,
+unity_game() and java_game() called stat() on the raw drive_c/Games/<game>
+path without checking .pw-symlinks, so stat() returned ENOENT and
+PW_RAWINPUT_PAD=2 (Unity Xbox controller HID collection) / PW_RAWINPUT_PAD=1
+(Java GLFW dedup) was never set for USB games (e.g. Super Sus).
+---
+ native/wine64_main.c | 42 ++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 42 insertions(+)
+
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index da8ad6e..f9c12a4 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -101,6 +101,45 @@
+ static char tile_runtime[128];
+ static const char *const runtime_roots[] = { "/app0", sandbox_app0, tile_runtime };
+ 
++/* Games played from a USB drive live behind drive_c/Games/.pw-symlinks
++ * ("name<TAB>target\n"), which Wine follows at runtime but host stat() does not. */
++static void resolve_game_link(const char *prefix, char *host, size_t size)
++{
++    char games[PW_WINE_LIBRARY_PATH + 64], table[PW_WINE_LIBRARY_PATH + 80];
++    char line[PW_WINE_LIBRARY_PATH + PW_APP_PATH_CAPACITY + 64];
++    char resolved[PW_WINE_LIBRARY_PATH + PW_APP_PATH_CAPACITY + 16];
++    struct stat st;
++    int games_len;
++    const char *rel, *rest;
++    size_t comp_len;
++    FILE *f;
++
++    if (!stat(host, &st)) return;
++    games_len = snprintf(games, sizeof(games), "%s/drive_c/Games/", prefix);
++    if (games_len <= 0 || (size_t)games_len >= sizeof(games)) return;
++    if (strncmp(host, games, (size_t)games_len) != 0) return;
++    rel = host + games_len;
++    rest = strchr(rel, '/');
++    comp_len = rest ? (size_t)(rest - rel) : strlen(rel);
++    if (!comp_len) return;
++    if (snprintf(table, sizeof(table), "%s.pw-symlinks", games) >= (int)sizeof(table)) return;
++    f = fopen(table, "r");
++    if (!f) return;
++    while (fgets(line, sizeof(line), f)) {
++        size_t len = strlen(line);
++        char *tab;
++        while (len && (line[len - 1] == '\n' || line[len - 1] == '\r')) line[--len] = 0;
++        tab = strchr(line, '\t');
++        if (!tab || (size_t)(tab - line) != comp_len || strncmp(line, rel, comp_len) != 0)
++            continue;
++        if (snprintf(resolved, sizeof(resolved), "%s%s", tab + 1, rest ? rest : "") < (int)size) {
++            strcpy(host, resolved);
++        }
++        break;
++    }
++    fclose(f);
++}
++
+ /* A Unity game: its program has its "<name>_Data" folder beside it, or Unity's
+  * player library (UnityPlayer.dll) from Unity 2017 on. */
+ static int unity_game(const char *prefix, const char *executable)
+@@ -114,6 +153,7 @@ static int unity_game(const char *prefix, const char *executable)
+     memcpy(windows, executable, dir_length);
+     windows[dir_length] = 0;
+     if (pw_wine_launch_host_dir(prefix, windows, host, sizeof(host) - 16)) return 0;
++    resolve_game_link(prefix, host, sizeof(host) - 16);
+     name = slash + 1;
+     name_length = strlen(name);
+     if (name_length > 4 && name[name_length - 4] == '.' && (name[name_length - 3] | 0x20) == 'e' &&
+@@ -144,6 +184,7 @@ static int java_game(const char *prefix, const char *executable)
+     memcpy(windows, executable, dir_length);
+     windows[dir_length] = 0;
+     if (pw_wine_launch_host_dir(prefix, windows, host, sizeof(host) - 16)) return 0;
++    resolve_game_link(prefix, host, sizeof(host) - 16);
+     dir_length = strlen(host);
+     snprintf(host + dir_length, sizeof(host) - dir_length, "/jre");
+     return !stat(host, &st) && S_ISDIR(st.st_mode);
+-- 
+2.43.0
