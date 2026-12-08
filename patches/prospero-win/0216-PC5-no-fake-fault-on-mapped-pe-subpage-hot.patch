@@ -1,0 +1,65 @@
+From: PC5 <pc5@local>
+Subject: [PATCH] PC5: do not fabricate fake subpage access violations in manually-mapped PE images (Wine patch 1081)
+
+---
+ wine/patches/1081-ntdll-ps5-no-fake-fault-on-mapped-pe-subpage-hot.patch | 51 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 51 insertions(+)
+ create mode 100644 wine/patches/1081-ntdll-ps5-no-fake-fault-on-mapped-pe-subpage-hot.patch
+
+diff --git a/wine/patches/1081-ntdll-ps5-no-fake-fault-on-mapped-pe-subpage-hot.patch b/wine/patches/1081-ntdll-ps5-no-fake-fault-on-mapped-pe-subpage-hot.patch
+new file mode 100644
+index 00000000..11111111
+--- /dev/null
++++ b/wine/patches/1081-ntdll-ps5-no-fake-fault-on-mapped-pe-subpage-hot.patch
+@@ -0,0 +1,51 @@
++From: PC5 <pc5@local>
++Subject: [PATCH] ntdll: PS5: do not fabricate fake subpage faults in manually-mapped PE views
++
++When a game manually maps a PE/DLL via VirtualAlloc + VirtualProtect (without
++SEC_IMAGE), its read-only .rdata and writable .data sections share 16 KiB host
++pages on PS5. After SUBPAGE_HOT_STEPS (256) writes to .data, subpage_hot()
++fabricated a fake EXCEPTION_ACCESS_VIOLATION pointing at the neighbouring .rdata
++subpage (intended only for emulator JIT write-barriers), crashing normal games
++such as Mafia III GOG inside RtlInitializeCriticalSectionEx.
++
++If the view starts with a valid PE header (MZ + PE\0\0), promote the hot host
++page to whole (union of its subpages' protections) instead of fabricating a
++fake fault.
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -5518,6 +5518,22 @@
++  * as a garbage collector's heap): the host page keeps the union of its pages'
++  * protections, as without this scheme, until one of them changes.
++  */
+++static BOOL view_is_mapped_pe( const struct file_view *view )
+++{
+++    const IMAGE_DOS_HEADER *dos;
+++    const char *base;
+++
+++    if (!view || view->size < sizeof(*dos) + sizeof(DWORD)) return FALSE;
+++    base = (const char *)view->base;
+++    if (!(get_host_page_unix_prot( base, NULL, NULL, 0, 0 ) & PROT_READ)) return FALSE;
+++    dos = (const IMAGE_DOS_HEADER *)base;
+++    if (dos->e_magic != IMAGE_DOS_SIGNATURE) return FALSE;
+++    if (dos->e_lfanew < (LONG)sizeof(*dos) || (size_t)dos->e_lfanew + sizeof(DWORD) > view->size)
+++        return FALSE;
+++    if (!(get_host_page_unix_prot( base + dos->e_lfanew, NULL, NULL, 0, 0 ) & PROT_READ)) return FALSE;
+++    return *(const DWORD *)(base + dos->e_lfanew) == IMAGE_NT_SIGNATURE;
+++}
+++
++ static BOOL subpage_hot( char *page, BOOL write, char **report )
++ {
++     unsigned int slot = ((UINT_PTR)page / host_page_size) % ARRAY_SIZE(subpage_heat);
++@@ -5533,7 +5549,7 @@
++     if (++subpage_heat[slot].steps < SUBPAGE_HOT_STEPS) return FALSE;
++     subpage_heat[slot].steps = 0;
++     *report = NULL;
++-    for (i = 0; write && i < host_page_size && !*report; i += page_size)
+++    for (i = 0; write && !view_is_mapped_pe( find_view( page, 0 ) ) && i < host_page_size && !*report; i += page_size)
++     {
++         vprot = get_page_vprot( page + i );
++         if ((vprot & VPROT_COMMITTED) && !(vprot & (VPROT_GUARD | VPROT_WRITEWATCH)) &&
++--
++2.43.0
