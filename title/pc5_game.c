@@ -140,6 +140,55 @@ static int copy_file(const char *from, const char *to)
     return ok ? 0 : -1;
 }
 
+static int is_wine_builtin_dll(const char *path)
+{
+    unsigned char head[256];
+    FILE *in = fopen(path, "rb");
+    if (!in) return 0;
+    size_t got = fread(head, 1, sizeof(head), in);
+    fclose(in);
+    if (got < 64 || head[0] != 'M' || head[1] != 'Z') return 0;
+    static const char tag[] = "Wine builtin DLL";
+    size_t tag_len = sizeof(tag) - 1;
+    for (size_t i = 0; i + tag_len <= got; i++)
+        if (!memcmp(head + i, tag, tag_len)) return 1;
+    return 0;
+}
+
+static void prune_stale_wine_builtins(const char *root, const char *prefix, const char *app)
+{
+    static const struct { const char *folder, *pe_dir; } dirs[] = {
+        { "system32", "x86_64-windows" },
+        { "syswow64", "i386-windows" },
+    };
+    for (size_t i = 0; i < 2; i++) {
+        char sysdir[PC5_PATH];
+        if (pc5_format(sysdir, sizeof(sysdir), "%s/prefixes/%s/drive_c/windows/%s", root, prefix, dirs[i].folder))
+            continue;
+        DIR *d = opendir(sysdir);
+        if (!d) continue;
+        struct dirent *e;
+        while ((e = readdir(d)) != NULL) {
+            if (!pc5_ends_with_ci(e->d_name, ".dll")) continue;
+            char lower[256];
+            size_t len = strlen(e->d_name);
+            if (len >= sizeof(lower)) continue;
+            for (size_t k = 0; k <= len; k++) {
+                char c = e->d_name[k];
+                lower[k] = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c;
+            }
+            char own[PC5_PATH], tpl[PC5_PATH], full[PC5_PATH];
+            if (pc5_format(own, sizeof(own), "%s/win/wine/lib/wine/%s/%s", app, dirs[i].pe_dir, lower) ||
+                pc5_format(tpl, sizeof(tpl), "%s/pc5/prefix/drive_c/windows/%s/%s", app, dirs[i].folder, e->d_name) ||
+                pc5_format(full, sizeof(full), "%s/%s", sysdir, e->d_name))
+                continue;
+            if (!pc5_is_file(own) || pc5_is_file(tpl)) continue;
+            if (is_wine_builtin_dll(full)) unlink(full);
+        }
+        closedir(d);
+    }
+}
+
 int pc5_prefix_system(const char *root, const char *prefix, const char *app)
 {
     char note[PC5_PATH], has[64], list[PC5_PATH];
@@ -185,6 +234,7 @@ int pc5_prefix_system(const char *root, const char *prefix, const char *app)
     }
     pc5_buf_free(&text);
     if (failed) return -1;
+    prune_stale_wine_builtins(root, prefix, app);
     char folder[PC5_PATH], line[64];
     snprintf(line, sizeof(line), "%s\n", PC5_VERSION);
     if (pc5_format(folder, sizeof(folder), "%s/prefixes/%s/pc5", root, prefix) || pc5_mkdirs(folder) ||

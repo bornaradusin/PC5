@@ -366,6 +366,7 @@ def main() -> int:
     if not list((args.pw / "wine" / "patches").glob("0985-*.patch")):
         sys.exit("make-prefix: Wine patch 0985 isn't in the series: the template must keep Wine's DLLs")
     wine_lib = args.out / "win" / "wine" / "lib" / "wine"
+    host_wine_lib = args.wine.resolve().parent.parent / "lib" / "wine"
     served = set()
     for folder, pe_dir in (("drive_c/windows/system32/", "x86_64-windows"), ("drive_c/windows/syswow64/", "i386-windows")):
         for key in files:
@@ -373,8 +374,13 @@ def main() -> int:
             if not key.startswith(folder) or "/" in name or key in pw_prefix.REGISTRY:
                 continue
             own = wine_lib / pe_dir / name.lower()
-            if own.is_file() and own.stat().st_size == files[key].stat().st_size and \
-                    own.read_bytes() == files[key].read_bytes():
+            if not own.is_file():
+                continue
+            data = files[key].read_bytes()
+            host_own = host_wine_lib / pe_dir / name.lower()
+            if (own.stat().st_size == len(data) and own.read_bytes() == data) or \
+                    (host_own.is_file() and host_own.stat().st_size == len(data) and host_own.read_bytes() == data) or \
+                    b"Wine builtin DLL" in data[:256]:
                 served.add(key)
     if not served:
         sys.exit(f"make-prefix: no file in system32 or syswow64 is Wine's own from {wine_lib}: is Wine in the app?")
