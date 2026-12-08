@@ -1286,6 +1286,15 @@ int pc5_handoff_take(const char *root, const char *id, char *error, size_t size)
         snprintf(error, size, N_("The program's path is too long for Windows."));
         return -1;
     }
+    {
+        char channels[128];
+        size_t n = strlen(text);
+        game_winedebug(root, id, channels, sizeof(channels));
+        if (channels[0] && pc5_format(text + n, sizeof(text) - n, strstr(text, "\n[debug]\n") ? "winedebug = %s\n"
+                                                                                               : "\n[debug]\nwinedebug = %s\n",
+                                      channels))
+            text[n] = 0;
+    }
     if (pc5_write_file(path, text, strlen(text))) {
         snprintf(error, size, N_("PC5 can't write the game's profile: %s."), strerror(errno));
         return -1;

@@ -345,8 +345,8 @@ msgid "PC5 ran out of memory planning the work."
 msgstr "작업을 준비하는 중에 메모리가 부족해졌습니다."
 
 #: title/pc5_files.c:385 title/pc5_files.c:406 title/pc5_files.c:419
-#: title/pc5_library.c:3072 title/pc5_library.c:3326 title/pc5_library.c:3336
-#: title/pc5_library.c:3349
+#: title/pc5_library.c:3081 title/pc5_library.c:3335 title/pc5_library.c:3345
+#: title/pc5_library.c:3358
 #, c-format
 msgid "PC5 can't write %s: %s."
 msgstr "%s에 쓸 수 없습니다: %s."
@@ -356,7 +356,7 @@ msgstr "%s에 쓸 수 없습니다: %s."
 msgid "PC5 ran out of memory copying %s."
 msgstr "%s을(를) 복사하는 중에 메모리가 부족해졌습니다."
 
-#: title/pc5_files.c:427 title/pc5_library.c:2169
+#: title/pc5_files.c:427 title/pc5_library.c:2178
 #, c-format
 msgid "PC5 can't put %s in place: %s."
 msgstr "%s을(를) 제자리에 놓을 수 없습니다: %s."
@@ -568,7 +568,7 @@ msgid ""
 "Plug in the USB drive with %.100s: it plays from the folder %.200s on it."
 msgstr "%.100s이(가) 있는 USB 드라이브를 연결하세요. 드라이브의 %.200s 폴더에서 플레이합니다."
 
-#: title/pc5_library.c:175 title/pc5_library.c:3954 title/pc5_library.c:4005
+#: title/pc5_library.c:175 title/pc5_library.c:3963 title/pc5_library.c:4014
 #, c-format
 msgid "PC5 can't make the game's folder: %s."
 msgstr "게임 폴더를 만들 수 없습니다: %s."
@@ -590,9 +590,9 @@ msgstr "이 게임에 대한 PC5의 기록이 없습니다."
 msgid "That program is too deep in the game's folder for Windows."
 msgstr "그 프로그램은 게임 폴더 안에 너무 깊이 있어서 Windows에서 쓸 수 없습니다."
 
-#: title/pc5_library.c:768 title/pc5_library.c:2186 title/pc5_library.c:3513
-#: title/pc5_library.c:3516 title/pc5_library.c:3525 title/pc5_library.c:3599
-#: title/pc5_library.c:3751 title/pc5_library.c:3967
+#: title/pc5_library.c:768 title/pc5_library.c:2195 title/pc5_library.c:3522
+#: title/pc5_library.c:3525 title/pc5_library.c:3534 title/pc5_library.c:3608
+#: title/pc5_library.c:3760 title/pc5_library.c:3976
 #, c-format
 msgid "PC5 can't write its notes: %s."
 msgstr "기록을 쓸 수 없습니다: %s."
@@ -614,7 +614,7 @@ msgstr "게임 실행 옵션이 너무 깁니다. 최대 511자입니다."
 msgid "The game's path is too long for Windows."
 msgstr "게임 경로가 Windows에서 쓰기에 너무 깁니다."
 
-#: title/pc5_library.c:1109 title/pc5_library.c:1290
+#: title/pc5_library.c:1109 title/pc5_library.c:1299
 #, c-format
 msgid "PC5 can't write the game's profile: %s."
 msgstr "게임 프로필을 쓸 수 없습니다: %s."
@@ -637,141 +637,141 @@ msgstr "프로그램들이 서로를 계속 시작했습니다: %d번 연속."
 msgid "The program's path is too long for Windows."
 msgstr "프로그램 경로가 Windows에서 쓰기에 너무 깁니다."
 
-#: title/pc5_library.c:1348
+#: title/pc5_library.c:1357
 #, c-format
 msgid "Its profile has a mistake (%s)."
 msgstr "프로필에 오류가 있습니다(%s)."
 
-#: title/pc5_library.c:1365
+#: title/pc5_library.c:1374
 msgid "Its Windows folder is missing."
 msgstr "Windows 폴더가 없습니다."
 
-#: title/pc5_library.c:1369
+#: title/pc5_library.c:1378
 msgid "Resetting its Windows isn't finished: close PC5 and open it again."
 msgstr ""
 
-#: title/pc5_library.c:1511
+#: title/pc5_library.c:1520
 #, c-format
 msgid "PC5 can't delete %s: %s."
 msgstr "%s을(를) 삭제할 수 없습니다: %s."
 
-#: title/pc5_library.c:1611 title/pc5_library.c:1953 title/pc5_library.c:2011
-#: title/pc5_library.c:2482
+#: title/pc5_library.c:1620 title/pc5_library.c:1962 title/pc5_library.c:2020
+#: title/pc5_library.c:2491
 #, c-format
 msgid "PC5 can't move the game's folder: %s."
 msgstr "게임 폴더를 이동할 수 없습니다: %s."
 
-#: title/pc5_library.c:1620 title/pc5_library.c:1960
+#: title/pc5_library.c:1629 title/pc5_library.c:1969
 #, c-format
 msgid "PC5 can't delete the game's profile: %s."
 msgstr "게임 프로필을 삭제할 수 없습니다: %s."
 
-#: title/pc5_library.c:1634 title/pc5_library.c:1893 title/pc5_library.c:1945
-#: title/pc5_library.c:2403 title/pc5_library.c:2429 title/pc5_library.c:2438
-#: title/pc5_library.c:2478 title/pc5_library.c:3664 title/pc5_library.c:3672
-#: title/pc5_library.c:3718 title/pc5_library.c:3754
+#: title/pc5_library.c:1643 title/pc5_library.c:1902 title/pc5_library.c:1954
+#: title/pc5_library.c:2412 title/pc5_library.c:2438 title/pc5_library.c:2447
+#: title/pc5_library.c:2487 title/pc5_library.c:3673 title/pc5_library.c:3681
+#: title/pc5_library.c:3727 title/pc5_library.c:3763
 msgid "A path is too long."
 msgstr "경로가 너무 깁니다."
 
-#: title/pc5_library.c:1837
+#: title/pc5_library.c:1846
 msgid "PC5 can't read the game's folder."
 msgstr "게임 폴더를 읽을 수 없습니다."
 
-#: title/pc5_library.c:1845 title/pc5_library.c:2166 title/pc5_library.c:3262
+#: title/pc5_library.c:1854 title/pc5_library.c:2175 title/pc5_library.c:3271
 #, c-format
 msgid "A path in the game is too long: %s."
 msgstr "게임 안의 경로가 너무 깁니다: %s."
 
-#: title/pc5_library.c:1854
+#: title/pc5_library.c:1863
 #, c-format
 msgid "PC5 can't keep %s: %s."
 msgstr "%s을(를) 보관할 수 없습니다: %s."
 
-#: title/pc5_library.c:1885 title/pc5_library.c:1902 title/pc5_library.c:2272
-#: title/pc5_library.c:2303 title/pc5_library.c:2353 title/pc5_library.c:2361
-#: title/pc5_library.c:2392 title/pc5_library.c:2412 title/pc5_library.c:3009
-#: title/pc5_library.c:3099 title/pc5_library.c:3135 title/pc5_library.c:3412
-#: title/pc5_library.c:3680 title/pc5_library.c:3734 title/pc5_ui.c:3359
+#: title/pc5_library.c:1894 title/pc5_library.c:1911 title/pc5_library.c:2281
+#: title/pc5_library.c:2312 title/pc5_library.c:2362 title/pc5_library.c:2370
+#: title/pc5_library.c:2401 title/pc5_library.c:2421 title/pc5_library.c:3018
+#: title/pc5_library.c:3108 title/pc5_library.c:3144 title/pc5_library.c:3421
+#: title/pc5_library.c:3689 title/pc5_library.c:3743 title/pc5_ui.c:3359
 msgid "Out of memory."
 msgstr "메모리가 부족합니다."
 
-#: title/pc5_library.c:1909 title/pc5_library.c:1919
+#: title/pc5_library.c:1918 title/pc5_library.c:1928
 #, c-format, fuzzy
 msgid "PC5 can't keep the saves apart: %s."
 msgstr "저장 데이터를 이동할 수 없습니다: %s."
 
-#: title/pc5_library.c:1979
+#: title/pc5_library.c:1988
 #, c-format
 msgid "PC5 can't put the saves in place: %s."
 msgstr "저장 데이터를 제자리에 놓을 수 없습니다: %s."
 
-#: title/pc5_library.c:1994
+#: title/pc5_library.c:2003
 msgid "This game's saves can't be kept apart from it."
 msgstr "이 게임의 저장 데이터는 게임과 따로 보관할 수 없습니다."
 
-#: title/pc5_library.c:2000
+#: title/pc5_library.c:2009
 #, c-format
 msgid "PC5 can't make its saves folder: %s."
 msgstr "저장 데이터 폴더를 만들 수 없습니다: %s."
 
-#: title/pc5_library.c:2004
+#: title/pc5_library.c:2013
 msgid "PC5 is still keeping this game's saves from before: start PC5 again."
 msgstr "이 게임의 이전 저장 데이터를 아직 보관하는 중입니다. PC5를 다시 시작하세요."
 
-#: title/pc5_library.c:2037
+#: title/pc5_library.c:2046
 #, c-format
 msgid "PC5 can't move the saves: %s."
 msgstr "저장 데이터를 이동할 수 없습니다: %s."
 
-#: title/pc5_library.c:2124
+#: title/pc5_library.c:2133
 #, c-format
 msgid "A path in the update is too long: %s."
 msgstr "업데이트 안의 경로가 너무 깁니다: %s."
 
-#: title/pc5_library.c:2206
+#: title/pc5_library.c:2215
 #, c-format
 msgid "PC5 can't write the game's list of files: %s."
 msgstr "게임 파일 목록을 쓸 수 없습니다: %s."
 
-#: title/pc5_library.c:2331 title/pc5_library.c:2368
+#: title/pc5_library.c:2340 title/pc5_library.c:2377
 #, c-format
 msgid "PC5 can't move %.150s into the new Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:2448 title/pc5_library.c:2454 title/pc5_library.c:2460
+#: title/pc5_library.c:2457 title/pc5_library.c:2463 title/pc5_library.c:2469
 #, c-format
 msgid "PC5 can't keep the old registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:2486 title/pc5_library.c:3536
+#: title/pc5_library.c:2495 title/pc5_library.c:3545
 #, c-format
 msgid "PC5 can't put the game in place: %s."
 msgstr "게임을 제자리에 놓을 수 없습니다: %s."
 
-#: title/pc5_library.c:2825
+#: title/pc5_library.c:2834
 msgid ""
 "PC5's Windows template is missing from the app: copy the PC5 folder again."
 msgstr "앱에 PC5의 Windows 템플릿이 없습니다. PC5 폴더를 다시 복사하세요."
 
-#: title/pc5_library.c:2849
+#: title/pc5_library.c:2858
 msgid "PC5's Windows template is damaged: copy the PC5 folder again."
 msgstr "PC5의 Windows 템플릿이 손상되었습니다. PC5 폴더를 다시 복사하세요."
 
-#: title/pc5_library.c:2931 title/pc5_library.c:2991
+#: title/pc5_library.c:2940 title/pc5_library.c:3000
 #, c-format
 msgid "PC5 can't make its folders in %s: %s."
 msgstr "%s에 폴더를 만들 수 없습니다: %s."
 
-#: title/pc5_library.c:2942
+#: title/pc5_library.c:2951
 #, c-format
 msgid "PC5 can't make its folder on the USB drive: %s."
 msgstr "USB 드라이브에 폴더를 만들 수 없습니다: %s."
 
-#: title/pc5_library.c:2945
+#: title/pc5_library.c:2954
 msgid "PC5 can't name the game's folder on the USB drive."
 msgstr "USB 드라이브의 게임 폴더 이름을 정할 수 없습니다."
 
-#: title/pc5_library.c:2963
+#: title/pc5_library.c:2972
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s here, too slow to play from (%.0f needed). "
@@ -781,22 +781,22 @@ msgstr ""
 "이 포트에서 드라이브 읽기 속도가 %.0f MB/s로, 여기서 플레이하기에는 너무 느립니다(%.0f 필요). 뒷면 포트나 앞면 "
 "USB-C 포트에 연결하세요. 본체에 설치하는 것은 그대로 할 수 있습니다."
 
-#: title/pc5_library.c:2971
+#: title/pc5_library.c:2980
 #, c-format
 msgid ""
 "Not enough space on the USB drive: the game needs %s and it has %s free."
 msgstr "USB 드라이브 공간이 부족합니다. 게임에 필요한 공간: %s, 여유 공간: %s."
 
-#: title/pc5_library.c:2975
+#: title/pc5_library.c:2984
 msgid ""
 "Only a game on a USB drive can play from it: this folder isn't on one."
 msgstr "USB 드라이브에서 플레이할 수 있는 것은 USB 드라이브에 있는 게임뿐입니다. 이 폴더는 USB 드라이브에 없습니다."
 
-#: title/pc5_library.c:2977
+#: title/pc5_library.c:2986
 msgid "A game in PC5's INSTALL folder is installed, not played from there."
 msgstr "PC5의 INSTALL 폴더에 있는 게임은 거기서 플레이하지 않고 설치합니다."
 
-#: title/pc5_library.c:2982
+#: title/pc5_library.c:2991
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s in this USB port, too slow to play from (at "
@@ -808,70 +808,70 @@ msgstr ""
 "PS5에서는 앞면 USB-A 포트가 느린 포트입니다. 뒷면 포트나 앞면 USB-C 포트에 드라이브를 연결하세요. 설치는 이 포트에서도 "
 "할 수 있습니다."
 
-#: title/pc5_library.c:2988
+#: title/pc5_library.c:2997
 msgid "The game's program is too deep in its folder for Windows."
 msgstr "게임 프로그램이 폴더 안에 너무 깊이 있어서 Windows에서 쓸 수 없습니다."
 
-#: title/pc5_library.c:2996
+#: title/pc5_library.c:3005
 #, c-format
 msgid "Not enough space: the game needs %s and the console has %s free."
 msgstr "공간이 부족합니다. 게임에 필요한 공간: %s, 본체 여유 공간: %s."
 
-#: title/pc5_library.c:2999
+#: title/pc5_library.c:3008
 msgid "PC5 can't name the game."
 msgstr "게임 이름을 정할 수 없습니다."
 
-#: title/pc5_library.c:3002 title/pc5_library.c:3428
+#: title/pc5_library.c:3011 title/pc5_library.c:3437
 #, c-format
 msgid "PC5 can't start the install: %s."
 msgstr "설치를 시작할 수 없습니다: %s."
 
-#: title/pc5_library.c:3045 title/pc5_library.c:3058
+#: title/pc5_library.c:3054 title/pc5_library.c:3067
 msgid "A path in the Windows template is too long."
 msgstr "Windows 템플릿 안의 경로가 너무 깁니다."
 
-#: title/pc5_library.c:3046
+#: title/pc5_library.c:3055
 #, c-format
 msgid "PC5 can't put back the game's registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:3061 title/pc5_library.c:3066 title/pc5_library.c:3270
+#: title/pc5_library.c:3070 title/pc5_library.c:3075 title/pc5_library.c:3279
 #: title/pc5_tile.c:522
 #, c-format
 msgid "PC5 can't make %s: %s."
 msgstr "%s을(를) 만들 수 없습니다: %s."
 
-#: title/pc5_library.c:3069
+#: title/pc5_library.c:3078
 #, c-format
 msgid "PC5's Windows template is missing %s."
 msgstr "PC5의 Windows 템플릿에 %s이(가) 없습니다."
 
-#: title/pc5_library.c:3088
+#: title/pc5_library.c:3097
 #, c-format
 msgid "PC5 can't copy %s: %s."
 msgstr "%s을(를) 복사할 수 없습니다: %s."
 
-#: title/pc5_library.c:3113
+#: title/pc5_library.c:3122
 #, c-format
 msgid "PC5 can't read %s on the USB drive: %s."
 msgstr "USB 드라이브의 %s을(를) 읽을 수 없습니다: %s."
 
-#: title/pc5_library.c:3277 title/pc5_library.c:3289
+#: title/pc5_library.c:3286 title/pc5_library.c:3298
 #, c-format
 msgid "PC5 can't read back %s: %s."
 msgstr "쓴 %s을(를) 다시 읽을 수 없습니다: %s."
 
-#: title/pc5_library.c:3277
+#: title/pc5_library.c:3286
 #, c-format
 msgid "PC5 can't open %s on the USB drive: %s."
 msgstr "USB 드라이브의 %s을(를) 열 수 없습니다: %s."
 
-#: title/pc5_library.c:3290
+#: title/pc5_library.c:3299
 #, c-format
 msgid "The USB drive stopped answering while PC5 copied %s (%s)."
 msgstr "%s을(를) 복사하는 중에 USB 드라이브가 응답하지 않게 되었습니다(%s)."
 
-#: title/pc5_library.c:3359
+#: title/pc5_library.c:3368
 #, c-format
 msgid ""
 "The copy of %s doesn't match the USB drive. The drive or its cable may be "
@@ -879,93 +879,93 @@ msgid ""
 msgstr ""
 "%s의 사본이 USB 드라이브의 원본과 일치하지 않습니다. 드라이브나 케이블에 문제가 있을 수 있습니다. 아무것도 보관하지 않았습니다."
 
-#: title/pc5_library.c:3478 title/pc5_library.c:3490
+#: title/pc5_library.c:3487 title/pc5_library.c:3499
 #, c-format
 msgid ""
 "The game couldn't be put back in the INSTALL folder: it is in %.180s."
 msgstr "게임을 INSTALL 폴더로 되돌리지 못했습니다. 게임은 %.180s에 있습니다."
 
-#: title/pc5_library.c:3529
+#: title/pc5_library.c:3538
 #, c-format
 msgid "PC5 can't save the cover: %s."
 msgstr "커버를 저장할 수 없습니다: %s."
 
-#: title/pc5_library.c:3645
+#: title/pc5_library.c:3654
 msgid "PC5 didn't install this game, so it can't update it."
 msgstr "이 게임은 PC5로 설치하지 않았기 때문에 업데이트할 수 없습니다."
 
-#: title/pc5_library.c:3647
+#: title/pc5_library.c:3656
 #, c-format
 msgid ""
 "%s plays from its USB drive: copy the newer version over its folder %s "
 "there."
 msgstr "%s은(는) USB 드라이브에서 플레이하는 게임입니다. 새 버전을 그 드라이브의 %s 폴더에 덮어 복사하세요."
 
-#: title/pc5_library.c:3652 title/pc5_library.c:3714
+#: title/pc5_library.c:3661 title/pc5_library.c:3723
 msgid "The game's folder is missing: uninstall it and install it again."
 msgstr "게임 폴더가 없습니다. 게임을 제거한 뒤 다시 설치하세요."
 
-#: title/pc5_library.c:3655
+#: title/pc5_library.c:3664
 #, c-format
 msgid ""
 "This folder doesn't have %s, the program %s starts. Choose the folder of a "
 "newer copy of %s."
 msgstr "이 폴더에는 %2$s이(가) 시작하는 프로그램인 %1$s이(가) 없습니다. %3$s의 새 사본이 있는 폴더를 선택하세요."
 
-#: title/pc5_library.c:3669
+#: title/pc5_library.c:3678
 #, c-format
 msgid "Not enough space: the update needs %s and the console has %s free."
 msgstr "공간이 부족합니다. 업데이트에 필요한 공간: %s, 본체 여유 공간: %s."
 
-#: title/pc5_library.c:3675
+#: title/pc5_library.c:3684
 msgid ""
 "An earlier update of this game isn't finished: close PC5 and open it again "
 "to finish it."
 msgstr "이 게임의 이전 업데이트가 끝나지 않았습니다. PC5를 닫았다가 다시 열면 마무리됩니다."
 
-#: title/pc5_library.c:3677
+#: title/pc5_library.c:3686
 #, c-format
 msgid "PC5 can't start the update: %s."
 msgstr "업데이트를 시작할 수 없습니다: %s."
 
-#: title/pc5_library.c:3712
+#: title/pc5_library.c:3721
 msgid ""
 "PC5 didn't install this game in a Windows of its own, so its Windows can't "
 "be reset."
 msgstr ""
 
-#: title/pc5_library.c:3717
+#: title/pc5_library.c:3726
 #, fuzzy
 msgid ""
 "An update or a reset of this game isn't finished: close PC5 and open it "
 "again to finish it."
 msgstr "이 게임의 이전 업데이트가 끝나지 않았습니다. PC5를 닫았다가 다시 열면 마무리됩니다."
 
-#: title/pc5_library.c:3723
+#: title/pc5_library.c:3732
 #, c-format, fuzzy
 msgid ""
 "Not enough space: a new Windows needs %s and the console has %s free."
 msgstr "공간이 부족합니다. 업데이트에 필요한 공간: %s, 본체 여유 공간: %s."
 
-#: title/pc5_library.c:3727
+#: title/pc5_library.c:3736
 #, c-format
 msgid "PC5 can't start resetting its Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:3870
+#: title/pc5_library.c:3879
 msgid ""
 "Kept saves can't be put back for a game that plays from its USB drive."
 msgstr "USB 드라이브에서 플레이하는 게임에는 보관한 저장 데이터를 되돌릴 수 없습니다."
 
-#: title/pc5_library.c:3877
+#: title/pc5_library.c:3886
 msgid "The install has begun already."
 msgstr "설치가 이미 시작되었습니다."
 
-#: title/pc5_library.c:3907
+#: title/pc5_library.c:3916
 msgid "PC5 can't read the kept saves."
 msgstr "보관한 저장 데이터를 읽을 수 없습니다."
 
-#: title/pc5_library.c:3979
+#: title/pc5_library.c:3988
 #, c-format
 msgid "PC5 can't make the game's folder on the USB drive: %s."
 msgstr "USB 드라이브에 게임 폴더를 만들 수 없습니다: %s."
