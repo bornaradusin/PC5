@@ -2574,10 +2574,16 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     unsetenv("VKD3D_FEATURE_LEVEL");
     if (prefix && prefix[0]) {
         char prog[PC5_PATH];
-        if (!pc5_game_program(root, prefix, prog, sizeof(prog)) &&
-            pc5_ends_with_ci(prog, "forzahorizon6.exe")) {
-            setenv("VKD3D_FEATURE_LEVEL", "12_2", 1);
-            say(game, "PC5 Forza Horizon 6: VKD3D_FEATURE_LEVEL=12_2");
+        if (!pc5_game_program(root, prefix, prog, sizeof(prog))) {
+            if (pc5_ends_with_ci(prog, "forzahorizon6.exe")) {
+                setenv("VKD3D_FEATURE_LEVEL", "12_2", 1);
+                say(game, "PC5 Forza Horizon 6: VKD3D_FEATURE_LEVEL=12_2");
+            } else if (pc5_ends_with_ci(prog, "from glory to goo.exe")) {
+                /* From Glory To Goo's translation loader throws ArgumentNullException on
+                 * unsupported locales like zh_CN, leaving all UI text and buttons blank (#805). */
+                setenv("PW_PC5_LOCALE", "en_US.UTF-8", 1);
+                say(game, "PC5 From Glory To Goo: PW_PC5_LOCALE=en_US.UTF-8");
+            }
         }
     }
     /* The game's own settings it reads from its environment (pc5/env.txt, pc5_game.h). */
