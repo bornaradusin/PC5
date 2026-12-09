@@ -1183,6 +1183,44 @@ int pc5_dotnet_heap_limit(const char *game_dir)
     return failed ? -1 : changed;
 }
 
+static int folder_has_coreclr(const char *dir)
+{
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int found = 0;
+    if (!d) return 0;
+    while ((e = readdir(d)))
+        if (!strcasecmp(e->d_name, "coreclr.dll")) {
+            found = 1;
+            break;
+        }
+    closedir(d);
+    return found;
+}
+
+int pc5_dotnet_coreclr(const char *game_dir)
+{
+    DIR *d;
+    struct dirent *e;
+    if (!game_dir || !game_dir[0]) return 0;
+    if (folder_has_coreclr(game_dir)) return 1;
+    if (!(d = opendir(game_dir))) return 0;
+    int found = 0;
+    while ((e = readdir(d))) {
+        char sub[PC5_PATH];
+        struct stat st;
+        if (e->d_name[0] == '.' || pc5_format(sub, sizeof(sub), "%s/%s", game_dir, e->d_name) || lstat(sub, &st) ||
+            !S_ISDIR(st.st_mode))
+            continue;
+        if (folder_has_coreclr(sub)) {
+            found = 1;
+            break;
+        }
+    }
+    closedir(d);
+    return found;
+}
+
 int pc5_dotnet_config(const char *program, char *version, size_t size)
 {
     char dir[PC5_PATH], want[PC5_PATH], config[PC5_PATH], part[PC5_PATH + 16], text[512];
@@ -2654,6 +2692,23 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                 setenv("PW_PC5_LOCALE", "en_US.UTF-8", 1);
                 say(game, "PC5 From Glory To Goo: PW_PC5_LOCALE=en_US.UTF-8");
             }
+        }
+    }
+    /* .NET Core / 5+ (CoreCLR) games: disable W^X dual-mapping, tiered JIT hot-patching, and
+     * ReadyToRun native stubs that crash CoreCLR under Wine on PS5 (Superfighters Deluxe, #868/#870).
+     * Applied before env.txt so a game's env.txt can still override any of these. */
+    {
+        char coreclr_dir[PC5_PATH];
+        if (prefix && prefix[0] && !pc5_game_folder(root, prefix, coreclr_dir, sizeof(coreclr_dir)) &&
+            pc5_dotnet_coreclr(coreclr_dir)) {
+            setenv("DOTNET_EnableWriteXorExecute", "0", 1);
+            setenv("DOTNET_TieredCompilation", "0", 1);
+            setenv("DOTNET_ReadyToRun", "0", 1);
+            say(game, "PC5 .NET CoreCLR defaults: DOTNET_EnableWriteXorExecute=0 DOTNET_TieredCompilation=0 DOTNET_ReadyToRun=0");
+        } else {
+            unsetenv("DOTNET_EnableWriteXorExecute");
+            unsetenv("DOTNET_TieredCompilation");
+            unsetenv("DOTNET_ReadyToRun");
         }
     }
     /* The game's own settings it reads from its environment (pc5/env.txt, pc5_game.h). */

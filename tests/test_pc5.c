@@ -11288,6 +11288,9 @@ static void test_dotnet_heap(void)
     path(file, sizeof(file), "%s/Top.runtimeconfig.json", dir);
     CHECK(file_holds_text(file, "{\"runtimeOptions\":{}}"), "none beside a coreclr.dll: left as it is");
     CHECK(pc5_dotnet_heap_limit(dir) == 0, "nothing the next time");
+    CHECK(pc5_dotnet_coreclr(dir) == 1, "CoreCLR found one folder down");
+    CHECK(pc5_dotnet_coreclr(sub) == 1, "CoreCLR found at top of folder");
+    CHECK(pc5_dotnet_coreclr(work) == 0, "no CoreCLR outside game folder");
 }
 
 

@@ -207,6 +207,8 @@ int pc5_dotnet_config(const char *program, char *version, size_t size);
  * in the plain layout the .NET SDK writes is left as it is. As Playden does it
  * (src/runtime/dotnet_heap). The number given the limit, or -1 on a failure. */
 int pc5_dotnet_heap_limit(const char *game_dir);
+/* 1 when game_dir carries CoreCLR (coreclr.dll at its top or one folder down), 0 otherwise. */
+int pc5_dotnet_coreclr(const char *game_dir);
 /* A Steam game's install scripts (installscript*.vdf or <app id>_install.vdf at the top of its
  * folder game_dir): their Registry section's string and dword values into the prefix's system.reg
  * and user.reg, as Steam applies them on a game's first start (Fallout: New Vegas's launcher looks
