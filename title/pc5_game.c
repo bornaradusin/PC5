@@ -2554,7 +2554,7 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
      * reads (patch 0882, WINE_PS5_SCHED=1; the profile says it too, but PC5 writes
      * only the profiles of the games it installed). */
     int memory_4gb = 0, stretch = 0, cpu_sharing = 0, cpu_cores = 0, video_memory_full = 0, video_memory_mb = 0, pointer_hide = 0;
-    int surround = 0, direct_syscalls = 0;
+    int surround = 0, direct_syscalls = 0, steam_online = 0;
     game->create_kept = 0;
     game->fps_cap = 0;
     if (prefix && prefix[0]) {
@@ -2571,6 +2571,7 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
         pointer_hide = controls.pointer_hide;
         surround = controls.surround;
         direct_syscalls = controls.direct_syscalls;
+        steam_online = controls.steam_online && !controls.steam_off;
         /* A two-finger click mapped to a key (Keyboard & mouse): the game's, not PC5's keyboard. */
         game->create_kept = controls.create_kept && controls.mode != PC5_PAD_KEYBOARD;
         game->two_finger_key = controls.mode == PC5_PAD_KEYBOARD &&
@@ -2763,7 +2764,7 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     unsetenv("PC5_STEAM_ONLINE_PORT");
     unsetenv("PC5_STEAM_ONLINE_TOKEN");
     unsetenv("PC5_STEAM_ONLINE_APPID");
-    if (root && root[0] && prefix && prefix[0] && strcmp(prefix, "default")) {
+    if (steam_online && root && root[0] && prefix && prefix[0] && strcmp(prefix, "default")) {
         uint32_t steam_appid = 0;
         char folder[PC5_PATH], appid_path[PC5_PATH];
         if (!pc5_game_folder(root, prefix, folder, sizeof(folder)) &&
@@ -2803,14 +2804,14 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     }
 #endif
     say(game, "PC5 game fps=%d overlay=%#x corner=%d vibration=%d light=%d triggers=%d trigger_rumble=%d "
-        "trigger_resistance=%d tint=%06x frame_generation=%d fps_cap=%d memory_32bit=%s aspect_ratio=%s cpu_sharing=%d cpu_cores=%d high_refresh=%d speakers=%d direct_system_calls=%d",
+        "trigger_resistance=%d tint=%06x frame_generation=%d fps_cap=%d memory_32bit=%s aspect_ratio=%s cpu_sharing=%d cpu_cores=%d high_refresh=%d speakers=%d direct_system_calls=%d steam_online=%d",
         game->settings.fps,
         pc5_game_overlay_lines(&game->settings), (int)game->settings.fps_corner, game->settings.vibration,
         (int)game->settings.light_bar, (int)game->settings.triggers, game->settings.trigger_rumble,
         game->settings.trigger_resistance, (unsigned)game->cover_tint, game->frame_generation,
         game->frame_generation ? 0 : game->fps_cap, memory_4gb ? "4gb" : "auto",
         stretch ? "stretch" : "keep", cpu_sharing, cpu_cores, game->settings.high_refresh,
-        surround == 2 ? 8 : surround == 1 ? 6 : 2, direct_syscalls);
+        surround == 2 ? 8 : surround == 1 ? 6 : 2, direct_syscalls, steam_online);
 }
 
 /* PC5's language from the app's folder: code as PC5 passed it. */

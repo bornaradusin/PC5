@@ -333,6 +333,9 @@ static void controls_parse(char *data, Pc5Controls *controls)
         } else if (!strcmp(name, "steam_emulator")) {
             if (!strcmp(value, "off")) controls->steam_off = 1;
             else if (!strcmp(value, "auto")) controls->steam_off = 0;
+        } else if (!strcmp(name, "steam_online")) {
+            if (!strcmp(value, "on")) controls->steam_online = 1;
+            else if (!strcmp(value, "off")) controls->steam_online = 0;
         } else if (!strcmp(name, "direct_system_calls")) {
             if (!strcmp(value, "on")) controls->direct_syscalls = 1;
             else if (!strcmp(value, "off")) controls->direct_syscalls = 0;
@@ -392,6 +395,8 @@ int pc5_controls_save(const char *root, const char *id, const Pc5Controls *contr
                                    "# Triangle on the game, then Graphics mode: auto, wine_vulkan (Alternative), wine (Compatibility), wine_2d (2D only) or windows_only (Windows only)\ngraphics_api = %s\n"
                                    "# Triangle on the game, then Manage, then Steam emulator: auto or off\n"
                                    "steam_emulator = %s\n"
+                                   "# Triangle on the game, then Manage, then Steam Online: off, or on for real Steam multiplayer tickets\n"
+                                   "steam_online = %s\n"
                                    "# Triangle on the game, then Manage, then Direct system calls: off, or on for a game that makes them (needs kstuff-ng with SUD)\n"
                                    "direct_system_calls = %s\n"
                                    "# Triangle on the game, then Controller: the mouse pointer shown, or hides when unused\n"
@@ -412,6 +417,7 @@ int pc5_controls_save(const char *root, const char *id, const Pc5Controls *contr
                             controls->stretch ? "stretch" : "keep", controls->cpu_sharing ? "on" : "off",
                             controls->cpu_cores == 4 ? "4" : controls->cpu_cores == 6 ? "6" : controls->cpu_cores == 8 ? "8" : "all",
                             graphics_keys[controls->graphics % PC5_GRAPHICS_COUNT], controls->steam_off ? "off" : "auto",
+                            controls->steam_online ? "on" : "off",
                             controls->direct_syscalls ? "on" : "off",
                             controls->pointer_hide ? "hides" : "shown", controls->create_kept ? "kept" : "sent",
                             controls->surround == 2 ? "8" : controls->surround == 1 ? "6" : "2");

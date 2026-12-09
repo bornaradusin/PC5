@@ -251,7 +251,7 @@ static int app_id_note(const char *root, const char *id, char *path, size_t size
  * known: the app ID for a game whose folder has none (known_app_id), 0 for none; note: where PC5
  * keeps what it gave (app_id_note). */
 static int write_settings(const char *dll, const char *valve, const char *game_dir, const char *program, uint32_t known,
-                          const char *note)
+                          const char *note, int online_mode)
 {
     char dir[PC5_PATH], settings[PC5_PATH], file[PC5_PATH], app_id[16] = "";
     static const char user[] = "# PC5: who plays, for the Steam emulator (gbe_fork)\n[user::general]\naccount_name=Player\n"
@@ -309,7 +309,8 @@ static int write_settings(const char *dll, const char *valve, const char *game_d
     }
     char account[PC5_NAME] = "", refresh[4200] = "";
     uint64_t steamid = 0;
-    int has_online_user = !steam_session(account, sizeof(account), refresh, sizeof(refresh), &steamid) &&
+    int has_online_user = online_mode &&
+                          !steam_session(account, sizeof(account), refresh, sizeof(refresh), &steamid) &&
                           account[0] && steamid != 0;
     memset(refresh, 0, sizeof(refresh));
     if (has_online_user) {
@@ -479,7 +480,7 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
     char note[PC5_PATH];
     uint32_t known = on && count ? known_app_id(root, id, game_dir, NULL, 0) : 0;
     if (app_id_note(root, id, note, sizeof(note))) known = 0;
-    int online_signed_in = on && pc5_steam_signed_in(NULL, 0);
+    int online_signed_in = (on == 2) && pc5_steam_signed_in(NULL, 0);
     for (int i = 0; i < count && !status; i++) {
         char dll[PC5_PATH], valve[PC5_PATH], emulator[PC5_PATH], online_dll[PC5_PATH], gbe_side[PC5_PATH];
         const char *name = strrchr(found[i], '/');
@@ -570,7 +571,7 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
                 changed++;
             }
         }
-        if (write_settings(dll, valve, game_dir, program, known, note)) {
+        if (write_settings(dll, valve, game_dir, program, known, note, use_online)) {
             snprintf(error, size, "PC5 can't write the Steam emulator's settings beside %s.", name);
             status = -1;
         }

@@ -218,9 +218,9 @@ typedef enum GameRow {
     GR_KNOWN, GR_COVER, GR_BACKGROUND, GR_HOME, GR_ICON, GR_MUSIC, GR_MUSIC_CLEAR,
     GR_BACKGROUND_IMAGE, GR_BACKGROUND_VIDEO, GR_VIDEO_CLEAR, GR_MEDIA_OPTIONS, GR_MUSIC_FILE, GR_VIDEO_FILE,
     GR_MEDIA, GR_LOADING, GR_LOADING_FILE, GR_LOADING_BACKGROUND, GR_LOADING_CLEAR,
-    GR_PROGRAM, GR_STEAM, GR_DIRECT_SYSCALLS, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL
+    GR_PROGRAM, GR_STEAM, GR_STEAM_ONLINE, GR_DIRECT_SYSCALLS, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL
 } GameRow;
-enum { GAME_ROWS = 10, GAME_PAGES = 9, GP_MAIN = 0, GP_GRAPHICS = 1, GP_APPEARANCE = 2, GP_MANAGE = 3, GP_BACKGROUND = 4,
+enum { GAME_ROWS = 11, GAME_PAGES = 9, GP_MAIN = 0, GP_GRAPHICS = 1, GP_APPEARANCE = 2, GP_MANAGE = 3, GP_BACKGROUND = 4,
        GP_MUSIC = 5, GP_VIDEO = 6, GP_MEDIA = 7, GP_LOADING = 8 };
 static const char *const game_page_titles[GAME_PAGES] = { "", N_("Graphics"), N_("Appearance"), N_("Manage"), N_("Background"),
                                                         N_("Library music"), N_("Background video"),
@@ -288,6 +288,7 @@ static int game_rows(const Pc5Controls *controls, int kind, int page, GameRow ro
     case GP_MANAGE:
         rows[n++] = GR_PROGRAM;
         if (kind & GAME_STEAM) rows[n++] = GR_STEAM;
+        if ((kind & GAME_STEAM) && !controls->steam_off) rows[n++] = GR_STEAM_ONLINE;
         rows[n++] = GR_DIRECT_SYSCALLS;
         if (kind & GAME_PC5) rows[n++] = GR_FILES;
         if (kind & GAME_PC5) rows[n++] = GR_UPDATE;
@@ -5950,6 +5951,10 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             ui->controls.steam_off = !ui->controls.steam_off;
             controls_changed(ui);
             ui->dirty = 1;
+        } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_STEAM_ONLINE) {
+            ui->controls.steam_online = !ui->controls.steam_online;
+            controls_changed(ui);
+            ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_DIRECT_SYSCALLS) {
             ui->controls.direct_syscalls = !ui->controls.direct_syscalls;
             controls_changed(ui);
@@ -6638,7 +6643,8 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 Pc5Controls chosen;
                 char why[PC5_ERROR];
                 pc5_controls_load(ui->root, ui->launch_id, &chosen);
-                int changed = pc5_steam_prepare(ui->root, ui->launch_id, game_dir, program, ui->app, !chosen.steam_off, why,
+                int steam_mode = chosen.steam_off ? 0 : (chosen.steam_online ? 2 : 1);
+                int changed = pc5_steam_prepare(ui->root, ui->launch_id, game_dir, program, ui->app, steam_mode, why,
                                                 sizeof(why));
                 if (changed < 0) say(ui, "PC5 problem steam %s: %s", ui->launch_id, why);
                 else if (changed) say(ui, "PC5 steam emulator %s changed=%d", chosen.steam_off ? "off" : "on", changed);
@@ -7794,6 +7800,12 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
                                        : T("Stands in for Steam, which the game asks for; Off if it misbehaves");
         *value = ui->controls.steam_off ? T("Off") : T("Auto");
         break;
+    case GR_STEAM_ONLINE:
+        *label = T("Steam Online");
+        *text = ui->controls.steam_online ? T("Uses your signed-in Steam account for real Valve multiplayer tickets")
+                                          : T("Offline Steam emulator only; turn On for online Steam multiplayer");
+        *value = ui->controls.steam_online ? T("On") : T("Off");
+        break;
     case GR_DIRECT_SYSCALLS:
         *label = T("Direct system calls");
         *text = ui->controls.direct_syscalls ? T("Calls the game makes to the system reach Wine; the rest go slower")
@@ -7949,6 +7961,11 @@ static int setting_about(Pc5Ui *ui, GameRow row, const char *lines[6])
         lines[n++] = T("Auto: the game starts as if Steam were running, offline.");
         lines[n++] = T("Off: the game's own Steam files are used. It won't find Steam and may not start; only for a game that misbehaves with Auto.");
         break;
+    case GR_STEAM_ONLINE:
+        lines[n++] = T("Lets supported Steam multiplayer games sign in online using your Steam account in PC5, without running steam.exe.");
+        lines[n++] = T("Off: stays offline with the Steam emulator (fastest startup, keeps offline saves untouched).");
+        lines[n++] = T("On: connects to Steam while the game runs and issues real Valve Auth Session Tickets. Requires Steam sign-in in PC5.");
+        break;
     case GR_KNOWN:
         lines[n++] = T("A player who got this game running put their settings in the game compatibility list (Report it works).");
         lines[n++] = T("Choose it to see what they changed, and use the same settings. The game's other settings stay as they are.");
@@ -8013,7 +8030,7 @@ static void game_menu_screen(Pc5Ui *ui, Pc5Canvas *c, int chosen)
     }
     GameRow row = chosen >= 0 && chosen < count ? rows[chosen] : GR_PLAY;
     int changes = row == GR_CONTROLLER || row == GR_FRAMEGEN || row == GR_FPS_CAP || row == GR_RESOLUTION || row == GR_ASPECT ||
-                  row == GR_MEMORY || row == GR_VIDEO_MEMORY || row == GR_CPU_SHARING || row == GR_CPU_CORES || row == GR_HOME || row == GR_STEAM || row == GR_DIRECT_SYSCALLS ||
+                  row == GR_MEMORY || row == GR_VIDEO_MEMORY || row == GR_CPU_SHARING || row == GR_CPU_CORES || row == GR_HOME || row == GR_STEAM || row == GR_STEAM_ONLINE || row == GR_DIRECT_SYSCALLS ||
                   row == GR_SOUND;
     const char *about_lines[6];
     int has_about = setting_about(ui, row, about_lines) > 0;
