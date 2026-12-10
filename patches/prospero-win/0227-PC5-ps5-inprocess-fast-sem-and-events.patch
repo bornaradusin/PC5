@@ -1,15 +1,15 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
-Date: Thu, 10 Dec 2026 22:40:00 +0100
+Date: Fri, 11 Dec 2026 00:30:00 +0100
 Subject: [PATCH] PC5: add in-process userspace fast path for unnamed semaphores and events on PS5 (Wine patch 1085b)
 
-Keep unnamed, non-inheritable Semaphores and Events in a per-process
-pthread_mutex/pthread_cond table (ps5_fast_sem), including WaitAny
-WaitForMultipleObjects (count 2..4), reducing wineserver traffic ~10x
-in heavy job-system engines such as Modern Warfare 4.
+Keep unnamed, non-inheritable Semaphores and Events in a 4096-slot
+in-process table (ps5_fast_sem) backed by 64 striped pthread_mutex/cond
+pairs (128 kernel objects instead of 8192, preventing libkernel pthread
+exhaustion in heavy multi-threaded UE5 games like Phantom Blade Zero).
 ---
- wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch | 585 ++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 585 insertions(+)
+ wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch | 611 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 611 insertions(+)
  create mode 100644 wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch
 
 diff --git a/wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch b/wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch
@@ -17,15 +17,14 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch
-@@ -0,0 +1,585 @@
+@@ -0,0 +1,611 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
-+Date: Thu, 10 Dec 2026 22:40:00 +0100
++Date: Fri, 11 Dec 2026 00:30:00 +0100
 +Subject: [PATCH] ntdll: PS5: add in-process userspace fast path for unnamed semaphores and events.
 +
-+Implement ps5_fast_sem in sync.c and clean up slots on close in server.c.
-+Unnamed, non-inheritable semaphores and events stay in-process until
-+demoted to wineserver (e.g. by async I/O or handle duplication in 1086).
++Implement 4096-slot ps5_fast_sem with 64 striped locks/conds in sync.c
++and clean up slots on close in server.c.
 +---
 +diff --git a/dlls/ntdll/unix/server.c b/dlls/ntdll/unix/server.c
 +index ed7f10b..71d70c1 100644
@@ -43,40 +42,56 @@ index 0000000..1111111
 +     uintptr_t *slot = shared_mutex_slot( wine_server_obj_handle( handle ), 0 );
 +     server_clear_shared_sync_slot(handle);
 +diff --git a/dlls/ntdll/unix/sync.c b/dlls/ntdll/unix/sync.c
-+index b9a77e9..5bc8b7f 100644
++index b9a77e9..23ae336 100644
 +--- a/dlls/ntdll/unix/sync.c
 ++++ b/dlls/ntdll/unix/sync.c
-+@@ -961,6 +961,158 @@ done:
++@@ -961,6 +961,177 @@ done:
 + }
 + 
 + 
 ++#ifdef __PROSPERO__
 ++#define PS5_FSEM_SLOTS 4096
+++#define PS5_FSEM_LOCKS 64
 ++#define PS5_FSEM_MAX_LINKS 32
 ++struct ps5_fast_sem
 ++{
-++    pthread_mutex_t lock;
-++    pthread_cond_t  cond;
 ++    HANDLE          handle;
 ++    int             state;   /* 0 = free, 1 = fast in-process, 2 = demoted */
 ++    int             kind;    /* 0 = semaphore, 1 = auto-reset event, 2 = manual-reset event */
 ++    LONG            count;
 ++    LONG            max;
 ++    int             linked_cnt;
-++    struct ps5_fast_sem *linked[PS5_FSEM_MAX_LINKS];
+++    unsigned short  linked[PS5_FSEM_MAX_LINKS]; /* stripe indices (0..PS5_FSEM_LOCKS-1) */
 ++};
 ++
 ++static struct ps5_fast_sem ps5_fast_sems[PS5_FSEM_SLOTS];
+++static pthread_mutex_t ps5_fast_locks[PS5_FSEM_LOCKS];
+++static pthread_cond_t  ps5_fast_conds[PS5_FSEM_LOCKS];
 ++static pthread_once_t ps5_fast_sem_once = PTHREAD_ONCE_INIT;
 ++
 ++static void ps5_fast_sem_init_all( void )
 ++{
 ++    unsigned int i;
-++    for (i = 0; i < ARRAY_SIZE(ps5_fast_sems); i++)
+++    for (i = 0; i < PS5_FSEM_LOCKS; i++)
 ++    {
-++        pthread_mutex_init( &ps5_fast_sems[i].lock, NULL );
-++        pthread_cond_init( &ps5_fast_sems[i].cond, NULL );
+++        pthread_mutex_init( &ps5_fast_locks[i], NULL );
+++        pthread_cond_init( &ps5_fast_conds[i], NULL );
 ++    }
+++}
+++
+++static inline unsigned int ps5_fast_sem_stripe( const struct ps5_fast_sem *s )
+++{
+++    return (unsigned int)((s - ps5_fast_sems) & (PS5_FSEM_LOCKS - 1));
+++}
+++
+++static inline pthread_mutex_t *ps5_fast_sem_lock( const struct ps5_fast_sem *s )
+++{
+++    return &ps5_fast_locks[ps5_fast_sem_stripe( s )];
+++}
+++
+++static inline pthread_cond_t *ps5_fast_sem_cond( const struct ps5_fast_sem *s )
+++{
+++    return &ps5_fast_conds[ps5_fast_sem_stripe( s )];
 ++}
 ++
 ++static inline struct ps5_fast_sem *ps5_fast_sem_slot( HANDLE h )
@@ -85,24 +100,27 @@ index 0000000..1111111
 ++    return &ps5_fast_sems[(v >> 2) & (PS5_FSEM_SLOTS - 1)];
 ++}
 ++
-++static void ps5_fast_sem_wake_links( struct ps5_fast_sem **links, int n )
+++static void ps5_fast_sem_wake_links( const unsigned short *links, int n )
 ++{
 ++    int i;
 ++    for (i = 0; i < n; i++)
 ++    {
-++        pthread_mutex_lock( &links[i]->lock );
-++        pthread_cond_broadcast( &links[i]->cond );
-++        pthread_mutex_unlock( &links[i]->lock );
+++        unsigned int st = links[i];
+++        pthread_mutex_lock( &ps5_fast_locks[st] );
+++        pthread_cond_broadcast( &ps5_fast_conds[st] );
+++        pthread_mutex_unlock( &ps5_fast_locks[st] );
 ++    }
 ++}
 ++
-++static BOOL ps5_fast_sem_add_link_locked( struct ps5_fast_sem *s, struct ps5_fast_sem *target )
+++static BOOL ps5_fast_sem_add_link_locked( struct ps5_fast_sem *s, const struct ps5_fast_sem *target )
 ++{
+++    unsigned short st = (unsigned short)ps5_fast_sem_stripe( target );
 ++    int i;
+++    if (st == (unsigned short)ps5_fast_sem_stripe( s )) return TRUE;
 ++    for (i = 0; i < s->linked_cnt; i++)
-++        if (s->linked[i] == target) return TRUE;
+++        if (s->linked[i] == st) return TRUE;
 ++    if (s->linked_cnt >= PS5_FSEM_MAX_LINKS) return FALSE;
-++    s->linked[s->linked_cnt++] = target;
+++    s->linked[s->linked_cnt++] = st;
 ++    return TRUE;
 ++}
 ++
@@ -132,12 +150,12 @@ index 0000000..1111111
 ++void ps5_fast_sem_close( HANDLE h )
 ++{
 ++    struct ps5_fast_sem *s;
-++    struct ps5_fast_sem *links[PS5_FSEM_MAX_LINKS];
+++    unsigned short links[PS5_FSEM_MAX_LINKS];
 ++    int n = 0;
 ++    if (!h) return;
 ++    pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
 ++    s = ps5_fast_sem_slot( h );
-++    pthread_mutex_lock( &s->lock );
+++    pthread_mutex_lock( ps5_fast_sem_lock( s ) );
 ++    if (s->handle == h)
 ++    {
 ++        n = s->linked_cnt;
@@ -145,16 +163,16 @@ index 0000000..1111111
 ++        s->handle = 0;
 ++        s->state = 0;
 ++        s->linked_cnt = 0;
-++        pthread_cond_broadcast( &s->cond );
+++        pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
 ++    }
-++    pthread_mutex_unlock( &s->lock );
+++    pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++    if (n > 0) ps5_fast_sem_wake_links( links, n );
 ++}
 ++
 ++static void ps5_fast_sem_demote( HANDLE h )
 ++{
 ++    struct ps5_fast_sem *s;
-++    struct ps5_fast_sem *links[PS5_FSEM_MAX_LINKS];
+++    unsigned short links[PS5_FSEM_MAX_LINKS];
 ++    int n = 0, kind = 0;
 ++    LONG rem = 0;
 ++    BOOL was_fast = FALSE;
@@ -162,7 +180,7 @@ index 0000000..1111111
 ++    if (!h) return;
 ++    pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
 ++    s = ps5_fast_sem_slot( h );
-++    pthread_mutex_lock( &s->lock );
+++    pthread_mutex_lock( ps5_fast_sem_lock( s ) );
 ++    if (s->handle == h && s->state == 1)
 ++    {
 ++        was_fast = TRUE;
@@ -172,9 +190,9 @@ index 0000000..1111111
 ++        if (n > 0) memcpy( links, s->linked, n * sizeof(links[0]) );
 ++        s->state = 2;
 ++        s->linked_cnt = 0;
-++        pthread_cond_broadcast( &s->cond );
+++        pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
 ++    }
-++    pthread_mutex_unlock( &s->lock );
+++    pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++    if (n > 0) ps5_fast_sem_wake_links( links, n );
 ++    if (was_fast && rem > 0)
 ++    {
@@ -205,7 +223,7 @@ index 0000000..1111111
 + /******************************************************************************
 +  *              NtCreateSemaphore (NTDLL.@)
 +  */
-+@@ -970,6 +1122,9 @@ NTSTATUS WINAPI NtCreateSemaphore( HANDLE *handle, ACCESS_MASK access, const OBJ
++@@ -970,6 +1141,9 @@ NTSTATUS WINAPI NtCreateSemaphore( HANDLE *handle, ACCESS_MASK access, const OBJ
 +     unsigned int ret;
 +     data_size_t len;
 +     struct object_attributes *objattr;
@@ -215,7 +233,7 @@ index 0000000..1111111
 + 
 +     TRACE( "access %#x, name %s, initial %d, max %d\n", access,
 +            attr ? debugstr_us(attr->ObjectName) : "(null)", initial, max );
-+@@ -981,7 +1136,11 @@ NTSTATUS WINAPI NtCreateSemaphore( HANDLE *handle, ACCESS_MASK access, const OBJ
++@@ -981,7 +1155,11 @@ NTSTATUS WINAPI NtCreateSemaphore( HANDLE *handle, ACCESS_MASK access, const OBJ
 +     SERVER_START_REQ( create_semaphore )
 +     {
 +         req->access  = access;
@@ -227,7 +245,7 @@ index 0000000..1111111
 +         req->max     = max;
 +         wine_server_add_data( req, objattr, len );
 +         ret = wine_server_call( req );
-+@@ -990,6 +1149,37 @@ NTSTATUS WINAPI NtCreateSemaphore( HANDLE *handle, ACCESS_MASK access, const OBJ
++@@ -990,6 +1168,37 @@ NTSTATUS WINAPI NtCreateSemaphore( HANDLE *handle, ACCESS_MASK access, const OBJ
 +     SERVER_END_REQ;
 + 
 +     free( objattr );
@@ -238,7 +256,7 @@ index 0000000..1111111
 ++        BOOL installed = FALSE;
 ++        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
 ++        s = ps5_fast_sem_slot( *handle );
-++        pthread_mutex_lock( &s->lock );
+++        pthread_mutex_lock( ps5_fast_sem_lock( s ) );
 ++        if (s->state == 0)
 ++        {
 ++            s->handle = *handle;
@@ -249,7 +267,7 @@ index 0000000..1111111
 ++            s->linked_cnt = 0;
 ++            installed = TRUE;
 ++        }
-++        pthread_mutex_unlock( &s->lock );
+++        pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++        if (!installed && initial > 0)
 ++        {
 ++            SERVER_START_REQ( release_semaphore )
@@ -265,7 +283,7 @@ index 0000000..1111111
 +     return ret;
 + }
 + 
-+@@ -1040,6 +1230,10 @@ NTSTATUS WINAPI NtQuerySemaphore( HANDLE handle, SEMAPHORE_INFORMATION_CLASS cla
++@@ -1040,6 +1249,10 @@ NTSTATUS WINAPI NtQuerySemaphore( HANDLE handle, SEMAPHORE_INFORMATION_CLASS cla
 + 
 +     if (len != sizeof(SEMAPHORE_BASIC_INFORMATION)) return STATUS_INFO_LENGTH_MISMATCH;
 + 
@@ -276,7 +294,7 @@ index 0000000..1111111
 +     if ((ret = inproc_query_semaphore( handle, out )) != STATUS_NOT_IMPLEMENTED)
 +     {
 +         if (!ret && ret_len) *ret_len = sizeof(SEMAPHORE_BASIC_INFORMATION);
-+@@ -1070,6 +1264,38 @@ NTSTATUS WINAPI NtReleaseSemaphore( HANDLE handle, ULONG count, ULONG *previous
++@@ -1070,6 +1283,38 @@ NTSTATUS WINAPI NtReleaseSemaphore( HANDLE handle, ULONG count, ULONG *previous
 + 
 +     TRACE( "handle %p, count %u, prev_count %p\n", handle, count, previous );
 + 
@@ -286,36 +304,36 @@ index 0000000..1111111
 ++        struct ps5_fast_sem *s;
 ++        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
 ++        s = ps5_fast_sem_slot( handle );
-++        pthread_mutex_lock( &s->lock );
+++        pthread_mutex_lock( ps5_fast_sem_lock( s ) );
 ++        if (s->handle == handle && s->state == 1 && s->kind == 0)
 ++        {
 ++            LONG prev = s->count;
 ++            if ((ULONG)prev + count > (ULONG)s->max)
 ++            {
-++                pthread_mutex_unlock( &s->lock );
+++                pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++                return STATUS_SEMAPHORE_LIMIT_EXCEEDED;
 ++            }
 ++            s->count = prev + (LONG)count;
-++            if (count == 1) pthread_cond_signal( &s->cond );
-++            else pthread_cond_broadcast( &s->cond );
+++            if (count == 1) pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
+++            else pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
 ++            {
-++                struct ps5_fast_sem *links[PS5_FSEM_MAX_LINKS];
+++                unsigned short links[PS5_FSEM_MAX_LINKS];
 ++                int n = s->linked_cnt;
 ++                if (n > 0) memcpy( links, s->linked, n * sizeof(links[0]) );
-++                pthread_mutex_unlock( &s->lock );
+++                pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++                if (n > 0) ps5_fast_sem_wake_links( links, n );
 ++            }
 ++            if (previous) *previous = (ULONG)prev;
 ++            return STATUS_SUCCESS;
 ++        }
-++        pthread_mutex_unlock( &s->lock );
+++        pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++    }
 ++#endif
 ++
 +     if ((ret = inproc_release_semaphore( handle, count, previous )) != STATUS_NOT_IMPLEMENTED)
 +         return ret;
 + 
-+@@ -1102,6 +1328,9 @@ NTSTATUS WINAPI NtCreateEvent( HANDLE *handle, ACCESS_MASK access, const OBJECT_
++@@ -1102,6 +1347,9 @@ NTSTATUS WINAPI NtCreateEvent( HANDLE *handle, ACCESS_MASK access, const OBJECT_
 +     unsigned int ret;
 +     data_size_t len;
 +     struct object_attributes *objattr;
@@ -325,7 +343,7 @@ index 0000000..1111111
 + 
 +     TRACE( "access %#x, name %s, type %u, state %u\n", access,
 +            attr ? debugstr_us(attr->ObjectName) : "(null)", type, state );
-+@@ -1114,7 +1343,11 @@ NTSTATUS WINAPI NtCreateEvent( HANDLE *handle, ACCESS_MASK access, const OBJECT_
++@@ -1114,7 +1362,11 @@ NTSTATUS WINAPI NtCreateEvent( HANDLE *handle, ACCESS_MASK access, const OBJECT_
 +     {
 +         req->access = access;
 +         req->manual_reset = (type == NotificationEvent);
@@ -337,7 +355,7 @@ index 0000000..1111111
 +         wine_server_add_data( req, objattr, len );
 +         ret = wine_server_call( req );
 +         *handle = wine_server_ptr_handle( reply->handle );
-+@@ -1122,6 +1355,37 @@ NTSTATUS WINAPI NtCreateEvent( HANDLE *handle, ACCESS_MASK access, const OBJECT_
++@@ -1122,6 +1374,37 @@ NTSTATUS WINAPI NtCreateEvent( HANDLE *handle, ACCESS_MASK access, const OBJECT_
 +     SERVER_END_REQ;
 + 
 +     free( objattr );
@@ -348,7 +366,7 @@ index 0000000..1111111
 ++        BOOL installed = FALSE;
 ++        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
 ++        s = ps5_fast_sem_slot( *handle );
-++        pthread_mutex_lock( &s->lock );
+++        pthread_mutex_lock( ps5_fast_sem_lock( s ) );
 ++        if (s->state == 0)
 ++        {
 ++            s->handle = *handle;
@@ -359,7 +377,7 @@ index 0000000..1111111
 ++            s->linked_cnt = 0;
 ++            installed = TRUE;
 ++        }
-++        pthread_mutex_unlock( &s->lock );
+++        pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++        if (!installed && state)
 ++        {
 ++            SERVER_START_REQ( event_op )
@@ -375,7 +393,7 @@ index 0000000..1111111
 +     return ret;
 + }
 + 
-+@@ -1162,6 +1426,31 @@ NTSTATUS WINAPI NtSetEvent( HANDLE handle, LONG *prev_state )
++@@ -1162,6 +1445,31 @@ NTSTATUS WINAPI NtSetEvent( HANDLE handle, LONG *prev_state )
 + 
 +     TRACE( "handle %p, prev_state %p\n", handle, prev_state );
 + 
@@ -385,29 +403,29 @@ index 0000000..1111111
 ++        struct ps5_fast_sem *s;
 ++        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
 ++        s = ps5_fast_sem_slot( handle );
-++        pthread_mutex_lock( &s->lock );
+++        pthread_mutex_lock( ps5_fast_sem_lock( s ) );
 ++        if (s->handle == handle && s->state == 1 && (s->kind == 1 || s->kind == 2))
 ++        {
 ++            LONG prev = s->count;
-++            struct ps5_fast_sem *links[PS5_FSEM_MAX_LINKS];
+++            unsigned short links[PS5_FSEM_MAX_LINKS];
 ++            int n = s->linked_cnt;
 ++            if (n > 0) memcpy( links, s->linked, n * sizeof(links[0]) );
 ++            s->count = 1;
-++            if (s->kind == 2) pthread_cond_broadcast( &s->cond );
-++            else pthread_cond_signal( &s->cond );
-++            pthread_mutex_unlock( &s->lock );
+++            if (s->kind == 2) pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
+++            else pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
+++            pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++            if (n > 0) ps5_fast_sem_wake_links( links, n );
 ++            if (prev_state) *prev_state = prev;
 ++            return STATUS_SUCCESS;
 ++        }
-++        pthread_mutex_unlock( &s->lock );
+++        pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++    }
 ++#endif
 ++
 +     if ((ret = inproc_set_event( handle, prev_state )) != STATUS_NOT_IMPLEMENTED)
 +         return ret;
 + 
-+@@ -1201,6 +1490,25 @@ NTSTATUS WINAPI NtResetEvent( HANDLE handle, LONG *prev_state )
++@@ -1201,6 +1509,25 @@ NTSTATUS WINAPI NtResetEvent( HANDLE handle, LONG *prev_state )
 + 
 +     TRACE( "handle %p, prev_state %p\n", handle, prev_state );
 + 
@@ -417,23 +435,23 @@ index 0000000..1111111
 ++        struct ps5_fast_sem *s;
 ++        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
 ++        s = ps5_fast_sem_slot( handle );
-++        pthread_mutex_lock( &s->lock );
+++        pthread_mutex_lock( ps5_fast_sem_lock( s ) );
 ++        if (s->handle == handle && s->state == 1 && (s->kind == 1 || s->kind == 2))
 ++        {
 ++            LONG prev = s->count;
 ++            s->count = 0;
-++            pthread_mutex_unlock( &s->lock );
+++            pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++            if (prev_state) *prev_state = prev;
 ++            return STATUS_SUCCESS;
 ++        }
-++        pthread_mutex_unlock( &s->lock );
+++        pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++    }
 ++#endif
 ++
 +     if ((ret = inproc_reset_event( handle, prev_state )) != STATUS_NOT_IMPLEMENTED)
 +         return ret;
 + 
-+@@ -1241,6 +1549,10 @@ NTSTATUS WINAPI NtPulseEvent( HANDLE handle, LONG *prev_state )
++@@ -1241,6 +1568,10 @@ NTSTATUS WINAPI NtPulseEvent( HANDLE handle, LONG *prev_state )
 + 
 +     TRACE( "handle %p, prev_state %p\n", handle, prev_state );
 + 
@@ -444,7 +462,7 @@ index 0000000..1111111
 +     if ((ret = inproc_pulse_event( handle, prev_state )) != STATUS_NOT_IMPLEMENTED)
 +         return ret;
 + 
-+@@ -1275,6 +1587,10 @@ NTSTATUS WINAPI NtQueryEvent( HANDLE handle, EVENT_INFORMATION_CLASS class,
++@@ -1275,6 +1606,10 @@ NTSTATUS WINAPI NtQueryEvent( HANDLE handle, EVENT_INFORMATION_CLASS class,
 + 
 +     if (len != sizeof(EVENT_BASIC_INFORMATION)) return STATUS_INFO_LENGTH_MISMATCH;
 + 
@@ -455,16 +473,17 @@ index 0000000..1111111
 +     if ((ret = inproc_query_event( handle, out )) != STATUS_NOT_IMPLEMENTED)
 +     {
 +         if (!ret && ret_len) *ret_len = sizeof(EVENT_BASIC_INFORMATION);
-+@@ -2348,6 +2664,83 @@ NTSTATUS WINAPI NtWaitForMultipleObjects( DWORD count, const HANDLE *handles, WA
++@@ -2348,6 +2683,91 @@ NTSTATUS WINAPI NtWaitForMultipleObjects( DWORD count, const HANDLE *handles, WA
 +         if (is_pseudo_handle( handles[i] )) return STATUS_INVALID_HANDLE;
 +     }
 + 
 ++#ifdef __PROSPERO__
 ++    if (!alertable && type == WaitAny && count >= 2 && count <= 4)
 ++    {
-++        struct ps5_fast_sem *slots[4], *ord[4];
+++        struct ps5_fast_sem *slots[4];
 ++        struct timespec ts;
 ++        int tmode = ps5_fast_sem_to_timespec( timeout, &ts );
+++        unsigned int stripes[4], uniq[4], uniq_n = 0, s0;
 ++        BOOL ok = TRUE;
 ++        DWORD j, k;
 ++
@@ -473,28 +492,34 @@ index 0000000..1111111
 ++        {
 ++            if (!handles[j]) { ok = FALSE; break; }
 ++            slots[j] = ps5_fast_sem_slot( handles[j] );
-++            ord[j] = slots[j];
+++            stripes[j] = ps5_fast_sem_stripe( slots[j] );
 ++            for (k = 0; k < j; k++)
 ++                if (slots[k] == slots[j]) { ok = FALSE; break; }
 ++            if (!ok) break;
 ++        }
 ++        if (ok)
 ++        {
-++            /* Sort ord[] by pointer address for deadlock-free lock ordering */
+++            s0 = stripes[0];
 ++            for (j = 0; j < count; j++)
-++                for (k = j + 1; k < count; k++)
-++                    if (ord[k] < ord[j]) { struct ps5_fast_sem *tmp = ord[j]; ord[j] = ord[k]; ord[k] = tmp; }
+++            {
+++                BOOL dup = FALSE;
+++                for (k = 0; k < uniq_n; k++) if (uniq[k] == stripes[j]) { dup = TRUE; break; }
+++                if (!dup) uniq[uniq_n++] = stripes[j];
+++            }
+++            for (j = 0; j < uniq_n; j++)
+++                for (k = j + 1; k < uniq_n; k++)
+++                    if (uniq[k] < uniq[j]) { unsigned int tmp = uniq[j]; uniq[j] = uniq[k]; uniq[k] = tmp; }
 ++
 ++            for (;;)
 ++            {
 ++                int wrc;
 ++                BOOL all_fast = TRUE;
-++                for (j = 0; j < count; j++) pthread_mutex_lock( &ord[j]->lock );
+++                for (j = 0; j < uniq_n; j++) pthread_mutex_lock( &ps5_fast_locks[uniq[j]] );
 ++                for (j = 0; j < count; j++)
 ++                    if (slots[j]->handle != handles[j] || slots[j]->state != 1) { all_fast = FALSE; break; }
 ++                if (!all_fast)
 ++                {
-++                    for (j = count; j > 0; j--) pthread_mutex_unlock( &ord[j - 1]->lock );
+++                    for (j = uniq_n; j > 0; j--) pthread_mutex_unlock( &ps5_fast_locks[uniq[j - 1]] );
 ++                    break;
 ++                }
 ++                for (j = 0; j < count; j++)
@@ -502,33 +527,34 @@ index 0000000..1111111
 ++                    if (slots[j]->count > 0)
 ++                    {
 ++                        if (slots[j]->kind != 2) slots[j]->count--;
-++                        for (k = count; k > 0; k--) pthread_mutex_unlock( &ord[k - 1]->lock );
+++                        for (k = uniq_n; k > 0; k--) pthread_mutex_unlock( &ps5_fast_locks[uniq[k - 1]] );
 ++                        return STATUS_WAIT_0 + j;
 ++                    }
 ++                }
 ++                if (tmode < 0)
 ++                {
-++                    for (k = count; k > 0; k--) pthread_mutex_unlock( &ord[k - 1]->lock );
+++                    for (k = uniq_n; k > 0; k--) pthread_mutex_unlock( &ps5_fast_locks[uniq[k - 1]] );
 ++                    return STATUS_TIMEOUT;
 ++                }
 ++                for (j = 1; j < count; j++)
 ++                    if (!ps5_fast_sem_add_link_locked( slots[j], slots[0] )) { all_fast = FALSE; break; }
 ++                if (!all_fast)
 ++                {
-++                    for (k = count; k > 0; k--) pthread_mutex_unlock( &ord[k - 1]->lock );
+++                    for (k = uniq_n; k > 0; k--) pthread_mutex_unlock( &ps5_fast_locks[uniq[k - 1]] );
 ++                    break;
 ++                }
-++                /* Unlock all except slots[0], then wait on slots[0]->cond */
-++                for (j = 1; j < count; j++) pthread_mutex_unlock( &slots[j]->lock );
-++                if (tmode == 0) wrc = pthread_cond_wait( &slots[0]->cond, &slots[0]->lock );
-++                else wrc = pthread_cond_timedwait( &slots[0]->cond, &slots[0]->lock, &ts );
+++                /* Unlock all unique stripes except s0, then wait on ps5_fast_conds[s0] */
+++                for (j = uniq_n; j > 0; j--)
+++                    if (uniq[j - 1] != s0) pthread_mutex_unlock( &ps5_fast_locks[uniq[j - 1]] );
+++                if (tmode == 0) wrc = pthread_cond_wait( &ps5_fast_conds[s0], &ps5_fast_locks[s0] );
+++                else wrc = pthread_cond_timedwait( &ps5_fast_conds[s0], &ps5_fast_locks[s0], &ts );
 ++                if (slots[0]->handle == handles[0] && slots[0]->state == 1 && slots[0]->count > 0)
 ++                {
 ++                    if (slots[0]->kind != 2) slots[0]->count--;
-++                    pthread_mutex_unlock( &slots[0]->lock );
+++                    pthread_mutex_unlock( &ps5_fast_locks[s0] );
 ++                    return STATUS_WAIT_0;
 ++                }
-++                pthread_mutex_unlock( &slots[0]->lock );
+++                pthread_mutex_unlock( &ps5_fast_locks[s0] );
 ++                if (wrc == ETIMEDOUT) return STATUS_TIMEOUT;
 ++            }
 ++        }
@@ -539,7 +565,7 @@ index 0000000..1111111
 +     if ((ret = inproc_wait( count, handles, type, alertable, timeout )) != STATUS_NOT_IMPLEMENTED)
 +     {
 +         TRACE( "-> %#x\n", ret );
-+@@ -2375,6 +2768,51 @@ NTSTATUS WINAPI NtWaitForSingleObject( HANDLE handle, BOOLEAN alertable, const L
++@@ -2375,6 +2795,51 @@ NTSTATUS WINAPI NtWaitForSingleObject( HANDLE handle, BOOLEAN alertable, const L
 + 
 +     TRACE( "handle %p, alertable %u, timeout %s\n", handle, alertable, debugstr_timeout(timeout) );
 + 
@@ -555,43 +581,43 @@ index 0000000..1111111
 ++        int tmode = ps5_fast_sem_to_timespec( timeout, &ts );
 ++        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
 ++        s = ps5_fast_sem_slot( handle );
-++        pthread_mutex_lock( &s->lock );
+++        pthread_mutex_lock( ps5_fast_sem_lock( s ) );
 ++        while (s->handle == handle && s->state == 1)
 ++        {
 ++            int wrc;
 ++            if (s->count > 0)
 ++            {
 ++                if (s->kind != 2) s->count--;
-++                pthread_mutex_unlock( &s->lock );
+++                pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++                return STATUS_WAIT_0;
 ++            }
 ++            if (tmode < 0)
 ++            {
-++                pthread_mutex_unlock( &s->lock );
+++                pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++                return STATUS_TIMEOUT;
 ++            }
-++            if (tmode == 0) wrc = pthread_cond_wait( &s->cond, &s->lock );
-++            else wrc = pthread_cond_timedwait( &s->cond, &s->lock, &ts );
+++            if (tmode == 0) wrc = pthread_cond_wait( ps5_fast_sem_cond( s ), ps5_fast_sem_lock( s ) );
+++            else wrc = pthread_cond_timedwait( ps5_fast_sem_cond( s ), ps5_fast_sem_lock( s ), &ts );
 ++            if (wrc == ETIMEDOUT)
 ++            {
 ++                if (s->handle == handle && s->state == 1 && s->count > 0)
 ++                {
 ++                    if (s->kind != 2) s->count--;
-++                    pthread_mutex_unlock( &s->lock );
+++                    pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++                    return STATUS_WAIT_0;
 ++                }
-++                pthread_mutex_unlock( &s->lock );
+++                pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++                return STATUS_TIMEOUT;
 ++            }
 ++        }
-++        pthread_mutex_unlock( &s->lock );
+++        pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
 ++    }
 ++#endif
 ++
 +     if ((ret = inproc_wait( 1, &handle, WaitAny, alertable, timeout )) != STATUS_NOT_IMPLEMENTED)
 +     {
 +         TRACE( "-> %#x\n", ret );
-+@@ -2415,6 +2853,11 @@ NTSTATUS WINAPI NtSignalAndWaitForSingleObject( HANDLE signal, HANDLE wait,
++@@ -2415,6 +2880,11 @@ NTSTATUS WINAPI NtSignalAndWaitForSingleObject( HANDLE signal, HANDLE wait,
 + 
 +     if (!signal) return STATUS_INVALID_HANDLE;
 + 

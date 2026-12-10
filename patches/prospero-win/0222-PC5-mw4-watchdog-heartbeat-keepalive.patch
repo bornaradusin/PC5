@@ -1,14 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
-Date: Thu, 10 Dec 2026 22:40:00 +0100
+Date: Fri, 11 Dec 2026 00:30:00 +0100
 Subject: [PATCH] PC5: suppress MW4 background watchdog self-termination and keep heartbeat alive (Wine patch 1085)
 
 Park MW4's background anti-tamper thread (tid=40) on NtTerminateProcess(-1/NULL, 0)
 and refresh its validated heartbeat timestamp when tid=36 queries
-NtQueryInformationThread(ThreadIsTerminated).
+NtQueryInformationThread(ThreadIsTerminated), strictly gated to sp26-cod.exe.
 ---
- wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch | 97 ++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 97 insertions(+)
+ wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch | 125 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 125 insertions(+)
  create mode 100644 wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch
 
 diff --git a/wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch b/wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch
@@ -16,28 +16,30 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,125 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
-+Date: Thu, 10 Dec 2026 22:40:00 +0100
++Date: Fri, 11 Dec 2026 00:30:00 +0100
 +Subject: [PATCH] ntdll: Suppress MW4 background watchdog self-termination and keep heartbeat alive.
 +
-+Park tid=40 on NtTerminateProcess(NULL/current, 0), avoid suspending other
-+threads from tid=40, and refresh the validated heartbeat timestamp at
-+[r13+0x00] when tid=36 queries ThreadIsTerminated on tid=40.
++Strictly gated to sp26-cod.exe via ps5_is_mw4_process() so other games
++are unaffected.
 +---
 +diff --git a/dlls/ntdll/unix/process.c b/dlls/ntdll/unix/process.c
-+index 8c0e2c7..326330e 100644
++index 8c0e2c7..d4c293b 100644
 +--- a/dlls/ntdll/unix/process.c
 ++++ b/dlls/ntdll/unix/process.c
-+@@ -1207,6 +1207,12 @@ NTSTATUS WINAPI NtTerminateProcess( HANDLE handle, LONG exit_code )
++@@ -1207,6 +1207,15 @@ NTSTATUS WINAPI NtTerminateProcess( HANDLE handle, LONG exit_code )
 +     unsigned int ret;
 +     BOOL self;
 + 
-++    if (GetCurrentThreadId() == 40 && exit_code == 0 && (!handle || handle == GetCurrentProcess()))
 ++    {
-++        fprintf( stderr, "wine-ps5: suppressing tid=40 NtTerminateProcess(%p, 0)\n", handle );
-++        for (;;) sleep( 60 );
+++        extern BOOL ps5_is_mw4_process( void );
+++        if (GetCurrentThreadId() == 40 && exit_code == 0 && (!handle || handle == GetCurrentProcess()) && ps5_is_mw4_process())
+++        {
+++            fprintf( stderr, "wine-ps5: suppressing tid=40 NtTerminateProcess(%p, 0)\n", handle );
+++            for (;;) sleep( 60 );
+++        }
 ++    }
 ++
 + #ifdef __PROSPERO__
@@ -61,14 +63,40 @@ index 0000000..1111111
 + {
 +     InterlockedExchange( &ps5_dr_lock, 0 );
 +diff --git a/dlls/ntdll/unix/thread.c b/dlls/ntdll/unix/thread.c
-+index 68ad921..ab84761 100644
++index 68ad921..8baf749 100644
 +--- a/dlls/ntdll/unix/thread.c
 ++++ b/dlls/ntdll/unix/thread.c
-+@@ -1759,6 +1759,12 @@ NTSTATUS WINAPI NtSuspendThread( HANDLE handle, ULONG *count )
++@@ -1752,6 +1752,25 @@ NTSTATUS WINAPI NtOpenThread( HANDLE *handle, ACCESS_MASK access,
++ }
++ 
++ 
+++BOOL ps5_is_mw4_process( void )
+++{
+++    static int cached = -1;
+++    if (cached < 0)
+++    {
+++        int i, found = 0;
+++        for (i = 0; main_argv && main_argv[i]; i++)
+++        {
+++            if (strstr( main_argv[i], "sp26-cod" ) || strstr( main_argv[i], "SP26-COD" ))
+++            {
+++                found = 1;
+++                break;
+++            }
+++        }
+++        cached = found;
+++    }
+++    return cached != 0;
+++}
+++
++ /******************************************************************************
++  *              NtSuspendThread   (NTDLL.@)
++  */
++@@ -1759,6 +1778,12 @@ NTSTATUS WINAPI NtSuspendThread( HANDLE handle, ULONG *count )
 + {
 +     unsigned int ret;
 + 
-++    if (GetCurrentThreadId() == 40)
+++    if (GetCurrentThreadId() == 40 && ps5_is_mw4_process())
 ++    {
 ++        if (count) *count = 0;
 ++        return STATUS_SUCCESS;
@@ -77,7 +105,7 @@ index 0000000..1111111
 +     SERVER_START_REQ( suspend_thread )
 +     {
 +         req->handle = wine_server_obj_handle( handle );
-+@@ -2396,15 +2402,34 @@ NTSTATUS WINAPI NtQueryInformationThread( HANDLE handle, THREADINFOCLASS class,
++@@ -2396,15 +2421,34 @@ NTSTATUS WINAPI NtQueryInformationThread( HANDLE handle, THREADINFOCLASS class,
 + 
 +     case ThreadIsTerminated:
 +     {
@@ -97,7 +125,7 @@ index 0000000..1111111
 ++            }
 +         }
 +         SERVER_END_REQ;
-++        if (target_tid == 40 && GetCurrentThreadId() == 36)
+++        if (target_tid == 40 && GetCurrentThreadId() == 36 && ps5_is_mw4_process())
 ++        {
 ++            extern ULONG_PTR ps5_get_frame_r13( void );
 ++            ULONG_PTR r13 = ps5_get_frame_r13();

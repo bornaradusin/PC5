@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 00:20:00 +0100
+Subject: [PATCH] vkd3d: Drain GPU and retry once on vkAllocateMemory OOM
+
+On unified-memory consoles (PS5), level transitions and respawns in heavy
+UE5 titles (such as Phantom Blade Zero) can request a new 64 MiB heap while
+freed resources from the previous frame are still pending GPU retirement.
+Wait for the device to go idle and retry vkAllocateMemory once before
+returning E_OUTOFMEMORY.
+---
+diff --git a/libs/vkd3d/memory.c b/libs/vkd3d/memory.c
+index ef0bb46..91e9927 100644
+--- a/libs/vkd3d/memory.c
++++ b/libs/vkd3d/memory.c
+@@ -992,6 +992,14 @@ static HRESULT vkd3d_try_allocate_device_memory(struct d3d12_device *device,
+     vkd3d_address_binding_tracker_mark_user_thread();
+ 
+     vr = VK_CALL(vkAllocateMemory(device->vk_device, &allocate_info, NULL, &allocation->vk_memory));
++    if (vr == VK_ERROR_OUT_OF_DEVICE_MEMORY || vr == VK_ERROR_OUT_OF_HOST_MEMORY)
++    {
++        /* On unified-memory consoles (PS5), a level reload / respawn can request
++         * a large heap while freed resources from the previous frame are still
++         * waiting on GPU retirement. Drain the device and retry once. */
++        VK_CALL(vkDeviceWaitIdle(device->vk_device));
++        vr = VK_CALL(vkAllocateMemory(device->vk_device, &allocate_info, NULL, &allocation->vk_memory));
++    }
+ 
+     if (vr == VK_SUCCESS)
+     {

@@ -90,7 +90,7 @@ index 00000000..11111111
 ++void ps5_fast_sem_demote( HANDLE h )
 + {
 +     struct ps5_fast_sem *s;
-+     struct ps5_fast_sem *links[PS5_FSEM_MAX_LINKS];
++     unsigned short links[PS5_FSEM_MAX_LINKS];
 +diff --git a/dlls/ntdll/unix/unix_private.h b/dlls/ntdll/unix/unix_private.h
 +--- a/dlls/ntdll/unix/unix_private.h
 ++++ b/dlls/ntdll/unix/unix_private.h
