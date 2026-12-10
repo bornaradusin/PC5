@@ -16,5 +16,7 @@
 #define MBEDTLS_ENTROPY_HARDWARE_ALT   /* mbedtls_hardware_poll, from the system's generator */
 #define MBEDTLS_PLATFORM_GMTIME_R_ALT  /* mbedtls_platform_gmtime_r, PC5's own */
 #define MBEDTLS_PLATFORM_MEMORY        /* its memory from pc5_alloc, set by pc5_net.c */
+#define MBEDTLS_THREADING_C            /* downloads run side by side (pc5_net.c): the random */
+#define MBEDTLS_THREADING_PTHREAD      /* generator and PSA's state are shared between them */
 
 #endif

@@ -26,9 +26,11 @@ static int have_ops, crypto_state;     /* crypto_state: 0 not tried, 1 ready, -1
 static mbedtls_entropy_context entropy;
 static mbedtls_ctr_drbg_context drbg;
 static mbedtls_x509_crt roots;
-/* One request at a time: mbedTLS's random generator and PSA state are shared, and the
- * update downloads on a thread of its own while the screens may ask for a cover. */
+/* GETs, requests and the WebSocket: one at a time. Downloads don't take it; they run side by
+ * side, as the random generator and PSA's state lock themselves (MBEDTLS_THREADING_C). */
 static pthread_mutex_t net_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t crypto_lock = PTHREAD_MUTEX_INITIALIZER;   /* the setting up, once */
+static pthread_mutex_t log_lock = PTHREAD_MUTEX_INITIALIZER;      /* a line at a time */
 
 #define USER_AGENT "PC5/" PC5_VERSION " (PS5 homebrew game launcher; +https://github.com/bornaradusin/PC5)"
 
@@ -41,7 +43,9 @@ static void note(const char *format, ...)
     va_start(args, format);
     vsnprintf(line, sizeof(line), format, args);
     va_end(args);
+    pthread_mutex_lock(&log_lock);
     ops.log(line);
+    pthread_mutex_unlock(&log_lock);
 }
 
 /* A name that found no address isn't asked again for a minute, and says so once: on a console
@@ -50,7 +54,9 @@ static void note(const char *format, ...)
  * when the network does. */
 enum { MISSED_NAMES = 8, MISSED_SECONDS = 60 };
 static struct { char host[256]; time_t until; } missed[MISSED_NAMES];
-static pthread_mutex_t missed_lock = PTHREAD_MUTEX_INITIALIZER;
+/* One lookup at a time, as downloads run side by side and the console's resolver was only ever
+ * asked that way; those waiting then see the miss an earlier one recorded. */
+static pthread_mutex_t resolve_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static time_t seconds_now(void)
 {
@@ -61,25 +67,25 @@ static time_t seconds_now(void)
 
 static int resolve_host(const char *host, uint32_t *address)
 {
+    int result = -1, slot = 0;
+    pthread_mutex_lock(&resolve_lock);
     time_t now = seconds_now();
-    int skip = 0;
-    pthread_mutex_lock(&missed_lock);
     for (int i = 0; i < MISSED_NAMES; i++)
-        if (missed[i].until > now && !strcmp(missed[i].host, host)) skip = 1;
-    pthread_mutex_unlock(&missed_lock);
-    if (skip) return -1;
-    if (!ops.resolve(host, address)) return 0;
+        if (missed[i].until > now && !strcmp(missed[i].host, host)) goto out;
+    if (!ops.resolve(host, address)) {
+        result = 0;
+        goto out;
+    }
     note("PC5 net no address for %s (not asked again for %d s)", host, MISSED_SECONDS);
-    pthread_mutex_lock(&missed_lock);
-    int slot = 0;
     for (int i = 0; i < MISSED_NAMES; i++) {
         if (!strcmp(missed[i].host, host)) { slot = i; break; }
         if (missed[i].until < missed[slot].until) slot = i;
     }
     snprintf(missed[slot].host, sizeof(missed[slot].host), "%s", host);
     missed[slot].until = now + MISSED_SECONDS;
-    pthread_mutex_unlock(&missed_lock);
-    return -1;
+out:
+    pthread_mutex_unlock(&resolve_lock);
+    return result;
 }
 
 void pc5_net_init(const Pc5NetOps *platform)
@@ -129,7 +135,7 @@ static void *tls_calloc(size_t count, size_t size)
     return count && size > SIZE_MAX / count ? NULL : pc5_alloc(count * size);
 }
 
-static int crypto_ready(void)
+static int crypto_setup(void)
 {
     if (crypto_state) return crypto_state > 0;
     crypto_state = -1;
@@ -162,6 +168,14 @@ static int crypto_ready(void)
     if (!parsed) return 0;
     crypto_state = 1;
     return 1;
+}
+
+static int crypto_ready(void)
+{
+    pthread_mutex_lock(&crypto_lock);
+    int ready = crypto_setup();
+    pthread_mutex_unlock(&crypto_lock);
+    return ready;
 }
 
 /* Random bytes from mbedTLS's generator (seeded from the console's): 0, or -1. */
@@ -229,15 +243,13 @@ static void tls_close(Tls *t)
     t->sock = -1;
 }
 
-/* Connects, shakes hands and sends "GET path", with an Authorization header when authorization
- * isn't NULL, and extra (whole header lines, each ending in \r\n, checked by the caller) when it
- * isn't NULL: 0, or -1 (closed again). */
-static int tls_get(Tls *t, const char *host, uint16_t port, const char *path, const char *authorization,
-                   const char *extra)
+/* Connects and shakes hands with host:port: 0, or -1 (closed again). bio_context, send_fn and
+ * recv_fn: NULL for the socket's own. */
+static int tls_open(Tls *t, const char *host, uint16_t port, void *bio_context,
+                    int (*send_fn)(void *, const unsigned char *, size_t), int (*recv_fn)(void *, unsigned char *, size_t))
 {
     uint32_t address = 0;
     int r;
-    Pc5Buf request = { 0 };
 
     mbedtls_ssl_init(&t->ssl);
     mbedtls_ssl_config_init(&t->conf);
@@ -247,14 +259,14 @@ static int tls_get(Tls *t, const char *host, uint16_t port, const char *path, co
         note("PC5 net can't connect to %s:%u", host, (unsigned)port);
         goto fail;
     }
-    if ((r = mbedtls_ssl_config_defaults(&t->conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
-                                         MBEDTLS_SSL_PRESET_DEFAULT)))
+    if (mbedtls_ssl_config_defaults(&t->conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM, MBEDTLS_SSL_PRESET_DEFAULT))
         goto fail;
     mbedtls_ssl_conf_authmode(&t->conf, MBEDTLS_SSL_VERIFY_REQUIRED);
     mbedtls_ssl_conf_ca_chain(&t->conf, &roots, NULL);
     mbedtls_ssl_conf_rng(&t->conf, mbedtls_ctr_drbg_random, &drbg);
-    if ((r = mbedtls_ssl_setup(&t->ssl, &t->conf)) || (r = mbedtls_ssl_set_hostname(&t->ssl, host))) goto fail;
-    mbedtls_ssl_set_bio(&t->ssl, &t->sock, bio_send, bio_recv, NULL);
+    if (mbedtls_ssl_setup(&t->ssl, &t->conf) || mbedtls_ssl_set_hostname(&t->ssl, host)) goto fail;
+    mbedtls_ssl_set_bio(&t->ssl, bio_context ? bio_context : &t->sock, send_fn ? send_fn : bio_send,
+                        recv_fn ? recv_fn : bio_recv, NULL);
     while ((r = mbedtls_ssl_handshake(&t->ssl))) {
         if (r != MBEDTLS_ERR_SSL_WANT_READ && r != MBEDTLS_ERR_SSL_WANT_WRITE) {
             char why[120];
@@ -264,26 +276,111 @@ static int tls_get(Tls *t, const char *host, uint16_t port, const char *path, co
             goto fail;
         }
     }
-    if (pc5_buf_printf(&request,
-                       "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\nAccept: */*\r\n%s%s%s%s"
-                       "Accept-Encoding: identity\r\nConnection: close\r\n\r\n", path, host,
-                       authorization ? "Authorization: " : "", authorization ? authorization : "", authorization ? "\r\n" : "",
-                       extra ? extra : ""))
-        goto fail;
-    for (size_t done = 0; done < request.len;) {
-        r = mbedtls_ssl_write(&t->ssl, request.data + done, request.len - done);
-        if (r == MBEDTLS_ERR_SSL_WANT_READ || r == MBEDTLS_ERR_SSL_WANT_WRITE) continue;
-        if (r <= 0) goto fail;
-        done += (size_t)r;
-    }
-    if (request.data) memset(request.data, 0, request.len);   /* the key isn't left in memory */
-    pc5_buf_free(&request);
     return 0;
 fail:
-    if (request.data) memset(request.data, 0, request.len);
-    pc5_buf_free(&request);
     tls_close(t);
     return -1;
+}
+
+static int tls_write_all(Tls *t, const void *data, size_t size)
+{
+    const unsigned char *p = data;
+    for (size_t done = 0; done < size;) {
+        int r = mbedtls_ssl_write(&t->ssl, p + done, size - done);
+        if (r == MBEDTLS_ERR_SSL_WANT_READ || r == MBEDTLS_ERR_SSL_WANT_WRITE) continue;
+        if (r <= 0) return -1;
+        done += (size_t)r;
+    }
+    return 0;
+}
+
+/* Sends "GET path", with an Authorization header when authorization isn't NULL, and extra (whole
+ * header lines, each ending in \r\n, checked by the caller) when it isn't NULL; keep: the
+ * connection is asked to stay open after the answer. 0, or -1. */
+static int send_get(Tls *t, const char *host, const char *path, const char *authorization, const char *extra, int keep)
+{
+    Pc5Buf request = { 0 };
+    int failed = pc5_buf_printf(&request,
+                                "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\nAccept: */*\r\n%s%s%s%s"
+                                "Accept-Encoding: identity\r\n%s\r\n", path, host,
+                                authorization ? "Authorization: " : "", authorization ? authorization : "",
+                                authorization ? "\r\n" : "", extra ? extra : "", keep ? "" : "Connection: close\r\n") ||
+                 tls_write_all(t, request.data, request.len);
+    if (request.data) memset(request.data, 0, request.len);   /* the key isn't left in memory */
+    pc5_buf_free(&request);
+    return failed ? -1 : 0;
+}
+
+/* ---- connections kept for the next download from the same host ------------------------------- */
+
+enum { IDLE_MAX = 8, IDLE_SECONDS = 20 };
+static struct { Tls *tls; char host[256]; uint16_t port; time_t since; } idle[IDLE_MAX];
+static pthread_mutex_t idle_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void connection_free(Tls *t)
+{
+    if (!t) return;
+    tls_close(t);
+    pc5_free(t);
+}
+
+static Tls *connection_open(const char *host, uint16_t port)
+{
+    Tls *t = pc5_alloc(sizeof(Tls));
+    if (t && tls_open(t, host, port, NULL, NULL, NULL)) {
+        pc5_free(t);
+        t = NULL;
+    }
+    return t;
+}
+
+/* A kept connection to host:port that the server hasn't closed, or NULL; those kept too long
+ * are closed. */
+static Tls *idle_take(const char *host, uint16_t port)
+{
+    Tls *found = NULL;
+    time_t now = seconds_now();
+    pthread_mutex_lock(&idle_lock);
+    for (int i = 0; i < IDLE_MAX; i++) {
+        if (!idle[i].tls) continue;
+        int mine = !found && idle[i].port == port && !strcmp(idle[i].host, host);
+        if (now - idle[i].since >= IDLE_SECONDS || (mine && ops.readable && ops.readable(idle[i].tls->sock))) {
+            connection_free(idle[i].tls);
+            idle[i].tls = NULL;
+        } else if (mine) {
+            found = idle[i].tls;
+            idle[i].tls = NULL;
+        }
+    }
+    pthread_mutex_unlock(&idle_lock);
+    return found;
+}
+
+/* Keeps t for later; the one kept longest makes room. */
+static void idle_put(Tls *t, const char *host, uint16_t port)
+{
+    pthread_mutex_lock(&idle_lock);
+    int slot = 0;
+    for (int i = 0; i < IDLE_MAX; i++) {
+        if (!idle[i].tls) { slot = i; break; }
+        if (idle[i].since < idle[slot].since) slot = i;
+    }
+    connection_free(idle[slot].tls);
+    idle[slot].tls = t;
+    snprintf(idle[slot].host, sizeof(idle[slot].host), "%s", host);
+    idle[slot].port = port;
+    idle[slot].since = seconds_now();
+    pthread_mutex_unlock(&idle_lock);
+}
+
+void pc5_net_close_idle(void)
+{
+    pthread_mutex_lock(&idle_lock);
+    for (int i = 0; i < IDLE_MAX; i++) {
+        connection_free(idle[i].tls);
+        idle[i].tls = NULL;
+    }
+    pthread_mutex_unlock(&idle_lock);
 }
 
 /* Up to size bytes of the answer: how many, 0 at its end, -1 on an error. lenient: an
@@ -312,7 +409,8 @@ static int exchange(const char *host, uint16_t port, const char *path, const cha
     Tls t;
     int r;
 
-    if (tls_get(&t, host, port, path, authorization, NULL)) return -1;
+    if (tls_open(&t, host, port, NULL, NULL, NULL)) return -1;
+    if (send_get(&t, host, path, authorization, NULL, 0)) { tls_close(&t); return -1; }
     answer->len = 0;
     for (;;) {
         if (pc5_buf_reserve(answer, 32 * 1024)) { tls_close(&t); return -1; }
@@ -563,34 +661,51 @@ static int stream_body(Stream *s, uint64_t count, const Pc5Sink *sink)
     return 0;
 }
 
-/* One request: its status, the Location of a redirect, and a 200's body to sink. */
+/* The headers read into s->buf, ended where the body begins (s->start): 0, or -1 when no
+ * full headers came. */
+static int stream_headers(Stream *s)
+{
+    for (;;) {
+        s->buf[s->end] = 0;
+        char *end = s->end ? strstr((char *)s->buf, "\r\n\r\n") : NULL;
+        if (end) {
+            *end = 0;
+            s->start = (size_t)(end - (char *)s->buf) + 4;
+            return 0;
+        }
+        if (s->end >= STREAM_BUFFER || stream_fill(s) <= 0) return -1;
+    }
+}
+
+/* One request: its status, the Location of a redirect, and a 200's body to sink. It goes on a
+ * kept connection when there is one, and the connection is kept again once the whole answer
+ * was read. */
 static int stream_exchange(const char *host, uint16_t port, const char *path, const char *authorization,
                            const char *extra, const Pc5Sink *sink, int *status, char *location, size_t location_size)
 {
-    Tls t;
-    Stream s = { &t, NULL, 0, 0, 0, 0 };
+    Tls *t;
+    Stream s = { NULL, NULL, 0, 0, 0, 0 };
     char value[64];
-    int result = -1;
+    int result = -1, keep = 0;
 
     location[0] = 0;
     if (!(s.buf = pc5_alloc(STREAM_BUFFER + 1))) return -1;
-    if (tls_get(&t, host, port, path, authorization, extra)) { pc5_free(s.buf); return -1; }
-    /* The headers: up to the empty line. */
-    char *headers = NULL;
-    for (;;) {
-        s.buf[s.end] = 0;
-        char *end = s.end ? strstr((char *)s.buf, "\r\n\r\n") : NULL;
-        if (end) {
-            *end = 0;
-            headers = (char *)s.buf;
-            s.start = (size_t)(end - (char *)s.buf) + 4;
-            break;
-        }
-        if (s.end >= STREAM_BUFFER || stream_fill(&s) <= 0) {
+    t = idle_take(host, port);
+    for (int reused = t != NULL;; reused = 0) {
+        if (!t && !(t = connection_open(host, port))) goto out;
+        s.tls = t;
+        s.start = s.end = 0;
+        s.ended = 0;
+        if (!send_get(t, host, path, authorization, extra, 1) && !stream_headers(&s)) break;
+        /* A kept connection the server has closed since fails before it answers: a new one. */
+        if (!reused || s.received) {
             note("PC5 net %s answered with no HTTP headers", host);
             goto out;
         }
+        connection_free(t);
+        t = NULL;
     }
+    char *headers = (char *)s.buf;
     if (strncmp(headers, "HTTP/1.", 7) || strlen(headers) < 12) {
         note("PC5 net %s answered with no HTTP headers", host);
         goto out;
@@ -603,31 +718,45 @@ static int stream_exchange(const char *host, uint16_t port, const char *path, co
     }
     /* 206: the part a Range header asked for (pc5_net_download_with). */
     if (*status != 200 && !(*status == 206 && extra)) { result = 0; goto out; }
-    uint64_t length = 0;
+    uint64_t length = UINT64_MAX;   /* to the connection's end */
     int chunked = !header_value(headers, "Transfer-Encoding", value, sizeof(value)) && strstr(value, "chunked");
-    if (!chunked && !header_value(headers, "Content-Length", value, sizeof(value))) length = strtoull(value, NULL, 10);
+    int framed = chunked;
+    if (!chunked && !header_value(headers, "Content-Length", value, sizeof(value))) {
+        length = strtoull(value, NULL, 10);
+        framed = 1;
+    }
+    /* The connection can be used again when the server keeps it and the body says where it ends. */
+    int stays = framed && headers[7] == '1' &&
+                (header_value(headers, "Connection", value, sizeof(value)) || !strstr(value, "close"));
     /* The headers' text is overwritten by the body from here. */
-    if (sink->begin && sink->begin(sink->context, length)) goto out;
+    if (sink->begin && sink->begin(sink->context, !chunked && framed ? length : 0)) goto out;
     if (chunked) {
-        char line[64];
+        char line[256];
         for (;;) {
             if (stream_line(&s, line, sizeof(line))) goto cut;
             char *end;
             uint64_t size = strtoull(line, &end, 16);
             if (end == line) goto cut;
-            if (!size) break;   /* trailers, if any, aren't needed */
+            if (!size) break;
             if (stream_body(&s, size, sink) || stream_line(&s, line, sizeof(line)) || line[0]) goto cut;
         }
-    } else if (stream_body(&s, length ? length : UINT64_MAX, sink)) {
-        goto cut;
+        /* The trailers, up to the empty line: not needed, but read before the next answer. */
+        while (stays && !stream_line(&s, line, sizeof(line)))
+            if (!line[0]) { keep = 1; break; }
+    } else {
+        if (stream_body(&s, length, sink)) goto cut;
+        keep = stays;
     }
+    /* Nothing more than the answer came. */
+    keep = keep && s.start == s.end && !mbedtls_ssl_check_pending(&t->ssl);
     result = 0;
-    mbedtls_ssl_close_notify(&t.ssl);
+    if (!keep) mbedtls_ssl_close_notify(&t->ssl);
     goto out;
 cut:
     if (!stopped(sink)) note("PC5 net %s: the download was cut short", host);
 out:
-    tls_close(&t);
+    if (keep) idle_put(t, host, port);
+    else connection_free(t);
     pc5_free(s.buf);
     return result;
 }
@@ -649,13 +778,13 @@ static int headers_ok(const char *lines)
     return 1;
 }
 
-static int download_locked(const char *url, const char *authorization, const char *extra, const Pc5Sink *sink,
-                           int *status);
+static int download_url(const char *url, const char *authorization, const char *extra, const Pc5Sink *sink,
+                        int *status);
 
 int pc5_net_download(void *context, const char *url, const Pc5Sink *sink, int *status)
 {
     (void)context;
-    return download_locked(url, NULL, NULL, sink, status);
+    return download_url(url, NULL, NULL, sink, status);
 }
 
 int pc5_net_download_with(void *context, const char *url, const char *authorization, const char *headers,
@@ -667,19 +796,18 @@ int pc5_net_download_with(void *context, const char *url, const char *authorizat
         for (const char *p = authorization; *p; p++)
             if (*p < ' ' || *p > '~') return -1;   /* nothing that would end the header's line */
     if (!headers_ok(headers)) return -1;
-    return download_locked(url, authorization, headers, sink, status);
+    return download_url(url, authorization, headers, sink, status);
 }
 
-static int download_locked(const char *url, const char *authorization, const char *extra, const Pc5Sink *sink,
-                           int *status)
+static int download_url(const char *url, const char *authorization, const char *extra, const Pc5Sink *sink,
+                        int *status)
 {
     char host[256], path[PATH_MAX_URL], next[PATH_MAX_URL + 300], location[PATH_MAX_URL];
     uint16_t port;
     int result = -1;
 
     *status = 0;
-    pthread_mutex_lock(&net_lock);
-    if (!have_ops || !crypto_ready() || pc5_format(next, sizeof(next), "%s", url)) goto out;
+    if (!have_ops || !crypto_ready() || pc5_format(next, sizeof(next), "%s", url)) return -1;
     for (int hop = 0; hop <= REDIRECTS; hop++) {
         if (pc5_url_split(next, host, sizeof(host), &port, path, sizeof(path))) {
             note("PC5 net not an https address: %.200s", next);
@@ -702,60 +830,10 @@ static int download_locked(const char *url, const char *authorization, const cha
     }
     note("PC5 net too many redirects from %.200s", url);
 out:
-    pthread_mutex_unlock(&net_lock);
     return result;
 }
 
 /* ---- any request, and an answer's header (pc5_net_request) ------------------------------- */
-
-/* Connects and shakes hands with host:port: 0, or -1 (closed again). */
-static int tls_open(Tls *t, const char *host, uint16_t port, void *bio_context,
-                    int (*send_fn)(void *, const unsigned char *, size_t), int (*recv_fn)(void *, unsigned char *, size_t))
-{
-    uint32_t address = 0;
-    int r;
-
-    mbedtls_ssl_init(&t->ssl);
-    mbedtls_ssl_config_init(&t->conf);
-    t->sock = -1;
-    if (resolve_host(host, &address)) goto fail;
-    if ((t->sock = ops.connect(address, port, CONNECT_MS)) < 0) {
-        note("PC5 net can't connect to %s:%u", host, (unsigned)port);
-        goto fail;
-    }
-    if (mbedtls_ssl_config_defaults(&t->conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM, MBEDTLS_SSL_PRESET_DEFAULT))
-        goto fail;
-    mbedtls_ssl_conf_authmode(&t->conf, MBEDTLS_SSL_VERIFY_REQUIRED);
-    mbedtls_ssl_conf_ca_chain(&t->conf, &roots, NULL);
-    mbedtls_ssl_conf_rng(&t->conf, mbedtls_ctr_drbg_random, &drbg);
-    if (mbedtls_ssl_setup(&t->ssl, &t->conf) || mbedtls_ssl_set_hostname(&t->ssl, host)) goto fail;
-    mbedtls_ssl_set_bio(&t->ssl, bio_context ? bio_context : &t->sock, send_fn ? send_fn : bio_send,
-                        recv_fn ? recv_fn : bio_recv, NULL);
-    while ((r = mbedtls_ssl_handshake(&t->ssl))) {
-        if (r != MBEDTLS_ERR_SSL_WANT_READ && r != MBEDTLS_ERR_SSL_WANT_WRITE) {
-            char why[120];
-            mbedtls_strerror(r, why, sizeof(why));
-            note("PC5 net handshake with %s failed: -%#x %s", host, (unsigned)-r, why);
-            goto fail;
-        }
-    }
-    return 0;
-fail:
-    tls_close(t);
-    return -1;
-}
-
-static int tls_write_all(Tls *t, const void *data, size_t size)
-{
-    const unsigned char *p = data;
-    for (size_t done = 0; done < size;) {
-        int r = mbedtls_ssl_write(&t->ssl, p + done, size - done);
-        if (r == MBEDTLS_ERR_SSL_WANT_READ || r == MBEDTLS_ERR_SSL_WANT_WRITE) continue;
-        if (r <= 0) return -1;
-        done += (size_t)r;
-    }
-    return 0;
-}
 
 static int request_locked(const char *method, const char *url, const char *authorization, const char *content_type,
                           const void *body, size_t body_size, Pc5Buf *out, size_t max, int *status,

@@ -191,12 +191,27 @@ int steam_servers(SteamServer *servers, int max, char *error, size_t size);
 /* The depot's key (32 bytes), and the manifest's request code. */
 int steam_depot_key(Cm *cm, uint32_t app, uint32_t depot, uint8_t key[32], char *error, size_t size);
 int steam_manifest_code(Cm *cm, uint32_t app, uint32_t depot, uint64_t gid, uint64_t *code, char *error, size_t size);
-/* The manifest of depot added to m (its files in it, names decrypted with key). */
+/* The manifest of depot added to m (its files in it, names decrypted with key); as it came from the
+ * server it is written to keep (NULL: not kept). */
 int steam_manifest_add(SteamManifest *m, const SteamServer *servers, int server_count, uint32_t depot, uint64_t gid,
-                       uint64_t code, const uint8_t key[32], volatile int *cancel, char *error, size_t size);
+                       uint64_t code, const uint8_t key[32], const char *keep, volatile int *cancel, char *error,
+                       size_t size);
+/* The same from a file kept so: 0, or -1 when it can't be read or isn't that manifest. */
+int steam_manifest_load(SteamManifest *m, const char *path, uint32_t depot, uint64_t gid, const uint8_t key[32]);
 void steam_manifest_free(SteamManifest *m);
-/* One chunk fetched, decrypted, decoded and checked, into out (chunk->original bytes). */
-int steam_chunk_fetch(const SteamServer *servers, int server_count, uint32_t depot, const SteamChunk *chunk,
-                      const uint8_t key[32], uint8_t *out, volatile int *cancel, char *error, size_t size);
+/* Time spent on chunks, in milliseconds, summed over all that run side by side. */
+typedef struct SteamTimes {
+    uint64_t network, unpack, write;
+} SteamTimes;
+uint64_t steam_now_ms(void);
+/* The first wait between a chunk's tries, in milliseconds, doubled up to three times (tests
+ * shorten it). */
+extern int steam_retry_ms;
+/* One chunk fetched, decrypted, decoded and checked, into out (chunk->original bytes), asked of
+ * servers[*server] first, then of those after it; *server comes back as the one that served it.
+ * times (NULL: not kept) gains what it took. */
+int steam_chunk_fetch(const SteamServer *servers, int server_count, int *server, uint32_t depot, const SteamChunk *chunk,
+                      const uint8_t key[32], uint8_t *out, volatile int *cancel, SteamTimes *times, char *error,
+                      size_t size);
 
 #endif

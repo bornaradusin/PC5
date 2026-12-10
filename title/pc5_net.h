@@ -21,6 +21,9 @@ typedef struct Pc5NetOps {
     /* PEM file(s) of root certificates, tried in order; NULL ends the list. */
     const char *const *ca_files;
     void (*log)(const char *line);
+    /* Nonzero when something (data, or the other end's close) waits on an idle connection;
+     * NULL: not asked. */
+    int (*readable)(int socket);
 } Pc5NetOps;
 
 /* Sets the platform up (once). */
@@ -36,8 +39,11 @@ int pc5_net_get_authorized(void *context, const char *url, const char *authoriza
 /* GET url (https:// only), following redirects, its body handed to sink as it arrives
  * when the final status is 200 (Content-Length or chunked). 0 with *status the final
  * HTTP status (nothing reaches sink for another status), -1 when no full answer came
- * or sink stopped it. One request at a time: a GET waits for a download to end. */
+ * or sink stopped it. Downloads run side by side, each on a connection of its own, and
+ * keep it for the next one from the same host. */
 int pc5_net_download(void *context, const char *url, const Pc5Sink *sink, int *status);
+/* Closes the connections downloads kept, when no more of them are expected soon. */
+void pc5_net_close_idle(void);
 
 /* The same with "Authorization: <authorization>" (NULL: none) and headers (NULL: none; whole
  * lines, each ending in "\r\n", such as "Range: bytes=0-1023\r\n"), both sent to url's host only.

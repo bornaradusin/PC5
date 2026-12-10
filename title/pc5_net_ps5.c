@@ -27,10 +27,14 @@ int sceNetResolverCreate(const char *name, int pool, int flags);
 int sceNetResolverStartNtoa(int resolver, const char *hostname, struct in_addr *address, int timeout_us, int retries,
                             int flags);
 int sceNetResolverDestroy(int resolver);
+#ifndef SO_NOSIGPIPE
+#define SO_NOSIGPIPE 0x0800   /* FreeBSD's, hidden by a strict C standard */
+#endif
 /* native/ps5log/ps5log_ps5_net.c */
 int ps5log_ps5_socket(int domain, int type, int protocol);
 int ps5log_ps5_connect(int socket_id, const struct sockaddr *address, socklen_t length);
 int ps5log_ps5_getsockopt(int socket_id, int level, int option, void *value, socklen_t *length);
+int ps5log_ps5_setsockopt(int socket_id, int level, int option, const void *value, socklen_t length);
 int ps5log_ps5_close(int socket_id);
 int ps5log_ps5_fcntl(int socket_id, int command, ...);
 int ps5log_ps5_poll(struct pollfd *descriptors, unsigned long count, int timeout_milliseconds);
@@ -71,6 +75,14 @@ static int connect_to(uint32_t address, uint16_t port, int timeout_ms)
     to.sin_family = AF_INET;
     to.sin_port = htons(port);
     to.sin_addr.s_addr = address;
+    /* A large window, as the console's small default one holds a download back: 1 MB, or half
+     * as much when refused, down to 256 KB (the default kept when it takes none). Set before
+     * connecting, so the connection is opened with it. */
+    for (int size = 1 << 20; size >= 256 << 10; size /= 2)
+        if (ps5log_ps5_setsockopt(sock, SOL_SOCKET, SO_RCVBUF, &size, sizeof(size)) >= 0) break;
+    /* A send on a connection the server has closed since is to fail, not raise SIGPIPE. */
+    int on = 1;
+    (void)ps5log_ps5_setsockopt(sock, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
     /* Without blocking, so every wait has its limit. */
     if (ps5log_ps5_fcntl(sock, F_SETFL, O_NONBLOCK) < 0) goto fail;
     if (ps5log_ps5_connect(sock, (const struct sockaddr *)&to, sizeof(to)) < 0) {
@@ -113,6 +125,13 @@ static void close_socket(int sock)
     if (sock >= 0) ps5log_ps5_close(sock);
 }
 
+/* Whether anything (data, or the other end's close) waits on an idle connection. */
+static int readable(int sock)
+{
+    struct pollfd fd = { sock, POLLIN, 0 };
+    return ps5log_ps5_poll(&fd, 1, 0) != 0;
+}
+
 /* The kernel's generator (kern.arandom), 256 bytes a call; the CPU's RDRAND
  * when that is refused. */
 static int random_bytes(void *data, size_t size)
@@ -149,6 +168,6 @@ void pc5_net_ps5_init(const char *app, void (*log)(const char *line))
     static char bundle[PC5_PATH];
     static const char *roots[] = { "/system/common/cert/CA_LIST.cer", bundle, NULL };
     snprintf(bundle, sizeof(bundle), "%s/pc5/ca-certificates.crt", app);
-    const Pc5NetOps ops = { resolve, connect_to, send_some, recv_some, close_socket, random_bytes, roots, log };
+    const Pc5NetOps ops = { resolve, connect_to, send_some, recv_some, close_socket, random_bytes, roots, log, readable };
     pc5_net_init(&ops);
 }

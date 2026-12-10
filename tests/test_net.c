@@ -16,6 +16,7 @@
 #include <netdb.h>
 #include <netinet/in.h>
 #include <poll.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,15 +29,27 @@ static int failures, checks;
 
 /* How often a name nobody has was asked for: pc5_net asks once a minute at most. */
 static int invalid_asked;
+/* Lookups under way at once, and the most there were: pc5_net asks one at a time. */
+static pthread_mutex_t resolve_count = PTHREAD_MUTEX_INITIALIZER;
+static int resolving, most_resolving;
 
 static int resolve(const char *host, uint32_t *address)
 {
     if (strstr(host, ".invalid")) invalid_asked++;
+    pthread_mutex_lock(&resolve_count);
+    if (++resolving > most_resolving) most_resolving = resolving;
+    pthread_mutex_unlock(&resolve_count);
+    usleep(5000);   /* long enough for another to come meanwhile */
     struct addrinfo hints = { .ai_family = AF_INET, .ai_socktype = SOCK_STREAM }, *found;
-    if (getaddrinfo(host, NULL, &hints, &found)) return -1;
-    *address = ((struct sockaddr_in *)found->ai_addr)->sin_addr.s_addr;
-    freeaddrinfo(found);
-    return 0;
+    int failed = getaddrinfo(host, NULL, &hints, &found);
+    if (!failed) {
+        *address = ((struct sockaddr_in *)found->ai_addr)->sin_addr.s_addr;
+        freeaddrinfo(found);
+    }
+    pthread_mutex_lock(&resolve_count);
+    resolving--;
+    pthread_mutex_unlock(&resolve_count);
+    return failed ? -1 : 0;
 }
 
 static int wait_for(int sock, short events, int timeout_ms)
@@ -80,6 +93,12 @@ static int recv_some(int sock, void *data, size_t size, int timeout_ms)
 }
 
 static void close_socket(int sock) { close(sock); }
+
+static int readable(int sock)
+{
+    struct pollfd fd = { sock, POLLIN, 0 };
+    return poll(&fd, 1, 0) != 0;
+}
 
 static int random_bytes(void *data, size_t size)
 {
@@ -147,6 +166,38 @@ static int is_big(const Got *got)
     return 1;
 }
 
+/* The connection a download was answered on (the server's number for it), or 0 when it failed. */
+static int connection_of(const char *port, const char *path)
+{
+    char url[256];
+    Got got = { 0 };
+    int status = 0, number = 0;
+    snprintf(url, sizeof(url), "https://localhost:%s%s", port, path);
+    if (!download(url, &got, &status) && status == 200)
+        for (size_t i = 0; i < got.len; i++) number = number * 10 + (got.data[i] - '0');
+    free(got.data);
+    return number;
+}
+
+typedef struct Many {
+    pthread_t thread;
+    const char *port;
+    int good;
+} Many;
+
+static void *many_main(void *arg)
+{
+    Many *many = arg;
+    char url[256];
+    Got got = { 0 };
+    int status = 0;
+    snprintf(url, sizeof(url), "https://localhost:%s/keep-big", many->port);
+    for (int i = 0; i < 4; i++)
+        many->good += !download(url, &got, &status) && status == 200 && is_big(&got);
+    free(got.data);
+    return NULL;
+}
+
 int main(int argc, char **argv)
 {
     char url[256], host[64], path[64];
@@ -156,7 +207,7 @@ int main(int argc, char **argv)
     int status;
 
     if (argc != 5) { fprintf(stderr, "usage: test_net SPARE_CA.pem CA.pem PORT OTHER_PORT\n"); return 2; }
-    const Pc5NetOps ops = { resolve, connect_to, send_some, recv_some, close_socket, random_bytes, roots, log_line };
+    Pc5NetOps ops = { resolve, connect_to, send_some, recv_some, close_socket, random_bytes, roots, log_line, readable };
     pc5_net_init(&ops);
 
     CHECK(!pc5_url_split("https://example.org:8443/a/b?c=d", host, sizeof(host), &port, path, sizeof(path)) &&
@@ -241,6 +292,48 @@ int main(int argc, char **argv)
     snprintf(url, sizeof(url), "https://localhost:%s/big", argv[3]);
     CHECK(download(url, &got, &status) && got.len >= 100000 && got.len < 1 << 20, "download cancelled: %zu", got.len);
     got.stop_after = 0;
+    /* A download's connection is kept for the next one, when the answer says where it ends and
+     * the server didn't say it closes it. */
+    int kept = connection_of(argv[3], "/keep");
+    CHECK(kept && connection_of(argv[3], "/keep") == kept, "the connection is used again");
+    CHECK(connection_of(argv[3], "/keep-chunked") == kept && connection_of(argv[3], "/keep") == kept,
+          "after a chunked answer and its trailers too");
+    snprintf(url, sizeof(url), "https://localhost:%s/keep-empty", argv[3]);
+    CHECK(!download(url, &got, &status) && status == 200 && got.begun == 1 && !got.len, "an empty answer: %d", status);
+    CHECK(connection_of(argv[3], "/keep") == kept, "and after an empty one");
+    int closed = connection_of(argv[3], "/close-id");
+    CHECK(closed && connection_of(argv[3], "/close-id") > closed, "not one the server closes");
+    /* One the server dropped meanwhile: another, whether it is seen before the request is sent
+     * or only when no answer comes. */
+    for (int seen = 1; seen >= 0; seen--) {
+        ops.readable = seen ? readable : NULL;
+        pc5_net_init(&ops);
+        int dropped = connection_of(argv[3], "/keep-drop");
+        usleep(200 * 1000);
+        int after = connection_of(argv[3], "/keep");
+        CHECK(dropped && after && after != dropped, "a dropped connection replaced (seen=%d): %d %d", seen, dropped, after);
+    }
+    ops.readable = readable;
+    pc5_net_init(&ops);
+    /* Kept connections closed when asked: the next download opens another. */
+    int before = connection_of(argv[3], "/keep");
+    pc5_net_close_idle();
+    CHECK(before && connection_of(argv[3], "/keep") > before, "closed when asked: %d", before);
+    pc5_net_close_idle();
+    /* Eight at once, each on a connection of its own. */
+    Many many[8];
+    int good = 0;
+    most_resolving = 0;
+    for (int i = 0; i < 8; i++) {
+        many[i] = (Many){ .port = argv[3] };
+        CHECK(!pthread_create(&many[i].thread, NULL, many_main, &many[i]), "thread %d", i);
+    }
+    for (int i = 0; i < 8; i++) {
+        pthread_join(many[i].thread, NULL);
+        good += many[i].good;
+    }
+    CHECK(good == 32, "downloads side by side: %d of 32 whole", good);
+    CHECK(most_resolving == 1, "their names looked up one at a time: %d at once", most_resolving);
     /* And a plain request still works after them. */
     snprintf(url, sizeof(url), "https://localhost:%s/small", argv[3]);
     CHECK(!pc5_net_get(NULL, url, &body, 1 << 20, &status) && status == 200 && body.len == 17, "get after downloads");
