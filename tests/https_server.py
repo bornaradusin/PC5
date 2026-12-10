@@ -7,19 +7,50 @@
 Writes READY_FILE once it listens; serves until killed.
 """
 import http.server
+import itertools
 import ssl
 import sys
 import threading
 from pathlib import Path
 
 BIG = bytes((i * 7 + (i >> 9)) & 255 for i in range(1 << 20))
+CONNECTIONS = itertools.count(1)
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
+    def setup(self):
+        super().setup()
+        self.number = next(CONNECTIONS)   # which connection this is
+
     def log_message(self, *args):
         pass
+
+    def keep(self) -> bool:
+        """The routes that leave the connection open (no "Connection: close")."""
+        number = str(self.number).encode()
+        if self.path in ("/keep", "/keep-drop", "/keep-big"):
+            body = BIG if self.path == "/keep-big" else number
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif self.path == "/keep-empty":
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif self.path == "/keep-chunked":
+            self.send_response(200)
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self.wfile.write(b"%x\r\n%s\r\n0\r\nX-Trailer: 1\r\nX-Other: 2\r\n\r\n" % (len(number), number))
+        else:
+            return False
+        # dropped without having said so, as a server closes a connection left idle
+        if self.path == "/keep-drop":
+            self.close_connection = True
+        return True
 
     def send_body(self, body: bytes, kind: str = "application/json"):
         self.send_response(200)
@@ -31,6 +62,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         agent = self.headers.get("User-Agent", "")
+        if self.keep():
+            return
         if self.path == "/small":
             self.send_body(b'{"hello":"world"}')
         elif self.path == "/eresult":
@@ -48,6 +81,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Connection", "close")
             self.end_headers()
             self.wfile.write(b"ok")
+        elif self.path == "/close-id":
+            self.send_body(str(self.number).encode())
         elif self.path == "/agent":
             self.send_body(agent.encode())
         elif self.path == "/authorization":

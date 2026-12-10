@@ -134,6 +134,13 @@ trap 'kill $good $other 2>/dev/null' EXIT
 for _ in $(seq 100); do [[ -f $out/tls/ready1 && -f $out/tls/ready2 ]] && break; sleep 0.1; done
 "$out/test_net" "$out/tls/spare.pem" "$out/tls/ca.pem" 18443 18444 2>/dev/null
 
+# PC5's Steam download (several chunks at once) and its choice of content servers, against a depot
+# made up in memory; the job's file is included by the test, as its download() is its own.
+cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
+    tests/test_steam_download.c title/pc5_base.c title/pc5_json.c title/pc5_lzma.c title/pc5_zstd.c title/pc5_cab.c title/pc5_zip.c title/pc5_stb.c title/pc5_net.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c "$out/libmbedtls-pc5.a" -lm -lpthread \
+    -o "$out/test_steam_download"
+"$out/test_steam_download" "$out/steam-download"
+
 # Wine patch 0935: the MOVs through %fs: that Wine's handler does when the kernel didn't apply
 # an FS base repair, taken from Wine's signal_x86_64.c with prospero-win's patches applied
 # (tools/build.sh sources fetches Wine; without it the check is left out, and says so).
