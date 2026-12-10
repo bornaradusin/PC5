@@ -1,0 +1,66 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@localhost>
+Date: Wed, 9 Dec 2026 08:40:00 +0000
+Subject: [PATCH] radv: Fall back to a no-op NIR shader when spirv_to_nir fails
+
+Some Modern Warfare 4 (sp26-cod.exe) compute shaders translate through
+dxil-spirv into invalid SPIR-V whose switch header does not structurally
+dominate its case construct, causing spirv_to_nir() to return NULL and
+radv_shader_spirv_to_nir() to crash with a NULL dereference on
+nir->info.internal.
+
+When spirv_to_nir() returns NULL, substitute a valid empty no-op NIR
+shader (with workgroup_size {1,1,1} for compute) and guard NULL returns
+in radv_compile_cs() / radv_compute_pipeline_compile().
+---
+ src/amd/vulkan/radv_pipeline_compute.c |  6 ++++++
+ src/amd/vulkan/radv_shader.c           | 12 ++++++++++++
+ 2 files changed, 18 insertions(+)
+
+diff --git a/src/amd/vulkan/radv_pipeline_compute.c b/src/amd/vulkan/radv_pipeline_compute.c
+index 1111111..2222222 100644
+--- a/src/amd/vulkan/radv_pipeline_compute.c
++++ b/src/amd/vulkan/radv_pipeline_compute.c
+@@ -92,6 +92,8 @@ radv_compile_cs(const struct radv_compiler_info *compiler_info, struct radv_shad
+ 
+    /* Compile SPIR-V shader to NIR. */
+    cs_stage->nir = radv_shader_spirv_to_nir(compiler_info, cs_stage, NULL, is_internal);
++   if (!cs_stage->nir)
++      return NULL;
+ 
+    NIR_PASS(_, cs_stage->nir, ac_nir_lower_indirect_derefs);
+    NIR_PASS(_, cs_stage->nir, nir_lower_vars_to_ssa);
+@@ -208,6 +210,10 @@ radv_compute_pipeline_compile(struct radv_compute_pipeline *pipeline, struct rad
+    struct radv_shader_debug_info cs_dbg = {0};
+    struct radv_shader_binary *cs_binary =
+       radv_compile_cs(compiler_info, &cs_stage, pipeline->base.is_internal, &cs_dbg);
++   if (!cs_binary) {
++      radv_pipeline_stage_finish(&cs_stage);
++      return VK_ERROR_UNKNOWN;
++   }
+    pipeline->base.shaders[MESA_SHADER_COMPUTE] =
+       radv_shader_create(device, cache, cs_binary, skip_shaders_cache, &cs_dbg);
+ 
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+index 1111111..2222222 100644
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -536,6 +536,18 @@ radv_shader_spirv_to_nir(const struct radv_compiler_info *compiler_info, const s
+       };
+       nir = spirv_to_nir(spirv, stage->spirv.size / 4, spec, stage->stage, stage->entrypoint, &spirv_options,
+                          &compiler_info->nir_options[stage->stage]);
++      if (!nir) {
++         fprintf(stderr, "wine-ps5: radv: spirv_to_nir failed for stage %d (size=%u) - substituting no-op shader\n",
++                 (int)stage->stage, (unsigned)stage->spirv.size);
++         nir_builder b = nir_builder_init_simple_shader(stage->stage,
++                            &compiler_info->nir_options[stage->stage], "radv_noop_fallback");
++         nir = b.shader;
++         if (stage->stage == MESA_SHADER_COMPUTE) {
++            nir->info.workgroup_size[0] = 1;
++            nir->info.workgroup_size[1] = 1;
++            nir->info.workgroup_size[2] = 1;
++         }
++      }
+       nir->info.internal |= is_internal;
+       assert(nir->info.stage == stage->stage);
+ 

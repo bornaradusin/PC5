@@ -1,0 +1,195 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Wed, 09 Dec 2026 04:58:00 +0100
+Subject: [PATCH] PC5: support large high-area reservations in ps5_grow_high_area (Wine patch 1084)
+
+Allow multi-100 GiB MEM_RESERVE allocations (e.g. Call of Duty's 173 GiB
+arena) on PS5 via chunked 16 GiB reservations and virtual-only fallback.
+---
+ wine/patches/1084-ntdll-ps5-grow-high-area-large-allocations.patch | 177 ++++++++++++++++++++++
+ 1 file changed, 177 insertions(+)
+ create mode 100644 wine/patches/1084-ntdll-ps5-grow-high-area-large-allocations.patch
+
+diff --git a/wine/patches/1084-ntdll-ps5-grow-high-area-large-allocations.patch b/wine/patches/1084-ntdll-ps5-grow-high-area-large-allocations.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1084-ntdll-ps5-grow-high-area-large-allocations.patch
+@@ -0,0 +1,177 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 09 Dec 2026 04:58:00 +0100
++Subject: [PATCH] ntdll: Support large high-area reservations in ps5_grow_high_area.
++
++1. Raise the search cap to 1024 tries and use a 4 GiB stride for
++   allocations larger than PS5_HIGH_RESERVE so obstacles in low high-VA
++   do not halt growth prematurely.
++2. When a single giant sceKernelReserveVirtualRange call is refused,
++   reserve contiguous PS5_HIGH_RESERVE (16 GiB) chunks instead.
++3. For giant PROT_NONE (MEM_RESERVE-only) arenas above 64 GiB that exceed
++   PS5's kernel VA reservation quota, probe an empty virtual hole and
++   register it in reserved_areas/pw_wine_dmem for on-demand direct memory
++   commits.
++---
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -2773,11 +2773,75 @@
++  * and the first refusals say what the high areas hold.
++  * virtual_mutex must be held by caller.
++  */
++-static BOOL ps5_grow_high_area( void *limit, size_t size )
+++static int ps5_reserve_range( void *addr, size_t length, int *out_rc, size_t *out_done )
+++{
+++    void *ptr = addr;
+++    int rc;
+++
+++    rc = sceKernelReserveVirtualRange( &ptr, length, PS5_MAP_FIXED | PS5_MAP_NO_OVERWRITE,
+++                                       granularity_mask + 1 );
+++    if (!rc && ptr == addr) return 0;
+++    if (length <= PS5_HIGH_RESERVE)
+++    {
+++        if (out_rc) *out_rc = rc;
+++        if (out_done) *out_done = 0;
+++        return rc ? rc : -1;
+++    }
+++
+++    /* Try contiguous PS5_HIGH_RESERVE chunks when a single giant reservation is refused. */
+++    {
+++        size_t done = 0;
+++
+++        while (done < length)
+++        {
+++            size_t cur = min( PS5_HIGH_RESERVE, length - done );
+++            ptr = (char *)addr + done;
+++            rc = sceKernelReserveVirtualRange( &ptr, cur, PS5_MAP_FIXED | PS5_MAP_NO_OVERWRITE,
+++                                               granularity_mask + 1 );
+++            if (rc || ptr != (char *)addr + done)
+++            {
+++                if (out_rc) *out_rc = rc;
+++                if (out_done) *out_done = done;
+++                if (done) munmap( addr, done );
+++                return rc ? rc : -1;
+++            }
+++            done += cur;
+++        }
+++    }
+++    return 0;
+++}
+++
+++static BOOL ps5_probe_virtual_hole( char *addr, size_t length )
+++{
+++    struct { void *start, *end; int64_t offset; int32_t protection, memory_type;
+++             uint8_t flags; char name[32]; } info;
+++    const size_t probe_size = granularity_mask + 1;
+++    void *probes[3] = { addr, addr + ((length / 2) & ~granularity_mask), addr + length - probe_size };
+++    int query, i;
+++
+++    memset( &info, 0, sizeof(info) );
+++    query = sceKernelVirtualQuery( addr, 1, &info, sizeof(info) );
+++    if (!query && !((!info.protection && !info.flags && (char *)info.end >= addr + length) ||
+++                    (char *)info.start >= addr + length))
+++        return FALSE;
+++
+++    for (i = 0; i < 3; i++)
+++    {
+++        void *p = probes[i];
+++        if (sceKernelReserveVirtualRange( &p, probe_size, PS5_MAP_FIXED | PS5_MAP_NO_OVERWRITE,
+++                                          probe_size ) || p != probes[i])
+++            return FALSE;
+++        munmap( p, probe_size );
+++    }
+++    return TRUE;
+++}
+++
+++static BOOL ps5_grow_high_area( void *limit, size_t size, int unix_prot )
++ {
++     static unsigned int grown, refused;
++     const size_t piece = (size_t)1 << 30;
++     size_t need = ROUND_SIZE( 0, size, piece - 1 ), want = max( PS5_HIGH_RESERVE, need );
+++    size_t step = need > PS5_HIGH_RESERVE ? (size_t)4 << 30 : piece;
++     char *top = (char *)host_addr_space_limit - PS5_HIGH_KEEP, *addr = ps5_high_top;
++     unsigned int tries = 0;
++     BOOL limited = FALSE;
++@@ -2789,30 +2853,50 @@
++         limited = TRUE;  /* the allocation's own limit: nothing to report */
++     }
++ 
++-    while (addr < top && (size_t)(top - addr) >= need && tries < 256)
+++    /* Giant MEM_RESERVE-only arenas (e.g. > 64 GiB) exceed PS5's kernel VA
+++     * reservation quota (~160 GiB). Register an unmapped virtual-only hole
+++     * in reserved_areas/pw_wine_dmem; committed subranges map direct memory
+++     * on demand via sceKernelMapDirectMemory(KERNEL_FIXED). */
+++    if (!unix_prot && need > ((size_t)64 << 30))
+++    {
+++        char *vaddr = max( ps5_high_top, (char *)0x2a00000000 );
+++        while (vaddr < top && (size_t)(top - vaddr) >= need && tries < 256)
+++        {
+++            tries++;
+++            if (ps5_probe_virtual_hole( vaddr, need ))
+++            {
+++                mmap_add_reserved_area( vaddr, need );
+++                if (vaddr + need > (char *)ps5_high_top) ps5_high_top = vaddr + need;
+++                fprintf( stderr, "wine-ps5: virtual-only high area of %zu GiB at %p for an allocation "
+++                         "of %#zx bytes\n", need >> 30, vaddr, size );
+++                return TRUE;
+++            }
+++            vaddr += step;
+++        }
+++    }
+++
+++    while (addr < top && (size_t)(top - addr) >= need && tries < 1024)
++     {
++         size_t length = min( want, (size_t)(top - addr) );
++ 
++         /* the largest piece the console grants here, halving down to what
++-         * the allocation needs, then on to the next GiB */
+++         * the allocation needs, then on to the next step */
++         for (; length >= size; length = (length / 2) & ~(piece - 1))
++         {
++-            void *ptr = addr;
++-
++             tries++;
++-            if (sceKernelReserveVirtualRange( &ptr, length, PS5_MAP_FIXED | PS5_MAP_NO_OVERWRITE,
++-                                              granularity_mask + 1 )) continue;
+++            if (ps5_reserve_range( addr, length, NULL, NULL )) continue;
++             mmap_add_reserved_area( addr, length );
++-            ps5_high_top = addr + length;
+++            if (addr + length > (char *)ps5_high_top) ps5_high_top = addr + length;
++             if (grown++ < 16)
++                 fprintf( stderr, "wine-ps5: address space for programs grows by %zu GiB at %p for an allocation "
++                          "of %#zx bytes\n", length >> 30, addr, size );
++             return TRUE;
++         }
++-        addr += piece;
++-    }
++-    /* what lies below addr was refused: the next growth starts above it */
++-    ps5_high_top = addr;
+++        addr += step;
+++    }
+++    /* what lies below addr was refused: the next growth starts above it,
+++     * unless this was an oversized request that skipped gaps usable by smaller ones */
+++    if (need <= PS5_HIGH_RESERVE) ps5_high_top = addr;
++     if (!limited && refused++ < 4)
++     {
++         struct reserved_area *area;
++@@ -2825,8 +2909,8 @@
++         WINE_RB_FOR_EACH_ENTRY( view, &views_tree, struct file_view, entry )
++             if (view->base >= PS5_HIGH_BASE) { views++; used += view->size; }
++         fprintf( stderr, "wine-ps5: no address space for an allocation of %#zx bytes: the high areas hold "
++-                 "%zu MiB, %u views use %zu MiB, growth stopped at %p (limit %p, %u tries)\n", size,
++-                 reserved >> 20, views, used >> 20, addr, top, tries );
+++                 "%zu MiB, %u views use %zu MiB, growth stopped at %p (limit %p, %u tries)\n",
+++                 size, reserved >> 20, views, used >> 20, addr, top, tries );
++     }
++     return FALSE;
++ }
++@@ -2906,7 +2990,7 @@
++         if ((char *)end > ps5_anywhere_base &&
++             ((ptr = map_reserved_area( max( start, (void *)ps5_anywhere_base ), end, host_size, top_down,
++                                        unix_prot, align_mask )) ||
++-             (ps5_grow_high_area( end, view_size ) &&
+++             (ps5_grow_high_area( end, view_size, unix_prot ) &&
++               (ptr = map_reserved_area( max( start, (void *)ps5_anywhere_base ), end, host_size, top_down,
++                                         unix_prot, align_mask )))))
++         {

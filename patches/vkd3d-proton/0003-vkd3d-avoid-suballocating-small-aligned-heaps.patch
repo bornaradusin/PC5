@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@localhost>
+Date: Thu, 10 Dec 2026 04:38:00 +0000
+Subject: [PATCH] vkd3d: Avoid suballocating small highly-aligned heaps
+
+Small, 4 MiB-aligned heaps (common in Call of Duty: Modern Warfare 4)
+waste most of a suballocation chunk when suballocated. Allocate them
+separately so the base is aligned at offset 0 without wasting PS5
+shared VRAM. (From MW4-Proton / mw4-linux-fix.)
+---
+diff --git a/libs/vkd3d/memory.c b/libs/vkd3d/memory.c
+index ef0bb46..2f2d356 100644
+--- a/libs/vkd3d/memory.c
++++ b/libs/vkd3d/memory.c
+@@ -2028,6 +2028,12 @@ static bool vkd3d_memory_info_allow_suballocate(struct d3d12_device *device,
+     if ((info->flags & VKD3D_ALLOCATION_FLAG_INTERNAL_SCRATCH) || (info->heap_flags & D3D12_HEAP_FLAG_ALLOW_WRITE_WATCH))
+         return false;
+ 
++    /* Small, highly aligned heaps waste most of a suballocation chunk.
++     * A separate allocation provides an aligned base at offset zero. */
++    if (info->memory_requirements.alignment >= D3D12_DEFAULT_MSAA_RESOURCE_PLACEMENT_ALIGNMENT &&
++            info->memory_requirements.size < VKD3D_VA_BLOCK_SIZE)
++        return false;
++
+     /* All suballocated buffers must have a GLOBAL buffer that can be used to clear memory. */
+     if (!(info->flags & VKD3D_ALLOCATION_FLAG_GLOBAL_BUFFER))
+         return false;

@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Wed, 09 Dec 2026 04:10:00 +0100
+Subject: [PATCH] PC5: map NtOpenProcessToken onto a non-NULL SUD slot (Wine patch 1082)
+
+FreeBSD syscall slot 0xbb (187, obs/nosys) is a NULL/nosys entry skipped
+by kstuff-ng Syscall User Dispatch. Swap NtOpenProcessToken (0xbb <-> 0xbf,
+NtOpenTimer / SYS_pathconf) in both 32-bit and 64-bit syscall tables.
+---
+ wine/patches/1082-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch | 43 ++++++++++++++++++++++
+ 1 file changed, 43 insertions(+)
+ create mode 100644 wine/patches/1082-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch
+
+diff --git a/wine/patches/1082-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch b/wine/patches/1082-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1082-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch
+@@ -0,0 +1,43 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 09 Dec 2026 04:10:00 +0100
++Subject: [PATCH] ntdll: Map NtOpenProcessToken (0xbf) onto a non-NULL FreeBSD slot.
++
++Avoid NULL FreeBSD syscall slot 0xbb (187, obs/nosys) so kstuff-ng SUD
++intercepts direct NtOpenProcessToken syscalls. Swap NtOpenProcessToken
++(0xbb <-> 0xbf, NtOpenTimer / SYS_pathconf) in both 32-bit and 64-bit
++syscall tables.
++---
++diff --git a/dlls/ntdll/ntsyscalls.h b/dlls/ntdll/ntsyscalls.h
++--- a/dlls/ntdll/ntsyscalls.h
+++++ b/dlls/ntdll/ntsyscalls.h
++@@ -188,11 +188,11 @@
++     SYSCALL_ENTRY( 0x00b8, NtOpenKeyTransactedEx, 20 ) \
++     SYSCALL_ENTRY( 0x00b9, NtOpenKeyedEvent, 12 ) \
++     SYSCALL_ENTRY( 0x00ba, NtOpenMutant, 12 ) \
++-    SYSCALL_ENTRY( 0x00bb, NtOpenProcessToken, 12 ) \
+++    SYSCALL_ENTRY( 0x00bb, NtOpenTimer, 12 ) \
++     SYSCALL_ENTRY( 0x00bc, NtOpenSemaphore, 12 ) \
++     SYSCALL_ENTRY( 0x00bd, NtOpenSymbolicLinkObject, 12 ) \
++     SYSCALL_ENTRY( 0x00be, NtOpenThread, 16 ) \
++-    SYSCALL_ENTRY( 0x00bf, NtOpenTimer, 12 ) \
+++    SYSCALL_ENTRY( 0x00bf, NtOpenProcessToken, 12 ) \
++     SYSCALL_ENTRY( 0x00c0, NtPrivilegeCheck, 12 ) \
++     SYSCALL_ENTRY( 0x00c1, NtPulseEvent, 8 ) \
++     SYSCALL_ENTRY( 0x00c2, NtQueryDirectoryObject, 28 ) \
++@@ -460,11 +460,11 @@
++     SYSCALL_ENTRY( 0x00b8, NtOpenKeyTransactedEx, 40 ) \
++     SYSCALL_ENTRY( 0x00b9, NtOpenKeyedEvent, 24 ) \
++     SYSCALL_ENTRY( 0x00ba, NtOpenMutant, 24 ) \
++-    SYSCALL_ENTRY( 0x00bb, NtOpenProcessToken, 24 ) \
+++    SYSCALL_ENTRY( 0x00bb, NtOpenTimer, 24 ) \
++     SYSCALL_ENTRY( 0x00bc, NtOpenSemaphore, 24 ) \
++     SYSCALL_ENTRY( 0x00bd, NtOpenSymbolicLinkObject, 24 ) \
++     SYSCALL_ENTRY( 0x00be, NtOpenThread, 32 ) \
++-    SYSCALL_ENTRY( 0x00bf, NtOpenTimer, 24 ) \
+++    SYSCALL_ENTRY( 0x00bf, NtOpenProcessToken, 24 ) \
++     SYSCALL_ENTRY( 0x00c0, NtPrivilegeCheck, 24 ) \
++     SYSCALL_ENTRY( 0x00c1, NtPulseEvent, 16 ) \
++     SYSCALL_ENTRY( 0x00c2, NtQueryDirectoryObject, 56 ) \
++-- 
++2.43.0
+-- 
+2.43.0

@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Wed, 09 Dec 2026 04:58:00 +0100
+Subject: [PATCH] PC5: exclude downloader helpers from PS5 launcher hand-off (Wine patch 1083)
+
+Prevent ps5_hand_off() from treating background downloaders like
+ccsdownloader.exe as a launcher hand-off.
+---
+ wine/patches/1083-ntdll-exclude-downloader-from-ps5-handoff.patch | 21 ++++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+ create mode 100644 wine/patches/1083-ntdll-exclude-downloader-from-ps5-handoff.patch
+
+diff --git a/wine/patches/1083-ntdll-exclude-downloader-from-ps5-handoff.patch b/wine/patches/1083-ntdll-exclude-downloader-from-ps5-handoff.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1083-ntdll-exclude-downloader-from-ps5-handoff.patch
+@@ -0,0 +1,21 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 09 Dec 2026 04:58:00 +0100
++Subject: [PATCH] ntdll: Exclude background downloader helpers from PS5 launcher hand-off.
++
++Games such as Call of Duty spawn background content/cache downloaders
++(e.g. ccsdownloader.exe) during startup. Treat names containing
++"downloader" as helpers so ps5_hand_off() does not terminate the game.
++---
++diff --git a/dlls/ntdll/unix/process.c b/dlls/ntdll/unix/process.c
++--- a/dlls/ntdll/unix/process.c
+++++ b/dlls/ntdll/unix/process.c
++@@ -811,6 +811,8 @@
++         /* the Chromium Embedded Framework's own processes, a game's menus drawn as web pages
++          * (World of Tanks' hangar: cef_browser_process.exe, then cef_subprocess.exe) */
++         "cef_",
+++        /* Background content/cache downloaders (e.g. Call of Duty's ccsdownloader.exe) */
+++        "downloader",
++     };
++     /* the same crash handler told by its command line, whatever its name: Crashpad's
++      * database and the address its reports are sent to */

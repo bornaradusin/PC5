@@ -1,0 +1,292 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 22:40:00 +0100
+Subject: [PATCH] PC5: emulate \??\Randgrid ASCON-128 challenge-response IOCTL on PS5 (Wine patch 1091)
+
+Emulate \??\Randgrid (\Device\Randgrid) handle creation and IOCTL 0x8231214c
+ASCON-128 challenge-response in ntdll so Call of Duty titles complete driver
+handshake without a Windows kernel driver.
+---
+ wine/patches/1091-ntdll-ps5-randgrid-ioctl-emulator.patch | 273 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 273 insertions(+)
+ create mode 100644 wine/patches/1091-ntdll-ps5-randgrid-ioctl-emulator.patch
+
+diff --git a/wine/patches/1091-ntdll-ps5-randgrid-ioctl-emulator.patch b/wine/patches/1091-ntdll-ps5-randgrid-ioctl-emulator.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1091-ntdll-ps5-randgrid-ioctl-emulator.patch
+@@ -0,0 +1,273 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Thu, 10 Dec 2026 22:40:00 +0100
++Subject: [PATCH] ntdll: PS5: emulate \??\Randgrid ASCON-128 IOCTL.
++
++Return a synthetic handle for \??\Randgrid / \Device\Randgrid in
++NtCreateFile and answer IOCTL 0x8231214c (cmd 0xc5313a70) in
++NtDeviceIoControlFile.
++---
++diff --git a/dlls/ntdll/unix/file.c b/dlls/ntdll/unix/file.c
++index abaf768..0487f44 100644
++--- a/dlls/ntdll/unix/file.c
+++++ b/dlls/ntdll/unix/file.c
++@@ -5414,6 +5414,8 @@ static BOOL ps5_make_parent( const OBJECT_ATTRIBUTES *attr )
++ }
++ #endif
++ 
+++static HANDLE pbz_randgrid_handle = 0;
+++
++ NTSTATUS WINAPI NtCreateFile( HANDLE *handle, ACCESS_MASK access, OBJECT_ATTRIBUTES *attr,
++                               IO_STATUS_BLOCK *io, LARGE_INTEGER *alloc_size,
++                               ULONG attributes, ULONG sharing, ULONG disposition,
++@@ -5434,6 +5436,26 @@ NTSTATUS WINAPI NtCreateFile( HANDLE *handle, ACCESS_MASK access, OBJECT_ATTRIBU
++ 
++     *handle = 0;
++     if (!attr || !attr->ObjectName) return STATUS_INVALID_PARAMETER;
+++    if (attr->ObjectName->Buffer && attr->ObjectName->Length >= 24 && attr->ObjectName->Length <= 64)
+++    {
+++        const WCHAR *wb = attr->ObjectName->Buffer;
+++        unsigned int wl = attr->ObjectName->Length / sizeof(WCHAR), i;
+++        char nb[64];
+++        unsigned int n = wl < 63 ? wl : 63;
+++        for (i = 0; i < n; i++) nb[i] = (wb[i] >= 0x20 && wb[i] < 0x7f) ? (char)wb[i] : '?';
+++        nb[n] = 0;
+++        if (!strcmp( nb, "\\??\\Randgrid" ) || !strcmp( nb, "\\Device\\Randgrid" ))
+++        {
+++            NTSTATUS ev_st = NtCreateEvent( handle, EVENT_ALL_ACCESS, NULL, NotificationEvent, TRUE );
+++            if (!ev_st)
+++            {
+++                pbz_randgrid_handle = *handle;
+++                io->Status = STATUS_SUCCESS;
+++                io->Information = FILE_OPENED;
+++                return STATUS_SUCCESS;
+++            }
+++        }
+++    }
++ 
++     if ((options & (FILE_SYNCHRONOUS_IO_ALERT | FILE_SYNCHRONOUS_IO_NONALERT)) && !(access & SYNCHRONIZE))
++         return STATUS_INVALID_PARAMETER;
++@@ -7712,6 +7734,149 @@ NTSTATUS WINAPI NtWriteFileGather( HANDLE file, HANDLE event, PIO_APC_ROUTINE ap
++ }
++ 
++ 
+++static inline UINT64 rg_ror64( UINT64 x, int n ) { return (x >> n) | (x << (64 - n)); }
+++
+++static inline UINT64 rg_load_be64( const unsigned char *p )
+++{
+++    return ((UINT64)p[0] << 56) | ((UINT64)p[1] << 48) | ((UINT64)p[2] << 40) | ((UINT64)p[3] << 32) |
+++           ((UINT64)p[4] << 24) | ((UINT64)p[5] << 16) | ((UINT64)p[6] << 8)  | ((UINT64)p[7]);
+++}
+++
+++static inline void rg_store_be64( unsigned char *p, UINT64 v )
+++{
+++    p[0] = (unsigned char)(v >> 56); p[1] = (unsigned char)(v >> 48);
+++    p[2] = (unsigned char)(v >> 40); p[3] = (unsigned char)(v >> 32);
+++    p[4] = (unsigned char)(v >> 24); p[5] = (unsigned char)(v >> 16);
+++    p[6] = (unsigned char)(v >> 8);  p[7] = (unsigned char)(v);
+++}
+++
+++static void rg_ascon_perm( UINT64 s[5], int rounds )
+++{
+++    static const unsigned char rc[12] = {
+++        0xf0, 0xe1, 0xd2, 0xc3, 0xb4, 0xa5, 0x96, 0x87, 0x78, 0x69, 0x5a, 0x4b
+++    };
+++    UINT64 x0 = s[0], x1 = s[1], x2 = s[2], x3 = s[3], x4 = s[4];
+++    int i;
+++    for (i = 12 - rounds; i < 12; i++)
+++    {
+++        UINT64 t0, t1, t2, t3, t4;
+++        x2 ^= rc[i];
+++        x0 ^= x4; x4 ^= x3; x2 ^= x1;
+++        t0 = (~x0) & x1; t1 = (~x1) & x2; t2 = (~x2) & x3; t3 = (~x3) & x4; t4 = (~x4) & x0;
+++        x0 ^= t1; x1 ^= t2; x2 ^= t3; x3 ^= t4; x4 ^= t0;
+++        x1 ^= x0; x0 ^= x4; x3 ^= x2; x2 = ~x2;
+++        x0 ^= rg_ror64( x0, 19 ) ^ rg_ror64( x0, 28 );
+++        x1 ^= rg_ror64( x1, 61 ) ^ rg_ror64( x1, 39 );
+++        x2 ^= rg_ror64( x2, 1 )  ^ rg_ror64( x2, 6 );
+++        x3 ^= rg_ror64( x3, 10 ) ^ rg_ror64( x3, 17 );
+++        x4 ^= rg_ror64( x4, 7 )  ^ rg_ror64( x4, 41 );
+++    }
+++    s[0] = x0; s[1] = x1; s[2] = x2; s[3] = x3; s[4] = x4;
+++}
+++
+++static void rg_ascon128_encrypt( const unsigned char *pt, size_t pt_len,
+++                                 const unsigned char key[16], const unsigned char nonce[16],
+++                                 unsigned char *ct )
+++{
+++    UINT64 K0 = rg_load_be64( key ), K1 = rg_load_be64( key + 8 );
+++    UINT64 N0 = rg_load_be64( nonce ), N1 = rg_load_be64( nonce + 8 );
+++    UINT64 s[5] = { 0x80400c0600000000ULL, K0, K1, N0, N1 };
+++    size_t off = 0, rem, i;
+++    UINT64 last = 0;
+++
+++    rg_ascon_perm( s, 12 );
+++    s[3] ^= K0; s[4] ^= K1;
+++    s[4] ^= 1;
+++    while (pt_len - off >= 8)
+++    {
+++        s[0] ^= rg_load_be64( pt + off );
+++        rg_store_be64( ct + off, s[0] );
+++        rg_ascon_perm( s, 6 );
+++        off += 8;
+++    }
+++    rem = pt_len - off;
+++    for (i = 0; i < rem; i++) last |= (UINT64)pt[off + i] << (56 - 8 * i);
+++    s[0] ^= last;
+++    for (i = 0; i < rem; i++) ct[off + i] = (unsigned char)(s[0] >> (56 - 8 * i));
+++    s[0] ^= 0x80ULL << (56 - 8 * rem);
+++    s[1] ^= K0; s[2] ^= K1;
+++    rg_ascon_perm( s, 12 );
+++    s[3] ^= K0; s[4] ^= K1;
+++    rg_store_be64( ct + pt_len, s[3] );
+++    rg_store_be64( ct + pt_len + 8, s[4] );
+++}
+++
+++static int rg_ascon128_decrypt( const unsigned char *ct, size_t ct_len,
+++                                const unsigned char key[16], const unsigned char nonce[16],
+++                                unsigned char *pt )
+++{
+++    size_t pt_len, off = 0, rem, i;
+++    UINT64 K0, K1, N0, N1, s[5], c = 0, mask;
+++    unsigned char tag[16];
+++
+++    if (ct_len < 16) return 0;
+++    pt_len = ct_len - 16;
+++    K0 = rg_load_be64( key ); K1 = rg_load_be64( key + 8 );
+++    N0 = rg_load_be64( nonce ); N1 = rg_load_be64( nonce + 8 );
+++    s[0] = 0x80400c0600000000ULL; s[1] = K0; s[2] = K1; s[3] = N0; s[4] = N1;
+++    rg_ascon_perm( s, 12 );
+++    s[3] ^= K0; s[4] ^= K1;
+++    s[4] ^= 1;
+++    while (pt_len - off >= 8)
+++    {
+++        UINT64 blk = rg_load_be64( ct + off );
+++        rg_store_be64( pt + off, s[0] ^ blk );
+++        s[0] = blk;
+++        rg_ascon_perm( s, 6 );
+++        off += 8;
+++    }
+++    rem = pt_len - off;
+++    for (i = 0; i < rem; i++)
+++    {
+++        unsigned char cb = ct[off + i];
+++        pt[off + i] = (unsigned char)(s[0] >> (56 - 8 * i)) ^ cb;
+++        c |= (UINT64)cb << (56 - 8 * i);
+++    }
+++    mask = rem ? (~0ULL << (64 - 8 * rem)) : 0ULL;
+++    s[0] = (s[0] & ~mask) | c;
+++    s[0] ^= 0x80ULL << (56 - 8 * rem);
+++    s[1] ^= K0; s[2] ^= K1;
+++    rg_ascon_perm( s, 12 );
+++    s[3] ^= K0; s[4] ^= K1;
+++    rg_store_be64( tag, s[3] );
+++    rg_store_be64( tag + 8, s[4] );
+++    return memcmp( tag, ct + pt_len, 16 ) == 0;
+++}
+++
+++static void rg_derive_key_nonce( UINT64 tick_rounded, UINT32 cookie, UINT64 peb, UINT32 pid,
+++                                 unsigned char key[16], unsigned char nonce[16] )
+++{
+++    UINT64 x = tick_rounded;
+++    UINT32 a = (UINT32)tick_rounded | (pid & 0xffU);
+++    UINT32 b = ((pid << 16) & 0xff000000U) | ((UINT32)(peb >> 12) & 0x00ffffffU);
+++    UINT32 c = cookie;
+++    int i;
+++
+++    x *= 0x7c1011bb3b8be46dULL; x ^= x >> 23; x ^= x << 13; x ^= x >> 38;
+++    memcpy( nonce, &x, 8 );
+++    x *= 0x7c1011bb3b8be46dULL; x ^= x >> 23; x ^= x << 13; x ^= x >> 38;
+++    memcpy( nonce + 8, &x, 8 );
+++
+++    for (i = 0; i < 4; i++)
+++    {
+++        a -= b; a -= c; a ^= (c >> 13);
+++        b -= c; b -= a; b ^= (a << 8);
+++        c -= a; c -= b; c ^= (b >> 13);
+++        a -= b; a -= c; a ^= (c >> 12);
+++        b -= c; b -= a; b ^= (a << 16);
+++        c -= a; c -= b; c ^= (b >> 5);
+++        a -= b; a -= c; a ^= (c >> 3);
+++        b -= c; b -= a; b ^= (a << 10);
+++        c -= a; c -= b; c ^= (b >> 15);
+++        memcpy( key + i * 4, &c, 4 );
+++    }
+++}
+++
++ /******************************************************************************
++  *              NtDeviceIoControlFile   (NTDLL.@)
++  */
++@@ -7731,6 +7896,73 @@ NTSTATUS WINAPI NtDeviceIoControlFile( HANDLE handle, HANDLE event, PIO_APC_ROUT
++     if (HandleToLong( handle ) == ~0)
++         return STATUS_INVALID_HANDLE;
++ 
+++    if (pbz_randgrid_handle && handle == pbz_randgrid_handle)
+++    {
+++        unsigned char pt[512];
+++        int dec_ok = 0;
+++        UINT64 tick = 0, peb = 0;
+++        UINT32 cookie = 0, pid = 0, cmd = 0;
+++        NTSTATUS rg_st = STATUS_SUCCESS;
+++        ULONG_PTR rg_info = 0;
+++
+++        if (user_shared_data && code == 0x8231214c && in_buffer && in_size >= 16 && in_size - 16 <= sizeof(pt))
+++        {
+++            const unsigned char *usd = (const unsigned char *)user_shared_data;
+++            UINT32 mult = *(const UINT32 *)(usd + 0x04);
+++            UINT32 tlow = *(const UINT32 *)(usd + 0x320);
+++            unsigned char key[16], nonce[16];
+++            UINT64 tries[3];
+++            int ti;
+++
+++            tick = (UINT64)(((unsigned __int128)((UINT64)mult << 32) * ((UINT64)tlow << 8)) >> 64);
+++            cookie = *(const UINT32 *)(usd + 0x330);
+++            peb = (UINT64)(ULONG_PTR)NtCurrentTeb()->Peb;
+++            pid = (UINT32)(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueProcess;
+++
+++            tries[0] = (tick + 0x3ffULL) & ~0x3ffULL;
+++            tries[1] = tick & ~0x3ffULL;
+++            tries[2] = tries[0] + 0x400ULL;
+++
+++            for (ti = 0; ti < 3; ti++)
+++            {
+++                rg_derive_key_nonce( tries[ti], cookie, peb, pid, key, nonce );
+++                if (rg_ascon128_decrypt( (const unsigned char *)in_buffer, in_size, key, nonce, pt ))
+++                {
+++                    dec_ok = 1;
+++                    if (in_size - 16 >= 4) memcpy( &cmd, pt, 4 );
+++                    break;
+++                }
+++            }
+++        }
+++
+++        }
+++
+++        if (dec_ok && cmd == 0xc5313a70 && in_size >= 32 && out_buffer && out_size >= 24)
+++        {
+++            UINT64 magic = 0;
+++            memcpy( &magic, pt + 8, 8 );
+++            if (magic == 0x943dc9fa3fb97c84ULL)
+++            {
+++                UINT64 resp = ~magic;
+++                unsigned char key[16], nonce[16];
+++                UINT64 enc_tick = (tick + 0x3ffULL) & ~0x3ffULL;
+++                rg_derive_key_nonce( enc_tick, cookie, peb, pid, key, nonce );
+++                rg_ascon128_encrypt( (const unsigned char *)&resp, 8, key, nonce, (unsigned char *)out_buffer );
+++                rg_st = 0x20000000;
+++                rg_info = 24;
+++            }
+++        }
+++        else if (out_buffer && out_size)
+++        {
+++            memset( out_buffer, 0, out_size );
+++            rg_info = out_size;
+++        }
+++
+++        io->Status = rg_st;
+++        io->Information = rg_info;
+++        return rg_st;
+++    }
+++
++     switch (device)
++     {
++     case FILE_DEVICE_BEEP:

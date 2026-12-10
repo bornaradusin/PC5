@@ -1,0 +1,185 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 22:40:00 +0100
+Subject: [PATCH] PC5: implement SystemSecureBoot/IsolatedUserMode info and synthetic Windows OS processes (Wine patch 1090)
+
+Handle SystemSecureBootInformation (0x91) and SystemIsolatedUserModeInformation
+(0xa5), populate thread StartAddress and dwThreadState, and include synthetic
+System/csrss/services/explorer entries when a PS5 process is the sole process.
+---
+ wine/patches/1090-ntdll-ps5-mw4-system-info-and-os-processes.patch | 166 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 166 insertions(+)
+ create mode 100644 wine/patches/1090-ntdll-ps5-mw4-system-info-and-os-processes.patch
+
+diff --git a/wine/patches/1090-ntdll-ps5-mw4-system-info-and-os-processes.patch b/wine/patches/1090-ntdll-ps5-mw4-system-info-and-os-processes.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1090-ntdll-ps5-mw4-system-info-and-os-processes.patch
+@@ -0,0 +1,166 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Thu, 10 Dec 2026 22:40:00 +0100
++Subject: [PATCH] ntdll: PS5: implement SystemSecureBoot/IsolatedUserMode info and OS process entries.
++
++Handle classes 0x91 and 0xa5 in NtQuerySystemInformation and populate
++StartAddress, dwThreadState, and minimal Windows system processes when
++process_count == 1 on PS5.
++---
++diff --git a/dlls/ntdll/unix/system.c b/dlls/ntdll/unix/system.c
++index ac6120a..1149574 100644
++--- a/dlls/ntdll/unix/system.c
+++++ b/dlls/ntdll/unix/system.c
++@@ -3417,12 +3417,38 @@ C_ASSERT( sizeof(struct process_info) <= sizeof(SYSTEM_PROCESS_INFORMATION) );
++     }
++     SERVER_END_REQ;
++ 
+++#ifdef __PROSPERO__
+++    static const struct {
+++        ULONG pid, ppid, session, tid;
+++        const char *name;
+++    } ps5_os_procs[] = {
+++        { 4,    0, 0, 8,    "System" },
+++        { 320,  4, 1, 324,  "csrss.exe" },
+++        { 480,  4, 0, 484,  "services.exe" },
+++        { 1024, 4, 1, 1028, "explorer.exe" },
+++    };
+++    const BOOL add_os_procs = (process_count == 1);
+++#endif
+++
++     if (ret)
++     {
++         if (ret == STATUS_INFO_LENGTH_MISMATCH)
+++        {
++             *len = sizeof(SYSTEM_PROCESS_INFORMATION) * process_count
++                   + (total_name_len + process_count) * sizeof(WCHAR)
++                   + total_thread_count * thread_info_size;
+++#ifdef __PROSPERO__
+++            if (add_os_procs)
+++            {
+++                for (i = 0; i < ARRAY_SIZE(ps5_os_procs); i++)
+++                {
+++                    ULONG plen = sizeof(SYSTEM_PROCESS_INFORMATION) + thread_info_size
+++                                 + (strlen( ps5_os_procs[i].name ) + 1) * sizeof(WCHAR);
+++                    *len += (plen + 7) & ~(ULONG_PTR)7;
+++                }
+++            }
+++#endif
+++        }
++ 
++         free( buffer );
++         return ret;
++@@ -3457,13 +3483,22 @@ C_ASSERT( sizeof(struct process_info) <= sizeof(SYSTEM_PROCESS_INFORMATION) );
++         if (*len <= size)
++         {
++             memset(nt_process, 0, proc_len);
+++#ifdef __PROSPERO__
+++            if (i < process_count - 1 || add_os_procs)
+++                nt_process->NextEntryOffset = proc_len;
+++#else
++             if (i < process_count - 1)
++                 nt_process->NextEntryOffset = proc_len;
+++#endif
++             nt_process->CreationTime.QuadPart = server_process->start_time;
++             nt_process->dwThreadCount = server_process->thread_count;
++             nt_process->dwBasePriority = server_process->priority;
++             nt_process->UniqueProcessId = UlongToHandle(server_process->pid);
+++#ifdef __PROSPERO__
+++            nt_process->ParentProcessId = UlongToHandle(server_process->parent_pid ? server_process->parent_pid : (add_os_procs ? 1024 : 0));
+++#else
++             nt_process->ParentProcessId = UlongToHandle(server_process->parent_pid);
+++#endif
++             nt_process->SessionId = server_process->session_id;
++             nt_process->HandleCount = server_process->handle_count;
++             get_thread_times( server_process->unix_pid, -1, &nt_process->KernelTime, &nt_process->UserTime );
++@@ -3480,9 +3515,11 @@ C_ASSERT( sizeof(struct process_info) <= sizeof(SYSTEM_PROCESS_INFORMATION) );
++             {
++                 ti = (SYSTEM_EXTENDED_THREAD_INFORMATION *)((BYTE *)nt_process->ti + j * thread_info_size);
++                 ti->ThreadInfo.CreateTime.QuadPart = server_thread->start_time;
+++                ti->ThreadInfo.StartAddress = wine_server_get_ptr( server_thread->entry_point );
++                 ti->ThreadInfo.ClientId = make_client_id( server_process->pid, server_thread->tid );
++                 ti->ThreadInfo.dwCurrentPriority = server_thread->current_priority;
++                 ti->ThreadInfo.dwBasePriority = server_thread->base_priority;
+++                ti->ThreadInfo.dwThreadState = 2; /* Running */
++                 get_thread_times( server_process->unix_pid, server_thread->unix_tid,
++                                   &ti->ThreadInfo.KernelTime, &ti->ThreadInfo.UserTime );
++                 if (class == SystemExtendedProcessInformation)
++@@ -3506,6 +3543,47 @@ C_ASSERT( sizeof(struct process_info) <= sizeof(SYSTEM_PROCESS_INFORMATION) );
++         }
++     }
++ 
+++#ifdef __PROSPERO__
+++    if (add_os_procs)
+++    {
+++        for (i = 0; i < ARRAY_SIZE(ps5_os_procs); i++)
+++        {
+++            SYSTEM_PROCESS_INFORMATION *nt_process = (SYSTEM_PROCESS_INFORMATION *)((char *)info + *len);
+++            ULONG name_len = strlen( ps5_os_procs[i].name );
+++            ULONG proc_len = sizeof(*nt_process) + thread_info_size + (name_len + 1) * sizeof(WCHAR);
+++            proc_len = (proc_len + 7) & ~(ULONG_PTR)7;
+++            *len += proc_len;
+++            if (*len <= size)
+++            {
+++                SYSTEM_EXTENDED_THREAD_INFORMATION *ti;
+++                WCHAR *dst;
+++                ULONG k;
+++
+++                memset( nt_process, 0, proc_len );
+++                if (i < ARRAY_SIZE(ps5_os_procs) - 1)
+++                    nt_process->NextEntryOffset = proc_len;
+++                nt_process->dwThreadCount = 1;
+++                nt_process->dwBasePriority = 8;
+++                nt_process->UniqueProcessId = UlongToHandle( ps5_os_procs[i].pid );
+++                nt_process->ParentProcessId = UlongToHandle( ps5_os_procs[i].ppid );
+++                nt_process->SessionId = ps5_os_procs[i].session;
+++                nt_process->HandleCount = 64;
+++                ti = (SYSTEM_EXTENDED_THREAD_INFORMATION *)nt_process->ti;
+++                ti->ThreadInfo.ClientId = make_client_id( ps5_os_procs[i].pid, ps5_os_procs[i].tid );
+++                ti->ThreadInfo.dwCurrentPriority = 8;
+++                ti->ThreadInfo.dwBasePriority = 8;
+++                ti->ThreadInfo.dwThreadState = 5; /* Waiting */
+++                dst = (WCHAR *)((BYTE *)nt_process->ti + thread_info_size);
+++                nt_process->ProcessName.Buffer = dst;
+++                nt_process->ProcessName.Length = name_len * sizeof(WCHAR);
+++                nt_process->ProcessName.MaximumLength = (name_len + 1) * sizeof(WCHAR);
+++                for (k = 0; k < name_len; k++) dst[k] = (WCHAR)ps5_os_procs[i].name[k];
+++                dst[name_len] = 0;
+++            }
+++        }
+++    }
+++#endif
+++
++     if (*len > size) ret = STATUS_INFO_LENGTH_MISMATCH;
++     free( buffer );
++     return ret;
++@@ -4334,6 +4412,30 @@ NTSTATUS WINAPI NtQuerySystemInformation( SYSTEM_INFORMATION_CLASS class,
++         break;
++     }
++ 
+++    case 0x91:  /* SystemSecureBootInformation */
+++        len = 2;
+++        if (size < 2)
+++            ret = STATUS_INFO_LENGTH_MISMATCH;
+++        else
+++        {
+++            unsigned char *sb = (unsigned char *)info;
+++            sb[0] = 1;  /* SecureBootEnabled = TRUE */
+++            sb[1] = 1;  /* SecureBootCapable = TRUE */
+++            ret = STATUS_SUCCESS;
+++        }
+++        break;
+++
+++    case 0xa5:  /* SystemIsolatedUserModeInformation */
+++        len = 16;
+++        if (size < 16)
+++            ret = STATUS_INFO_LENGTH_MISMATCH;
+++        else
+++        {
+++            memset( info, 0, 16 );
+++            ret = STATUS_SUCCESS;
+++        }
+++        break;
+++
++     default:
++ 	FIXME( "(0x%08x,%p,0x%08x,%p) stub\n", class, info, size, ret_size );
++ 

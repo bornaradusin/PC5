@@ -1,0 +1,147 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 08:40:00 +0100
+Subject: [PATCH] dxil-spirv: Fall back to a no-op OpReturn shader when PHI frontier is NULL
+
+Some Modern Warfare 4 (sp26-cod.exe) DXIL compute shaders contain
+irreducible control flow where CFGStructurizer::insert_phi() hits a NULL
+dominance frontier, dereferencing nullptr inside d3d12core.dll and crashing
+the process with 0xc0000005.
+
+Guard the NULL frontier check, flag phi_failed, and replace the broken
+entry point with an empty OpReturn no-op shader so CreateComputePipelineState
+succeeds cleanly instead of crashing or hanging the GPU.
+---
+diff --git a/cfg_structurizer.cpp b/cfg_structurizer.cpp
+index 7b3408b4..2172c70c 100644
+--- a/cfg_structurizer.cpp
++++ b/cfg_structurizer.cpp
+@@ -1447,6 +1447,21 @@ bool CFGStructurizer::run()
+ 
+ 	insert_phi();
+ 
++	if (phi_failed)
++	{
++		entry_block->ir.operations.clear();
++		entry_block->ir.phi.clear();
++		entry_block->ir.terminator = {};
++		entry_block->ir.terminator.type = Terminator::Type::Return;
++		entry_block->succ.clear();
++		entry_block->succ_back_edge = nullptr;
++		entry_block->merge = MergeType::None;
++		entry_block->loop_merge_block = nullptr;
++		entry_block->loop_ladder_block = nullptr;
++		entry_block->selection_merge_block = nullptr;
++		entry_block->headers.clear();
++	}
++
+ 	return true;
+ }
+ 
+@@ -2514,21 +2529,41 @@ void CFGStructurizer::insert_phi(PHINode &node)
+ 				placed_frontiers.insert(frontier);
+ 		}
+ 
+-		assert(frontier);
++		if (!frontier)
++		{
++			phi_failed = true;
++			return;
++		}
++
++		bool fallback = false;
+ 
+ 		if (frontier == node.block)
+ 		{
++			auto resolve_valid_id = [&](CFGNode *input) -> spv::Id {
++				auto itr = find_incoming_value(input, incoming_values);
++				if (itr == incoming_values.end())
++					return module.get_builder().createUndefined(phi.type_id);
++				if (fallback)
++				{
++					if (!itr->block || !itr->block->dominates(input))
++						return module.get_builder().createUndefined(phi.type_id);
++					auto def_itr = value_id_to_block.find(itr->id);
++					if (def_itr != value_id_to_block.end() && def_itr->second && !def_itr->second->dominates(input))
++						return module.get_builder().createUndefined(phi.type_id);
++				}
++				return itr->id;
++			};
++
+ 			if (frontier->pred.size() == 1 && !frontier->pred_back_edge)
+ 			{
+ 				// The PHI node has already been merged.
+ 				// This can happen if a ladder pred block merged all inputs, and we would
+ 				// end up with a single-pred PHI, which makes no sense (even if it should work).
+ 				// Just copy the ID for the frontier node which made the final merge.
+-				auto itr = find_incoming_value(frontier->pred.front(), incoming_values);
+-				assert(itr != incoming_values.end());
++				spv::Id src_id = resolve_valid_id(frontier->pred.front());
+ 
+ 				auto *op = module.allocate_op(spv::OpCopyObject, phi.id, phi.type_id);
+-				op->add_id(itr->id);
++				op->add_id(src_id);
+ 				frontier->pred.front()->ir.operations.push_back(op);
+ 
+ 				// Ignore this one when emitting PHIs later.
+@@ -2541,28 +2576,16 @@ void CFGStructurizer::insert_phi(PHINode &node)
+ 				// Final merge.
+ 				for (auto *input : frontier->pred)
+ 				{
+-					auto itr = find_incoming_value(input, incoming_values);
+-
+ 					IncomingValue value = {};
+-					if (itr != incoming_values.end())
+-						value.id = itr->id;
+-					else
+-						value.id = module.get_builder().createUndefined(phi.type_id);
+-
++					value.id = resolve_valid_id(input);
+ 					value.block = input;
+ 					final_incoming.push_back(value);
+ 				}
+ 
+ 				if (frontier->pred_back_edge)
+ 				{
+-					auto itr = find_incoming_value(frontier->pred_back_edge, incoming_values);
+-
+ 					IncomingValue value = {};
+-					if (itr != incoming_values.end())
+-						value.id = itr->id;
+-					else
+-						value.id = module.get_builder().createUndefined(phi.type_id);
+-
++					value.id = resolve_valid_id(frontier->pred_back_edge);
+ 					value.block = frontier->pred_back_edge;
+ 					final_incoming.push_back(value);
+ 				}
+diff --git a/cfg_structurizer.hpp b/cfg_structurizer.hpp
+index a0c0804c..9d69a8c4 100644
+--- a/cfg_structurizer.hpp
++++ b/cfg_structurizer.hpp
+@@ -51,6 +51,7 @@ public:
+ 	CFGStructurizer(CFGNode *entry, CFGNodePool &pool, SPIRVModule &module);
+ 	bool run();
+ 	bool run_trivial();
++	bool phi_failed = false;
+ 	void traverse(BlockEmissionInterface &iface);
+ 	CFGNode *get_entry_block() const;
+ 
+diff --git a/dxil_spirv_c.cpp b/dxil_spirv_c.cpp
+index 111fb93b..2bd26773 100644
+--- a/dxil_spirv_c.cpp
++++ b/dxil_spirv_c.cpp
+@@ -799,8 +799,11 @@ dxil_spv_result dxil_spv_converter_run(dxil_spv_converter converter)
+ 
+ 		if (entry_point.entry.is_structured)
+ 			structurizer.run_trivial();
+-		else
+-			structurizer.run();
++		else if (!structurizer.run())
++		{
++			LOGE("CFGStructurizer failed for entry point.\n");
++			return DXIL_SPV_ERROR_GENERIC;
++		}
+ 
+ 		module.emit_entry_point_function_body(structurizer);
+ 	}

@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 22:40:00 +0100
+Subject: [PATCH] PC5: throttle runaway NtUserGetAsyncKeyState polling loops on PS5 (Wine patch 1092)
+
+Modern Warfare 4 spawns an input/watchdog thread that polls
+NtUserGetAsyncKeyState millions of times per second without sleeping,
+burning CPU and thrashing desktop shared memory locks. Sleep 2 ms every
+256 calls per thread on PS5 to cap runaway polling without affecting input.
+---
+ wine/patches/1092-win32u-ps5-throttle-runaway-getasynckeystate.patch | 41 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 41 insertions(+)
+ create mode 100644 wine/patches/1092-win32u-ps5-throttle-runaway-getasynckeystate.patch
+
+diff --git a/wine/patches/1092-win32u-ps5-throttle-runaway-getasynckeystate.patch b/wine/patches/1092-win32u-ps5-throttle-runaway-getasynckeystate.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1092-win32u-ps5-throttle-runaway-getasynckeystate.patch
+@@ -0,0 +1,41 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Thu, 10 Dec 2026 22:40:00 +0100
++Subject: [PATCH] win32u: PS5: throttle runaway NtUserGetAsyncKeyState polling loops.
++
++Insert a 2 ms nanosleep every 256 NtUserGetAsyncKeyState calls per thread
++on PS5 to prevent tight spin loops from saturating a CPU core.
++---
++diff --git a/dlls/win32u/input.c b/dlls/win32u/input.c
++index 1a49c55..7838f97 100644
++--- a/dlls/win32u/input.c
+++++ b/dlls/win32u/input.c
++@@ -31,6 +31,9 @@
++ #endif
++ 
++ #include "ntstatus.h"
+++#ifdef __PROSPERO__
+++#include <time.h>
+++#endif
++ #include "win32u_private.h"
++ #include "ntuser_private.h"
++ #include "wine/server.h"
++@@ -912,6 +915,18 @@ SHORT WINAPI NtUserGetAsyncKeyState( INT key )
++ 
++     if (key < 0 || key >= 256) return 0;
++ 
+++#ifdef __PROSPERO__
+++    {
+++        static unsigned int gaks_cnt[256];
+++        unsigned int slot = (GetCurrentThreadId() >> 2) & 255;
+++        if ((++gaks_cnt[slot] & 255) == 0)
+++        {
+++            struct timespec sl = { 0, 2000000 }; /* 2 ms after 256 calls -> caps runaway spinner */
+++            nanosleep( &sl, NULL );
+++        }
+++    }
+++#endif
+++
++     check_for_events( QS_ALLINPUT );
++ 
++     while ((status = get_shared_desktop( &lock, &desktop_shm )) == STATUS_PENDING)

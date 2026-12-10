@@ -270,7 +270,19 @@ patched() { # dir url commit patches-dir
 }
 src_dxvk() { patched "$B/dxvk-source" "$DXVK_URL" "$DXVK_COMMIT" "$here/patches/dxvk"; }
 src_openal() { fetch "$B/openal-soft" "$OPENAL_URL" "$OPENAL_COMMIT"; }
-src_vkd3d() { patched "$B/vkd3d-proton-source" "$VKD3D_SOURCE_URL" "$VKD3D_SOURCE_COMMIT" "$here/patches/vkd3d-proton"; }
+src_vkd3d() {
+    patched "$B/vkd3d-proton-source" "$VKD3D_SOURCE_URL" "$VKD3D_SOURCE_COMMIT" "$here/patches/vkd3d-proton"
+    local id=(-c user.name="PC5 build" -c user.email="pc5@invalid") sub=$B/vkd3d-proton-source/subprojects/dxil-spirv stamp=$B/stamps/dxil-spirv want made
+    if compgen -G "$here/patches/dxil-spirv/*.patch" > /dev/null; then
+        want=$(cat "$here"/patches/dxil-spirv/*.patch | sha256sum | cut -c1-64)
+        made=$(git -C "$sub" rev-parse -q --verify HEAD 2>/dev/null || true)
+        if [[ -z $made || $(cat "$stamp" 2>/dev/null) != "$want $made" ]] || ! git -C "$sub" diff --quiet HEAD; then
+            git -C "$B/vkd3d-proton-source" submodule -q update --init --force subprojects/dxil-spirv
+            git -C "$sub" "${id[@]}" am -q --committer-date-is-author-date "$here"/patches/dxil-spirv/*.patch
+            echo "$want $(git -C "$sub" rev-parse HEAD)" > "$stamp"
+        fi
+    fi
+}
 # The home screen tiles: psfwd in title/third_party must be the format's own, unchanged.
 src_forwarder() {
     local pair
@@ -777,7 +789,7 @@ EOF_SOURCES
     # patch series: a new patch there reaches games installed before it, without remembering
     # to raise DXVK_NAME or VKD3D_NAME (2.1.4's DXVK patch 0006 didn't reach them).
     printf '%s vkd3d-proton-%s patches-%s\n' "$(cat "$B/dxvk/NAME")" "$(cat "$B/vkd3d/NAME")" \
-        "$(printf '%s %s' "$(patches_id dxvk)" "$(patches_id vkd3d-proton)" | sha256sum | cut -c1-12)" > "$app/pc5/dxvk.txt"
+        "$(printf '%s %s %s' "$(patches_id dxvk)" "$(patches_id vkd3d-proton)" "$(patches_id dxil-spirv)" | sha256sum | cut -c1-12)" > "$app/pc5/dxvk.txt"
     mkdir -p "$app/LICENSES/dxvk" "$app/LICENSES/wine-mono" "$app/LICENSES/openal-soft"
     cp "$B/dxvk/LICENSE" "$app/LICENSES/dxvk/LICENSE"
     cp "$B/dxvk/openal/COPYING" "$app/LICENSES/openal-soft/COPYING"
@@ -938,7 +950,7 @@ key_of() { # piece
     dxvk) hash=$(printf '%s\n' "$DXVK_URL" "$DXVK_COMMIT" "$DXVK_NAME" "$(patches_id dxvk)" "$OPENAL_URL" "$OPENAL_COMMIT" \
                  "$(pwid tools/mesa_zink_requirements.txt)" "$(commands step_dxvk)") ;;
     vkd3d) hash=$(printf '%s\n' "$VKD3D_SOURCE_URL" "$VKD3D_SOURCE_COMMIT" "$VKD3D_VERSION" "$VKD3D_NAME" \
-                  "$(patches_id vkd3d-proton)" "$(pwid tools/mesa_zink_requirements.txt)" "$(commands step_vkd3d)") ;;
+                  "$(patches_id vkd3d-proton)" "$(patches_id dxil-spirv)" "$(pwid tools/mesa_zink_requirements.txt)" "$(commands step_vkd3d)") ;;
     *) echo "build.sh: $1 has no key (pieces with one: $KEYED)" >&2; return 2 ;;
     esac
     echo "$1-$(printf '%s\n' "$hash" "$(cat "$here/tools/packages.txt")" | sha256sum | cut -c1-16)"

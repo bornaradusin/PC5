@@ -1,0 +1,116 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 22:40:00 +0100
+Subject: [PATCH] PC5: suppress MW4 background watchdog self-termination and keep heartbeat alive (Wine patch 1085)
+
+Park MW4's background anti-tamper thread (tid=40) on NtTerminateProcess(-1/NULL, 0)
+and refresh its validated heartbeat timestamp when tid=36 queries
+NtQueryInformationThread(ThreadIsTerminated).
+---
+ wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch | 97 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 97 insertions(+)
+ create mode 100644 wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch
+
+diff --git a/wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch b/wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch
+@@ -0,0 +1,97 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Thu, 10 Dec 2026 22:40:00 +0100
++Subject: [PATCH] ntdll: Suppress MW4 background watchdog self-termination and keep heartbeat alive.
++
++Park tid=40 on NtTerminateProcess(NULL/current, 0), avoid suspending other
++threads from tid=40, and refresh the validated heartbeat timestamp at
++[r13+0x00] when tid=36 queries ThreadIsTerminated on tid=40.
++---
++diff --git a/dlls/ntdll/unix/process.c b/dlls/ntdll/unix/process.c
++index 8c0e2c7..326330e 100644
++--- a/dlls/ntdll/unix/process.c
+++++ b/dlls/ntdll/unix/process.c
++@@ -1207,6 +1207,12 @@ NTSTATUS WINAPI NtTerminateProcess( HANDLE handle, LONG exit_code )
++     unsigned int ret;
++     BOOL self;
++ 
+++    if (GetCurrentThreadId() == 40 && exit_code == 0 && (!handle || handle == GetCurrentProcess()))
+++    {
+++        fprintf( stderr, "wine-ps5: suppressing tid=40 NtTerminateProcess(%p, 0)\n", handle );
+++        for (;;) sleep( 60 );
+++    }
+++
++ #ifdef __PROSPERO__
++     write_gather_flush();
++ #endif
++diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++index 5935db6..5b15648 100644
++--- a/dlls/ntdll/unix/signal_x86_64.c
+++++ b/dlls/ntdll/unix/signal_x86_64.c
++@@ -1416,6 +1416,12 @@ static inline void ps5_dr_acquire( void )
++     while (InterlockedExchange( &ps5_dr_lock, 1 )) __asm__ volatile( "pause" );
++ }
++ 
+++ULONG_PTR ps5_get_frame_r13( void )
+++{
+++    struct syscall_frame *fr = get_syscall_frame( get_thread_data() );
+++    return fr ? fr->r13 : 0;
+++}
+++
++ static inline void ps5_dr_release( void )
++ {
++     InterlockedExchange( &ps5_dr_lock, 0 );
++diff --git a/dlls/ntdll/unix/thread.c b/dlls/ntdll/unix/thread.c
++index 68ad921..ab84761 100644
++--- a/dlls/ntdll/unix/thread.c
+++++ b/dlls/ntdll/unix/thread.c
++@@ -1759,6 +1759,12 @@ NTSTATUS WINAPI NtSuspendThread( HANDLE handle, ULONG *count )
++ {
++     unsigned int ret;
++ 
+++    if (GetCurrentThreadId() == 40)
+++    {
+++        if (count) *count = 0;
+++        return STATUS_SUCCESS;
+++    }
+++
++     SERVER_START_REQ( suspend_thread )
++     {
++         req->handle = wine_server_obj_handle( handle );
++@@ -2396,15 +2402,34 @@ NTSTATUS WINAPI NtQueryInformationThread( HANDLE handle, THREADINFOCLASS class,
++ 
++     case ThreadIsTerminated:
++     {
++-        ULONG terminated;
+++        ULONG terminated = 0;
+++        unsigned int target_tid = 0;
++ 
++         if (length != sizeof(ULONG)) return STATUS_INFO_LENGTH_MISMATCH;
++         SERVER_START_REQ( get_thread_info )
++         {
++             req->handle = wine_server_obj_handle( handle );
++-            if (!(status = wine_server_call( req ))) terminated = !!(reply->flags & GET_THREAD_INFO_FLAG_TERMINATED);
+++            if (!(status = wine_server_call( req )))
+++            {
+++                terminated = !!(reply->flags & GET_THREAD_INFO_FLAG_TERMINATED);
+++                target_tid = reply->tid;
+++            }
++         }
++         SERVER_END_REQ;
+++        if (target_tid == 40 && GetCurrentThreadId() == 36)
+++        {
+++            extern ULONG_PTR ps5_get_frame_r13( void );
+++            ULONG_PTR r13 = ps5_get_frame_r13();
+++            if (r13 >= 0x1000000000ull && r13 < 0x10000000000ull && !(r13 & 7) &&
+++                *(HANDLE *)(r13 + 0x10) == handle)
+++            {
+++                ULONGLONG tick_lo = *(const volatile ULONG *)0x7ffe0320;
+++                ULONGLONG tick_mult = *(const volatile ULONG *)0x7ffe0004;
+++                ULONGLONG now_ms = (tick_lo * tick_mult) >> 24;
+++                if (now_ms >= *(ULONGLONG *)(r13 + 0x18))
+++                    *(ULONGLONG *)(r13 + 0x00) = now_ms;
+++            }
+++        }
++         if (!status)
++         {
++             *(ULONG *)data = terminated;
