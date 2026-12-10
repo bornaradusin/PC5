@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 09:00:00 +0100
+Subject: [PATCH] dxgi: Defer DxgiAdapter destruction to survive double-Release
+
+Some applications call IDXGIAdapter::Release() twice on an adapter
+returned by IDXGIFactory::EnumAdapters() (for example Valor Mortis
+when applying graphics settings: it releases the raw pointer inside
+the enumeration loop and then ~ComPtr<IDXGIAdapter>() releases the
+same pointer again 5 instructions later).
+
+Because DXVK creates a fresh DxgiAdapter with refcount 1 on every
+EnumAdapters() call, the first Release() immediately deletes the
+object and the second Release() crashes with EXCEPTION_ACCESS_VIOLATION
+on the freed vtable. On Windows, DXGI keeps adapter objects alive or
+tolerates this extra release.
+
+Override DxgiAdapter::Release() to clamp m_refCount at 0 via a CAS
+loop and hold up to 4 zero-refcount adapters in a small static ring
+before calling ReleasePrivate() on the evicted entry. A redundant
+Release() right after the first sees m_refCount == 0 and returns 0
+safely without leaking or creating a DxgiFactory reference cycle.
+---
+ src/dxgi/dxgi_adapter.cpp | 40 ++++++++++++++++++++++++++++++++++++++++
+ src/dxgi/dxgi_adapter.h   |  2 ++
+ 2 files changed, 42 insertions(+)
+
+diff --git a/src/dxgi/dxgi_adapter.cpp b/src/dxgi/dxgi_adapter.cpp
+index 31774bd..a3048a2 100644
+--- a/src/dxgi/dxgi_adapter.cpp
++++ b/src/dxgi/dxgi_adapter.cpp
+@@ -79,6 +79,46 @@ namespace dxvk {
+       m_eventThread.join();
+     }
+   }
++
++
++  ULONG STDMETHODCALLTYPE DxgiAdapter::Release() {
++    uint32_t cur = m_refCount.load(std::memory_order_acquire);
++    while (cur != 0) {
++      if (m_refCount.compare_exchange_weak(cur, cur - 1, std::memory_order_acq_rel)) {
++        if (cur == 1) {
++          static dxvk::mutex s_deferMutex;
++          static DxgiAdapter* s_deferRing[4] = {};
++          static uint32_t s_deferIdx = 0;
++
++          DxgiAdapter* evict = nullptr;
++          {
++            std::lock_guard<dxvk::mutex> lock(s_deferMutex);
++            bool inRing = false;
++            for (DxgiAdapter* slot : s_deferRing) {
++              if (slot == this) {
++                inRing = true;
++                break;
++              }
++            }
++
++            if (inRing) {
++              evict = this;
++            } else {
++              evict = s_deferRing[s_deferIdx];
++              s_deferRing[s_deferIdx] = this;
++              s_deferIdx = (s_deferIdx + 1) & 3u;
++            }
++          }
++
++          if (evict)
++            evict->ReleasePrivate();
++        }
++        return cur - 1;
++      }
++    }
++
++    return 0;
++  }
+   
+   
+   HRESULT STDMETHODCALLTYPE DxgiAdapter::QueryInterface(REFIID riid, void** ppvObject) {
+diff --git a/src/dxgi/dxgi_adapter.h b/src/dxgi/dxgi_adapter.h
+index ef413f3..40b7a41 100644
+--- a/src/dxgi/dxgi_adapter.h
++++ b/src/dxgi/dxgi_adapter.h
+@@ -50,6 +50,8 @@ namespace dxvk {
+ 
+     ~DxgiAdapter();
+     
++    ULONG STDMETHODCALLTYPE Release() final;
++
+     HRESULT STDMETHODCALLTYPE QueryInterface(
+             REFIID                    riid,
+             void**                    ppvObject) final;
+-- 
+2.43.0

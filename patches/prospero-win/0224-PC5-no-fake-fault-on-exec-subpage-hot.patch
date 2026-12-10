@@ -1,0 +1,42 @@
+From: PC5 <pc5@local>
+Subject: [PATCH] PC5: do not fabricate fake subpage faults beside executable pages (Wine patch 1087)
+
+---
+ wine/patches/1087-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch | 27 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 27 insertions(+)
+ create mode 100644 wine/patches/1087-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch
+
+diff --git a/wine/patches/1087-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch b/wine/patches/1087-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch
+new file mode 100644
+index 00000000..11111111
+--- /dev/null
++++ b/wine/patches/1087-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch
+@@ -0,0 +1,27 @@
++From: PC5 <pc5@local>
++Subject: [PATCH] ntdll: PS5: do not fabricate fake subpage faults beside executable pages
++
++JIT engines such as V8 (Chromium / NW.js / Electron, e.g. BioGun #884) place
++4 KiB PAGE_EXECUTE_READ code pages beside writable 4 KiB pages inside the same
++16 KiB PS5 host page. After SUBPAGE_HOT_STEPS (256) writes to the writable
++neighbour, subpage_hot() fabricated a fake EXCEPTION_ACCESS_VIOLATION pointing
++at the read-only executable subpage (intended only for emulator guest-RAM
++PAGE_READONLY write-barriers such as DuckStation), crashing V8 immediately.
++
++Skip pages with VPROT_EXEC when choosing a fake-fault target so JIT host pages
++promote to whole (union of subpages' protections) instead of crashing, while
++keeping PAGE_READONLY emulator write-barriers intact.
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -5552,7 +5552,7 @@
++     for (i = 0; write && !view_is_mapped_pe( find_view( page, 0 ) ) && i < host_page_size && !*report; i += page_size)
++     {
++         vprot = get_page_vprot( page + i );
++-        if ((vprot & VPROT_COMMITTED) && !(vprot & (VPROT_GUARD | VPROT_WRITEWATCH)) &&
+++        if ((vprot & VPROT_COMMITTED) && !(vprot & (VPROT_GUARD | VPROT_WRITEWATCH | VPROT_EXEC)) &&
++             (get_unix_prot( vprot ) & PROT_READ) && !(get_unix_prot( vprot ) & PROT_WRITE))
++             *report = page + i;
++     }
++--
++2.43.0

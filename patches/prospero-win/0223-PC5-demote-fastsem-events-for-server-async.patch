@@ -1,0 +1,118 @@
+From: PC5 <pc5@local>
+Subject: [PATCH] PC5: demote fastsem events passed to wineserver async I/O (Wine patch 1086)
+
+---
+ wine/patches/1086-ntdll-ps5-demote-fastsem-events-for-server-async.patch | 102 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 102 insertions(+)
+ create mode 100644 wine/patches/1086-ntdll-ps5-demote-fastsem-events-for-server-async.patch
+
+diff --git a/wine/patches/1086-ntdll-ps5-demote-fastsem-events-for-server-async.patch b/wine/patches/1086-ntdll-ps5-demote-fastsem-events-for-server-async.patch
+new file mode 100644
+index 00000000..11111111
+--- /dev/null
++++ b/wine/patches/1086-ntdll-ps5-demote-fastsem-events-for-server-async.patch
+@@ -0,0 +1,102 @@
++From: PC5 <pc5@local>
++Subject: [PATCH] ntdll: PS5: demote fastsem events passed to wineserver async I/O
++
++ps5_fast_sem places unnamed, non-inheritable Event handles into a userspace
++fast path (state == 1), where NtWaitForSingleObject / NtWaitForMultipleObjects
++wait on the local pthread_cond instead of wineserver.
++
++However, ps5_fast_sem_demote() was only called inside sync.c and never when an
++Event handle was passed to wineserver for asynchronous completion (server_async
++used by NtReadFile/NtWriteFile/NtFsControlFile/NtDeviceIoControlFile/NtLockFile,
++AFD socket event ioctls, NtNotifyChangeMultipleKeys, or NtDuplicateObject).
++When wineserver completed an overlapped named-pipe or socket operation and
++signaled the server-side event, the userspace fastsem waiter never woke up
++(causing Chromium AudioSyncReader / CancelableSyncSocket timeouts and video/
++gameplay hangs in BioGun #884 and other Electron/NW.js/async-I/O titles).
++
++Export ps5_fast_sem_demote() in unix_private.h and call it whenever an event
++handle is handed to wineserver via server_async(), IOCTL_AFD_EVENT_SELECT,
++IOCTL_AFD_GET_EVENTS, NtNotifyChangeMultipleKeys(), or NtDuplicateObject().
++
++diff --git a/dlls/ntdll/unix/registry.c b/dlls/ntdll/unix/registry.c
++--- a/dlls/ntdll/unix/registry.c
+++++ b/dlls/ntdll/unix/registry.c
++@@ -641,6 +641,9 @@
++         if (ret) return ret;
++     }
++ 
+++#ifdef __PROSPERO__
+++    if (event) ps5_fast_sem_demote( event );
+++#endif
++     SERVER_START_REQ( set_registry_notification )
++     {
++         req->hkey    = wine_server_obj_handle( key );
++diff --git a/dlls/ntdll/unix/server.c b/dlls/ntdll/unix/server.c
++--- a/dlls/ntdll/unix/server.c
+++++ b/dlls/ntdll/unix/server.c
++@@ -2650,6 +2650,7 @@
++ 
++ #ifdef __PROSPERO__
++     write_gather_flush();
+++    if (source_process == NtCurrentProcess() && source) ps5_fast_sem_demote( source );
++ #endif
++     /* Duplication can close a source, reuse a number or rewrite access. */
++     server_clear_fast_mutex_hints();
++diff --git a/dlls/ntdll/unix/socket.c b/dlls/ntdll/unix/socket.c
++--- a/dlls/ntdll/unix/socket.c
+++++ b/dlls/ntdll/unix/socket.c
++@@ -1691,6 +1691,9 @@
++ 
++             TRACE( "event %p, mask %#x\n", params->event, params->mask );
++             if (out_size) FIXME( "unexpected output size %u\n", out_size );
+++#ifdef __PROSPERO__
+++            if (in_size >= sizeof(*params) && params->event) ps5_fast_sem_demote( params->event );
+++#endif
++ 
++             status = STATUS_BAD_DEVICE_TYPE;
++             break;
++@@ -1703,6 +1706,9 @@
++ 
++             TRACE( "reset_event %p\n", reset_event );
++             if (in_size) FIXME( "unexpected input size %u\n", in_size );
+++#ifdef __PROSPERO__
+++            if (reset_event) ps5_fast_sem_demote( reset_event );
+++#endif
++ 
++             if (out_size < sizeof(*params))
++             {
++diff --git a/dlls/ntdll/unix/sync.c b/dlls/ntdll/unix/sync.c
++--- a/dlls/ntdll/unix/sync.c
+++++ b/dlls/ntdll/unix/sync.c
++@@ -1083,7 +1083,7 @@
++     if (n > 0) ps5_fast_sem_wake_links( links, n );
++ }
++ 
++-static void ps5_fast_sem_demote( HANDLE h )
+++void ps5_fast_sem_demote( HANDLE h )
++ {
++     struct ps5_fast_sem *s;
++     struct ps5_fast_sem *links[PS5_FSEM_MAX_LINKS];
++diff --git a/dlls/ntdll/unix/unix_private.h b/dlls/ntdll/unix/unix_private.h
++--- a/dlls/ntdll/unix/unix_private.h
+++++ b/dlls/ntdll/unix/unix_private.h
++@@ -524,10 +524,17 @@
++     if (!process_exiting) pthread_mutex_unlock( mutex );
++ }
++ 
+++#ifdef __PROSPERO__
+++extern void ps5_fast_sem_demote( HANDLE h );
+++#endif
+++
++ static inline struct async_data server_async( HANDLE handle, struct async_fileio *user, HANDLE event,
++                                               PIO_APC_ROUTINE apc, void *apc_context, client_ptr_t iosb )
++ {
++     struct async_data async;
+++#ifdef __PROSPERO__
+++    if (event) ps5_fast_sem_demote( event );
+++#endif
++     async.handle      = wine_server_obj_handle( handle );
++     async.user        = wine_server_client_ptr( user );
++     async.iosb        = iosb;
++-- 
++2.43.0
+-- 
+2.43.0

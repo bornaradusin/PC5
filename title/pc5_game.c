@@ -241,7 +241,7 @@ int pc5_prefix_system(const char *root, const char *prefix, const char *app)
             failed = 1;
             continue;
         }
-        if (pc5_exists(to)) continue;
+        if (pc5_exists(to) && !(is_wine_builtin_dll(from) && is_wine_builtin_dll(to))) continue;
         char *slash = strrchr(to, '/');
         *slash = 0;
         int folder_made = !pc5_mkdirs(to);

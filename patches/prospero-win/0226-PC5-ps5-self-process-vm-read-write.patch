@@ -1,0 +1,185 @@
+From: PC5 <pc5@local>
+Subject: [PATCH] PC5: handle real self-process handles in NtRead/WriteVirtualMemory (Wine patch 1089)
+
+---
+ wine/patches/1089-ntdll-ps5-self-process-vm-read-write.patch | 171 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 171 insertions(+)
+ create mode 100644 wine/patches/1089-ntdll-ps5-self-process-vm-read-write.patch
+
+diff --git a/wine/patches/1089-ntdll-ps5-self-process-vm-read-write.patch b/wine/patches/1089-ntdll-ps5-self-process-vm-read-write.patch
+new file mode 100644
+index 00000000..11111111
+--- /dev/null
++++ b/wine/patches/1089-ntdll-ps5-self-process-vm-read-write.patch
+@@ -0,0 +1,171 @@
++From: PC5 <pc5@local>
++Subject: [PATCH] ntdll: PS5: handle real current-process handles in NtRead/WriteVirtualMemory
++
++.NET's Process.GetCurrentProcess().Modules (used by MelonLoader, BepInEx,
++and Il2CppInterop in #902) opens the current process via
++OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid) and
++passes that real handle (not the GetCurrentProcess() pseudo-handle) to
++EnumProcessModulesEx() -> NtReadVirtualMemory().
++
++Because NtReadVirtualMemory() only fast-pathed process == GetCurrentProcess()
++and NtWriteVirtualMemory() / NtWow64*VirtualMemory64() always went to
++wineserver, those calls hit server/ptrace.c, which has neither ptrace nor
++process_vm_readv on PS5 and always returned STATUS_ACCESS_DENIED (5).
++
++Check NtCompareObjects(process, GetCurrentProcess()) and verify the handle's
++GrantedAccess via NtQueryObject(ObjectBasicInformation) so real handles to
++the current process with PROCESS_VM_READ / PROCESS_VM_WRITE succeed
++in-process while still enforcing exact handle access rights.
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -8349,6 +8349,17 @@
++ }
++ 
++ 
+++static BOOL is_current_process_with_access( HANDLE process, ACCESS_MASK access )
+++{
+++    OBJECT_BASIC_INFORMATION info;
+++
+++    if (process == GetCurrentProcess()) return TRUE;
+++    if (NtCompareObjects( process, GetCurrentProcess() ) != STATUS_SUCCESS) return FALSE;
+++    if (NtQueryObject( process, ObjectBasicInformation, &info, sizeof(info), NULL ) != STATUS_SUCCESS) return FALSE;
+++    return (info.GrantedAccess & access) == access;
+++}
+++
+++
++ /***********************************************************************
++  *             NtReadVirtualMemory   (NTDLL.@)
++  *             ZwReadVirtualMemory   (NTDLL.@)
++@@ -8363,7 +8374,7 @@
++         status = STATUS_ACCESS_VIOLATION;
++         size = 0;
++     }
++-    else if (process == GetCurrentProcess())
+++    else if (is_current_process_with_access( process, PROCESS_VM_READ ))
++     {
++         __TRY
++         {
++@@ -8402,7 +8413,26 @@
++ {
++     unsigned int status;
++ 
++-    if (virtual_check_buffer_for_read( buffer, size ))
+++    if (!virtual_check_buffer_for_read( buffer, size ))
+++    {
+++        status = STATUS_PARTIAL_COPY;
+++        size = 0;
+++    }
+++    else if (is_current_process_with_access( process, PROCESS_VM_WRITE ))
+++    {
+++        __TRY
+++        {
+++            memmove( addr, buffer, size );
+++            status = STATUS_SUCCESS;
+++        }
+++        __EXCEPT
+++        {
+++            status = STATUS_PARTIAL_COPY;
+++            size = 0;
+++        }
+++        __ENDTRY
+++    }
+++    else
++     {
++         SERVER_START_REQ( write_process_memory )
++         {
++@@ -8414,11 +8444,6 @@
++         }
++         SERVER_END_REQ;
++     }
++-    else
++-    {
++-        status = STATUS_PARTIAL_COPY;
++-        size = 0;
++-    }
++     if (bytes_written) *bytes_written = size;
++     return status;
++ }
++@@ -8746,7 +8771,26 @@
++ 
++     if (size > MAXLONG) size = MAXLONG;
++ 
++-    if (virtual_check_buffer_for_write( buffer, size ))
+++    if (!virtual_check_buffer_for_write( buffer, size ))
+++    {
+++        status = STATUS_ACCESS_VIOLATION;
+++        size = 0;
+++    }
+++    else if ((ULONG_PTR)addr == addr && is_current_process_with_access( process, PROCESS_VM_READ ))
+++    {
+++        __TRY
+++        {
+++            memmove( buffer, (const void *)(ULONG_PTR)addr, size );
+++            status = STATUS_SUCCESS;
+++        }
+++        __EXCEPT
+++        {
+++            status = STATUS_PARTIAL_COPY;
+++            size = 0;
+++        }
+++        __ENDTRY
+++    }
+++    else
++     {
++         SERVER_START_REQ( read_process_memory )
++         {
++@@ -8757,11 +8801,6 @@
++         }
++         SERVER_END_REQ;
++     }
++-    else
++-    {
++-        status = STATUS_ACCESS_VIOLATION;
++-        size = 0;
++-    }
++     if (bytes_read) *bytes_read = size;
++     return status;
++ }
++@@ -8778,7 +8817,26 @@
++ 
++     if (size > MAXLONG) size = MAXLONG;
++ 
++-    if (virtual_check_buffer_for_read( buffer, size ))
+++    if (!virtual_check_buffer_for_read( buffer, size ))
+++    {
+++        status = STATUS_PARTIAL_COPY;
+++        size = 0;
+++    }
+++    else if ((ULONG_PTR)addr == addr && is_current_process_with_access( process, PROCESS_VM_WRITE ))
+++    {
+++        __TRY
+++        {
+++            memmove( (void *)(ULONG_PTR)addr, buffer, size );
+++            status = STATUS_SUCCESS;
+++        }
+++        __EXCEPT
+++        {
+++            status = STATUS_PARTIAL_COPY;
+++            size = 0;
+++        }
+++        __ENDTRY
+++    }
+++    else
++     {
++         SERVER_START_REQ( write_process_memory )
++         {
++@@ -8789,11 +8847,6 @@
++         }
++         SERVER_END_REQ;
++     }
++-    else
++-    {
++-        status = STATUS_PARTIAL_COPY;
++-        size = 0;
++-    }
++     if (bytes_written) *bytes_written = size;
++     return status;
++ }
++--
++2.43.0

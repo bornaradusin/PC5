@@ -1,0 +1,333 @@
+From: PC5 <pc5@local>
+Subject: [PATCH] PC5: fix 16 KiB subpage execute-boundary, PE header read, and encrypted-neighbour races (Wine patch 1088)
+
+---
+ wine/patches/1088-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch | 319 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 319 insertions(+)
+ create mode 100644 wine/patches/1088-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch
+
+diff --git a/wine/patches/1088-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch b/wine/patches/1088-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch
+new file mode 100644
+index 00000000..11111111
+--- /dev/null
++++ b/wine/patches/1088-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch
+@@ -0,0 +1,319 @@
++From: PC5 <pc5@local>
++Subject: [PATCH] ntdll: PS5: handle 4 KiB execute-boundary, PE subpage read, and encrypted-neighbour races
++
++On PS5 (16 KiB host pages, 4 KiB Windows subpages), executables with
++on-demand 4 KiB page decryption (e.g. 2XKO #803) hit four subpage bugs:
++
++1. view_is_mapped_pe() returned FALSE when base+0x1000 (.text) was
++   PAGE_NOACCESS inside the same 16 KiB host page as the PE header, causing
++   subpage_hot() to fabricate fake write faults on .rdata next to .data.
++2. Opening a 16 KiB host page for single-stepping when an instruction
++   straddles a 4 KiB boundary into a non-executable neighbour fetched
++   encrypted/unmapped bytes instead of faulting on the neighbour.
++3. Opening a 16 KiB host page for single-stepping (or promoting it to whole
++   via subpage_hot on data reads) beside a PAGE_NOACCESS neighbour in a
++   mapped PE exposed the encrypted neighbour as executable to other worker
++   threads (causing random #GP / #UD / AV crashes); report the PAGE_NOACCESS
++   neighbour before opening the host page, and strip PROT_EXEC when
++   single-stepping a non-execute fault from another host page.
++4. virtual_uninterrupted_read_memory() checked get_host_page_vprot() instead
++   of get_host_page_unix_prot(), faulting inside memcpy on a PROT_NONE host
++   page while holding virtual_mutex on the signal stack.
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -5606,16 +5606,31 @@
++ {
++     const IMAGE_DOS_HEADER *dos;
++     const char *base;
+++    BOOL ret = FALSE;
++ 
++     if (!view || view->size < sizeof(*dos) + sizeof(DWORD)) return FALSE;
++     base = (const char *)view->base;
++-    if (!(get_host_page_unix_prot( base, NULL, NULL, 0, 0 ) & PROT_READ)) return FALSE;
++-    dos = (const IMAGE_DOS_HEADER *)base;
++-    if (dos->e_magic != IMAGE_DOS_SIGNATURE) return FALSE;
++-    if (dos->e_lfanew < (LONG)sizeof(*dos) || (size_t)dos->e_lfanew + sizeof(DWORD) > view->size)
+++    if (get_host_page_unix_prot( base, NULL, NULL, 0, 0 ) & PROT_READ)
+++    {
+++        dos = (const IMAGE_DOS_HEADER *)base;
+++        if (dos->e_magic != IMAGE_DOS_SIGNATURE) return FALSE;
+++        if (dos->e_lfanew < (LONG)sizeof(*dos) || (size_t)dos->e_lfanew + sizeof(DWORD) > view->size)
+++            return FALSE;
+++        if (!(get_host_page_unix_prot( base + dos->e_lfanew, NULL, NULL, 0, 0 ) & PROT_READ)) return FALSE;
+++        return *(const DWORD *)(base + dos->e_lfanew) == IMAGE_NT_SIGNATURE;
+++    }
+++    if (host_page_size == page_size || !(get_unix_prot( get_page_vprot( base ) ) & PROT_READ))
++         return FALSE;
++-    if (!(get_host_page_unix_prot( base + dos->e_lfanew, NULL, NULL, 0, 0 ) & PROT_READ)) return FALSE;
++-    return *(const DWORD *)(base + dos->e_lfanew) == IMAGE_NT_SIGNATURE;
+++    if (mprotect_exec( (void *)base, host_page_size, PROT_READ )) return FALSE;
+++    dos = (const IMAGE_DOS_HEADER *)base;
+++    if (dos->e_magic == IMAGE_DOS_SIGNATURE &&
+++        dos->e_lfanew >= (LONG)sizeof(*dos) &&
+++        (size_t)dos->e_lfanew + sizeof(DWORD) <= page_size &&
+++        (size_t)dos->e_lfanew + sizeof(DWORD) <= view->size &&
+++        *(const DWORD *)(base + dos->e_lfanew) == IMAGE_NT_SIGNATURE)
+++        ret = TRUE;
+++    mprotect_range( (void *)base, host_page_size, 0, 0 );
+++    return ret;
++ }
++ 
++ static BOOL subpage_hot( char *page, BOOL write, char **report )
++@@ -5683,6 +5698,183 @@
++ /***********************************************************************
++  *           virtual_handle_fault
++  */
+++static int subpage_modrm_crosses( const unsigned char *p, size_t idx, size_t rem, size_t extra_imm, int addr32 )
+++{
+++    unsigned char modrm, mod, rm;
+++    size_t need;
+++
+++    if (idx >= rem) return 1;
+++    modrm = p[idx++];
+++    mod = modrm >> 6;
+++    rm = modrm & 7;
+++    if (mod != 3)
+++    {
+++        if (addr32)
+++        {
+++            if (rm == 4)
+++            {
+++                unsigned char sib;
+++                if (idx >= rem) return 1;
+++                sib = p[idx++];
+++                if (mod == 0 && (sib & 7) == 5) idx += 4;
+++            }
+++            else if (mod == 0 && rm == 5) idx += 4;
+++            if (mod == 1) idx += 1;
+++            else if (mod == 2) idx += 4;
+++        }
+++        else
+++        {
+++            if (mod == 0 && rm == 6) idx += 2;
+++            else if (mod == 1) idx += 1;
+++            else if (mod == 2) idx += 2;
+++        }
+++    }
+++    need = idx + extra_imm;
+++    return need > rem;
+++}
+++
+++/* Return 1 if the x86-64 instruction starting at p[0..rem-1] extends past rem bytes
+++ * (i.e. crosses into the next 4 KiB subpage). Only inspects p[0..rem-1]. */
+++static int subpage_insn_crosses_rem( const unsigned char *p, size_t rem )
+++{
+++    size_t i = 0;
+++    int op16 = 0, addr32 = 1, rex = 0;
+++    unsigned char op;
+++
+++    while (i < rem && i < 14)
+++    {
+++        unsigned char b = p[i];
+++        if (b == 0x66) { op16 = 1; i++; }
+++        else if (b == 0x67) { addr32 = 0; i++; }
+++        else if (b == 0xf0 || b == 0xf2 || b == 0xf3 ||
+++                 b == 0x26 || b == 0x2e || b == 0x36 || b == 0x3e || b == 0x64 || b == 0x65) i++;
+++        else break;
+++    }
+++    if (i >= rem) return 1;
+++    if ((p[i] & 0xf0) == 0x40) { rex = p[i++]; if (i >= rem) return 1; }
+++    op = p[i++];
+++
+++    /* 1-byte instructions (push/pop, nop/xchg, ret, leave, int3, flags) */
+++    if ((op >= 0x50 && op <= 0x5f) || (op >= 0x90 && op <= 0x9f) ||
+++        op == 0xc3 || op == 0xc9 || op == 0xcc || op == 0xf5 || (op >= 0xf8 && op <= 0xfd))
+++        return i > rem;
+++    /* imm8 (ALU AL,imm8; push imm8; jcc rel8; test AL,imm8; mov r8,imm8; jmp rel8; int imm8) */
+++    if (op == 0x6a || (op >= 0x70 && op <= 0x7f) || op == 0xa8 ||
+++        (op >= 0xb0 && op <= 0xb7) || op == 0xcd || op == 0xeb || ((op & 0xc7) == 0x04))
+++        return i + 1 > rem;
+++    /* ret imm16 */
+++    if (op == 0xc2) return i + 2 > rem;
+++    /* imm16/32 (ALU rAX,imm; push imm; test rAX,imm; call/jmp rel32) */
+++    if (op == 0x68 || op == 0xa9 || op == 0xe8 || op == 0xe9 || ((op & 0xc7) == 0x05))
+++        return i + (op16 ? 2 : 4) > rem;
+++    /* mov r, imm16/32/64 */
+++    if (op >= 0xb8 && op <= 0xbf)
+++        return i + ((rex & 8) ? 8 : (op16 ? 2 : 4)) > rem;
+++    /* VEX 2-byte / 3-byte */
+++    if (op == 0xc5 || op == 0xc4)
+++    {
+++        size_t hdr = (op == 0xc5) ? 1 : 2;
+++        if (i + hdr >= rem) return 1;
+++        i += hdr + 1; /* VEX payload + opcode */
+++        return subpage_modrm_crosses( p, i, rem, 0, addr32 );
+++    }
+++    /* Two-byte 0x0f opcodes */
+++    if (op == 0x0f)
+++    {
+++        unsigned char op2;
+++        if (i >= rem) return 1;
+++        op2 = p[i++];
+++        if (op2 == 0x05 || op2 == 0x0b || op2 == 0x31 || (op2 >= 0xc8 && op2 <= 0xcf))
+++            return i > rem;
+++        if (op2 >= 0x80 && op2 <= 0x8f)
+++            return i + 4 > rem; /* jcc rel32 */
+++        if (op2 == 0x38 || op2 == 0x3a)
+++        {
+++            if (i >= rem) return 1;
+++            i++;
+++            return subpage_modrm_crosses( p, i, rem, op2 == 0x3a ? 1 : 0, addr32 );
+++        }
+++        if (op2 == 0x70 || op2 == 0x71 || op2 == 0x72 || op2 == 0x73 ||
+++            op2 == 0xa4 || op2 == 0xac || op2 == 0xba || op2 == 0xc2 || op2 == 0xc4 || op2 == 0xc5 || op2 == 0xc6)
+++            return subpage_modrm_crosses( p, i, rem, 1, addr32 );
+++        return subpage_modrm_crosses( p, i, rem, 0, addr32 );
+++    }
+++    /* Standard ModRM ops without immediate */
+++    if (((op & 0xc4) == 0x00 && (op & 7) <= 3) || (op >= 0x84 && op <= 0x8f) ||
+++        op == 0x63 || (op >= 0xd0 && op <= 0xd3))
+++        return subpage_modrm_crosses( p, i, rem, 0, addr32 );
+++    /* ModRM + imm8 */
+++    if (op == 0x80 || op == 0x83 || op == 0xc0 || op == 0xc1 || op == 0xc6 || op == 0x6b)
+++        return subpage_modrm_crosses( p, i, rem, 1, addr32 );
+++    /* ModRM + imm16/32 */
+++    if (op == 0x81 || op == 0xc7 || op == 0x69)
+++        return subpage_modrm_crosses( p, i, rem, op16 ? 2 : 4, addr32 );
+++    /* Group 3 (test/not/neg/mul/div) */
+++    if (op == 0xf6 || op == 0xf7)
+++    {
+++        unsigned char reg;
+++        if (i >= rem) return 1;
+++        reg = (p[i] >> 3) & 7;
+++        return subpage_modrm_crosses( p, i, rem, reg <= 1 ? (op == 0xf6 ? 1 : (op16 ? 2 : 4)) : 0, addr32 );
+++    }
+++    /* Group 4/5 (inc/dec/call/jmp/push) */
+++    if (op == 0xfe || op == 0xff)
+++        return subpage_modrm_crosses( p, i, rem, 0, addr32 );
+++    /* Unknown opcode near page boundary: conservatively assume it crosses */
+++    return 1;
+++}
+++
+++static int subpage_exec_hot( char *page, char **noaccess_out )
+++{
+++    static char *last_target[64];
+++    static unsigned int last_tries[64];
+++    unsigned int i, slot;
+++    struct file_view *view;
+++
+++    *noaccess_out = NULL;
+++    view = find_view( page, 0 );
+++    if (!view || !view_is_mapped_pe( view )) return 0;
+++    for (i = 0; i < host_page_size; i += page_size)
+++    {
+++        char *sub = page + i;
+++        BYTE vprot = get_page_vprot( sub );
+++        if ((vprot & (VPROT_COMMITTED | VPROT_READ | VPROT_WRITE | VPROT_EXEC | VPROT_GUARD | VPROT_WRITEWATCH)) == VPROT_COMMITTED)
+++        {
+++            slot = ((ULONG_PTR)sub / page_size) & 63;
+++            if (last_target[slot] != sub)
+++            {
+++                last_target[slot] = sub;
+++                last_tries[slot] = 0;
+++            }
+++            if (++last_tries[slot] > 8) continue;
+++            *noaccess_out = sub;
+++            return 1;
+++        }
+++    }
+++    return 0;
+++}
+++
+++static int subpage_exec_crosses_next( char *page, char *addr, char **next_sub_out )
+++{
+++    char *next_sub;
+++    size_t rem;
+++    unsigned char buf[16];
+++    int crosses;
+++
+++    if (((ULONG_PTR)addr & page_mask) < page_size - 15) return 0;
+++    next_sub = (char *)(((ULONG_PTR)addr + page_size) & ~page_mask);
+++    if (next_sub >= page + host_page_size) return 0;
+++    if (get_unix_prot( get_page_vprot( next_sub ) ) & PROT_EXEC) return 0;
+++
+++    rem = (size_t)(next_sub - addr);
+++    if (mprotect_exec( page, host_page_size, PROT_READ )) return 0;
+++    memcpy( buf, addr, rem );
+++    mprotect_range( page, host_page_size, 0, 0 );
+++    crosses = subpage_insn_crosses_rem( buf, rem );
+++    if (crosses) *next_sub_out = next_sub;
+++    return crosses;
+++}
+++
++ NTSTATUS virtual_handle_fault( struct thread_data *data, EXCEPTION_RECORD *rec, void *stack )
++ {
++     NTSTATUS ret = STATUS_ACCESS_VIOLATION;
++@@ -5760,6 +5952,25 @@
++             /* another thread kept the host page whole while this access faulted */
++             if (subpage_whole( page )) ret = STATUS_SUCCESS;
++         }
+++        else if (err == EXCEPTION_EXECUTE_FAULT && subpage_exec_crosses_next( page, addr, &protected_page ))
+++        {
+++            /* Instruction straddles a 4 KiB subpage boundary into a non-executable
+++             * neighbour inside the same 16 KiB host page: deliver the execute fault
+++             * on the neighbour instead of opening the whole host page and fetching
+++             * unmapped/encrypted bytes from it. */
+++            rec->ExceptionInformation[1] = (ULONG_PTR)protected_page;
+++        }
+++        else if ((err == EXCEPTION_EXECUTE_FAULT || (err == EXCEPTION_READ_FAULT && (vprot & VPROT_EXEC))) &&
+++                 subpage_exec_hot( page, &protected_page ))
+++        {
+++            /* Code host page inside a mapped PE image sitting beside a PAGE_NOACCESS
+++             * neighbour (e.g. on-demand page decryptor): report an execute fault on
+++             * the neighbour before opening the host page so the decryptor unprotects
+++             * it first, avoiding cross-thread races and subpage_whole exposing
+++             * encrypted code as executable. */
+++            rec->ExceptionInformation[0] = EXCEPTION_EXECUTE_FAULT;
+++            rec->ExceptionInformation[1] = (ULONG_PTR)protected_page;
+++        }
++         else if (err != EXCEPTION_EXECUTE_FAULT && subpage_hot( page, err == EXCEPTION_WRITE_FAULT, &protected_page ))
++         {
++             /* Accesses beside a protected page come too often to step each one. Beside a
++@@ -5771,10 +5982,16 @@
++             if (protected_page) rec->ExceptionInformation[1] = (ULONG_PTR)protected_page;
++             else if (!mprotect_range( page, host_page_size, 0, 0 )) ret = STATUS_SUCCESS;
++         }
++-        else if (!mprotect_exec( page, host_page_size, get_unix_prot( get_host_page_vprot( page ) ) ))
+++        else
++         {
++-            data->subpage_step[data->subpage_step_count++] = page;
++-            ret = STATUS_SUCCESS;
+++            int step_prot = get_unix_prot( get_host_page_vprot( page ) );
+++            if (err != EXCEPTION_EXECUTE_FAULT && ROUND_ADDR( rec->ExceptionAddress, host_page_mask ) != page)
+++                step_prot &= ~PROT_EXEC;
+++            if (!mprotect_exec( page, host_page_size, step_prot ))
+++            {
+++                data->subpage_step[data->subpage_step_count++] = page;
+++                ret = STATUS_SUCCESS;
+++            }
++         }
++     }
++     if (ret != STATUS_SUCCESS && data->subpage_step_count)
++@@ -6101,10 +6318,20 @@
++     {
++         if (!(view->protect & VPROT_SYSTEM))
++         {
++-            while (bytes_read < size && (get_unix_prot( get_host_page_vprot( addr )) & PROT_READ))
+++            while (bytes_read < size && (get_unix_prot( get_page_vprot( addr )) & PROT_READ))
++             {
++-                SIZE_T block_size = min( size - bytes_read, host_page_size - ((UINT_PTR)addr & host_page_mask) );
++-                memcpy( buffer, addr, block_size );
+++                SIZE_T block_size = min( size - bytes_read, page_size - ((UINT_PTR)addr & page_mask) );
+++                if (host_page_size != page_size && !(get_host_page_unix_prot( addr, NULL, NULL, 0, 0 ) & PROT_READ))
+++                {
+++                    char *host_page = ROUND_ADDR( addr, host_page_mask );
+++                    if (mprotect_exec( host_page, host_page_size, PROT_READ )) break;
+++                    memcpy( buffer, addr, block_size );
+++                    mprotect_range( host_page, host_page_size, 0, 0 );
+++                }
+++                else
+++                {
+++                    memcpy( buffer, addr, block_size );
+++                }
++ 
++                 addr   = (const void *)((const char *)addr + block_size);
++                 buffer = (void *)((char *)buffer + block_size);
++--
++2.43.0

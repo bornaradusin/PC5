@@ -6235,15 +6235,32 @@ static void test_prefix_system(void)
 {
     char root_dir[PC5_PATH], app[PC5_PATH], file[PC5_PATH];
     Pc5Buf text = { 0 };
-    static const char *const listed[] = { "drive_c/windows/system32/kept.dll", "drive_c/windows/syswow64/winegstreamer.dll",
+    static const char *const listed[] = { "drive_c/windows/system32/kept.dll", "drive_c/windows/system32/ntdll.dll",
+                                          "drive_c/windows/syswow64/winegstreamer.dll",
                                           "drive_c/windows/system32/winegstreamer.dll", "drive_c/windows/system32/sub/deep.dll",
                                           "drive_c/windows/system32/notes.txt", "drive_c/users/prospero/x.dll" };
+    char old_builtin[96], new_builtin[96];
+
+    memset(old_builtin, 0, sizeof(old_builtin));
+    memcpy(old_builtin, "MZ", 2);
+    memcpy(old_builtin + 64, "Wine builtin DLL old", 20);
+    memset(new_builtin, 0, sizeof(new_builtin));
+    memcpy(new_builtin, "MZ", 2);
+    memcpy(new_builtin + 64, "Wine builtin DLL new", 20);
 
     path(root_dir, sizeof(root_dir), "%s/system-root", work);
     path(app, sizeof(app), "%s/system-app", work);
     for (size_t i = 0; i < sizeof(listed) / sizeof(listed[0]); i++) {
         path(file, sizeof(file), "%s/pc5/prefix/%s", app, listed[i]);
-        write_text(file, "from the template");
+        if (!strcmp(listed[i], "drive_c/windows/system32/ntdll.dll")) {
+            char dir[PC5_PATH];
+            pc5_copy(dir, sizeof(dir), file);
+            *strrchr(dir, '/') = 0;
+            pc5_mkdirs(dir);
+            pc5_write_file(file, new_builtin, sizeof(new_builtin));
+        } else {
+            write_text(file, "from the template");
+        }
         pc5_buf_printf(&text, "%s\n", listed[i]);
     }
     path(file, sizeof(file), "%s/pc5/prefix.list", app);
@@ -6251,7 +6268,13 @@ static void test_prefix_system(void)
     pc5_buf_free(&text);
     path(file, sizeof(file), "%s/prefixes/old/drive_c/windows/system32/kept.dll", root_dir);
     write_text(file, "the game's own");
-    CHECK(pc5_prefix_system(root_dir, "old", app) == 2, "the two decoders added");
+    path(file, sizeof(file), "%s/prefixes/old/drive_c/windows/system32/ntdll.dll", root_dir);
+    pc5_write_file(file, old_builtin, sizeof(old_builtin));
+    CHECK(pc5_prefix_system(root_dir, "old", app) == 3, "the two decoders added and stale builtin refreshed");
+    path(file, sizeof(file), "%s/prefixes/old/drive_c/windows/system32/ntdll.dll", root_dir);
+    CHECK(!pc5_read_file(file, &text, 4096) && text.len == sizeof(new_builtin) &&
+          !memcmp(text.data, new_builtin, sizeof(new_builtin)), "stale Wine builtin DLL refreshed");
+    pc5_buf_free(&text);
     path(file, sizeof(file), "%s/prefixes/old/drive_c/windows/syswow64/winegstreamer.dll", root_dir);
     CHECK(!pc5_read_file(file, &text, 4096) && text.len == 17, "the 32-bit one");
     pc5_buf_free(&text);
