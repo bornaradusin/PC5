@@ -2,15 +2,15 @@ From: PC5 <pc5@local>
 Subject: [PATCH] PC5: handle real self-process handles in NtRead/WriteVirtualMemory (Wine patch 1089)
 
 ---
- wine/patches/1089-ntdll-ps5-self-process-vm-read-write.patch | 171 ++++++++++++++++++++++++++++++++++
+ wine/patches/1091-ntdll-ps5-self-process-vm-read-write.patch | 171 ++++++++++++++++++++++++++++++++++
  1 file changed, 171 insertions(+)
- create mode 100644 wine/patches/1089-ntdll-ps5-self-process-vm-read-write.patch
+ create mode 100644 wine/patches/1091-ntdll-ps5-self-process-vm-read-write.patch
 
-diff --git a/wine/patches/1089-ntdll-ps5-self-process-vm-read-write.patch b/wine/patches/1089-ntdll-ps5-self-process-vm-read-write.patch
+diff --git a/wine/patches/1091-ntdll-ps5-self-process-vm-read-write.patch b/wine/patches/1091-ntdll-ps5-self-process-vm-read-write.patch
 new file mode 100644
 index 00000000..11111111
 --- /dev/null
-+++ b/wine/patches/1089-ntdll-ps5-self-process-vm-read-write.patch
++++ b/wine/patches/1091-ntdll-ps5-self-process-vm-read-write.patch
 @@ -0,0 +1,171 @@
 +From: PC5 <pc5@local>
 +Subject: [PATCH] ntdll: PS5: handle real current-process handles in NtRead/WriteVirtualMemory

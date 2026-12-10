@@ -2,15 +2,15 @@ From: PC5 <pc5@local>
 Subject: [PATCH] PC5: demote fastsem events passed to wineserver async I/O (Wine patch 1086)
 
 ---
- wine/patches/1086-ntdll-ps5-demote-fastsem-events-for-server-async.patch | 102 ++++++++++++++++++++++++++++++++++
+ wine/patches/1088-ntdll-ps5-demote-fastsem-events-for-server-async.patch | 102 ++++++++++++++++++++++++++++++++++
  1 file changed, 102 insertions(+)
- create mode 100644 wine/patches/1086-ntdll-ps5-demote-fastsem-events-for-server-async.patch
+ create mode 100644 wine/patches/1088-ntdll-ps5-demote-fastsem-events-for-server-async.patch
 
-diff --git a/wine/patches/1086-ntdll-ps5-demote-fastsem-events-for-server-async.patch b/wine/patches/1086-ntdll-ps5-demote-fastsem-events-for-server-async.patch
+diff --git a/wine/patches/1088-ntdll-ps5-demote-fastsem-events-for-server-async.patch b/wine/patches/1088-ntdll-ps5-demote-fastsem-events-for-server-async.patch
 new file mode 100644
 index 00000000..11111111
 --- /dev/null
-+++ b/wine/patches/1086-ntdll-ps5-demote-fastsem-events-for-server-async.patch
++++ b/wine/patches/1088-ntdll-ps5-demote-fastsem-events-for-server-async.patch
 @@ -0,0 +1,102 @@
 +From: PC5 <pc5@local>
 +Subject: [PATCH] ntdll: PS5: demote fastsem events passed to wineserver async I/O

@@ -7,15 +7,15 @@ Handle SystemSecureBootInformation (0x91) and SystemIsolatedUserModeInformation
 (0xa5), populate thread StartAddress and dwThreadState, and include synthetic
 System/csrss/services/explorer entries when a PS5 process is the sole process.
 ---
- wine/patches/1090-ntdll-ps5-mw4-system-info-and-os-processes.patch | 166 ++++++++++++++++++++++++++++++++++++++++
+ wine/patches/1092-ntdll-ps5-mw4-system-info-and-os-processes.patch | 166 ++++++++++++++++++++++++++++++++++++++++
  1 file changed, 166 insertions(+)
- create mode 100644 wine/patches/1090-ntdll-ps5-mw4-system-info-and-os-processes.patch
+ create mode 100644 wine/patches/1092-ntdll-ps5-mw4-system-info-and-os-processes.patch
 
-diff --git a/wine/patches/1090-ntdll-ps5-mw4-system-info-and-os-processes.patch b/wine/patches/1090-ntdll-ps5-mw4-system-info-and-os-processes.patch
+diff --git a/wine/patches/1092-ntdll-ps5-mw4-system-info-and-os-processes.patch b/wine/patches/1092-ntdll-ps5-mw4-system-info-and-os-processes.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1090-ntdll-ps5-mw4-system-info-and-os-processes.patch
++++ b/wine/patches/1092-ntdll-ps5-mw4-system-info-and-os-processes.patch
 @@ -0,0 +1,166 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

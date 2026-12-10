@@ -7,15 +7,15 @@ FreeBSD syscall slot 0xbb (187, obs/nosys) is a NULL/nosys entry skipped
 by kstuff-ng Syscall User Dispatch. Swap NtOpenProcessToken (0xbb <-> 0xbf,
 NtOpenTimer / SYS_pathconf) in both 32-bit and 64-bit syscall tables.
 ---
- wine/patches/1082-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch | 43 ++++++++++++++++++++++
+ wine/patches/1083-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch | 43 ++++++++++++++++++++++
  1 file changed, 43 insertions(+)
- create mode 100644 wine/patches/1082-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch
+ create mode 100644 wine/patches/1083-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch
 
-diff --git a/wine/patches/1082-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch b/wine/patches/1082-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch
+diff --git a/wine/patches/1083-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch b/wine/patches/1083-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1082-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch
++++ b/wine/patches/1083-ntdll-map-ntopenprocesstoken-to-non-null-freebsd-slot.patch
 @@ -0,0 +1,43 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

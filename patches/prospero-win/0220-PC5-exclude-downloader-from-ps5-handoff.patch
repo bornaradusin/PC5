@@ -6,15 +6,15 @@ Subject: [PATCH] PC5: exclude downloader helpers from PS5 launcher hand-off (Win
 Prevent ps5_hand_off() from treating background downloaders like
 ccsdownloader.exe as a launcher hand-off.
 ---
- wine/patches/1083-ntdll-exclude-downloader-from-ps5-handoff.patch | 21 ++++++++++++++++++++++
+ wine/patches/1084-ntdll-exclude-downloader-from-ps5-handoff.patch | 21 ++++++++++++++++++++++
  1 file changed, 21 insertions(+)
- create mode 100644 wine/patches/1083-ntdll-exclude-downloader-from-ps5-handoff.patch
+ create mode 100644 wine/patches/1084-ntdll-exclude-downloader-from-ps5-handoff.patch
 
-diff --git a/wine/patches/1083-ntdll-exclude-downloader-from-ps5-handoff.patch b/wine/patches/1083-ntdll-exclude-downloader-from-ps5-handoff.patch
+diff --git a/wine/patches/1084-ntdll-exclude-downloader-from-ps5-handoff.patch b/wine/patches/1084-ntdll-exclude-downloader-from-ps5-handoff.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1083-ntdll-exclude-downloader-from-ps5-handoff.patch
++++ b/wine/patches/1084-ntdll-exclude-downloader-from-ps5-handoff.patch
 @@ -0,0 +1,21 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

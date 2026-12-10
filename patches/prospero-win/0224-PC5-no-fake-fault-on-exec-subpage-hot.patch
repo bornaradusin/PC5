@@ -2,15 +2,15 @@ From: PC5 <pc5@local>
 Subject: [PATCH] PC5: do not fabricate fake subpage faults beside executable pages (Wine patch 1087)
 
 ---
- wine/patches/1087-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch | 27 ++++++++++++++++++++++++++++++++++
+ wine/patches/1089-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch | 27 ++++++++++++++++++++++++++++++++++
  1 file changed, 27 insertions(+)
- create mode 100644 wine/patches/1087-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch
+ create mode 100644 wine/patches/1089-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch
 
-diff --git a/wine/patches/1087-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch b/wine/patches/1087-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch
+diff --git a/wine/patches/1089-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch b/wine/patches/1089-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch
 new file mode 100644
 index 00000000..11111111
 --- /dev/null
-+++ b/wine/patches/1087-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch
++++ b/wine/patches/1089-ntdll-ps5-no-fake-fault-on-exec-subpage-hot.patch
 @@ -0,0 +1,27 @@
 +From: PC5 <pc5@local>
 +Subject: [PATCH] ntdll: PS5: do not fabricate fake subpage faults beside executable pages

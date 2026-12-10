@@ -2,15 +2,15 @@ From: PC5 <pc5@local>
 Subject: [PATCH] PC5: fix 16 KiB subpage execute-boundary, PE header read, and encrypted-neighbour races (Wine patch 1088)
 
 ---
- wine/patches/1088-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch | 319 ++++++++++++++++++++++++++++++++++
+ wine/patches/1090-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch | 319 ++++++++++++++++++++++++++++++++++
  1 file changed, 319 insertions(+)
- create mode 100644 wine/patches/1088-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch
+ create mode 100644 wine/patches/1090-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch
 
-diff --git a/wine/patches/1088-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch b/wine/patches/1088-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch
+diff --git a/wine/patches/1090-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch b/wine/patches/1090-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch
 new file mode 100644
 index 00000000..11111111
 --- /dev/null
-+++ b/wine/patches/1088-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch
++++ b/wine/patches/1090-ntdll-ps5-subpage-exec-boundary-and-pe-read.patch
 @@ -0,0 +1,319 @@
 +From: PC5 <pc5@local>
 +Subject: [PATCH] ntdll: PS5: handle 4 KiB execute-boundary, PE subpage read, and encrypted-neighbour races

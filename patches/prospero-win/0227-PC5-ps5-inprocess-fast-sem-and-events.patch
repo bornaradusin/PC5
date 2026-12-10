@@ -8,15 +8,15 @@ in-process table (ps5_fast_sem) backed by 64 striped pthread_mutex/cond
 pairs (128 kernel objects instead of 8192, preventing libkernel pthread
 exhaustion in heavy multi-threaded UE5 games like Phantom Blade Zero).
 ---
- wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch | 611 ++++++++++++++++++++++++++++++++++++++++
+ wine/patches/1087-ntdll-ps5-inprocess-fast-sem-and-events.patch | 611 ++++++++++++++++++++++++++++++++++++++++
  1 file changed, 611 insertions(+)
- create mode 100644 wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch
+ create mode 100644 wine/patches/1087-ntdll-ps5-inprocess-fast-sem-and-events.patch
 
-diff --git a/wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch b/wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch
+diff --git a/wine/patches/1087-ntdll-ps5-inprocess-fast-sem-and-events.patch b/wine/patches/1087-ntdll-ps5-inprocess-fast-sem-and-events.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1085b-ntdll-ps5-inprocess-fast-sem-and-events.patch
++++ b/wine/patches/1087-ntdll-ps5-inprocess-fast-sem-and-events.patch
 @@ -0,0 +1,611 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

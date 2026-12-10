@@ -8,15 +8,15 @@ NtUserGetAsyncKeyState millions of times per second without sleeping,
 burning CPU and thrashing desktop shared memory locks. Sleep 2 ms every
 256 calls per thread on PS5 to cap runaway polling without affecting input.
 ---
- wine/patches/1092-win32u-ps5-throttle-runaway-getasynckeystate.patch | 41 ++++++++++++++++++++++++++++++++++++++++
+ wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch | 41 ++++++++++++++++++++++++++++++++++++++++
  1 file changed, 41 insertions(+)
- create mode 100644 wine/patches/1092-win32u-ps5-throttle-runaway-getasynckeystate.patch
+ create mode 100644 wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch
 
-diff --git a/wine/patches/1092-win32u-ps5-throttle-runaway-getasynckeystate.patch b/wine/patches/1092-win32u-ps5-throttle-runaway-getasynckeystate.patch
+diff --git a/wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch b/wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1092-win32u-ps5-throttle-runaway-getasynckeystate.patch
++++ b/wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch
 @@ -0,0 +1,41 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

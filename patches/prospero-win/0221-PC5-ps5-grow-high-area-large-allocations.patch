@@ -6,15 +6,15 @@ Subject: [PATCH] PC5: support large high-area reservations in ps5_grow_high_area
 Allow multi-100 GiB MEM_RESERVE allocations (e.g. Call of Duty's 173 GiB
 arena) on PS5 via chunked 16 GiB reservations and virtual-only fallback.
 ---
- wine/patches/1084-ntdll-ps5-grow-high-area-large-allocations.patch | 177 ++++++++++++++++++++++
+ wine/patches/1085-ntdll-ps5-grow-high-area-large-allocations.patch | 177 ++++++++++++++++++++++
  1 file changed, 177 insertions(+)
- create mode 100644 wine/patches/1084-ntdll-ps5-grow-high-area-large-allocations.patch
+ create mode 100644 wine/patches/1085-ntdll-ps5-grow-high-area-large-allocations.patch
 
-diff --git a/wine/patches/1084-ntdll-ps5-grow-high-area-large-allocations.patch b/wine/patches/1084-ntdll-ps5-grow-high-area-large-allocations.patch
+diff --git a/wine/patches/1085-ntdll-ps5-grow-high-area-large-allocations.patch b/wine/patches/1085-ntdll-ps5-grow-high-area-large-allocations.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1084-ntdll-ps5-grow-high-area-large-allocations.patch
++++ b/wine/patches/1085-ntdll-ps5-grow-high-area-large-allocations.patch
 @@ -0,0 +1,177 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

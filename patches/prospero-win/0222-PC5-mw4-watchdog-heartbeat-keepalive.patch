@@ -7,15 +7,15 @@ Park MW4's background anti-tamper thread (tid=40) on NtTerminateProcess(-1/NULL,
 and refresh its validated heartbeat timestamp when tid=36 queries
 NtQueryInformationThread(ThreadIsTerminated), strictly gated to sp26-cod.exe.
 ---
- wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch | 125 ++++++++++++++++++++++++++++++++++++++++
+ wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch | 125 ++++++++++++++++++++++++++++++++++++++++
  1 file changed, 125 insertions(+)
- create mode 100644 wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch
+ create mode 100644 wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch
 
-diff --git a/wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch b/wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch
+diff --git a/wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch b/wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1085-ntdll-mw4-watchdog-heartbeat-keepalive.patch
++++ b/wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch
 @@ -0,0 +1,125 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>

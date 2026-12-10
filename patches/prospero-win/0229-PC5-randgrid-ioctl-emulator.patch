@@ -7,15 +7,15 @@ Emulate \??\Randgrid (\Device\Randgrid) handle creation and IOCTL 0x8231214c
 ASCON-128 challenge-response in ntdll so Call of Duty titles complete driver
 handshake without a Windows kernel driver.
 ---
- wine/patches/1091-ntdll-ps5-randgrid-ioctl-emulator.patch | 273 ++++++++++++++++++++++++++++++++++++++++
+ wine/patches/1093-ntdll-ps5-randgrid-ioctl-emulator.patch | 273 ++++++++++++++++++++++++++++++++++++++++
  1 file changed, 273 insertions(+)
- create mode 100644 wine/patches/1091-ntdll-ps5-randgrid-ioctl-emulator.patch
+ create mode 100644 wine/patches/1093-ntdll-ps5-randgrid-ioctl-emulator.patch
 
-diff --git a/wine/patches/1091-ntdll-ps5-randgrid-ioctl-emulator.patch b/wine/patches/1091-ntdll-ps5-randgrid-ioctl-emulator.patch
+diff --git a/wine/patches/1093-ntdll-ps5-randgrid-ioctl-emulator.patch b/wine/patches/1093-ntdll-ps5-randgrid-ioctl-emulator.patch
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
-+++ b/wine/patches/1091-ntdll-ps5-randgrid-ioctl-emulator.patch
++++ b/wine/patches/1093-ntdll-ps5-randgrid-ioctl-emulator.patch
 @@ -0,0 +1,273 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
