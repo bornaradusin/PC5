@@ -21,7 +21,8 @@ void steam_say(const char *format, ...)
     va_start(args, format);
     vsnprintf(line, sizeof(line), format, args);
     va_end(args);
-    fprintf(stderr, "%s\n", line);
+    if (steam_net.log) steam_net.log(line);
+    else fprintf(stderr, "%s\n", line);
 }
 
 int steam_sleep_ms(int ms, volatile int *cancel)

@@ -2778,7 +2778,8 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
         if (steam_appid) {
             pc5_net_ps5_init(app, game->ops.log);
             const Pc5SteamNet snet = { NULL, pc5_net_get, pc5_net_request, pc5_net_download,
-                                       game_ws_open, game_ws_send, game_ws_recv, game_ws_close, pc5_net_random };
+                                       game_ws_open, game_ws_send, game_ws_recv, game_ws_close, pc5_net_random,
+                                       game->ops.log };
             pc5_steam_store_init(root, &snet);
             if (pc5_steam_signed_in(NULL, 0)) {
                 uint16_t port = 0;

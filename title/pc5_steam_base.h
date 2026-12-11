@@ -207,6 +207,8 @@ uint64_t steam_now_ms(void);
 /* The first wait between a chunk's tries, in milliseconds, doubled up to three times (tests
  * shorten it). */
 extern int steam_retry_ms;
+/* How many tries one chunk gets, each of the next server (three of the only one, when there is one). */
+enum { STEAM_CHUNK_TRIES = 6 };
 /* One chunk fetched, decrypted, decoded and checked, into out (chunk->original bytes), asked of
  * servers[*server] first, then of those after it; *server comes back as the one that served it.
  * times (NULL: not kept) gains what it took. */

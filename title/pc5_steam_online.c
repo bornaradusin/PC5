@@ -505,8 +505,8 @@ static void handle_http_client(Pc5SteamOnline *o, int fd)
 static void *bridge_thread(void *arg)
 {
     Pc5SteamOnline *o = (Pc5SteamOnline *)arg;
-    steam_say("PC5 Steam Online: bridge listening on 127.0.0.1:%u for appid %u (steamid %llu)",
-              (unsigned)o->port, o->appid, (unsigned long long)o->steamid);
+    /* The account's Steam ID stays out: a session's log goes into reports. */
+    steam_say("PC5 Steam Online: bridge listening on 127.0.0.1:%u for appid %u", (unsigned)o->port, o->appid);
     while (!o->stop) {
         struct pollfd pfd = { .fd = o->listen_fd, .events = POLLIN };
         int pr = SO_POLL(&pfd, 1, 50);
