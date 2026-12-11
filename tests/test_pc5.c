@@ -746,6 +746,15 @@ static void test_pe(void)
             CHECK(pc5_pe_unreal_d3d12(re8, PC5_IMPORT_DXGI) && pc5_pe_unreal_d3d12(re8, 0) &&
                       !pc5_pe_unreal_d3d12(re8, PC5_IMPORT_D3D9) && !pc5_pe_unreal_d3d12(re8_lone, PC5_IMPORT_DXGI),
                   "Resident Evil Village (#861) by re8.exe and re_chunk_000.pak");
+            /* Resident Evil Requiem (#915): same RE Engine dynamic Direct3D 12 load. */
+            char re9[PC5_PATH], re9_pak[PC5_PATH];
+            path(re9, sizeof(re9), "%s/re9-requiem/re9.exe", work);
+            write_text(re9, "MZ ... dxgi.dll ...");
+            path(re9_pak, sizeof(re9_pak), "%s/re9-requiem/re_chunk_000.pak", work);
+            write_text(re9_pak, "chunk");
+            CHECK(pc5_pe_unreal_d3d12(re9, PC5_IMPORT_DXGI) && pc5_pe_unreal_d3d12(re9, 0) &&
+                      !pc5_pe_unreal_d3d12(re9, PC5_IMPORT_D3D9),
+                  "Resident Evil Requiem (#915) by re9.exe and re_chunk_000.pak");
         }
         /* Another folder of Binaries (Gears Tactics' Steam), but not a 32-bit one's, Binaries
          * itself or a folder only ending in it. */
