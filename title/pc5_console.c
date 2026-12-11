@@ -632,7 +632,7 @@ void pc5_console_run(const Pc5Console *config)
     watch_for_crashes(config->root);
     {
         const Pc5SteamNet steam_net = { NULL, pc5_net_get, pc5_net_request, pc5_net_download, steam_ws_open, steam_ws_send,
-                                        steam_ws_recv, steam_ws_close, pc5_net_random };
+                                        steam_ws_recv, steam_ws_close, pc5_net_random, plain_log };
         pc5_steam_store_init(config->root, &steam_net);
     }
     {

@@ -199,14 +199,24 @@ static void make_manifest(int n, int build, uint32_t depot, uint64_t gid)
 static pthread_mutex_t serve_lock = PTHREAD_MUTEX_INITIALIZER;
 static int requests, flying, most_flying, bad_requests, cancel_after;
 static int outage, stop_later;   /* requests that still find no network (INT_MAX: all); a Stop on its way */
+static int flaky_fails, flaky_requests;   /* a flaky.* server fails its first requests; all it was asked */
 static pthread_t stopper;
 static Pc5SteamJob *the_job;
 static int manifest_requests, pics_requests, key_requests, code_requests, newest;   /* newest: the build Steam has */
+
+/* The session log, as the console gives it to the store: it keeps nothing printed to stderr. */
+static int said_fetched;
+
+static void fake_log(const char *line)
+{
+    if (!strncmp(line, "PC5 Steam fetched ", 18)) said_fetched++;
+}
 
 static void served_reset(void)
 {
     requests = flying = most_flying = bad_requests = cancel_after = outage = stop_later = 0;
     manifest_requests = pics_requests = key_requests = code_requests = 0;
+    flaky_fails = flaky_requests = 0;
 }
 
 /* Stop, half a second from now. */
@@ -245,6 +255,7 @@ static int fake_download(void *context, const char *url, const Pc5Sink *sink, in
     if (stop_later && requests == 1) stop_later = !!pthread_create(&stopper, NULL, stop_soon, the_job);
     int down = outage > 0;
     if (down && outage != INT_MAX) outage--;
+    if (!strncmp(url, "https://flaky.", 14) && ++flaky_requests <= flaky_fails) down = 1;
     pthread_mutex_unlock(&serve_lock);
     struct timespec while_on_its_way = { 0, 3000000 };
     nanosleep(&while_on_its_way, NULL);
@@ -654,6 +665,7 @@ int main(int argc, char **argv)
     net.ws_recv = fake_ws_recv;
     net.ws_close = fake_ws_close;
     net.random = fake_random;
+    net.log = fake_log;
     pc5_steam_store_init(work, &net);
 
     char error[PC5_ERROR], dir[PC5_PATH];
@@ -677,6 +689,7 @@ int main(int argc, char **argv)
     served_reset();
     int r = run(&job, plan, NULL, dir, error, sizeof(error));
     CHECK(!r, "the download: %s", error);
+    CHECK(said_fetched == 1, "how it went is in the console's log: %d", said_fetched);
     check_files(dir, "downloaded");
     CHECK(requests == base_count && journal_lines(dir) == base_count, "each chunk once: %d %d of %d", requests,
           journal_lines(dir), base_count);
@@ -765,6 +778,32 @@ int main(int argc, char **argv)
     CHECK(r == -1 && !strcmp(error, "Stopped.") && steam_now_ms() - began < 3000, "stopped while waiting: %d '%s' %u ms", r,
           error, (unsigned)(steam_now_ms() - began));
     if (!stop_later) pthread_join(stopper, NULL);
+
+    /* only the 13th of 16 servers works: a fetcher doesn't ask the same six for ever */
+    fetch_wait_ms = 1;
+    plan->server_count = STEAM_SERVERS;
+    for (int i = 0; i < STEAM_SERVERS; i++)
+        snprintf(plan->servers[i].host, sizeof(plan->servers[i].host), i == 12 ? "good%d.test" : "bad.%d.test", i);
+    pc5_format(dir, sizeof(dir), "%s/far-server", work);
+    served_reset();
+    r = run(&job, plan, NULL, dir, error, sizeof(error));
+    CHECK(!r, "a server past the first six: %d '%s' (%d requests)", r, error, requests);
+    if (!r) check_files(dir, "from a far server");
+
+    /* a fetcher that had to leave its server goes back to it */
+    plan->server_count = 4;
+    for (int i = 0; i < plan->server_count; i++)
+        snprintf(plan->servers[i].host, sizeof(plan->servers[i].host), "good%d.test", i);
+    snprintf(plan->servers[0].host, sizeof(plan->servers[0].host), "%s", "flaky.test");
+    pc5_format(dir, sizeof(dir), "%s/flaky", work);
+    served_reset();
+    flaky_fails = 2;   /* once for each of the two fetchers that begin there */
+    home_again_ms = 0;
+    r = run(&job, plan, NULL, dir, error, sizeof(error));
+    home_again_ms = 60000;
+    CHECK(!r && flaky_requests > 2, "a server gone back to: %d '%s' (%d asked of it)", r, error, flaky_requests);
+    check_files(dir, "a flaky server");
+    snprintf(plan->servers[0].host, sizeof(plan->servers[0].host), "%s", "good0.test");
 
     /* a fetcher's own error stops the rest at once and is the download's */
     pc5_format(dir, sizeof(dir), "%s/no-key", work);
