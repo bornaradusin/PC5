@@ -1,15 +1,19 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
-Date: Thu, 10 Dec 2026 22:40:00 +0100
-Subject: [PATCH] PC5: throttle runaway NtUserGetAsyncKeyState polling loops on PS5 (Wine patch 1092)
+Date: Fri, 11 Dec 2026 22:20:00 +0100
+Subject: [PATCH] PC5: rate-limit only runaway NtUserGetAsyncKeyState spin loops on PS5 (Wine patch 1094)
 
 Modern Warfare 4 spawns an input/watchdog thread that polls
 NtUserGetAsyncKeyState millions of times per second without sleeping,
-burning CPU and thrashing desktop shared memory locks. Sleep 2 ms every
-256 calls per thread on PS5 to cap runaway polling without affecting input.
+burning CPU and thrashing desktop shared memory locks. Previously, sleeping
+2 ms unconditionally every 256 calls stalled normal games that scan all 256
+keys once per frame (e.g. Max Payne 3 #911, dropping 54-60 FPS to 40-45 FPS).
+Check CLOCK_MONOTONIC every 4096 calls per thread and only sleep 2 ms when
+4096 calls occurred in under 50 ms (>80k calls/sec), leaving normal per-frame
+key scanners completely untouched.
 ---
- wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch | 41 ++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 41 insertions(+)
+ wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch | 52 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 52 insertions(+)
  create mode 100644 wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch
 
 diff --git a/wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch b/wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch
@@ -17,14 +21,15 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/wine/patches/1094-win32u-ps5-throttle-runaway-getasynckeystate.patch
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,53 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
-+Date: Thu, 10 Dec 2026 22:40:00 +0100
-+Subject: [PATCH] win32u: PS5: throttle runaway NtUserGetAsyncKeyState polling loops.
++Date: Fri, 11 Dec 2026 22:20:00 +0100
++Subject: [PATCH] win32u: PS5: rate-limit only runaway NtUserGetAsyncKeyState spin loops.
 +
-+Insert a 2 ms nanosleep every 256 NtUserGetAsyncKeyState calls per thread
-+on PS5 to prevent tight spin loops from saturating a CPU core.
++Measure per-thread call rate every 4096 NtUserGetAsyncKeyState calls on PS5
++and only sleep 2 ms if 4096 calls took < 50 ms (>80k calls/sec). Normal
++games scanning all 256 keys once per frame are unaffected.
 +---
 +diff --git a/dlls/win32u/input.c b/dlls/win32u/input.c
 +index 1a49c55..7838f97 100644
@@ -40,18 +45,29 @@ index 0000000..1111111
 + #include "win32u_private.h"
 + #include "ntuser_private.h"
 + #include "wine/server.h"
-+@@ -912,6 +915,18 @@ SHORT WINAPI NtUserGetAsyncKeyState( INT key )
++@@ -912,6 +915,29 @@ SHORT WINAPI NtUserGetAsyncKeyState( INT key )
 + 
 +     if (key < 0 || key >= 256) return 0;
 + 
 ++#ifdef __PROSPERO__
 ++    {
 ++        static unsigned int gaks_cnt[256];
+++        static ULONGLONG gaks_ts[256];
 ++        unsigned int slot = (GetCurrentThreadId() >> 2) & 255;
-++        if ((++gaks_cnt[slot] & 255) == 0)
+++        if ((++gaks_cnt[slot] & 4095) == 0)
 ++        {
-++            struct timespec sl = { 0, 2000000 }; /* 2 ms after 256 calls -> caps runaway spinner */
-++            nanosleep( &sl, NULL );
+++            struct timespec ts;
+++            if (!clock_gettime( CLOCK_MONOTONIC, &ts ))
+++            {
+++                ULONGLONG now = (ULONGLONG)ts.tv_sec * 1000000000ULL + (ULONGLONG)ts.tv_nsec;
+++                ULONGLONG prev = gaks_ts[slot];
+++                gaks_ts[slot] = now;
+++                if (prev && (now - prev) < 50000000ULL)
+++                {
+++                    struct timespec sl = { 0, 2000000 };
+++                    nanosleep( &sl, NULL );
+++                }
+++            }
 ++        }
 ++    }
 ++#endif
