@@ -1423,13 +1423,25 @@ static void test_install(void)
         CHECK(text.len && strstr((char *)text.data, "neondrift.profile\n"), "index has the game");
         pc5_buf_free(&text);
     }
-    /* A Direct3D 12 game gets VKD3D-Proton. */
+    /* A Direct3D 12 game gets VKD3D-Proton, as does one whose launch options ask for it. */
     {
-        Pc5Info twelve = info;
+        Pc5Info twelve = info, gl = info;
         static char text[4096];
         twelve.api = PC5_API_D3D12;
         CHECK(!pc5_profile_text_at("twelve", &twelve, "", NULL, NULL, NULL, text, sizeof(text)) &&
               strstr(text, "dll_overrides = d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64=b\n"), "d3d12 overrides");
+        gl.api = PC5_API_OPENGL;
+        CHECK(!pc5_profile_text_at("godot12", &gl, "--rendering-driver d3d12", NULL, NULL, NULL, text, sizeof(text)) &&
+              strstr(text, "graphics = dxvk\n") &&
+              strstr(text, "dll_overrides = d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64=b\n"),
+              "godot --rendering-driver d3d12 gets VKD3D-Proton");
+        CHECK(!pc5_profile_text_at("dx12flag", &info, "-dx12", NULL, NULL, NULL, text, sizeof(text)) &&
+              strstr(text, "dll_overrides = d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64=b\n"),
+              "-dx12 flag gets VKD3D-Proton");
+        CHECK(!pc5_profile_text_at("godotgl", &gl, "--rendering-driver opengl3", NULL, NULL, NULL, text, sizeof(text)) &&
+              strstr(text, "graphics = opengl\n") &&
+              strstr(text, "d3d12,d3d12core,amd_ags_x64=b\n"),
+              "godot opengl3 stays on opengl");
     }
     /* Changed launch options take effect at the next start. */
     path(file, sizeof(file), "%s/neondrift/drive_c/Games/NeonDrift/launch.txt", prefixes);

@@ -323,6 +323,48 @@ static const char *desktop_size(const Pc5Info *info, const Pc5Controls *controls
     return controls->resolution == 2 ? "3840x2160" : controls->resolution == 1 ? "2560x1440" : "1920x1080";
 }
 
+/* 1 when launch options ask the game to draw with Direct3D 12 (Godot's
+ * "--rendering-driver d3d12", Unreal/Unity's "-dx12", "-d3d12", "-force-d3d12").
+ * Without VKD3D-Proton (d3d12=n) such a game gets Wine's stub beside DXVK's dxgi
+ * and fails D3D12CreateDevice with E_NOINTERFACE (#885). */
+static int arguments_want_d3d12(const char *arguments)
+{
+    int expect_driver = 0;
+
+    if (!arguments) return 0;
+    for (const char *p = arguments; *p;) {
+        char tok[64];
+        size_t n = 0;
+        while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+        if (!*p) break;
+        if (*p == '"' || *p == '\'') {
+            char q = *p++;
+            while (*p && *p != q) {
+                if (n + 1 < sizeof(tok)) tok[n++] = (char)pc5_lower((unsigned char)*p);
+                p++;
+            }
+            if (*p == q) p++;
+        } else {
+            while (*p && *p != ' ' && *p != '\t' && *p != '\r' && *p != '\n') {
+                if (n + 1 < sizeof(tok)) tok[n++] = (char)pc5_lower((unsigned char)*p);
+                p++;
+            }
+        }
+        tok[n] = 0;
+        if (expect_driver) {
+            if (!strcmp(tok, "d3d12")) return 1;
+            expect_driver = 0;
+        }
+        if (!strcmp(tok, "-dx12") || !strcmp(tok, "--dx12") || !strcmp(tok, "/dx12") ||
+            !strcmp(tok, "-d3d12") || !strcmp(tok, "--d3d12") || !strcmp(tok, "/d3d12") ||
+            !strcmp(tok, "-force-d3d12") || !strcmp(tok, "--force-d3d12") ||
+            !strcmp(tok, "--rendering-driver=d3d12") || !strcmp(tok, "-rhi=d3d12"))
+            return 1;
+        if (!strcmp(tok, "--rendering-driver") || !strcmp(tok, "-rhi")) expect_driver = 1;
+    }
+    return 0;
+}
+
 int pc5_profile_text_at(const char *id, const Pc5Info *info, const char *arguments, const Pc5Controls *controls,
                         const char *own_dlls, const char *working_directory, char *out, size_t size)
 {
@@ -335,7 +377,8 @@ int pc5_profile_text_at(const char *id, const Pc5Info *info, const char *argumen
      * Java game: nothing PC5 reads at install names it), and Wine's own without OpenGL with
      * Graphics mode Windows only (pc5_controls.h). One that never loads OpenGL draws as before
      * either way. */
-    const char *graphics = info->api == PC5_API_OPENGL || info->api == PC5_API_DDRAW || info->api == PC5_API_GDI
+    int want_d3d12 = info->api == PC5_API_D3D12 || arguments_want_d3d12(arguments);
+    const char *graphics = !want_d3d12 && (info->api == PC5_API_OPENGL || info->api == PC5_API_DDRAW || info->api == PC5_API_GDI)
                                ? "opengl" : "dxvk";
     /* Direct3D 8 to 11 and DXGI through DXVK, as prospero-win's own profiles. Direct3D 12
      * through VKD3D-Proton only for a game whose program draws with it; any other game gets
@@ -346,7 +389,7 @@ int pc5_profile_text_at(const char *id, const Pc5Info *info, const char *argumen
      * always Wine's (patch 0978, Proton's): the game's own finds no driver, and Marvel's
      * Spider-Man Remastered then says the graphics driver is too old. */
     int native_ags = has_own_dll(own_dlls, "amd_ags_x64");
-    const char *overrides = info->api == PC5_API_D3D12
+    const char *overrides = want_d3d12
                                 ? (native_ags ? "d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64_rne=b"
                                               : "d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64=b")
                                 : (native_ags ? "d3d8,d3d9,d3d10core,d3d11,dxgi=n;d3d12,d3d12core,amd_ags_x64_rne=b"
@@ -368,7 +411,7 @@ int pc5_profile_text_at(const char *id, const Pc5Info *info, const char *argumen
     } else if (chosen != PC5_GRAPHICS_AUTO && info->api != PC5_API_DDRAW) {
         overrides = native_ags ? "d3d8,d3d9,d3d10core,d3d11,dxgi,d3d12,d3d12core=b"
                                : "d3d8,d3d9,d3d10core,d3d11,dxgi,d3d12,d3d12core,amd_ags_x64=b";
-        graphics = chosen == PC5_GRAPHICS_WINE && info->api != PC5_API_D3D12 ? "opengl" : "dxvk";
+        graphics = chosen == PC5_GRAPHICS_WINE && !want_d3d12 ? "opengl" : "dxvk";
     }
     /* Without OpenGL (graphics = dxvk), Wine's own Direct3D draws with Vulkan too: a DirectDraw
      * part of a DXVK game, or a hardware check asking Direct3D 9 or DirectDraw for the video
