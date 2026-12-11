@@ -1,0 +1,118 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Thu, 10 Dec 2026 12:00:00 +0000
+Subject: [PATCH] PC5: park the descriptors sections and views duplicate (Wine
+ patch 1095)
+
+A game that keeps hundreds of data files mapped ran out of open files on the
+console and failed with "File not found" (Path of Exile 2): the server's
+descriptor for each section was a dup() of the file's and was never parked.
+Wine patch 1095 parks them like the files they come from.
+
+Tested on a PC with a host Wine built with the console's parking and a
+512-descriptor limit: tests/test_wine_mapped_files.py.
+---
+ ...s5-park-section-and-view-descriptors.patch | 91 +++++++++++++++++++
+ 1 file changed, 91 insertions(+)
+ create mode 100644 wine/patches/1095-server-ps5-park-section-and-view-descriptors.patch
+
+diff --git a/wine/patches/1095-server-ps5-park-section-and-view-descriptors.patch b/wine/patches/1095-server-ps5-park-section-and-view-descriptors.patch
+new file mode 100644
+index 0000000..1541a51
+--- /dev/null
++++ b/wine/patches/1095-server-ps5-park-section-and-view-descriptors.patch
+@@ -0,0 +1,91 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Thu, 10 Dec 2026 12:00:00 +0000
++Subject: [PATCH] server: PS5: park the descriptors of sections and of files
++ opened from views.
++
++A section's fd, and the file a view is opened as, are dup()s of their file's
++(dup_fd_object). Only open_fd() tracked a file for parking, so a dup was never
++parked and kept the file open for as long as the section or view lived, even
++with the file's own descriptor parked. A game that keeps hundreds of data files
++mapped filled the title's open files: Path of Exile 2 logged EMFILE with
++other=236 (and section=0, as a mapping fd has no user), its parked files could
++not be opened again, and then no DLL loaded either.
++
++A dup of a parkable file is now parkable too. Image sections are left as they
++are: they release their descriptor once mapped. A parked mapping fd is reused
++for the next mapping of its file, and the EMFILE line counts the mapping fds
++it still finds as sections.
++---
++ server/fd.c | 33 ++++++++++++++++++++++++++++-----
++ 1 file changed, 28 insertions(+), 5 deletions(-)
++
++diff --git a/server/fd.c b/server/fd.c
++index af1c6d0..be0162c 100644
++--- a/server/fd.c
+++++ b/server/fd.c
++@@ -2197,9 +2197,10 @@ static void ps5_trim_live_files( unsigned int limit, struct fd *keep, int force
++ 
++ /* open() failed with EMFILE, even after parking what could be: say what
++  * holds the server's descriptors, by class, so the reason is in the log.
++- * Each fd is counted once, in the first class that fits; a section's fd is
++- * a dup() of its file's, which keeps the open file alive even when that
++- * file is parked. The first few failures are logged, then one in 64. */
+++ * Each fd is counted once, in the first class that fits; section counts the
+++ * mapping fds that can't be parked (an image's, until it is released, or one
+++ * of a file that isn't parked). The first few failures are logged, then one
+++ * in 64. */
++ static void ps5_log_file_slots( const char *name )
++ {
++     static unsigned int failures;
++@@ -2232,7 +2233,7 @@ static void ps5_log_file_slots( const char *name )
++                         open_fds++;
++                         if (fd->ps5_pinned) pinned++;
++                         else if (fd->ps5_live) live++;
++-                        else if (fd->user && fd->user->ops->type == &mapping_type) section++;
+++                        else if (!fd->user && (fd->access & FILE_MAPPING_ACCESS)) section++;
++                         else if (fd->access & (FILE_WRITE_DATA | FILE_APPEND_DATA)) writable++;
++                         else if (fd->completion || !list_empty( &fd->locks ) || async_queued( &fd->read_q ) ||
++                                  async_queued( &fd->write_q ) || async_queued( &fd->wait_q ) ||
++@@ -2458,6 +2459,20 @@ struct fd *dup_fd_object( struct fd *orig, unsigned int access, unsigned int sha
++             set_error( err );
++             goto failed;
++         }
+++#ifdef PS5_PARK_FILES
+++        /* A section's fd, and the file a view is opened as, are dup()s of their
+++         * file's: parked like it, or each keeps that file open for as long as
+++         * the section or view lives, and a game that maps hundreds of files can
+++         * open no more. An image section releases its own once mapped
+++         * (ps5_release_image_view_fd). */
+++        if (orig->ps5_file && !orig->ps5_dir && access != (FILE_MAPPING_ACCESS | FILE_MAPPING_IMAGE))
+++        {
+++            fd->ps5_file = 1;
+++            fd->ps5_park_flags = orig->ps5_park_flags;
+++            ps5_add_live_file( fd );
+++            ps5_trim_live_files( ps5_live_files_limit(), fd, 0 );
+++        }
+++#endif
++     }
++     else if ((fd->unix_fd = dup( orig->unix_fd )) == -1)
++     {
++@@ -2554,8 +2569,16 @@ struct fd *get_fd_object_for_mapping( struct fd *fd, unsigned int access, unsign
++     if (!fd->inode) return NULL;
++ 
++     LIST_FOR_EACH_ENTRY( fd_ptr, &fd->inode->open, struct fd, inode_entry )
++-        if (fd_ptr->unix_fd != -1 && fd_ptr->access == access && fd_ptr->sharing == sharing)
+++    {
+++#ifdef PS5_PARK_FILES
+++        /* a parked one is opened again by get_unix_fd; a released image's isn't */
+++        if (fd_ptr->unix_fd == -1 && !fd_ptr->ps5_parked) continue;
+++#else
+++        if (fd_ptr->unix_fd == -1) continue;
+++#endif
+++        if (fd_ptr->access == access && fd_ptr->sharing == sharing)
++             return (struct fd *)grab_object( fd_ptr );
+++    }
++ 
++     return NULL;
++ }
++-- 
++2.43.0
++
+-- 
+2.43.0
+

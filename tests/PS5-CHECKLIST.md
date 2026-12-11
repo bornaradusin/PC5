@@ -733,3 +733,10 @@ controller's speaker.
 | CU3 | Start that game, and two others you know | each starts and plays as before, its saves and settings there | |
 | CU4 | Clean up once more | "Nothing to clean up" | `PC5 cleanup found temp=0 in 0 games, pictures=0 (0)` |
 | CU5 | Put `<game>.jpg` in `covers/` for an installed game, uninstall it with Delete all; for another, Keep saves | the first's picture is gone from `covers/`; the second's stays | |
+
+## Path of Exile 2 (#905)
+
+| # | Do | Expect | In the log |
+|---|----|--------|------------|
+| 468 | Path of Exile 2 (Steam, over 60,000 files): start it and wait | it gets past its loading screens to the login screen; no "missing file" box | `wine-ps5: read-only views of files are read, not mapped` |
+| 469 | The same with △ › Manage › Steam Online On and PC5 signed in to Steam: log in with Steam on the login screen | the login goes through | the game folder's `steam_settings/pc5_online.log`: `RequestEncryptedAppTicket: SUCCESS real Valve ticket` |

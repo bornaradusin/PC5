@@ -15,6 +15,8 @@ HOOKED = {
     "SteamAPI_ISteamUser_BLoggedOn",
     "SteamAPI_ISteamUser_GetAuthSessionTicket",
     "SteamAPI_ISteamUser_CancelAuthTicket",
+    "SteamAPI_ISteamUser_RequestEncryptedAppTicket",
+    "SteamAPI_ISteamUser_GetEncryptedAppTicket",
 }
 
 def main():

@@ -10407,6 +10407,20 @@ static void test_identity(void)
     CHECK(pc5_identity_set_steam(idroot, "default", 1) == -1, "not for the default prefix");
 }
 
+/* 1 when dir's listing gives the entry first before second. */
+static int listed_before(const char *dir, const char *first, const char *second)
+{
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int before = 0;
+    while (d && (e = readdir(d))) {
+        if (!strcmp(e->d_name, first)) { before = 1; break; }
+        if (!strcmp(e->d_name, second)) break;
+    }
+    if (d) closedir(d);
+    return before;
+}
+
 static void test_steam(void)
 {
     char base[PC5_PATH], app[PC5_PATH], game[PC5_PATH], from[PC5_PATH], dll[PC5_PATH], file[PC5_PATH], error[PC5_ERROR];
@@ -10747,6 +10761,44 @@ static void test_steam(void)
                   !strcmp(deep_found[0],
                           "Bodycam/Plugins/SteamCorePro_5.5/Source/ThirdParty/SteamLibrary/redistributable_bin/Win64/steam_api64.dll"),
               "UE5 plugin steam_api64.dll found 8 levels deep");
+    }
+    /* More files in one folder than the search's limit (Path of Exile 2 has 66,242): the library
+     * beside that folder and one in a later folder are found, and an earlier search's note that
+     * found none is not trusted. */
+    {
+        char many[PC5_PATH], many_exe[PC5_PATH], big[PC5_PATH], note[96], name[16] = "";
+        char many_found[PC5_STEAM_DLLS][PC5_PATH];
+        struct stat st;
+        path(many, sizeof(many), "%s/many-files", root_steam);
+        path(many_exe, sizeof(many_exe), "%s/Game.exe", many);
+        path(file, sizeof(file), "%s/steam_api64.dll", many);
+        write_text(many_exe, "MZ");
+        write_text(file, "MZ");
+        /* The files go in a folder the listing gives before the library. */
+        for (int i = 0; i < 64 && !name[0]; i++) {
+            char candidate[16];
+            snprintf(candidate, sizeof(candidate), "data%02d", i);
+            path(big, sizeof(big), "%s/%s", many, candidate);
+            pc5_mkdirs(big);
+            if (listed_before(many, candidate, "steam_api64.dll")) pc5_copy(name, sizeof(name), candidate);
+        }
+        CHECK(name[0], "a folder listed before the library");
+        path(big, sizeof(big), "%s/%s", many, name);
+        for (int i = 0; i < 40001; i++) {
+            path(file, sizeof(file), "%s/%05d.bin", big, i);
+            int fd = open(file, O_WRONLY | O_CREAT, 0644);
+            if (fd < 0) { fprintf(stderr, "can't write %s\n", file); exit(2); }
+            close(fd);
+        }
+        path(file, sizeof(file), "%s/Plugins/steam_api.dll", many);
+        write_text(file, "MZ");
+        CHECK(!stat(many_exe, &st), "the program");
+        snprintf(note, sizeof(note), "program %lld %lld\n", (long long)st.st_size, (long long)st.st_mtime);
+        path(file, sizeof(file), "%s/prefixes/many-files/pc5/steam.txt", root_steam);
+        write_text(file, note);
+        CHECK(pc5_steam_find(root_steam, "many-files", many, many_exe, many_found, PC5_STEAM_DLLS) == 2 &&
+                  !strcmp(many_found[0], "steam_api64.dll") && !strcmp(many_found[1], "Plugins/steam_api.dll"),
+              "libraries found beside and after a folder of 40,001 files");
     }
 }
 
