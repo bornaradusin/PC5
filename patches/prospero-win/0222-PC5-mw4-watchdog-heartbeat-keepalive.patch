@@ -7,8 +7,8 @@ Park MW4's background anti-tamper thread (tid=40) on NtTerminateProcess(-1/NULL,
 and refresh its validated heartbeat timestamp when tid=36 queries
 NtQueryInformationThread(ThreadIsTerminated), strictly gated to sp26-cod.exe.
 ---
- wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch | 125 ++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 125 insertions(+)
+ wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch | 133 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 133 insertions(+)
  create mode 100644 wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch
 
 diff --git a/wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch b/wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch
@@ -16,7 +16,7 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/wine/patches/1086-ntdll-mw4-watchdog-heartbeat-keepalive.patch
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,133 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
 +Date: Fri, 11 Dec 2026 00:30:00 +0100
@@ -29,10 +29,11 @@ index 0000000..1111111
 +index 8c0e2c7..d4c293b 100644
 +--- a/dlls/ntdll/unix/process.c
 ++++ b/dlls/ntdll/unix/process.c
-+@@ -1207,6 +1207,15 @@ NTSTATUS WINAPI NtTerminateProcess( HANDLE handle, LONG exit_code )
++@@ -1207,6 +1207,17 @@ NTSTATUS WINAPI NtTerminateProcess( HANDLE handle, LONG exit_code )
 +     unsigned int ret;
 +     BOOL self;
 + 
+++#ifdef __PROSPERO__
 ++    {
 ++        extern BOOL ps5_is_mw4_process( void );
 ++        if (GetCurrentThreadId() == 40 && exit_code == 0 && (!handle || handle == GetCurrentProcess()) && ps5_is_mw4_process())
@@ -41,6 +42,7 @@ index 0000000..1111111
 ++            for (;;) sleep( 60 );
 ++        }
 ++    }
+++#endif
 ++
 + #ifdef __PROSPERO__
 +     write_gather_flush();
@@ -66,10 +68,11 @@ index 0000000..1111111
 +index 68ad921..8baf749 100644
 +--- a/dlls/ntdll/unix/thread.c
 ++++ b/dlls/ntdll/unix/thread.c
-+@@ -1752,6 +1752,25 @@ NTSTATUS WINAPI NtOpenThread( HANDLE *handle, ACCESS_MASK access,
++@@ -1752,6 +1752,27 @@ NTSTATUS WINAPI NtOpenThread( HANDLE *handle, ACCESS_MASK access,
 + }
 + 
 + 
+++#ifdef __PROSPERO__
 ++BOOL ps5_is_mw4_process( void )
 ++{
 ++    static int cached = -1;
@@ -88,24 +91,27 @@ index 0000000..1111111
 ++    }
 ++    return cached != 0;
 ++}
+++#endif
 ++
 + /******************************************************************************
 +  *              NtSuspendThread   (NTDLL.@)
 +  */
-+@@ -1759,6 +1778,12 @@ NTSTATUS WINAPI NtSuspendThread( HANDLE handle, ULONG *count )
++@@ -1759,6 +1780,14 @@ NTSTATUS WINAPI NtSuspendThread( HANDLE handle, ULONG *count )
 + {
 +     unsigned int ret;
 + 
+++#ifdef __PROSPERO__
 ++    if (GetCurrentThreadId() == 40 && ps5_is_mw4_process())
 ++    {
 ++        if (count) *count = 0;
 ++        return STATUS_SUCCESS;
 ++    }
+++#endif
 ++
 +     SERVER_START_REQ( suspend_thread )
 +     {
 +         req->handle = wine_server_obj_handle( handle );
-+@@ -2396,15 +2421,34 @@ NTSTATUS WINAPI NtQueryInformationThread( HANDLE handle, THREADINFOCLASS class,
++@@ -2396,15 +2425,36 @@ NTSTATUS WINAPI NtQueryInformationThread( HANDLE handle, THREADINFOCLASS class,
 + 
 +     case ThreadIsTerminated:
 +     {
@@ -125,6 +131,7 @@ index 0000000..1111111
 ++            }
 +         }
 +         SERVER_END_REQ;
+++#ifdef __PROSPERO__
 ++        if (target_tid == 40 && GetCurrentThreadId() == 36 && ps5_is_mw4_process())
 ++        {
 ++            extern ULONG_PTR ps5_get_frame_r13( void );
@@ -139,6 +146,7 @@ index 0000000..1111111
 ++                    *(ULONGLONG *)(r13 + 0x00) = now_ms;
 ++            }
 ++        }
+++#endif
 +         if (!status)
 +         {
 +             *(ULONG *)data = terminated;
