@@ -1,0 +1,65 @@
+From 715cd7f0e796ad652e545dd2e14e507bdfd84486 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Thu, 10 Dec 2026 20:06:45 -0300
+Subject: [PATCH] PC5: read views of read-only data files instead of mapping
+ them (Wine patch 1096)
+
+Path of Exile 2 stayed on its loading screen for good: mmap() of one of its data files stalled for up to 139 s on the console while Wine held its memory lock. A view without write access of a data file of up to 128 MB is now read into direct memory, the path PC5 already takes when flexible memory runs short.
+
+The copy does not see what is written to the file later; larger views stay mapped, as before.
+---
+ ...-ps5-read-data-views-instead-of-mmap.patch | 42 +++++++++++++++++++
+ 1 file changed, 42 insertions(+)
+ create mode 100644 wine/patches/1096-ntdll-ps5-read-data-views-instead-of-mmap.patch
+
+diff --git a/wine/patches/1096-ntdll-ps5-read-data-views-instead-of-mmap.patch b/wine/patches/1096-ntdll-ps5-read-data-views-instead-of-mmap.patch
+new file mode 100644
+index 0000000..10d3068
+--- /dev/null
++++ b/wine/patches/1096-ntdll-ps5-read-data-views-instead-of-mmap.patch
+@@ -0,0 +1,42 @@
++From d61745b8f3c818ebc974cc94a0ecae52da4a95f9 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Thu, 10 Dec 2026 20:06:45 -0300
++Subject: [PATCH] ntdll: PS5: read views of read-only data files instead of
++ mapping them.
++
++mmap() of a game data file stalled for up to 139 s on the console with virtual_mutex held, so every thread that needed memory waited behind it and Path of Exile 2 stopped on its loading screen.
++---
++ dlls/ntdll/unix/virtual.c | 17 +++++++++++++++++
++ 1 file changed, 17 insertions(+)
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++index 45a5bc3..f2f3728 100644
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -3091,6 +3091,23 @@ static NTSTATUS map_file_into_view( struct file_view *view, int fd, size_t start
++         if (pread( fd, &dmem_magic, sizeof(dmem_magic), 0 ) == sizeof(dmem_magic) &&
++             dmem_magic == 0x505335444D454D31ULL)
++             use_dmem_direct = FALSE;
+++        else if ((view->protect & (SEC_FILE | SEC_IMAGE)) == SEC_FILE && view->size <= ((size_t)128 << 20))
+++        {
+++            /* mmap() of a game's data file stalled for up to 139 s on the console with
+++             * virtual_mutex held, so every thread that needed memory waited behind it
+++             * (Path of Exile 2); reading the same view takes milliseconds. So a view of
+++             * a data file without write access is read into direct memory, as below when
+++             * flexible memory runs short. It is a copy: it doesn't see what is written to
+++             * the file later. Views over 128 MB stay mapped: Path of Exile 2 reserves
+++             * 100 GB for its databases and must see what it writes to them. */
+++            static int told;
+++            if (!told)
+++            {
+++                told = 1;
+++                fprintf( stderr, "wine-ps5: read-only views of files are read, not mapped\n" );
+++            }
+++            use_dmem_direct = TRUE;
+++        }
++         else if (sceKernelAvailableFlexibleMemorySize( &flex_avail ) == 0 &&
++             (flex_avail <= flex_headroom || host_size > flex_avail - flex_headroom))
++         {
++-- 
++2.43.0
++
+-- 
+2.43.0
+
