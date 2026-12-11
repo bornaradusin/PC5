@@ -1,0 +1,218 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 20:15:00 +0100
+Subject: [PATCH] PC5: clamp PBZ.exe system clock to 2026-12-10 via WINE_PS5_FAKE_EPOCH (Wine patch 1095)
+
+Phantom Blade Zero (PBZ.exe) hits a date-dependent branch starting 2026-12-11
+that bypasses pbz_w6f and crashes at PBZ.exe+0x176ef93d / +0x176efa47 (#917, #918, #919).
+Support WINE_PS5_FAKE_EPOCH in ntdll (NtQuerySystemTime, RtlGetSystemTimePrecise)
+and wineserver (KUSER_SHARED_DATA->SystemTime) under #ifdef __PROSPERO__, and
+auto-clamp PBZ.exe to 2026-12-10 12:00:00 UTC when the PS5 clock is >= 2026-12-11.
+---
+ wine/patches/1095-ntdll-ps5-pbz-fake-system-time-epoch.patch | 195 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 195 insertions(+)
+ create mode 100644 wine/patches/1095-ntdll-ps5-pbz-fake-system-time-epoch.patch
+
+diff --git a/wine/patches/1095-ntdll-ps5-pbz-fake-system-time-epoch.patch b/wine/patches/1095-ntdll-ps5-pbz-fake-system-time-epoch.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1095-ntdll-ps5-pbz-fake-system-time-epoch.patch
+@@ -0,0 +1,195 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Fri, 11 Dec 2026 20:15:00 +0100
++Subject: [PATCH] ntdll/server: PS5: support WINE_PS5_FAKE_EPOCH and clamp PBZ.exe clock to 2026-12-10
++
++Phantom Blade Zero (PBZ.exe) hits a date-dependent branch starting 2026-12-11
++that bypasses pbz_w6f (0x1517a6386) and crashes at PBZ.exe+0x176ef93d.
++Add WINE_PS5_FAKE_EPOCH support in NtQuerySystemTime, RtlGetSystemTimePrecise,
++and wineserver's KUSER_SHARED_DATA->SystemTime (preserving monotonic tick rate),
++and auto-clamp PBZ.exe to 2026-12-10 12:00:00 UTC when the PS5 clock is >= 2026-12-11.
++---
++ dlls/ntdll/unix/loader.c | 27 +++++++++++++++++++++++++++
++ dlls/ntdll/unix/sync.c   | 33 +++++++++++++++++++++++++++++++++
++ server/fd.c              | 27 +++++++++++++++++++++++++++
++ 3 files changed, 87 insertions(+)
++
++diff --git a/dlls/ntdll/unix/loader.c b/dlls/ntdll/unix/loader.c
++--- a/dlls/ntdll/unix/loader.c
+++++ b/dlls/ntdll/unix/loader.c
++@@ -2136,8 +2136,35 @@
++  */
++ DECLSPEC_EXPORT void __wine_main( int argc, char *argv[] )
++ {
++-    main_argc = argc;
++-    main_argv = argv;
+++    main_argc = argc;
+++    main_argv = argv;
+++
+++#ifdef __PROSPERO__
+++    if (!getenv( "WINE_PS5_FAKE_EPOCH" ))
+++    {
+++        int i;
+++        for (i = 1; i < argc; i++)
+++        {
+++            const char *arg = argv[i];
+++            const char *s1, *s2, *base;
+++            if (!arg) continue;
+++            s1 = strrchr( arg, '\\' );
+++            s2 = strrchr( arg, '/' );
+++            base = (s1 && (!s2 || s1 > s2)) ? s1 + 1 : (s2 ? s2 + 1 : arg);
+++            if (!strcasecmp( base, "PBZ.exe" ))
+++            {
+++                struct timeval tv;
+++                gettimeofday( &tv, NULL );
+++                if (tv.tv_sec >= 1796947200LL) /* >= 2026-12-11 00:00:00 UTC */
+++                {
+++                    setenv( "WINE_PS5_FAKE_EPOCH", "1796904000", 0 ); /* 2026-12-10 12:00:00 UTC */
+++                    fprintf( stderr, "wine-ps5: PBZ.exe clock clamped to 2026-12-10 (real=%lld)\n", (long long)tv.tv_sec );
+++                }
+++                break;
+++            }
+++        }
+++    }
+++#endif
++ 
++     startup_mark( "init_paths" );
++     init_paths();
++diff --git a/dlls/ntdll/unix/sync.c b/dlls/ntdll/unix/sync.c
++--- a/dlls/ntdll/unix/sync.c
+++++ b/dlls/ntdll/unix/sync.c
++@@ -3025,9 +3025,33 @@
++ }
++ 
++ 
++-/***********************************************************************
++- *              NtQuerySystemTime (NTDLL.@)
++- */
+++#ifdef __PROSPERO__
+++static LONGLONG ps5_fake_time_offset_ticks(void)
+++{
+++    static int inited = 0;
+++    static LONGLONG offset = 0;
+++    if (!inited)
+++    {
+++        const char *env = getenv( "WINE_PS5_FAKE_EPOCH" );
+++        if (env && *env)
+++        {
+++            long long target = strtoll( env, NULL, 10 );
+++            if (target > 0)
+++            {
+++                struct timeval tv;
+++                gettimeofday( &tv, NULL );
+++                offset = ((LONGLONG)target - (LONGLONG)tv.tv_sec) * TICKSPERSEC;
+++            }
+++        }
+++        inited = 1;
+++    }
+++    return offset;
+++}
+++#endif
+++
+++/***********************************************************************
+++ *              NtQuerySystemTime (NTDLL.@)
+++ */
++ NTSTATUS WINAPI NtQuerySystemTime( LARGE_INTEGER *time )
++ {
++ #ifdef HAVE_CLOCK_GETTIME
++@@ -3057,9 +3081,12 @@
++         struct timeval now;
++ 
++         gettimeofday( &now, 0 );
++-        time->QuadPart = ticks_from_time_t( now.tv_sec ) + now.tv_usec * 10;
++-    }
++-    return STATUS_SUCCESS;
+++        time->QuadPart = ticks_from_time_t( now.tv_sec ) + now.tv_usec * 10;
+++    }
+++#ifdef __PROSPERO__
+++    time->QuadPart += ps5_fake_time_offset_ticks();
+++#endif
+++    return STATUS_SUCCESS;
++ }
++ 
++ 
++@@ -3150,15 +3177,21 @@
++ #ifdef HAVE_CLOCK_GETTIME
++     struct timespec ts;
++ 
++-    if (!clock_gettime( CLOCK_REALTIME, &ts ))
++-    {
++-        *ret = ticks_from_time_t( ts.tv_sec ) + (ts.tv_nsec + 50) / 100;
++-        return STATUS_SUCCESS;
++-    }
++-#endif
++-    gettimeofday( &now, 0 );
++-    *ret = ticks_from_time_t( now.tv_sec ) + now.tv_usec * 10;
++-    return STATUS_SUCCESS;
+++    if (!clock_gettime( CLOCK_REALTIME, &ts ))
+++    {
+++        *ret = ticks_from_time_t( ts.tv_sec ) + (ts.tv_nsec + 50) / 100;
+++#ifdef __PROSPERO__
+++        *ret += ps5_fake_time_offset_ticks();
+++#endif
+++        return STATUS_SUCCESS;
+++    }
+++#endif
+++    gettimeofday( &now, 0 );
+++    *ret = ticks_from_time_t( now.tv_sec ) + now.tv_usec * 10;
+++#ifdef __PROSPERO__
+++    *ret += ps5_fake_time_offset_ticks();
+++#endif
+++    return STATUS_SUCCESS;
++ }
++ 
++ 
++diff --git a/server/fd.c b/server/fd.c
++--- a/server/fd.c
+++++ b/server/fd.c
++@@ -458,13 +458,40 @@
++     atomic_store_ulong(&user_shared_data->TickCountLowDeprecated, tick_count);
++ }
++ 
++-void set_current_time(void)
++-{
++-    static const timeout_t ticks_1601_to_1970 = (timeout_t)86400 * (369 * 365 + 89) * TICKS_PER_SEC;
++-    struct timeval now;
++-    gettimeofday( &now, NULL );
++-    current_time = (timeout_t)now.tv_sec * TICKS_PER_SEC + now.tv_usec * 10 + ticks_1601_to_1970;
++-    monotonic_time = monotonic_counter();
+++#ifdef __PROSPERO__
+++static timeout_t ps5_server_fake_time_offset_ticks(void)
+++{
+++    static int inited = 0;
+++    static timeout_t offset = 0;
+++    if (!inited)
+++    {
+++        const char *env = getenv( "WINE_PS5_FAKE_EPOCH" );
+++        if (env && *env)
+++        {
+++            long long target = strtoll( env, NULL, 10 );
+++            if (target > 0)
+++            {
+++                struct timeval tv;
+++                gettimeofday( &tv, NULL );
+++                offset = ((timeout_t)target - (timeout_t)tv.tv_sec) * TICKS_PER_SEC;
+++            }
+++        }
+++        inited = 1;
+++    }
+++    return offset;
+++}
+++#endif
+++
+++void set_current_time(void)
+++{
+++    static const timeout_t ticks_1601_to_1970 = (timeout_t)86400 * (369 * 365 + 89) * TICKS_PER_SEC;
+++    struct timeval now;
+++    gettimeofday( &now, NULL );
+++    current_time = (timeout_t)now.tv_sec * TICKS_PER_SEC + now.tv_usec * 10 + ticks_1601_to_1970;
+++#ifdef __PROSPERO__
+++    current_time += ps5_server_fake_time_offset_ticks();
+++#endif
+++    monotonic_time = monotonic_counter();
++     if (user_shared_data) set_user_shared_data_time();
++ }
++ 
+-- 
+2.43.0
