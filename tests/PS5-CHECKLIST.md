@@ -739,3 +739,4 @@ controller's speaker.
 | # | Do | Expect | In the log |
 |---|----|--------|------------|
 | 468 | Path of Exile 2 (Steam, over 60,000 files): start it and wait | it gets past its loading screens to the login screen; no "missing file" box | `wine-ps5: read-only views of files are read, not mapped` |
+| 469 | The same with △ › Manage › Steam Online On and PC5 signed in to Steam: log in with Steam on the login screen | the login goes through | the game folder's `steam_settings/pc5_online.log`: `RequestEncryptedAppTicket: SUCCESS real Valve ticket` |

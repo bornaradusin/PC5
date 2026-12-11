@@ -3,7 +3,8 @@
  * Maintains a logged-in Steam CM WebSocket session on a background thread, announces
  * ClientGamesPlayed(appid), fetches AppOwnershipTicket + GC tokens, constructs and activates
  * real Valve Auth Session Tickets via ClientAuthList, and serves them over 127.0.0.1 to
- * PC5's steam_api64.dll proxy. */
+ * PC5's steam_api64.dll proxy; the encrypted app tickets some games sign in with instead
+ * (ClientRequestEncryptedAppTicket) the same way. */
 #include "pc5_steam_online.h"
 #include "pc5_steam_base.h"
 #include <arpa/inet.h>
@@ -57,6 +58,9 @@ enum {
     MAX_AUTH_PREFIX = 64,
     MAX_OWNERSHIP_TICKET = 4096,
     MAX_SESSION_TICKET = 4200,
+    MAX_APP_DATA = 512,         /* a game's own bytes inside an encrypted app ticket */
+    MAX_APP_TICKET = 2048,
+    APP_TICKET_KEEP_MS = 60000, /* Steam gives one a minute for an app */
 };
 
 typedef struct ActiveTicket {
@@ -79,6 +83,13 @@ typedef struct OnlineAuth {
     uint32_t cached_appid;
     uint8_t cached_ownership[MAX_OWNERSHIP_TICKET];
     size_t cached_ownership_len;
+    /* The last encrypted app ticket, and what it was asked for with */
+    uint32_t app_ticket_appid;
+    uint8_t app_data[MAX_APP_DATA];
+    size_t app_data_len;
+    uint8_t app_ticket[MAX_APP_TICKET];
+    size_t app_ticket_len;
+    uint64_t app_ticket_ms;
 } OnlineAuth;
 
 struct Pc5SteamOnline {
@@ -370,6 +381,75 @@ static int cancel_session_ticket(Cm *cm, OnlineAuth *auth, uint32_t handle, char
     return send_auth_list(cm, auth, appid, error, err_size);
 }
 
+typedef struct AppTicketReply {
+    uint32_t eresult;
+    uint8_t *out;
+    size_t max_out;
+    size_t len;
+} AppTicketReply;
+
+static int on_app_ticket_reply(void *ctx, const uint8_t *body, size_t size)
+{
+    AppTicketReply *rep = (AppTicketReply *)ctx;
+    PbReader r;
+    PbField f;
+    pb_reader(&r, body, size);
+    while (pb_next(&r, &f) > 0) {
+        if (f.field == 2 && f.wire == 0) rep->eresult = (uint32_t)f.value;
+        else if (f.field == 3 && f.wire == 2 && f.size <= rep->max_out) {
+            memcpy(rep->out, f.data, f.size);
+            rep->len = f.size;
+        }
+    }
+    return 1;
+}
+
+/* What ISteamUser::GetEncryptedAppTicket hands a game is the EncryptedAppTicket message Steam
+ * answers with, as it is: the game sends it to its own server, which holds the key to it. */
+static int fetch_app_ticket(Cm *cm, OnlineAuth *auth, uint32_t appid, const uint8_t *data, size_t data_len,
+                            const uint8_t **out, size_t *out_len, char *error, size_t err_size)
+{
+    if (auth->app_ticket_len && auth->app_ticket_appid == appid && auth->app_data_len == data_len &&
+        !memcmp(auth->app_data, data, data_len) && mono_ms() - auth->app_ticket_ms < APP_TICKET_KEEP_MS) {
+        *out = auth->app_ticket;
+        *out_len = auth->app_ticket_len;
+        return 0;
+    }
+    if (!cm_logged_on(cm)) {
+        snprintf(error, err_size, "PC5's Steam session has ended (signed in somewhere else?).");
+        return -1;
+    }
+    Pc5Buf req = { 0 };
+    if (pb_varint(&req, 1, appid) || (data_len && pb_bytes(&req, 2, data, data_len))) {
+        pc5_buf_free(&req);
+        snprintf(error, err_size, "Out of memory encoding the app ticket request.");
+        return -1;
+    }
+    uint8_t ticket[MAX_APP_TICKET];
+    AppTicketReply rep = { .eresult = 2, .out = ticket, .max_out = sizeof(ticket) };
+    int hdr_eresult = 1;
+    int r = cm_job(cm, EMSG_CLIENT_ENCRYPTED_APP_TICKET, NULL, &req, on_app_ticket_reply, &rep, &hdr_eresult, 7000);
+    pc5_buf_free(&req);
+    if (r != 0) {
+        snprintf(error, err_size, "Steam didn't answer the app ticket request (appid %u).", appid);
+        return -1;
+    }
+    if (hdr_eresult != 1 || rep.eresult != 1 || rep.len == 0) {
+        snprintf(error, err_size, "Steam refused the app ticket (hdr=%d, eresult=%u)%s.", hdr_eresult, rep.eresult,
+                 rep.eresult == 25 ? ": it gives one a minute" : "");
+        return -1;
+    }
+    memcpy(auth->app_ticket, ticket, rep.len);
+    auth->app_ticket_len = rep.len;
+    auth->app_ticket_appid = appid;
+    if (data_len) memcpy(auth->app_data, data, data_len);
+    auth->app_data_len = data_len;
+    auth->app_ticket_ms = mono_ms();
+    *out = auth->app_ticket;
+    *out_len = auth->app_ticket_len;
+    return 0;
+}
+
 /* ---- Local HTTP bridge (127.0.0.1) ---- */
 
 static void send_all(int fd, const void *data, size_t len)
@@ -415,6 +495,45 @@ static int parse_query_u32(const char *path, const char *key, uint32_t *out)
     return -1;
 }
 
+static int hex_digit(char c)
+{
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+}
+
+/* The bytes of key=<lower-case hex> in a path's query, and how many; -1: absent, odd or too long. */
+static int parse_query_hex(const char *path, const char *key, uint8_t *out, size_t max)
+{
+    const char *p = strchr(path, '?');
+    size_t klen = strlen(key), n = 0;
+    while (p) {
+        p++;
+        if (!strncmp(p, key, klen) && p[klen] == '=') {
+            for (p += klen + 1; *p && *p != '&'; p += 2) {
+                int high = hex_digit(p[0]), low = high < 0 ? -1 : hex_digit(p[1]);
+                if (low < 0 || n == max) return -1;
+                out[n++] = (uint8_t)(high << 4 | low);
+            }
+            return (int)n;
+        }
+        p = strchr(p, '&');
+    }
+    return -1;
+}
+
+static void send_ticket(int fd, uint32_t handle, const uint8_t *ticket, size_t len)
+{
+    char hdr[256];
+    int hlen = snprintf(hdr, sizeof(hdr),
+                        "HTTP/1.1 200 OK\r\n"
+                        "Content-Type: application/octet-stream\r\n"
+                        "X-PC5-Handle: %u\r\n"
+                        "Content-Length: %zu\r\n"
+                        "Connection: close\r\n\r\n",
+                        handle, len);
+    if (hlen > 0) send_all(fd, hdr, (size_t)hlen);
+    send_all(fd, ticket, len);
+}
+
 static void handle_http_client(Pc5SteamOnline *o, int fd)
 {
     struct timeval tv = { .tv_sec = 2, .tv_usec = 0 };
@@ -442,8 +561,8 @@ static void handle_http_client(Pc5SteamOnline *o, int fd)
         }
     }
 
-    char method[16] = { 0 }, path[256] = { 0 };
-    if (sscanf(req, "%15s %255s", method, path) != 2) {
+    char method[16] = { 0 }, path[1200] = { 0 }; /* MAX_APP_DATA in hex, and the rest */
+    if (sscanf(req, "%15s %1199s", method, path) != 2) {
         send_text(fd, 400, "Bad Request", "malformed request\n");
         return;
     }
@@ -471,16 +590,29 @@ static void handle_http_client(Pc5SteamOnline *o, int fd)
             send_text(fd, 502, "Bad Gateway", err);
             return;
         }
-        char hdr[256];
-        int hlen = snprintf(hdr, sizeof(hdr),
-                            "HTTP/1.1 200 OK\r\n"
-                            "Content-Type: application/octet-stream\r\n"
-                            "X-PC5-Handle: %u\r\n"
-                            "Content-Length: %zu\r\n"
-                            "Connection: close\r\n\r\n",
-                            handle, tlen);
-        if (hlen > 0) send_all(fd, hdr, (size_t)hlen);
-        send_all(fd, ticket, tlen);
+        send_ticket(fd, handle, ticket, tlen);
+        return;
+    }
+
+    if (strcmp(method, "POST") == 0 && strncmp(path, "/appticket", 10) == 0) {
+        uint32_t appid = o->appid;
+        parse_query_u32(path, "appid", &appid);
+        uint8_t data[MAX_APP_DATA];
+        int data_len = parse_query_hex(path, "data", data, sizeof(data));
+        if (data_len < 0) {
+            send_text(fd, 400, "Bad Request", "bad data\n");
+            return;
+        }
+        const uint8_t *ticket = NULL;
+        size_t tlen = 0;
+        char err[256] = { 0 };
+        if (fetch_app_ticket(o->cm, &o->auth, appid, data, (size_t)data_len, &ticket, &tlen, err, sizeof(err)) != 0) {
+            steam_say("PC5 Steam Online: app ticket error: %s", err);
+            send_text(fd, 502, "Bad Gateway", err);
+            return;
+        }
+        steam_say("PC5 Steam Online: app ticket appid=%u data=%d len=%zu", appid, data_len, tlen);
+        send_ticket(fd, 0, ticket, tlen);
         return;
     }
 

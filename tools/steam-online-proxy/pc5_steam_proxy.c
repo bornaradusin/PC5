@@ -2,7 +2,8 @@
 /* PC5 Steam Online Proxy (steam_api64.dll over steam_api64_gbe.dll).
  * Forwards all Steamworks APIs to gbe_fork (steam_api64_gbe.dll) via PE export forwarding,
  * while intercepting ISteamUser::GetAuthSessionTicket and CancelAuthTicket to fetch real
- * Valve-signed Auth Session Tickets from PC5's native Steam Online CM bridge. */
+ * Valve-signed Auth Session Tickets from PC5's native Steam Online CM bridge, and
+ * Request/GetEncryptedAppTicket for the games that sign in with an encrypted app ticket. */
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -20,12 +21,14 @@ typedef uint8_t (*FnBLoggedOn)(void *self);
 typedef HAuthTicket (*FnGetAuthSessionTicket4)(void *self, void *pTicket, int cbMaxTicket, uint32_t *pcbTicket, const void *pIdentity);
 typedef HAuthTicket (*FnGetAuthSessionTicket3)(void *self, void *pTicket, int cbMaxTicket, uint32_t *pcbTicket);
 typedef void (*FnCancelAuthTicket)(void *self, HAuthTicket hAuthTicket);
+typedef uint64_t (*FnRequestEncryptedAppTicket)(void *self, void *pData, int cbData); /* a SteamAPICall_t */
+typedef uint8_t (*FnGetEncryptedAppTicket)(void *self, void *pTicket, int cbMaxTicket, uint32_t *pcbTicket);
 
 typedef void *(*FnSteamUser)(void);
 typedef void *(*FnFindOrCreateUserInterface)(HSteamUser hUser, const char *pszVersion);
 typedef void *(*FnGetISteamUser)(void *self, HSteamUser hUser, HSteamPipe hPipe, const char *pszVersion);
 
-enum { MAX_MAPPED_TICKETS = 32 };
+enum { MAX_MAPPED_TICKETS = 32, MAX_APP_DATA = 512, MAX_APP_TICKET = 2048 };
 
 typedef struct TicketMap {
     HAuthTicket gbe_handle;
@@ -50,10 +53,15 @@ static FnBLoggedOn g_orig_logged_on[8];
 static FnGetAuthSessionTicket4 g_orig_get4[8];
 static FnCancelAuthTicket g_orig_cancel[8];
 static int g_vtable_is_v23[8];
+static FnRequestEncryptedAppTicket g_orig_request_app[8];
+static FnGetEncryptedAppTicket g_orig_get_app[8];
 static int g_hooked_count = 0;
 
 static TicketMap g_tickets[MAX_MAPPED_TICKETS];
 static int g_ticket_count = 0;
+/* The real encrypted app ticket the game asked for last (0: none, the emulator's answers). */
+static uint8_t g_app_ticket[MAX_APP_TICKET];
+static size_t g_app_ticket_len = 0;
 
 static void proxy_log(const char *fmt, ...)
 {
@@ -207,7 +215,7 @@ static int bridge_http(const char *method, const char *path,
         return -1;
     }
 
-    char req[512];
+    char req[2 * MAX_APP_DATA + 512];
     int req_len;
     if (g_token[0]) {
         req_len = snprintf(req, sizeof(req),
@@ -218,7 +226,7 @@ static int bridge_http(const char *method, const char *path,
                            "%s %s HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n",
                            method, path, g_host);
     }
-    if (send(s, req, req_len, 0) != req_len) {
+    if (req_len <= 0 || req_len >= (int)sizeof(req) || send(s, req, req_len, 0) != req_len) {
         closesocket(s);
         return -1;
     }
@@ -377,7 +385,84 @@ static void hook_CancelAuthTicket(void *self, HAuthTicket hAuthTicket)
     common_cancel_ticket(self, orig, hAuthTicket);
 }
 
-static void patch_isteamuser_vtable(void *iface, int is_v23)
+/* ---- encrypted app tickets ---- */
+
+/* The real ticket, with what the game puts inside it. The emulator is asked too, afterwards: its
+ * answer is what tells the game that a ticket is ready (EncryptedAppTicketResponse_t). */
+static void fetch_app_ticket(const void *pData, int cbData)
+{
+    EnterCriticalSection(&g_lock);
+    load_config_once();
+    uint16_t port = g_port;
+    uint32_t appid = g_appid;
+    g_app_ticket_len = 0;
+    LeaveCriticalSection(&g_lock);
+
+    if (port == 0) {
+        proxy_log("RequestEncryptedAppTicket: bridge disabled (port=0), keeping the emulator's ticket");
+        return;
+    }
+    if (cbData < 0 || cbData > MAX_APP_DATA || (cbData > 0 && !pData)) {
+        proxy_log("RequestEncryptedAppTicket: can't pass %d bytes of data, keeping the emulator's ticket", cbData);
+        return;
+    }
+
+    char path[2 * MAX_APP_DATA + 64];
+    int n = appid ? snprintf(path, sizeof(path), "/appticket?appid=%u&data=", appid)
+                  : snprintf(path, sizeof(path), "/appticket?data=");
+    for (int i = 0; i < cbData; i++)
+        n += snprintf(path + n, sizeof(path) - (size_t)n, "%02x", ((const uint8_t *)pData)[i]);
+
+    uint8_t ticket[MAX_APP_TICKET];
+    size_t len = 0;
+    int status = bridge_http("POST", path, ticket, sizeof(ticket), &len, NULL);
+    if (status == 200 && len > 0 && len <= sizeof(ticket)) {
+        EnterCriticalSection(&g_lock);
+        memcpy(g_app_ticket, ticket, len);
+        g_app_ticket_len = len;
+        LeaveCriticalSection(&g_lock);
+        proxy_log("RequestEncryptedAppTicket: SUCCESS real Valve ticket len=%zu (data=%d)", len, cbData);
+    } else {
+        /* the bridge's own words say why, when it answered */
+        proxy_log("RequestEncryptedAppTicket: bridge HTTP status=%d %.*s (falling back to gbe)", status,
+                  status > 0 && len <= sizeof(ticket) ? (int)len : 0, (const char *)ticket);
+    }
+}
+
+/* 1: the real ticket answers GetEncryptedAppTicket, with *result as what it returns. */
+static int copy_app_ticket(void *pTicket, int cbMaxTicket, uint32_t *pcbTicket, uint8_t *result)
+{
+    EnterCriticalSection(&g_lock);
+    size_t len = g_app_ticket_len;
+    if (len) {
+        *result = pTicket && cbMaxTicket > 0 && (size_t)cbMaxTicket >= len;
+        if (*result) memcpy(pTicket, g_app_ticket, len);
+        if (pcbTicket) *pcbTicket = (uint32_t)len;
+    }
+    LeaveCriticalSection(&g_lock);
+    if (len) proxy_log("GetEncryptedAppTicket: real ticket len=%zu max=%d", len, cbMaxTicket);
+    return len != 0;
+}
+
+static uint64_t hook_RequestEncryptedAppTicket(void *self, void *pData, int cbData)
+{
+    int idx = find_vtable_slot(self);
+    FnRequestEncryptedAppTicket orig = (idx >= 0) ? g_orig_request_app[idx] : NULL;
+    fetch_app_ticket(pData, cbData);
+    return orig ? orig(self, pData, cbData) : 0;
+}
+
+static uint8_t hook_GetEncryptedAppTicket(void *self, void *pTicket, int cbMaxTicket, uint32_t *pcbTicket)
+{
+    uint8_t result = 0;
+    if (copy_app_ticket(pTicket, cbMaxTicket, pcbTicket, &result)) return result;
+    int idx = find_vtable_slot(self);
+    FnGetEncryptedAppTicket orig = (idx >= 0) ? g_orig_get_app[idx] : NULL;
+    return orig ? orig(self, pTicket, cbMaxTicket, pcbTicket) : 0;
+}
+
+/* version: the number in "SteamUser0NN" */
+static void patch_isteamuser_vtable(void *iface, int version)
 {
     if (!iface) return;
     EnterCriticalSection(&g_lock);
@@ -395,12 +480,16 @@ static void patch_isteamuser_vtable(void *iface, int is_v23)
         return;
     }
 
+    int is_v23 = version >= 23;
     int logged_slot = 1;
     int get_slot = 13;
     int cancel_slot = is_v23 ? 17 : 16;
+    /* RequestEncryptedAppTicket, with GetEncryptedAppTicket after it; older interfaces differ. */
+    int app_slot = version >= 16 ? (is_v23 ? 21 : 20) : 0;
+    int last_slot = app_slot ? app_slot + 1 : cancel_slot;
 
     DWORD old_prot = 0;
-    if (VirtualProtect(&vt[logged_slot], (size_t)(cancel_slot - logged_slot + 1) * sizeof(void *),
+    if (VirtualProtect(&vt[logged_slot], (size_t)(last_slot - logged_slot + 1) * sizeof(void *),
                        PAGE_EXECUTE_READWRITE, &old_prot)) {
         int idx = g_hooked_count++;
         g_hooked_vtables[idx] = vt;
@@ -411,10 +500,16 @@ static void patch_isteamuser_vtable(void *iface, int is_v23)
         vt[logged_slot] = (void *)hook_BLoggedOn;
         vt[get_slot] = (void *)hook_GetAuthSessionTicket;
         vt[cancel_slot] = (void *)hook_CancelAuthTicket;
-        VirtualProtect(&vt[logged_slot], (size_t)(cancel_slot - logged_slot + 1) * sizeof(void *),
+        if (app_slot) {
+            g_orig_request_app[idx] = (FnRequestEncryptedAppTicket)vt[app_slot];
+            g_orig_get_app[idx] = (FnGetEncryptedAppTicket)vt[app_slot + 1];
+            vt[app_slot] = (void *)hook_RequestEncryptedAppTicket;
+            vt[app_slot + 1] = (void *)hook_GetEncryptedAppTicket;
+        }
+        VirtualProtect(&vt[logged_slot], (size_t)(last_slot - logged_slot + 1) * sizeof(void *),
                        old_prot, &old_prot);
-        proxy_log("Patched ISteamUser vtable=%p (v23=%d, logged=%d, get=%d, cancel=%d)",
-                  (void *)vt, is_v23, logged_slot, get_slot, cancel_slot);
+        proxy_log("Patched ISteamUser vtable=%p (v=%d, logged=%d, get=%d, cancel=%d, appticket=%d)",
+                  (void *)vt, version, logged_slot, get_slot, cancel_slot, app_slot);
     } else {
         proxy_log("VirtualProtect failed on ISteamUser vtable=%p (err=%lu)",
                   (void *)vt, (unsigned long)GetLastError());
@@ -437,7 +532,7 @@ __declspec(dllexport) void *SteamUser(void)
 {
     FnSteamUser fn = (FnSteamUser)gbe_proc("SteamUser");
     void *u = fn ? fn() : NULL;
-    patch_isteamuser_vtable(u, 1);
+    patch_isteamuser_vtable(u, 23);
     return u;
 }
 
@@ -445,7 +540,7 @@ __declspec(dllexport) void *SteamAPI_SteamUser_v023(void)
 {
     FnSteamUser fn = (FnSteamUser)gbe_proc("SteamAPI_SteamUser_v023");
     void *u = fn ? fn() : NULL;
-    patch_isteamuser_vtable(u, 1);
+    patch_isteamuser_vtable(u, 23);
     return u;
 }
 
@@ -453,7 +548,7 @@ __declspec(dllexport) void *SteamAPI_SteamUser_v022(void)
 {
     FnSteamUser fn = (FnSteamUser)gbe_proc("SteamAPI_SteamUser_v022");
     void *u = fn ? fn() : NULL;
-    patch_isteamuser_vtable(u, 0);
+    patch_isteamuser_vtable(u, 22);
     return u;
 }
 
@@ -461,7 +556,7 @@ __declspec(dllexport) void *SteamAPI_SteamUser_v021(void)
 {
     FnSteamUser fn = (FnSteamUser)gbe_proc("SteamAPI_SteamUser_v021");
     void *u = fn ? fn() : NULL;
-    patch_isteamuser_vtable(u, 0);
+    patch_isteamuser_vtable(u, 21);
     return u;
 }
 
@@ -469,7 +564,7 @@ __declspec(dllexport) void *SteamAPI_SteamUser_v020(void)
 {
     FnSteamUser fn = (FnSteamUser)gbe_proc("SteamAPI_SteamUser_v020");
     void *u = fn ? fn() : NULL;
-    patch_isteamuser_vtable(u, 0);
+    patch_isteamuser_vtable(u, 20);
     return u;
 }
 
@@ -479,7 +574,7 @@ __declspec(dllexport) void *SteamInternal_FindOrCreateUserInterface(HSteamUser h
     void *iface = fn ? fn(hUser, pszVersion) : NULL;
     if (iface && pszVersion && strncmp(pszVersion, "SteamUser0", 10) == 0) {
         int ver = atoi(pszVersion + 9);
-        patch_isteamuser_vtable(iface, ver >= 23);
+        patch_isteamuser_vtable(iface, ver);
     }
     return iface;
 }
@@ -490,7 +585,7 @@ __declspec(dllexport) void *SteamAPI_ISteamClient_GetISteamUser(void *self, HSte
     void *iface = fn ? fn(self, hUser, hPipe, pszVersion) : NULL;
     if (iface && pszVersion && strncmp(pszVersion, "SteamUser0", 10) == 0) {
         int ver = atoi(pszVersion + 9);
-        patch_isteamuser_vtable(iface, ver >= 23);
+        patch_isteamuser_vtable(iface, ver);
     }
     return iface;
 }
@@ -517,6 +612,23 @@ __declspec(dllexport) void SteamAPI_ISteamUser_CancelAuthTicket(void *self, HAut
 {
     FnCancelAuthTicket fn = (FnCancelAuthTicket)gbe_proc("SteamAPI_ISteamUser_CancelAuthTicket");
     common_cancel_ticket(self, fn, hAuthTicket);
+}
+
+__declspec(dllexport) uint64_t SteamAPI_ISteamUser_RequestEncryptedAppTicket(void *self, void *pData, int cbData)
+{
+    FnRequestEncryptedAppTicket fn =
+        (FnRequestEncryptedAppTicket)gbe_proc("SteamAPI_ISteamUser_RequestEncryptedAppTicket");
+    fetch_app_ticket(pData, cbData);
+    return fn ? fn(self, pData, cbData) : 0;
+}
+
+__declspec(dllexport) uint8_t SteamAPI_ISteamUser_GetEncryptedAppTicket(void *self, void *pTicket, int cbMaxTicket,
+                                                                        uint32_t *pcbTicket)
+{
+    uint8_t result = 0;
+    if (copy_app_ticket(pTicket, cbMaxTicket, pcbTicket, &result)) return result;
+    FnGetEncryptedAppTicket fn = (FnGetEncryptedAppTicket)gbe_proc("SteamAPI_ISteamUser_GetEncryptedAppTicket");
+    return fn ? fn(self, pTicket, cbMaxTicket, pcbTicket) : 0;
 }
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpReserved)
