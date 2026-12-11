@@ -345,8 +345,8 @@ msgid "PC5 ran out of memory planning the work."
 msgstr "İş planlanırken PC5'in belleği yetmedi."
 
 #: title/pc5_files.c:385 title/pc5_files.c:406 title/pc5_files.c:419
-#: title/pc5_library.c:3110 title/pc5_library.c:3364 title/pc5_library.c:3374
-#: title/pc5_library.c:3387
+#: title/pc5_library.c:3153 title/pc5_library.c:3407 title/pc5_library.c:3417
+#: title/pc5_library.c:3430
 #, c-format
 msgid "PC5 can't write %s: %s."
 msgstr "%s yazılamıyor: %s."
@@ -356,7 +356,7 @@ msgstr "%s yazılamıyor: %s."
 msgid "PC5 ran out of memory copying %s."
 msgstr "%s kopyalanırken PC5'in belleği yetmedi."
 
-#: title/pc5_files.c:427 title/pc5_library.c:2207
+#: title/pc5_files.c:427 title/pc5_library.c:2250
 #, c-format
 msgid "PC5 can't put %s in place: %s."
 msgstr "%s yerine konamıyor: %s."
@@ -571,7 +571,7 @@ msgid ""
 msgstr ""
 "%.100s olan USB sürücüyü tak: oyun sürücüdeki %.200s klasöründen oynanıyor."
 
-#: title/pc5_library.c:175 title/pc5_library.c:3992 title/pc5_library.c:4043
+#: title/pc5_library.c:175 title/pc5_library.c:4035 title/pc5_library.c:4086
 #, c-format
 msgid "PC5 can't make the game's folder: %s."
 msgstr "Oyunun klasörü oluşturulamıyor: %s."
@@ -581,203 +581,203 @@ msgstr "Oyunun klasörü oluşturulamıyor: %s."
 msgid "PC5 can't link the game's folder on the USB drive: %s."
 msgstr "USB sürücüdeki oyun klasörüne bağlantı kurulamıyor: %s."
 
-#: title/pc5_library.c:738 title/pc5_library.c:755
+#: title/pc5_library.c:781 title/pc5_library.c:798
 msgid "Choose one of the game's programs."
 msgstr "Oyunun programlarından birini seç."
 
-#: title/pc5_library.c:751 title/pc5_library.c:966 title/pc5_library.c:1212
+#: title/pc5_library.c:794 title/pc5_library.c:1009 title/pc5_library.c:1255
 msgid "PC5's notes on this game are missing."
 msgstr "PC5'in bu oyunla ilgili notları eksik."
 
-#: title/pc5_library.c:763
+#: title/pc5_library.c:806
 msgid "That program is too deep in the game's folder for Windows."
 msgstr "Bu program, oyun klasöründe Windows için fazla derinde."
 
-#: title/pc5_library.c:768 title/pc5_library.c:2224 title/pc5_library.c:3551
-#: title/pc5_library.c:3554 title/pc5_library.c:3563 title/pc5_library.c:3637
-#: title/pc5_library.c:3789 title/pc5_library.c:4005
+#: title/pc5_library.c:811 title/pc5_library.c:2267 title/pc5_library.c:3594
+#: title/pc5_library.c:3597 title/pc5_library.c:3606 title/pc5_library.c:3680
+#: title/pc5_library.c:3832 title/pc5_library.c:4048
 #, c-format
 msgid "PC5 can't write its notes: %s."
 msgstr "PC5 notlarını yazamıyor: %s."
 
-#: title/pc5_library.c:789
+#: title/pc5_library.c:832
 msgid "PC5 is out of memory."
 msgstr "PC5'in belleği yetmiyor."
 
-#: title/pc5_library.c:793
+#: title/pc5_library.c:836
 #, c-format
 msgid "%.200s doesn't start any of the game's programs."
 msgstr "%.200s, oyunun programlarından hiçbirini başlatmıyor."
 
-#: title/pc5_library.c:1076
+#: title/pc5_library.c:1119
 msgid "The game's launch options are too long: 511 characters at most."
 msgstr "Oyunun başlatma seçenekleri çok uzun: en fazla 511 karakter."
 
-#: title/pc5_library.c:1093
+#: title/pc5_library.c:1136
 msgid "The game's path is too long for Windows."
 msgstr "Oyunun yolu Windows için çok uzun."
 
-#: title/pc5_library.c:1109 title/pc5_library.c:1328
+#: title/pc5_library.c:1152 title/pc5_library.c:1371
 #, c-format
 msgid "PC5 can't write the game's profile: %s."
 msgstr "Oyunun profili yazılamıyor: %s."
 
-#: title/pc5_library.c:1237
+#: title/pc5_library.c:1280
 #, c-format
 msgid "The program its launcher started isn't one of the game's: %.200s"
 msgstr ""
 "Başlatıcısının açtığı program oyunun programlarından biri değil: %.200s"
 
-#: title/pc5_library.c:1251
+#: title/pc5_library.c:1294
 msgid "The arguments its launcher gave are too long."
 msgstr "Başlatıcısının verdiği bağımsız değişkenler çok uzun."
 
-#: title/pc5_library.c:1274
+#: title/pc5_library.c:1317
 #, c-format
 msgid "Its programs kept starting each other: %d hand-offs in a row."
 msgstr "Programları birbirini başlatıp durdu: art arda %d geçiş."
 
-#: title/pc5_library.c:1288
+#: title/pc5_library.c:1331
 msgid "The program's path is too long for Windows."
 msgstr "Programın yolu Windows için çok uzun."
 
-#: title/pc5_library.c:1386
+#: title/pc5_library.c:1429
 #, c-format
 msgid "Its profile has a mistake (%s)."
 msgstr "Profilinde bir hata var (%s)."
 
-#: title/pc5_library.c:1403
+#: title/pc5_library.c:1446
 msgid "Its Windows folder is missing."
 msgstr "Windows klasörü eksik."
 
-#: title/pc5_library.c:1407
+#: title/pc5_library.c:1450
 msgid "Resetting its Windows isn't finished: close PC5 and open it again."
 msgstr ""
 
-#: title/pc5_library.c:1549
+#: title/pc5_library.c:1592
 #, c-format
 msgid "PC5 can't delete %s: %s."
 msgstr "%s silinemiyor: %s."
 
-#: title/pc5_library.c:1649 title/pc5_library.c:1991 title/pc5_library.c:2049
-#: title/pc5_library.c:2520
+#: title/pc5_library.c:1692 title/pc5_library.c:2034 title/pc5_library.c:2092
+#: title/pc5_library.c:2563
 #, c-format
 msgid "PC5 can't move the game's folder: %s."
 msgstr "Oyunun klasörü taşınamıyor: %s."
 
-#: title/pc5_library.c:1658 title/pc5_library.c:1998
+#: title/pc5_library.c:1701 title/pc5_library.c:2041
 #, c-format
 msgid "PC5 can't delete the game's profile: %s."
 msgstr "Oyunun profili silinemiyor: %s."
 
-#: title/pc5_library.c:1672 title/pc5_library.c:1931 title/pc5_library.c:1983
-#: title/pc5_library.c:2441 title/pc5_library.c:2467 title/pc5_library.c:2476
-#: title/pc5_library.c:2516 title/pc5_library.c:3702 title/pc5_library.c:3710
-#: title/pc5_library.c:3756 title/pc5_library.c:3792
+#: title/pc5_library.c:1715 title/pc5_library.c:1974 title/pc5_library.c:2026
+#: title/pc5_library.c:2484 title/pc5_library.c:2510 title/pc5_library.c:2519
+#: title/pc5_library.c:2559 title/pc5_library.c:3745 title/pc5_library.c:3753
+#: title/pc5_library.c:3799 title/pc5_library.c:3835
 msgid "A path is too long."
 msgstr "Bir yol çok uzun."
 
-#: title/pc5_library.c:1875
+#: title/pc5_library.c:1918
 msgid "PC5 can't read the game's folder."
 msgstr "Oyunun klasörü okunamıyor."
 
-#: title/pc5_library.c:1883 title/pc5_library.c:2204 title/pc5_library.c:3300
+#: title/pc5_library.c:1926 title/pc5_library.c:2247 title/pc5_library.c:3343
 #, c-format
 msgid "A path in the game is too long: %s."
 msgstr "Oyundaki bir yol çok uzun: %s."
 
-#: title/pc5_library.c:1892
+#: title/pc5_library.c:1935
 #, c-format
 msgid "PC5 can't keep %s: %s."
 msgstr "%s saklanamıyor: %s."
 
-#: title/pc5_library.c:1923 title/pc5_library.c:1940 title/pc5_library.c:2310
-#: title/pc5_library.c:2341 title/pc5_library.c:2391 title/pc5_library.c:2399
-#: title/pc5_library.c:2430 title/pc5_library.c:2450 title/pc5_library.c:3047
-#: title/pc5_library.c:3137 title/pc5_library.c:3173 title/pc5_library.c:3450
-#: title/pc5_library.c:3718 title/pc5_library.c:3772 title/pc5_ui.c:3360
+#: title/pc5_library.c:1966 title/pc5_library.c:1983 title/pc5_library.c:2353
+#: title/pc5_library.c:2384 title/pc5_library.c:2434 title/pc5_library.c:2442
+#: title/pc5_library.c:2473 title/pc5_library.c:2493 title/pc5_library.c:3090
+#: title/pc5_library.c:3180 title/pc5_library.c:3216 title/pc5_library.c:3493
+#: title/pc5_library.c:3761 title/pc5_library.c:3815 title/pc5_ui.c:3360
 msgid "Out of memory."
 msgstr "Bellek yetersiz."
 
-#: title/pc5_library.c:1947 title/pc5_library.c:1957
+#: title/pc5_library.c:1990 title/pc5_library.c:2000
 #, c-format, fuzzy
 msgid "PC5 can't keep the saves apart: %s."
 msgstr "Kayıtlar taşınamıyor: %s."
 
-#: title/pc5_library.c:2017
+#: title/pc5_library.c:2060
 #, c-format
 msgid "PC5 can't put the saves in place: %s."
 msgstr "Kayıtlar yerine konamıyor: %s."
 
-#: title/pc5_library.c:2032
+#: title/pc5_library.c:2075
 msgid "This game's saves can't be kept apart from it."
 msgstr "Bu oyunun kayıtları oyundan ayrı saklanamaz."
 
-#: title/pc5_library.c:2038
+#: title/pc5_library.c:2081
 #, c-format
 msgid "PC5 can't make its saves folder: %s."
 msgstr "Kayıt klasörü oluşturulamıyor: %s."
 
-#: title/pc5_library.c:2042
+#: title/pc5_library.c:2085
 msgid "PC5 is still keeping this game's saves from before: start PC5 again."
 msgstr ""
 "PC5 bu oyunun önceki kayıtlarını hâlâ saklıyor: PC5'i yeniden başlat."
 
-#: title/pc5_library.c:2075
+#: title/pc5_library.c:2118
 #, c-format
 msgid "PC5 can't move the saves: %s."
 msgstr "Kayıtlar taşınamıyor: %s."
 
-#: title/pc5_library.c:2162
+#: title/pc5_library.c:2205
 #, c-format
 msgid "A path in the update is too long: %s."
 msgstr "Güncellemedeki bir yol çok uzun: %s."
 
-#: title/pc5_library.c:2244
+#: title/pc5_library.c:2287
 #, c-format
 msgid "PC5 can't write the game's list of files: %s."
 msgstr "Oyunun dosya listesi yazılamıyor: %s."
 
-#: title/pc5_library.c:2369 title/pc5_library.c:2406
+#: title/pc5_library.c:2412 title/pc5_library.c:2449
 #, c-format
 msgid "PC5 can't move %.150s into the new Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:2486 title/pc5_library.c:2492 title/pc5_library.c:2498
+#: title/pc5_library.c:2529 title/pc5_library.c:2535 title/pc5_library.c:2541
 #, c-format
 msgid "PC5 can't keep the old registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:2524 title/pc5_library.c:3574
+#: title/pc5_library.c:2567 title/pc5_library.c:3617
 #, c-format
 msgid "PC5 can't put the game in place: %s."
 msgstr "Oyun yerine konamıyor: %s."
 
-#: title/pc5_library.c:2863
+#: title/pc5_library.c:2906
 msgid ""
 "PC5's Windows template is missing from the app: copy the PC5 folder again."
 msgstr ""
 "PC5'in Windows şablonu uygulamada yok: PC5 klasörünü yeniden kopyala."
 
-#: title/pc5_library.c:2887
+#: title/pc5_library.c:2930
 msgid "PC5's Windows template is damaged: copy the PC5 folder again."
 msgstr "PC5'in Windows şablonu bozuk: PC5 klasörünü yeniden kopyala."
 
-#: title/pc5_library.c:2969 title/pc5_library.c:3029
+#: title/pc5_library.c:3012 title/pc5_library.c:3072
 #, c-format
 msgid "PC5 can't make its folders in %s: %s."
 msgstr "PC5 klasörleri %s içinde oluşturulamıyor: %s."
 
-#: title/pc5_library.c:2980
+#: title/pc5_library.c:3023
 #, c-format
 msgid "PC5 can't make its folder on the USB drive: %s."
 msgstr "USB sürücüde PC5 klasörü oluşturulamıyor: %s."
 
-#: title/pc5_library.c:2983
+#: title/pc5_library.c:3026
 msgid "PC5 can't name the game's folder on the USB drive."
 msgstr "USB sürücüdeki oyun klasörüne ad verilemiyor."
 
-#: title/pc5_library.c:3001
+#: title/pc5_library.c:3044
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s here, too slow to play from (%.0f needed). "
@@ -788,25 +788,25 @@ msgstr ""
 "(%.0f gerekli). Arkadaki bir porta ya da öndeki USB-C portuna tak. Konsola "
 "yükleme yine de çalışır."
 
-#: title/pc5_library.c:3009
+#: title/pc5_library.c:3052
 #, c-format
 msgid ""
 "Not enough space on the USB drive: the game needs %s and it has %s free."
 msgstr ""
 "USB sürücüde yeterli yer yok: oyun %s istiyor, sürücüde %s boş yer var."
 
-#: title/pc5_library.c:3013
+#: title/pc5_library.c:3056
 msgid ""
 "Only a game on a USB drive can play from it: this folder isn't on one."
 msgstr ""
 "Yalnızca USB sürücüdeki bir oyun oradan oynanabilir: bu klasör bir USB "
 "sürücüde değil."
 
-#: title/pc5_library.c:3015
+#: title/pc5_library.c:3058
 msgid "A game in PC5's INSTALL folder is installed, not played from there."
 msgstr "PC5'in INSTALL klasöründeki bir oyun oradan oynanmaz, yüklenir."
 
-#: title/pc5_library.c:3020
+#: title/pc5_library.c:3063
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s in this USB port, too slow to play from (at "
@@ -819,70 +819,70 @@ msgstr ""
 "sürücüyü arkadaki bir porta ya da öndeki USB-C portuna tak. Yükleme bu "
 "porttan da çalışır."
 
-#: title/pc5_library.c:3026
+#: title/pc5_library.c:3069
 msgid "The game's program is too deep in its folder for Windows."
 msgstr "Oyunun programı, klasöründe Windows için fazla derinde."
 
-#: title/pc5_library.c:3034
+#: title/pc5_library.c:3077
 #, c-format
 msgid "Not enough space: the game needs %s and the console has %s free."
 msgstr "Yeterli yer yok: oyun %s istiyor, konsolda %s boş yer var."
 
-#: title/pc5_library.c:3037
+#: title/pc5_library.c:3080
 msgid "PC5 can't name the game."
 msgstr "Oyuna ad verilemiyor."
 
-#: title/pc5_library.c:3040 title/pc5_library.c:3466
+#: title/pc5_library.c:3083 title/pc5_library.c:3509
 #, c-format
 msgid "PC5 can't start the install: %s."
 msgstr "Yükleme başlatılamıyor: %s."
 
-#: title/pc5_library.c:3083 title/pc5_library.c:3096
+#: title/pc5_library.c:3126 title/pc5_library.c:3139
 msgid "A path in the Windows template is too long."
 msgstr "Windows şablonundaki bir yol çok uzun."
 
-#: title/pc5_library.c:3084
+#: title/pc5_library.c:3127
 #, c-format
 msgid "PC5 can't put back the game's registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:3099 title/pc5_library.c:3104 title/pc5_library.c:3308
+#: title/pc5_library.c:3142 title/pc5_library.c:3147 title/pc5_library.c:3351
 #: title/pc5_tile.c:522
 #, c-format
 msgid "PC5 can't make %s: %s."
 msgstr "%s oluşturulamıyor: %s."
 
-#: title/pc5_library.c:3107
+#: title/pc5_library.c:3150
 #, c-format
 msgid "PC5's Windows template is missing %s."
 msgstr "PC5'in Windows şablonunda %s eksik."
 
-#: title/pc5_library.c:3126
+#: title/pc5_library.c:3169
 #, c-format
 msgid "PC5 can't copy %s: %s."
 msgstr "%s kopyalanamıyor: %s."
 
-#: title/pc5_library.c:3151
+#: title/pc5_library.c:3194
 #, c-format
 msgid "PC5 can't read %s on the USB drive: %s."
 msgstr "USB sürücüdeki %s okunamıyor: %s."
 
-#: title/pc5_library.c:3315 title/pc5_library.c:3327
+#: title/pc5_library.c:3358 title/pc5_library.c:3370
 #, c-format
 msgid "PC5 can't read back %s: %s."
 msgstr "%s geri okunamıyor: %s."
 
-#: title/pc5_library.c:3315
+#: title/pc5_library.c:3358
 #, c-format
 msgid "PC5 can't open %s on the USB drive: %s."
 msgstr "USB sürücüdeki %s açılamıyor: %s."
 
-#: title/pc5_library.c:3328
+#: title/pc5_library.c:3371
 #, c-format
 msgid "The USB drive stopped answering while PC5 copied %s (%s)."
 msgstr "%s kopyalanırken USB sürücü yanıt vermeyi bıraktı (%s)."
 
-#: title/pc5_library.c:3397
+#: title/pc5_library.c:3440
 #, c-format
 msgid ""
 "The copy of %s doesn't match the USB drive. The drive or its cable may be "
@@ -891,22 +891,22 @@ msgstr ""
 "%s kopyası USB sürücüdekiyle eşleşmiyor. Sürücü ya da kablosu arızalanıyor "
 "olabilir; hiçbir şey saklanmadı."
 
-#: title/pc5_library.c:3516 title/pc5_library.c:3528
+#: title/pc5_library.c:3559 title/pc5_library.c:3571
 #, c-format
 msgid ""
 "The game couldn't be put back in the INSTALL folder: it is in %.180s."
 msgstr "Oyun INSTALL klasörüne geri konamadı: şu anda burada: %.180s."
 
-#: title/pc5_library.c:3567
+#: title/pc5_library.c:3610
 #, c-format
 msgid "PC5 can't save the cover: %s."
 msgstr "Kapak kaydedilemiyor: %s."
 
-#: title/pc5_library.c:3683
+#: title/pc5_library.c:3726
 msgid "PC5 didn't install this game, so it can't update it."
 msgstr "Bu oyunu PC5 yüklemedi, bu yüzden güncelleyemez."
 
-#: title/pc5_library.c:3685
+#: title/pc5_library.c:3728
 #, c-format
 msgid ""
 "%s plays from its USB drive: copy the newer version over its folder %s "
@@ -915,11 +915,11 @@ msgstr ""
 "%s kendi USB sürücüsünden oynanıyor: yeni sürümü oradaki %s klasörünün "
 "üzerine kopyala."
 
-#: title/pc5_library.c:3690 title/pc5_library.c:3752
+#: title/pc5_library.c:3733 title/pc5_library.c:3795
 msgid "The game's folder is missing: uninstall it and install it again."
 msgstr "Oyunun klasörü yok: oyunu kaldırıp yeniden yükle."
 
-#: title/pc5_library.c:3693
+#: title/pc5_library.c:3736
 #, c-format
 msgid ""
 "This folder doesn't have %s, the program %s starts. Choose the folder of a "
@@ -928,12 +928,12 @@ msgstr ""
 "Bu klasörde %2$s oyununun başlattığı %1$s programı yok. %3$s oyununun daha "
 "yeni bir kopyasının klasörünü seç."
 
-#: title/pc5_library.c:3707
+#: title/pc5_library.c:3750
 #, c-format
 msgid "Not enough space: the update needs %s and the console has %s free."
 msgstr "Yeterli yer yok: güncelleme %s istiyor, konsolda %s boş yer var."
 
-#: title/pc5_library.c:3713
+#: title/pc5_library.c:3756
 msgid ""
 "An earlier update of this game isn't finished: close PC5 and open it again "
 "to finish it."
@@ -941,18 +941,18 @@ msgstr ""
 "Bu oyunun önceki bir güncellemesi bitmedi: bitirmek için PC5'i kapatıp "
 "yeniden aç."
 
-#: title/pc5_library.c:3715
+#: title/pc5_library.c:3758
 #, c-format
 msgid "PC5 can't start the update: %s."
 msgstr "Güncelleme başlatılamıyor: %s."
 
-#: title/pc5_library.c:3750
+#: title/pc5_library.c:3793
 msgid ""
 "PC5 didn't install this game in a Windows of its own, so its Windows can't "
 "be reset."
 msgstr ""
 
-#: title/pc5_library.c:3755
+#: title/pc5_library.c:3798
 #, fuzzy
 msgid ""
 "An update or a reset of this game isn't finished: close PC5 and open it "
@@ -961,31 +961,31 @@ msgstr ""
 "Bu oyunun önceki bir güncellemesi bitmedi: bitirmek için PC5'i kapatıp "
 "yeniden aç."
 
-#: title/pc5_library.c:3761
+#: title/pc5_library.c:3804
 #, c-format, fuzzy
 msgid ""
 "Not enough space: a new Windows needs %s and the console has %s free."
 msgstr "Yeterli yer yok: güncelleme %s istiyor, konsolda %s boş yer var."
 
-#: title/pc5_library.c:3765
+#: title/pc5_library.c:3808
 #, c-format
 msgid "PC5 can't start resetting its Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:3908
+#: title/pc5_library.c:3951
 msgid ""
 "Kept saves can't be put back for a game that plays from its USB drive."
 msgstr "USB sürücüsünden oynanan bir oyuna saklanan kayıtlar geri konamaz."
 
-#: title/pc5_library.c:3915
+#: title/pc5_library.c:3958
 msgid "The install has begun already."
 msgstr "Yükleme zaten başladı."
 
-#: title/pc5_library.c:3945
+#: title/pc5_library.c:3988
 msgid "PC5 can't read the kept saves."
 msgstr "Saklanan kayıtlar okunamıyor."
 
-#: title/pc5_library.c:4017
+#: title/pc5_library.c:4060
 #, c-format
 msgid "PC5 can't make the game's folder on the USB drive: %s."
 msgstr "USB sürücüde oyunun klasörü oluşturulamıyor: %s."
