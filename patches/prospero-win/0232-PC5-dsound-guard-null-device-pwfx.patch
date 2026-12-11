@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 22:30:00 +0100
+Subject: [PATCH] PC5: guard NULL device->pwfx in DSOUND_RecalcFormat (Wine patch 1096, fixes Battle Fantasia #910)
+
+Battle Fantasia (#910) crashes at DSOUND.dll+0x47e0 (DSOUND_RecalcFormat,
+read access to 0x00000002 = NULL->nChannels) when creating or updating a
+secondary DirectSound buffer while device->pwfx is NULL (e.g. after
+DSOUND_PrimaryDestroy). Fall back to device->primary_pwfx or 48 kHz stereo
+so DSOUND_RecalcFormat never dereferences NULL and still initializes
+freqAdjustDen, writelead, and mix callbacks cleanly.
+---
+ wine/patches/1096-dsound-guard-null-device-pwfx-in-recalc-format.patch | 29 +++++++++++++++++++++++++++++
+ 1 file changed, 29 insertions(+)
+ create mode 100644 wine/patches/1096-dsound-guard-null-device-pwfx-in-recalc-format.patch
+
+diff --git a/wine/patches/1096-dsound-guard-null-device-pwfx-in-recalc-format.patch b/wine/patches/1096-dsound-guard-null-device-pwfx-in-recalc-format.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1096-dsound-guard-null-device-pwfx-in-recalc-format.patch
+@@ -0,0 +1,30 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Fri, 11 Dec 2026 22:30:00 +0100
++Subject: [PATCH] dsound: Guard NULL device->pwfx in DSOUND_RecalcFormat.
++
++---
++ dlls/dsound/mixer.c | 5 +++--
++ 1 file changed, 3 insertions(+), 2 deletions(-)
++
++diff --git a/dlls/dsound/mixer.c b/dlls/dsound/mixer.c
++--- a/dlls/dsound/mixer.c
+++++ b/dlls/dsound/mixer.c
++@@ -171,14 +171,15 @@
++ void DSOUND_RecalcFormat(IDirectSoundBufferImpl *dsb)
++ {
+++	const WAVEFORMATEX *dev_pwfx = dsb->device->pwfx ? dsb->device->pwfx : dsb->device->primary_pwfx;
++ 	DWORD ichannels = dsb->pwfx->nChannels;
++-	DWORD ochannels = dsb->device->pwfx->nChannels;
+++	DWORD ochannels = dev_pwfx ? dev_pwfx->nChannels : 2;
++ 	DWORD oldFreqAdjustDen = dsb->freqAdjustDen;
++ 	WAVEFORMATEXTENSIBLE *pwfxe;
++ 	BOOL ieee = FALSE;
++ 
++ 	TRACE("(%p)\n",dsb);
++ 
++ 	pwfxe = (WAVEFORMATEXTENSIBLE *) dsb->pwfx;
++ 	dsb->freqAdjustNum = dsb->freq;
++-	dsb->freqAdjustDen = dsb->device->pwfx->nSamplesPerSec;
+++	dsb->freqAdjustDen = dev_pwfx ? dev_pwfx->nSamplesPerSec : 48000;
++ 
