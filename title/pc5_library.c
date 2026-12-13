@@ -1263,19 +1263,29 @@ int pc5_handoff_take(const char *root, const char *id, char *error, size_t size)
     char *at = (char *)handed.data;
     for (int i = 0; i < 3 && at; i++) {
         char *end = strchr(at, '\n');
-        if (end) *end++ = 0;
+        if (end) {
+            if (end > at && end[-1] == '\r') end[-1] = 0;
+            *end++ = 0;
+        }
         line[i] = at;
         at = end;
     }
     pc5_info_read(root, id, &info);
-    /* Its program: in the game's folder, there, a Windows program. */
+    /* Its program: in the game's folder, there, a Windows program. Resolve case-insensitively
+     * on the console's case-sensitive filesystem so launchers whose CreateProcess path differs
+     * in letter casing from the installed tree (e.g. Cloudheim #932) still hand off cleanly. */
     const char *inside = line[0] + strlen(dir), *dot = strrchr(line[0], '.');
     int ok = starts_with_case(line[0], dir) && *inside && !strstr(inside, "..") && dot && !pc5_casecmp(dot, ".exe") &&
              !pc5_format(relative, sizeof(relative), "%s", inside);
     for (char *p = relative; ok && *p; p++) if (*p == '\\') *p = '/';
     char top[PC5_PATH];
-    ok = ok && !game_dir(root, id, &info, top, sizeof(top)) && !pc5_format(path, sizeof(path), "%s/%s", top, relative) &&
-         pc5_is_file(path);
+    ok = ok && !game_dir(root, id, &info, top, sizeof(top)) &&
+         !resolve_ci(top, relative, path, sizeof(path)) && pc5_is_file(path);
+    if (ok) {
+        size_t tlen = strlen(top);
+        if (strlen(path) > tlen + 1 && path[tlen] == '/')
+            pc5_copy(relative, sizeof(relative), path + tlen + 1);
+    }
     if (!ok) {
         snprintf(error, size, N_("The program its launcher started isn't one of the game's: %.200s"), line[0]);
         pc5_buf_free(&handed);

@@ -1606,13 +1606,15 @@ static void test_install(void)
         CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == -1, "no climbing out");
         write_text(handoff, "C:\\Games\\NeonDrift\\Missing.exe\nMissing.exe\nC:\\Games\\NeonDrift\n");
         CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == -1, "a program that isn't there");
-        /* A working folder outside the game's: the program's own. A bare program name: no arguments. */
-        write_text(handoff, "C:\\Games\\NeonDrift\\bin\\Real Game.exe\nRealGame\nC:\\users\n");
-        CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == 1, "second in a row");
+        /* Different letter casing on a case-sensitive filesystem (e.g. Cloudheim #932). */
+        write_text(handoff, "C:\\Games\\NeonDrift\\BIN\\real game.EXE\nRealGame\nC:\\users\n");
+        CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == 1, "second in a row (case-insensitive): %s", error);
         pw_wine_library_load(pw, root);
         profile = pw_wine_library_find(pw, "neondrift");
-        CHECK(profile && !strcmp(profile->app.working_directory, "C:\\Games\\NeonDrift\\bin") && !profile->app.arguments[0],
-              "its own folder: %s", profile ? profile->app.working_directory : "");
+        CHECK(profile && !strcmp(profile->app.executable, "C:\\Games\\NeonDrift\\bin\\Real Game.exe") &&
+              !strcmp(profile->app.working_directory, "C:\\Games\\NeonDrift\\bin") && !profile->app.arguments[0],
+              "its own folder (resolved casing): %s | %s", profile ? profile->app.executable : "",
+              profile ? profile->app.working_directory : "");
         /* Three in a row are the most: a launcher and a game that keep starting each other stop. */
         write_text(handoff, "C:\\Games\\NeonDrift\\bin\\Real Game.exe\nx\nC:\\Games\\NeonDrift\n");
         CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == 1, "third in a row");
