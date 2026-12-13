@@ -2649,6 +2649,11 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     }
     if (stretch) setenv("PW_PC5_STRETCH", "1", 1);
     else unsetenv("PW_PC5_STRETCH");
+    /* Mesa's multipart shader cache defaults to 50 partitions, holding 200 regular-file
+     * descriptors open permanently (~80% of PS5's ~250 open-file limit) once shaders grow
+     * across updates (Phantom Blade Zero #927). Cap at 4 partitions (16 FDs) while keeping
+     * the full 1 GiB cache size (4 x 256 MiB). */
+    setenv("MESA_DISK_CACHE_DATABASE_NUM_PARTS", "4", 0);
     /* A launcher that starts the game: Wine hands that program to PC5 (Wine patch 0923,
      * pc5_handoff_take), which starts it in the launcher's place. */
     char handoff[PC5_PATH], handoff_dir[PC5_PATH];
