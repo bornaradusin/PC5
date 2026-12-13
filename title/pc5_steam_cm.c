@@ -12,7 +12,7 @@
 #define ANONYMOUS_STEAMID 0x0110000100000000ull
 #define PROTO_MASK 0x80000000u
 
-enum { MAX_MESSAGE = 8 << 20, LICENSES = 4096, MAX_GC_TOKENS = 32, MAX_GC_TOKEN_LEN = 32 };
+enum { MAX_MESSAGE = 8 << 20, LICENSES = 16384, MAX_GC_TOKENS = 32, MAX_GC_TOKEN_LEN = 32 };
 
 struct Cm {
     void *ws;
@@ -153,7 +153,7 @@ static int handle_multi(Cm *cm, const uint8_t *body, size_t size, int depth)
     }
     if (!payload) return 0;
     if (unzipped) {
-        if (unzipped > (4u << 20) || steam_gunzip(payload, payload_size, (size_t)unzipped, &plain) || plain.len != unzipped) {
+        if (unzipped > (uint64_t)MAX_MESSAGE || steam_gunzip(payload, payload_size, (size_t)unzipped, &plain) || plain.len != unzipped) {
             pc5_buf_free(&plain);
             return -1;
         }
@@ -381,6 +381,10 @@ int cm_logon(Cm *cm, const char *account, const char *refresh, char *error, size
     }
     switch (cm->logon_eresult) {
     case 1:
+        if (!cm->licenses_done) {
+            snprintf(error, size, "%s", "Steam didn't send the account's licenses. Try again later.");
+            return -1;
+        }
         return 0;
     case 5: case 15: case 26: case 27: case 63: case 65: case 88:
         snprintf(error, size, "%s", "Steam ended the sign-in. Sign in to Steam again.");
