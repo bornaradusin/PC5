@@ -754,4 +754,4 @@ controller's speaker.
 | 475 | DiRT 3 Complete Edition on 2.6.3-test5 with `WINE_PS5_LOW_FIRST=1` in its Environment variables | it gets past the crash at start | the log has `wine-ps5: a 32-bit program's allocations try below 4 GiB first` |
 | 476 | DiRT 3 Complete Edition on 2.6.3-test6: start it until it crashes | the crash as before | `wine-ps5: heap watch` lines with frames, one of them freeing the address the crash jumps to |
 | 477 | DiRT 3 Complete Edition on 2.6.3-test7: start it until it crashes | the crash as before | `wine-ps5: heap N created at` lines, one of them at the start of the region the crash jumps into |
-| 478 | DiRT 3 Complete Edition on 2.6.3-test8, no environment variables | it starts past the crash at start, to its menus | no `Unhandled page fault on execute access` |
+| 478 | DiRT 3 Complete Edition on 2.6.3-test8, no environment variables | it starts past the crash at start, to its menus | no `Unhandled page fault on execute access` |  (passed 2026-12-14)
