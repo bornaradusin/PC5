@@ -8221,7 +8221,8 @@ static void test_screens(const char *fonts)
         press(ui, PC5_KEY_ACCEPT, &canvas);
         press(ui, PC5_KEY_DOWN, &canvas);
         press(ui, PC5_KEY_DOWN, &canvas);
-        press(ui, PC5_KEY_DOWN, &canvas);        /* Update, after Change program, Direct system calls and Game files */
+        press(ui, PC5_KEY_DOWN, &canvas);
+        press(ui, PC5_KEY_DOWN, &canvas);        /* Update, after Change program, Direct system calls, Read data files and Game files */
         save_shot(&canvas, "game-menu-update");
         press(ui, PC5_KEY_ACCEPT, &canvas);
         until_screen(ui, "sources", &canvas);
@@ -9773,7 +9774,8 @@ static void test_files_screens(const char *fonts)
             for (int i = 0; i < 40; i++) press(ui, PC5_KEY_DOWN, &canvas);   /* Manage, the last row */
             press(ui, PC5_KEY_ACCEPT, &canvas);
             press(ui, PC5_KEY_DOWN, &canvas);
-            press(ui, PC5_KEY_DOWN, &canvas);    /* Game files, after Change program and Direct system calls */
+            press(ui, PC5_KEY_DOWN, &canvas);
+            press(ui, PC5_KEY_DOWN, &canvas);    /* Game files, after Change program, Direct system calls and Read data files */
             press(ui, PC5_KEY_ACCEPT, &canvas);
             CHECK(!strcmp(pc5_ui_screen(ui), "files"), "Game files: %s", pc5_ui_screen(ui));
             pc5_ui_draw(ui, &canvas);
