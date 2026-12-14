@@ -1,0 +1,49 @@
+From 210f9ef22856e01be080fc8da903c3a3d4369f99 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Mon, 14 Dec 2026 23:00:00 +0000
+Subject: [PATCH] PC5: copy only the raw input devices returned to a 32-bit
+ game (Wine patch 1102)
+
+---
+ ...-only-the-raw-input-devices-returned.patch | 29 +++++++++++++++++++
+ 1 file changed, 29 insertions(+)
+ create mode 100644 wine/patches/1102-wow64win-copy-only-the-raw-input-devices-returned.patch
+
+diff --git a/wine/patches/1102-wow64win-copy-only-the-raw-input-devices-returned.patch b/wine/patches/1102-wow64win-copy-only-the-raw-input-devices-returned.patch
+new file mode 100644
+index 0000000..0acdf95
+--- /dev/null
++++ b/wine/patches/1102-wow64win-copy-only-the-raw-input-devices-returned.patch
+@@ -0,0 +1,29 @@
++From 97b3efd56cf48db24b5455348bbfc14de5d7e8b4 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Mon, 14 Dec 2026 23:00:00 +0000
++Subject: [PATCH] wow64win: copy only the raw input devices returned, not the
++ caller's capacity.
++
++---
++ dlls/wow64win/user.c | 5 ++++-
++ 1 file changed, 4 insertions(+), 1 deletion(-)
++
++diff --git a/dlls/wow64win/user.c b/dlls/wow64win/user.c
++index bb82d52..a0aa099 100644
++--- a/dlls/wow64win/user.c
+++++ b/dlls/wow64win/user.c
++@@ -3194,7 +3194,10 @@ NTSTATUS WINAPI wow64_NtUserGetRawInputDeviceList( UINT *args )
++         ret = NtUserGetRawInputDeviceList( devices64, count, sizeof(RAWINPUTDEVICELIST) );
++         if (ret == ~0u) return ret;
++ 
++-        for (i = 0; i < *count; ++i)
+++        /* Only the devices returned: on success *count is still the caller's capacity, and
+++         * DiRT 3 passes its buffer's size in bytes there, 8 times its room, so copying that
+++         * many wrote past its stack buffer. */
+++        for (i = 0; i < ret; ++i)
++         {
++             devices32[i].hDevice = (UINT_PTR)devices64[i].hDevice;
++             devices32[i].dwType  = devices64[i].dwType;
++-- 
++2.56.1.windows.1
++
+-- 
+2.56.1.windows.1
+
