@@ -1,0 +1,183 @@
+From ebb156150d3d461b395bf82c2fd246b100bfcff3 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Mon, 14 Dec 2026 19:00:00 +0000
+Subject: [PATCH] PC5: report which mappings share the memory behind a crashing
+ stack (Wine patch 1101)
+
+DiRT 3 Complete Edition crashes as a race thread starts: its 32-bit stack holds Wine's own 64-bit process parameters (environment text and pointers whose low half the game jumps to, which move with WINE_PS5_HIGH_FREE_GIB), and keeping Wine's heap in flexible memory did not change it. Two mappings seem to share one piece of physical memory.
+
+On the first jump below 4 GiB to no code, the log now names the physical memory behind the stack page, how this module recorded that page, any heap block on the same memory, and every other mapping of it the kernel reports.
+---
+ tests/test_pw_wine_dmem_ps5.c                 |  5 ++
+ ...rt-mappings-sharing-a-stack-s-memory.patch | 48 +++++++++++
+ wine/ps5/pw_wine_dmem_ps5.c                   | 79 +++++++++++++++++++
+ 3 files changed, 132 insertions(+)
+ create mode 100644 wine/patches/1101-ntdll-ps5-report-mappings-sharing-a-stack-s-memory.patch
+
+diff --git a/tests/test_pw_wine_dmem_ps5.c b/tests/test_pw_wine_dmem_ps5.c
+index a638194..04ccf1b 100644
+--- a/tests/test_pw_wine_dmem_ps5.c
++++ b/tests/test_pw_wine_dmem_ps5.c
+@@ -105,6 +105,11 @@ int sceKernelMprotect(const void *address, size_t bytes, int protection)
+     return mprotect((void *)address, bytes, protection);
+ }
+ int sceKernelMunmap(void *address, size_t bytes) { return munmap(address, bytes); }
++int sceKernelVirtualQuery(const void *address, int flags, void *info, size_t size)
++{
++    (void)address; (void)flags; (void)info; (void)size;
++    return -1;
++}
+ int sceKernelReleaseDirectMemory(int64_t offset, size_t bytes)
+ {
+     for (size_t b = 0; b < bytes; b += PAGE) {
+diff --git a/wine/patches/1101-ntdll-ps5-report-mappings-sharing-a-stack-s-memory.patch b/wine/patches/1101-ntdll-ps5-report-mappings-sharing-a-stack-s-memory.patch
+new file mode 100644
+index 0000000..df6aff6
+--- /dev/null
++++ b/wine/patches/1101-ntdll-ps5-report-mappings-sharing-a-stack-s-memory.patch
+@@ -0,0 +1,48 @@
++From f96efa1205a5543d83eb5423944468bc18ae2b7e Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Mon, 14 Dec 2026 19:00:00 +0000
++Subject: [PATCH] ntdll: PS5: report which mappings share the memory behind a
++ stack on a jump to no code.
++
++DiRT 3 Complete Edition's 32-bit thread stacks were found holding Wine's own 64-bit process parameters, and the game jumped to the low half of one of their pointers. Once per process, a jump below 4 GiB to no code now logs the physical memory behind the stack page and every other mapping of it (prospero-win's __wine_ps5_alias_report).
++---
++ dlls/ntdll/unix/signal_x86_64.c | 16 ++++++++++++++++
++ 1 file changed, 16 insertions(+)
++
++diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++index 5b15648..85b14be 100644
++--- a/dlls/ntdll/unix/signal_x86_64.c
+++++ b/dlls/ntdll/unix/signal_x86_64.c
++@@ -4141,6 +4141,10 @@ static int ps5_umip_emulate( ucontext_t *sigcontext, EXCEPTION_RECORD *rec )
++  *
++  * Handler for SIGSEGV and related errors.
++  */
+++#ifdef __PROSPERO__
+++extern void __wine_ps5_alias_report( const void *address );
+++#endif
+++
++ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo, void *_sigcontext )
++ {
++     ucontext_t *sigcontext = _sigcontext;
++@@ -4443,6 +4447,18 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
++             return;
++         }
++         if (virtual_subpage_step_done( data )) EFL_sig(sigcontext) &= ~0x100;
+++#ifdef __PROSPERO__
+++        /* A jump below 4 GiB to no code: once, which mappings share the memory behind the
+++         * stack (DiRT 3 Complete Edition's 32-bit stacks held Wine's own data). */
+++        if (rec.ExceptionCode == EXCEPTION_ACCESS_VIOLATION &&
+++            rec.ExceptionInformation[0] == EXCEPTION_EXECUTE_FAULT &&
+++            (ULONG_PTR)siginfo->si_addr < ((ULONG_PTR)1 << 32))
+++        {
+++            static LONG reported;
+++            if (!InterlockedExchange( &reported, 1 ))
+++                __wine_ps5_alias_report( (const void *)RSP_sig(sigcontext) );
+++        }
+++#endif
++         if (rec.ExceptionCode == EXCEPTION_ACCESS_VIOLATION &&
++             rec.ExceptionInformation[0] == EXCEPTION_EXECUTE_FAULT)
++         {
++-- 
++2.56.1.windows.1
++
+diff --git a/wine/ps5/pw_wine_dmem_ps5.c b/wine/ps5/pw_wine_dmem_ps5.c
+index a362f43..ba6bd85 100644
+--- a/wine/ps5/pw_wine_dmem_ps5.c
++++ b/wine/ps5/pw_wine_dmem_ps5.c
+@@ -13,6 +13,7 @@
+ #include "pw_wine_dmem.h"
+ #include "pw_wine_heap.h"
+ #include <errno.h>
++#include <stdarg.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -642,3 +643,81 @@ unsigned int __wine_ps5_memory_stats(uint64_t *out, unsigned int count)
+     for (unsigned int i = 0; i < count && i < 13; i++) out[i] = values[i];
+     return 13;
+ }
++
++/* A program's jump to an address with no code (DiRT 3 Complete Edition's
++ * threads, whose 32-bit stacks were found holding Wine's own 64-bit process
++ * parameters): which mappings share the physical memory behind the page at
++ * address, as the kernel reports them, with this module's own record of it.
++ * Two virtual ranges on one piece of direct memory overwrite each other. For
++ * the title's log, written with write(): this runs in the fault handler. */
++struct pw_vquery { void *start, *end; int64_t offset; int32_t protection, memory_type; uint8_t flags; char name[32]; };
++extern int sceKernelVirtualQuery(const void *address, int flags, void *info, size_t size);
++
++static void alias_line(const char *format, ...) __attribute__((format(printf, 1, 2)));
++static void alias_line(const char *format, ...)
++{
++    char line[256];
++    va_list args;
++    int length;
++
++    va_start(args, format);
++    length = vsnprintf(line, sizeof(line), format, args);
++    va_end(args);
++    if (length > 0) (void)!write(2, line, (size_t)length < sizeof(line) ? (size_t)length : sizeof(line) - 1);
++}
++
++void __wine_ps5_alias_report(const void *address)
++{
++    const uintptr_t page = page_down(address);
++    struct pw_vquery at, info;
++    const void *cursor = NULL;
++    unsigned found = 0, steps = 0;
++    int64_t physical;
++    uint32_t i;
++
++    memset(&at, 0, sizeof(at));
++    if (sceKernelVirtualQuery((const void *)page, 0, &at, sizeof(at)) || (uintptr_t)at.start > page) {
++        alias_line("wine-ps5: memory check: no mapping at %#llx\n", (unsigned long long)page);
++        return;
++    }
++    physical = at.offset + (int64_t)(page - (uintptr_t)at.start);
++    alias_line("wine-ps5: memory check: page %#llx is in %p-%p \"%.31s\" (offset %#llx, type %d, flags %#x, "
++               "protection %#x)\n", (unsigned long long)page, at.start, at.end, at.name,
++               (unsigned long long)physical, at.memory_type, at.flags, at.protection);
++    if (state > 0)
++        for (i = 0; i < dmem.run_count; i++) {
++            const PwWineDmemRun *run = &dmem.runs[i];
++            if (page < run->address || page >= run->address + run->bytes) continue;
++            if (run->offset == PW_WINE_DMEM_CALLER)
++                alias_line("wine-ps5: memory check: recorded as the caller's mapping %#llx+%#zx\n",
++                           (unsigned long long)run->address, run->bytes);
++            else
++                alias_line("wine-ps5: memory check: recorded as direct memory %#llx+%#zx at offset %#llx%s\n",
++                           (unsigned long long)run->address, run->bytes,
++                           (unsigned long long)(run->offset + (int64_t)(page - run->address)),
++                           run->offset + (int64_t)(page - run->address) == physical ? "" : " (the kernel differs)");
++        }
++    for (i = 0; heap_blocks && i < HEAP_SLOTS; i++)
++        if (heap_blocks[i].address && physical >= heap_blocks[i].offset &&
++            physical < heap_blocks[i].offset + (int64_t)heap_blocks[i].bytes)
++            alias_line("wine-ps5: memory check: the same memory is Wine's heap block %#llx+%#zx\n",
++                       (unsigned long long)heap_blocks[i].address, heap_blocks[i].bytes);
++    /* Every mapping, in address order. */
++    while (steps++ < 1000000) {
++        uintptr_t start, end;
++
++        memset(&info, 0, sizeof(info));
++        if (sceKernelVirtualQuery(cursor, 1, &info, sizeof(info))) break;
++        start = (uintptr_t)info.start;
++        end = (uintptr_t)info.end;
++        if (end <= (uintptr_t)cursor || end <= start) break;
++        if (start != (uintptr_t)at.start && info.offset <= physical &&
++            physical < info.offset + (int64_t)(end - start) && found++ < 16)
++            alias_line("wine-ps5: memory check: also mapped at %#llx in %p-%p \"%.31s\" (type %d, flags %#x, "
++                       "protection %#x)\n", (unsigned long long)(start + (uintptr_t)(physical - info.offset)),
++                       info.start, info.end, info.name, info.memory_type, info.flags, info.protection);
++        cursor = (const void *)end;
++    }
++    alias_line("wine-ps5: memory check: %u other mapping%s of that memory (%u mappings looked at)\n", found,
++               found == 1 ? "" : "s", steps - 1);
++}
+-- 
+2.56.1.windows.1
+

@@ -743,3 +743,10 @@ controller's speaker.
 | 469 | The same with △ › Manage › Steam Online On and PC5 signed in to Steam: log in with Steam on the login screen | the login goes through | the game folder's `steam_settings/pc5_online.log`: `RequestEncryptedAppTicket: SUCCESS real Valve ticket` |
 | 470 | Another game that ran on 2.6.3-test1 (Read data files Off, the default): start it | it starts and runs as on 2.6.3-test1 | no `read into memory, not mapped` line, no `wine-ps5: read-only views of files are read` |
 | 471 | The same game with △ › Manage › Read data files On, then Off | the row shows On, then Off; the game starts both times | On: `PC5 this game's data files are read into memory, not mapped`; Off: no such line |
+
+## DiRT 3 Complete Edition
+
+| # | Do | Expect | In the log |
+|---|----|--------|------------|
+| 472 | DiRT 3 Complete Edition (Steam), Environment variables empty: start it until it crashes | the crash as on 2.6.3-test2 | `wine-ps5: memory check: page … is in …`, then `also mapped at …` lines and `wine-ps5: memory check: N other mappings of that memory` |
+| 473 | Another game that ran on 2.6.3-test2: start it and play a while | it runs as on 2.6.3-test2 | no `wine-ps5: memory check` line |
