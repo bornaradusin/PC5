@@ -1,4 +1,4 @@
-From 7ac56367cc9101393ebae9a391e31b0581b2fec9 Mon Sep 17 00:00:00 2001
+From 2519a9e96fc58d0a88c3a6100aa3d3eb2d18edca Mon Sep 17 00:00:00 2001
 From: PC5 <pc5@invalid>
 Date: Mon, 14 Dec 2026 19:00:00 +0000
 Subject: [PATCH] PC5: report which mappings share the memory behind a crashing
@@ -8,10 +8,10 @@ DiRT 3 Complete Edition crashes as a race thread starts: its 32-bit stack holds 
 
 On the first jump below 4 GiB to no code, the log now names the physical memory behind the stack page, how this module recorded that page, any heap block on the same memory, and every other mapping of it the kernel reports.
 ---
- tests/test_pw_wine_dmem_ps5.c                 |  5 +
- ...rt-mappings-sharing-a-stack-s-memory.patch | 48 ++++++++++
- wine/ps5/pw_wine_dmem_ps5.c                   | 92 +++++++++++++++++++
- 3 files changed, 145 insertions(+)
+ tests/test_pw_wine_dmem_ps5.c                 |   5 +
+ ...rt-mappings-sharing-a-stack-s-memory.patch |  54 ++++++++
+ wine/ps5/pw_wine_dmem_ps5.c                   | 126 ++++++++++++++++++
+ 3 files changed, 185 insertions(+)
  create mode 100644 wine/patches/1101-ntdll-ps5-report-mappings-sharing-a-stack-s-memory.patch
 
 diff --git a/tests/test_pw_wine_dmem_ps5.c b/tests/test_pw_wine_dmem_ps5.c
@@ -32,11 +32,11 @@ index a638194..04ccf1b 100644
      for (size_t b = 0; b < bytes; b += PAGE) {
 diff --git a/wine/patches/1101-ntdll-ps5-report-mappings-sharing-a-stack-s-memory.patch b/wine/patches/1101-ntdll-ps5-report-mappings-sharing-a-stack-s-memory.patch
 new file mode 100644
-index 0000000..df6aff6
+index 0000000..f36698c
 --- /dev/null
 +++ b/wine/patches/1101-ntdll-ps5-report-mappings-sharing-a-stack-s-memory.patch
-@@ -0,0 +1,48 @@
-+From f96efa1205a5543d83eb5423944468bc18ae2b7e Mon Sep 17 00:00:00 2001
+@@ -0,0 +1,54 @@
++From ae47b01a1f20c39c9db7ef7526ae80eadc439b90 Mon Sep 17 00:00:00 2001
 +From: PC5 <pc5@invalid>
 +Date: Mon, 14 Dec 2026 19:00:00 +0000
 +Subject: [PATCH] ntdll: PS5: report which mappings share the memory behind a
@@ -44,25 +44,26 @@ index 0000000..df6aff6
 +
 +DiRT 3 Complete Edition's 32-bit thread stacks were found holding Wine's own 64-bit process parameters, and the game jumped to the low half of one of their pointers. Once per process, a jump below 4 GiB to no code now logs the physical memory behind the stack page and every other mapping of it (prospero-win's __wine_ps5_alias_report).
 +---
-+ dlls/ntdll/unix/signal_x86_64.c | 16 ++++++++++++++++
-+ 1 file changed, 16 insertions(+)
++ dlls/ntdll/unix/signal_x86_64.c | 22 ++++++++++++++++++++++
++ 1 file changed, 22 insertions(+)
 +
 +diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
-+index 5b15648..85b14be 100644
++index 5b15648..d81980a 100644
 +--- a/dlls/ntdll/unix/signal_x86_64.c
 ++++ b/dlls/ntdll/unix/signal_x86_64.c
-+@@ -4141,6 +4141,10 @@ static int ps5_umip_emulate( ucontext_t *sigcontext, EXCEPTION_RECORD *rec )
++@@ -4141,6 +4141,11 @@ static int ps5_umip_emulate( ucontext_t *sigcontext, EXCEPTION_RECORD *rec )
 +  *
 +  * Handler for SIGSEGV and related errors.
 +  */
 ++#ifdef __PROSPERO__
 ++extern void __wine_ps5_alias_report( const void *address );
+++extern void __wine_ps5_pointer_report( const char *what, ULONG_PTR address );
 ++#endif
 ++
 + static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo, void *_sigcontext )
 + {
 +     ucontext_t *sigcontext = _sigcontext;
-+@@ -4443,6 +4447,18 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
++@@ -4443,6 +4448,23 @@ static void __attribute__((used)) segv_handler( int signal, siginfo_t *siginfo,
 +             return;
 +         }
 +         if (virtual_subpage_step_done( data )) EFL_sig(sigcontext) &= ~0x100;
@@ -75,7 +76,12 @@ index 0000000..df6aff6
 ++        {
 ++            static LONG reported;
 ++            if (!InterlockedExchange( &reported, 1 ))
+++            {
 ++                __wine_ps5_alias_report( (const void *)RSP_sig(sigcontext) );
+++                __wine_ps5_pointer_report( "jump target", (ULONG_PTR)siginfo->si_addr );
+++                __wine_ps5_pointer_report( "ecx", RCX_sig(sigcontext) );
+++                __wine_ps5_pointer_report( "esi", RSI_sig(sigcontext) );
+++            }
 ++        }
 ++#endif
 +         if (rec.ExceptionCode == EXCEPTION_ACCESS_VIOLATION &&
@@ -85,7 +91,7 @@ index 0000000..df6aff6
 +2.56.1.windows.1
 +
 diff --git a/wine/ps5/pw_wine_dmem_ps5.c b/wine/ps5/pw_wine_dmem_ps5.c
-index a362f43..ef761cb 100644
+index a362f43..f3853f4 100644
 --- a/wine/ps5/pw_wine_dmem_ps5.c
 +++ b/wine/ps5/pw_wine_dmem_ps5.c
 @@ -13,6 +13,7 @@
@@ -96,7 +102,7 @@ index a362f43..ef761cb 100644
  #include <stdio.h>
  #include <stdlib.h>
  #include <string.h>
-@@ -642,3 +643,94 @@ unsigned int __wine_ps5_memory_stats(uint64_t *out, unsigned int count)
+@@ -642,3 +643,128 @@ unsigned int __wine_ps5_memory_stats(uint64_t *out, unsigned int count)
      for (unsigned int i = 0; i < count && i < 13; i++) out[i] = values[i];
      return 13;
  }
@@ -188,6 +194,40 @@ index a362f43..ef761cb 100644
 +            alias_line("wine-ps5: memory check: %08llx: %08x %08x %08x %08x %08x %08x %08x %08x\n",
 +                       (unsigned long long)from, word[0], word[1], word[2], word[3], word[4], word[5], word[6],
 +                       word[7]);
++        }
++    }
++}
++
++/* For a jump below 4 GiB to no code: what is at the address, and at the same low 32 bits in
++ * the high areas (0x10_00000000 and 0x20_00000000), where Wine's own allocations are. The
++ * same bytes in both say a program was handed a 64-bit pointer cut to 32 bits. */
++void __wine_ps5_pointer_report(const char *what, uintptr_t address)
++{
++    static const uintptr_t highs[] = { 0, (uintptr_t)0x10 << 32, (uintptr_t)0x20 << 32 };
++    unsigned i;
++
++    address &= 0xffffffffu;
++    for (i = 0; i < sizeof(highs) / sizeof(highs[0]); i++) {
++        const uintptr_t at = highs[i] | address, from = at & ~(uintptr_t)31;
++        struct pw_vquery info;
++
++        memset(&info, 0, sizeof(info));
++        if (sceKernelVirtualQuery((const void *)at, 0, &info, sizeof(info)) || (uintptr_t)info.start > at ||
++            (uintptr_t)info.end <= at) {
++            alias_line("wine-ps5: pointer check: %s %#llx: nothing mapped\n", what, (unsigned long long)at);
++            continue;
++        }
++        alias_line("wine-ps5: pointer check: %s %#llx is in %p-%p \"%.31s\" (type %d, flags %#x, protection %#x)\n",
++                   what, (unsigned long long)at, info.start, info.end, info.name, info.memory_type, info.flags,
++                   info.protection);
++        if (!(info.protection & 1) || from < (uintptr_t)info.start || from + 64 > (uintptr_t)info.end) continue;
++        {
++            const uint32_t *word = (const uint32_t *)from;
++            alias_line("wine-ps5: pointer check: %08llx: %08x %08x %08x %08x %08x %08x %08x %08x\n",
++                       (unsigned long long)from, word[0], word[1], word[2], word[3], word[4], word[5], word[6], word[7]);
++            alias_line("wine-ps5: pointer check: %08llx: %08x %08x %08x %08x %08x %08x %08x %08x\n",
++                       (unsigned long long)from + 32, word[8], word[9], word[10], word[11], word[12], word[13],
++                       word[14], word[15]);
 +        }
 +    }
 +}

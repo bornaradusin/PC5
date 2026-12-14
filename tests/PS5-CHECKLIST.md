@@ -750,3 +750,4 @@ controller's speaker.
 |---|----|--------|------------|
 | 472 | DiRT 3 Complete Edition (Steam), Environment variables empty: start it until it crashes | the crash as on 2.6.3-test2 | `wine-ps5: memory check: page … is in …`, then `also mapped at …` lines and `wine-ps5: memory check: N other mappings of that memory` |
 | 473 | Another game that ran on 2.6.3-test2: start it and play a while | it runs as on 2.6.3-test2 | no `wine-ps5: memory check` line |
+| 474 | DiRT 3 Complete Edition on 2.6.3-test4: start it until it crashes | the crash as before | after the memory check, `wine-ps5: pointer check: jump target …`, `ecx …` and `esi …` lines, each at the low address and at 0x10_… and 0x20_… |
