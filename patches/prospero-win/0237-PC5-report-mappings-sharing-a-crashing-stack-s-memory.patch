@@ -1,4 +1,4 @@
-From ebb156150d3d461b395bf82c2fd246b100bfcff3 Mon Sep 17 00:00:00 2001
+From 7ac56367cc9101393ebae9a391e31b0581b2fec9 Mon Sep 17 00:00:00 2001
 From: PC5 <pc5@invalid>
 Date: Mon, 14 Dec 2026 19:00:00 +0000
 Subject: [PATCH] PC5: report which mappings share the memory behind a crashing
@@ -8,10 +8,10 @@ DiRT 3 Complete Edition crashes as a race thread starts: its 32-bit stack holds 
 
 On the first jump below 4 GiB to no code, the log now names the physical memory behind the stack page, how this module recorded that page, any heap block on the same memory, and every other mapping of it the kernel reports.
 ---
- tests/test_pw_wine_dmem_ps5.c                 |  5 ++
- ...rt-mappings-sharing-a-stack-s-memory.patch | 48 +++++++++++
- wine/ps5/pw_wine_dmem_ps5.c                   | 79 +++++++++++++++++++
- 3 files changed, 132 insertions(+)
+ tests/test_pw_wine_dmem_ps5.c                 |  5 +
+ ...rt-mappings-sharing-a-stack-s-memory.patch | 48 ++++++++++
+ wine/ps5/pw_wine_dmem_ps5.c                   | 92 +++++++++++++++++++
+ 3 files changed, 145 insertions(+)
  create mode 100644 wine/patches/1101-ntdll-ps5-report-mappings-sharing-a-stack-s-memory.patch
 
 diff --git a/tests/test_pw_wine_dmem_ps5.c b/tests/test_pw_wine_dmem_ps5.c
@@ -85,7 +85,7 @@ index 0000000..df6aff6
 +2.56.1.windows.1
 +
 diff --git a/wine/ps5/pw_wine_dmem_ps5.c b/wine/ps5/pw_wine_dmem_ps5.c
-index a362f43..ba6bd85 100644
+index a362f43..ef761cb 100644
 --- a/wine/ps5/pw_wine_dmem_ps5.c
 +++ b/wine/ps5/pw_wine_dmem_ps5.c
 @@ -13,6 +13,7 @@
@@ -96,7 +96,7 @@ index a362f43..ba6bd85 100644
  #include <stdio.h>
  #include <stdlib.h>
  #include <string.h>
-@@ -642,3 +643,81 @@ unsigned int __wine_ps5_memory_stats(uint64_t *out, unsigned int count)
+@@ -642,3 +643,94 @@ unsigned int __wine_ps5_memory_stats(uint64_t *out, unsigned int count)
      for (unsigned int i = 0; i < count && i < 13; i++) out[i] = values[i];
      return 13;
  }
@@ -177,6 +177,19 @@ index a362f43..ba6bd85 100644
 +    }
 +    alias_line("wine-ps5: memory check: %u other mapping%s of that memory (%u mappings looked at)\n", found,
 +               found == 1 ? "" : "s", steps - 1);
++    /* What the stack holds, from 0x100 below address to 0x600 above, inside its mapping. */
++    if (at.protection & 1) {
++        uintptr_t from = ((uintptr_t)address & ~(uintptr_t)31) - 0x100, to = from + 0x700;
++
++        if (from < (uintptr_t)at.start) from = (uintptr_t)at.start;
++        if (to > (uintptr_t)at.end) to = (uintptr_t)at.end;
++        for (; from + 32 <= to; from += 32) {
++            const uint32_t *word = (const uint32_t *)from;
++            alias_line("wine-ps5: memory check: %08llx: %08x %08x %08x %08x %08x %08x %08x %08x\n",
++                       (unsigned long long)from, word[0], word[1], word[2], word[3], word[4], word[5], word[6],
++                       word[7]);
++        }
++    }
 +}
 -- 
 2.56.1.windows.1
