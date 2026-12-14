@@ -2622,30 +2622,14 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
         else unsetenv("DXVK_CONFIG");
     }
     /* Read data files (Manage): a game's data files copied into memory instead of mapped (Wine
-     * patch 1100), as the copy doesn't see what is written to the file later. Auto: only for the
-     * games PC5 knows need it (pc5_known_read_views: Path of Exile 2, #905), by the Steam app id
-     * in its steam_appid.txt, else the one PC5 knows for it. A game's env.txt, applied after,
-     * can set WINE_PS5_READ_VIEWS too. */
-    {
-        int read_views = read_files == 1;
-#ifdef PW_PC5
-        if (!read_files && prefix && prefix[0] && root && root[0]) {
-            uint32_t steam_appid = 0;
-            char folder[PC5_PATH], appid_path[PC5_PATH];
-            Pc5Identity ident;
-            if (!pc5_game_folder(root, prefix, folder, sizeof(folder)) &&
-                !pc5_join(appid_path, sizeof(appid_path), folder, "steam_appid.txt"))
-                steam_appid = read_steam_appid_file(appid_path);
-            if (!steam_appid && !pc5_identity_read(root, prefix, &ident)) steam_appid = ident.steam_appid;
-            read_views = pc5_known_read_views(steam_appid);
-        }
-#endif
-        if (read_views) {
-            setenv("WINE_PS5_READ_VIEWS", "1", 1);
-            say(game, "PC5 this game's data files are read into memory, not mapped (%s)", read_files ? "On" : "Auto");
-        } else
-            unsetenv("WINE_PS5_READ_VIEWS");
-    }
+     * patch 1100; Path of Exile 2 needs it, #905), only for a game whose switch is On, as the
+     * copy doesn't see what is written to the file later. A game's env.txt, applied after, can
+     * set WINE_PS5_READ_VIEWS too. */
+    if (read_files) {
+        setenv("WINE_PS5_READ_VIEWS", "1", 1);
+        say(game, "PC5 this game's data files are read into memory, not mapped");
+    } else
+        unsetenv("WINE_PS5_READ_VIEWS");
     /* One generator at most: PC5's own (PW_PC5_FRAMEGEN=1; 60 -> 120, or 30 -> 60 at 60 Hz) or
      * MihawkGen at three pictures a frame (PW_FRAMEGEN=3; 40 -> 120). That one only with 120 Hz
      * output: without, it would be 30 -> 60 as PC5's own is, and the menu shows it as that. */

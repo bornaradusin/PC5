@@ -5961,8 +5961,7 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             controls_changed(ui);
             ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_READ_FILES) {
-            /* Auto, On, Off */
-            ui->controls.read_files = (ui->controls.read_files + ((k & PC5_KEY_LEFT) ? 2 : 1)) % 3;
+            ui->controls.read_files = !ui->controls.read_files;
             controls_changed(ui);
             ui->dirty = 1;
         } else if ((k & accept) && row == GR_HOME) {
@@ -7820,10 +7819,9 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
         break;
     case GR_READ_FILES:
         *label = T("Read data files");
-        *text = ui->controls.read_files == 1 ? T("Its data files are copied into memory, not mapped")
-                : ui->controls.read_files == 2 ? T("Its data files are mapped, as for most games")
-                                               : T("On for a game PC5 knows needs it, such as Path of Exile 2");
-        *value = ui->controls.read_files == 1 ? T("On") : ui->controls.read_files == 2 ? T("Off") : T("Auto");
+        *text = ui->controls.read_files ? T("Its data files are copied into memory, not mapped")
+                                        : T("Off for most games; On for one that hangs while loading");
+        *value = ui->controls.read_files ? T("On") : T("Off");
         break;
     case GR_FILES:
         *label = T("Game files");
@@ -7971,9 +7969,8 @@ static int setting_about(Pc5Ui *ui, GameRow row, const char *lines[6])
         break;
     case GR_READ_FILES:
         lines[n++] = T("A game opens its data files as if they were memory. On the console that can stall for minutes, and the game stays on its loading screen, as Path of Exile 2 did.");
-        lines[n++] = T("On: its data files of up to 128 MB that it only reads are copied into memory instead. Try it for a game that hangs while loading.");
-        lines[n++] = T("It uses more memory, and the copy doesn't see changes the game writes to a file later.");
-        lines[n++] = T("Auto: On for the games PC5 knows need it, Off for the rest.");
+        lines[n++] = T("On: its data files of up to 128 MB that it only reads are copied into memory instead. Path of Exile 2 needs it; try it for a game that hangs while loading.");
+        lines[n++] = T("It uses more memory, and the copy doesn't see changes the game writes to a file later, so leave it Off for a game that runs.");
         break;
     case GR_STEAM:
         lines[n++] = T("Many PC games need Steam running to start. The console has no Steam, so PC5 stands in for it.");

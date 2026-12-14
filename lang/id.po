@@ -92,7 +92,7 @@ msgstr "Panah kiri"
 msgid "Right arrow"
 msgstr "Panah kanan"
 
-#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8157
+#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8154
 msgid "Nothing"
 msgstr "Tidak ada"
 
@@ -140,7 +140,7 @@ msgstr "D-pad kanan"
 msgid "Create"
 msgstr "Create"
 
-#: title/pc5_controls.c:44 title/pc5_ui.c:8132
+#: title/pc5_controls.c:44 title/pc5_ui.c:8129
 msgid "Touchpad"
 msgstr "Touchpad"
 
@@ -233,14 +233,14 @@ msgid "Keys"
 msgstr "Tombol"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_controls.c:65 title/pc5_ui.c:7576
+#: title/pc5_controls.c:65 title/pc5_ui.c:7575
 msgid "Mouse pointer"
 msgstr "Penunjuk mouse"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
 #: title/pc5_controls.c:101 title/pc5_ui.c:2735 title/pc5_ui.c:3253
-#: title/pc5_ui.c:3255 title/pc5_ui.c:7661 title/pc5_ui.c:7682
-#: title/pc5_ui.c:7807 title/pc5_ui.c:7826
+#: title/pc5_ui.c:3255 title/pc5_ui.c:7660 title/pc5_ui.c:7681
+#: title/pc5_ui.c:7806
 msgid "Auto"
 msgstr "Otomatis"
 
@@ -347,8 +347,8 @@ msgid "PC5 ran out of memory planning the work."
 msgstr "Memori PC5 habis saat merencanakan pekerjaan."
 
 #: title/pc5_files.c:385 title/pc5_files.c:406 title/pc5_files.c:419
-#: title/pc5_library.c:3174 title/pc5_library.c:3428 title/pc5_library.c:3438
-#: title/pc5_library.c:3451
+#: title/pc5_library.c:3163 title/pc5_library.c:3417 title/pc5_library.c:3427
+#: title/pc5_library.c:3440
 #, c-format
 msgid "PC5 can't write %s: %s."
 msgstr "PC5 tidak bisa menulis %s: %s."
@@ -358,7 +358,7 @@ msgstr "PC5 tidak bisa menulis %s: %s."
 msgid "PC5 ran out of memory copying %s."
 msgstr "Memori PC5 habis saat menyalin %s."
 
-#: title/pc5_files.c:427 title/pc5_library.c:2271
+#: title/pc5_files.c:427 title/pc5_library.c:2260
 #, c-format
 msgid "PC5 can't put %s in place: %s."
 msgstr "PC5 tidak bisa menaruh %s di tempatnya: %s."
@@ -574,7 +574,7 @@ msgstr ""
 "Colokkan drive USB berisi %.100s: game ini dimainkan dari folder %.200s di "
 "dalamnya."
 
-#: title/pc5_library.c:175 title/pc5_library.c:4056 title/pc5_library.c:4107
+#: title/pc5_library.c:175 title/pc5_library.c:4045 title/pc5_library.c:4096
 #, c-format
 msgid "PC5 can't make the game's folder: %s."
 msgstr "PC5 tidak bisa membuat folder game: %s."
@@ -584,200 +584,200 @@ msgstr "PC5 tidak bisa membuat folder game: %s."
 msgid "PC5 can't link the game's folder on the USB drive: %s."
 msgstr "PC5 tidak bisa menautkan folder game di drive USB: %s."
 
-#: title/pc5_library.c:792 title/pc5_library.c:809
+#: title/pc5_library.c:781 title/pc5_library.c:798
 msgid "Choose one of the game's programs."
 msgstr "Pilih salah satu program game."
 
-#: title/pc5_library.c:805 title/pc5_library.c:1020 title/pc5_library.c:1266
+#: title/pc5_library.c:794 title/pc5_library.c:1009 title/pc5_library.c:1255
 msgid "PC5's notes on this game are missing."
 msgstr "Catatan PC5 tentang game ini hilang."
 
-#: title/pc5_library.c:817
+#: title/pc5_library.c:806
 msgid "That program is too deep in the game's folder for Windows."
 msgstr "Program itu terlalu dalam di folder game untuk Windows."
 
-#: title/pc5_library.c:822 title/pc5_library.c:2288 title/pc5_library.c:3615
-#: title/pc5_library.c:3618 title/pc5_library.c:3627 title/pc5_library.c:3701
-#: title/pc5_library.c:3853 title/pc5_library.c:4069
+#: title/pc5_library.c:811 title/pc5_library.c:2277 title/pc5_library.c:3604
+#: title/pc5_library.c:3607 title/pc5_library.c:3616 title/pc5_library.c:3690
+#: title/pc5_library.c:3842 title/pc5_library.c:4058
 #, c-format
 msgid "PC5 can't write its notes: %s."
 msgstr "PC5 tidak bisa menulis catatannya: %s."
 
-#: title/pc5_library.c:843
+#: title/pc5_library.c:832
 msgid "PC5 is out of memory."
 msgstr "Memori PC5 habis."
 
-#: title/pc5_library.c:847
+#: title/pc5_library.c:836
 #, c-format
 msgid "%.200s doesn't start any of the game's programs."
 msgstr "%.200s tidak menjalankan satu pun program game."
 
-#: title/pc5_library.c:1130
+#: title/pc5_library.c:1119
 msgid "The game's launch options are too long: 511 characters at most."
 msgstr "Opsi peluncuran game terlalu panjang: maksimal 511 karakter."
 
-#: title/pc5_library.c:1147
+#: title/pc5_library.c:1136
 msgid "The game's path is too long for Windows."
 msgstr "Jalur game terlalu panjang untuk Windows."
 
-#: title/pc5_library.c:1163 title/pc5_library.c:1392
+#: title/pc5_library.c:1152 title/pc5_library.c:1381
 #, c-format
 msgid "PC5 can't write the game's profile: %s."
 msgstr "PC5 tidak bisa menulis profil game: %s."
 
-#: title/pc5_library.c:1301
+#: title/pc5_library.c:1290
 #, c-format
 msgid "The program its launcher started isn't one of the game's: %.200s"
 msgstr "Program yang dijalankan launcher-nya bukan milik game: %.200s"
 
-#: title/pc5_library.c:1315
+#: title/pc5_library.c:1304
 msgid "The arguments its launcher gave are too long."
 msgstr "Argumen dari launcher-nya terlalu panjang."
 
-#: title/pc5_library.c:1338
+#: title/pc5_library.c:1327
 #, c-format
 msgid "Its programs kept starting each other: %d hand-offs in a row."
 msgstr "Program-programnya terus saling menjalankan: %d kali berturut-turut."
 
-#: title/pc5_library.c:1352
+#: title/pc5_library.c:1341
 msgid "The program's path is too long for Windows."
 msgstr "Jalur program terlalu panjang untuk Windows."
 
-#: title/pc5_library.c:1450
+#: title/pc5_library.c:1439
 #, c-format
 msgid "Its profile has a mistake (%s)."
 msgstr "Profilnya ada kesalahan (%s)."
 
-#: title/pc5_library.c:1467
+#: title/pc5_library.c:1456
 msgid "Its Windows folder is missing."
 msgstr "Folder Windows-nya hilang."
 
-#: title/pc5_library.c:1471
+#: title/pc5_library.c:1460
 msgid "Resetting its Windows isn't finished: close PC5 and open it again."
 msgstr ""
 
-#: title/pc5_library.c:1613
+#: title/pc5_library.c:1602
 #, c-format
 msgid "PC5 can't delete %s: %s."
 msgstr "PC5 tidak bisa menghapus %s: %s."
 
-#: title/pc5_library.c:1713 title/pc5_library.c:2055 title/pc5_library.c:2113
-#: title/pc5_library.c:2584
+#: title/pc5_library.c:1702 title/pc5_library.c:2044 title/pc5_library.c:2102
+#: title/pc5_library.c:2573
 #, c-format
 msgid "PC5 can't move the game's folder: %s."
 msgstr "PC5 tidak bisa memindahkan folder game: %s."
 
-#: title/pc5_library.c:1722 title/pc5_library.c:2062
+#: title/pc5_library.c:1711 title/pc5_library.c:2051
 #, c-format
 msgid "PC5 can't delete the game's profile: %s."
 msgstr "PC5 tidak bisa menghapus profil game: %s."
 
-#: title/pc5_library.c:1736 title/pc5_library.c:1995 title/pc5_library.c:2047
-#: title/pc5_library.c:2505 title/pc5_library.c:2531 title/pc5_library.c:2540
-#: title/pc5_library.c:2580 title/pc5_library.c:3766 title/pc5_library.c:3774
-#: title/pc5_library.c:3820 title/pc5_library.c:3856
+#: title/pc5_library.c:1725 title/pc5_library.c:1984 title/pc5_library.c:2036
+#: title/pc5_library.c:2494 title/pc5_library.c:2520 title/pc5_library.c:2529
+#: title/pc5_library.c:2569 title/pc5_library.c:3755 title/pc5_library.c:3763
+#: title/pc5_library.c:3809 title/pc5_library.c:3845
 msgid "A path is too long."
 msgstr "Ada jalur yang terlalu panjang."
 
-#: title/pc5_library.c:1939
+#: title/pc5_library.c:1928
 msgid "PC5 can't read the game's folder."
 msgstr "PC5 tidak bisa membaca folder game."
 
-#: title/pc5_library.c:1947 title/pc5_library.c:2268 title/pc5_library.c:3364
+#: title/pc5_library.c:1936 title/pc5_library.c:2257 title/pc5_library.c:3353
 #, c-format
 msgid "A path in the game is too long: %s."
 msgstr "Ada jalur di game yang terlalu panjang: %s."
 
-#: title/pc5_library.c:1956
+#: title/pc5_library.c:1945
 #, c-format
 msgid "PC5 can't keep %s: %s."
 msgstr "PC5 tidak bisa menyimpan %s: %s."
 
-#: title/pc5_library.c:1987 title/pc5_library.c:2004 title/pc5_library.c:2374
-#: title/pc5_library.c:2405 title/pc5_library.c:2455 title/pc5_library.c:2463
-#: title/pc5_library.c:2494 title/pc5_library.c:2514 title/pc5_library.c:3111
-#: title/pc5_library.c:3201 title/pc5_library.c:3237 title/pc5_library.c:3514
-#: title/pc5_library.c:3782 title/pc5_library.c:3836 title/pc5_ui.c:3361
+#: title/pc5_library.c:1976 title/pc5_library.c:1993 title/pc5_library.c:2363
+#: title/pc5_library.c:2394 title/pc5_library.c:2444 title/pc5_library.c:2452
+#: title/pc5_library.c:2483 title/pc5_library.c:2503 title/pc5_library.c:3100
+#: title/pc5_library.c:3190 title/pc5_library.c:3226 title/pc5_library.c:3503
+#: title/pc5_library.c:3771 title/pc5_library.c:3825 title/pc5_ui.c:3361
 msgid "Out of memory."
 msgstr "Memori habis."
 
-#: title/pc5_library.c:2011 title/pc5_library.c:2021
+#: title/pc5_library.c:2000 title/pc5_library.c:2010
 #, c-format, fuzzy
 msgid "PC5 can't keep the saves apart: %s."
 msgstr "PC5 tidak bisa memindahkan data simpanan: %s."
 
-#: title/pc5_library.c:2081
+#: title/pc5_library.c:2070
 #, c-format
 msgid "PC5 can't put the saves in place: %s."
 msgstr "PC5 tidak bisa menaruh data simpanan di tempatnya: %s."
 
-#: title/pc5_library.c:2096
+#: title/pc5_library.c:2085
 msgid "This game's saves can't be kept apart from it."
 msgstr "Data simpanan game ini tidak bisa disimpan terpisah darinya."
 
-#: title/pc5_library.c:2102
+#: title/pc5_library.c:2091
 #, c-format
 msgid "PC5 can't make its saves folder: %s."
 msgstr "PC5 tidak bisa membuat folder data simpanannya: %s."
 
-#: title/pc5_library.c:2106
+#: title/pc5_library.c:2095
 msgid "PC5 is still keeping this game's saves from before: start PC5 again."
 msgstr "PC5 masih menyimpan data simpanan lama game ini: jalankan PC5 lagi."
 
-#: title/pc5_library.c:2139
+#: title/pc5_library.c:2128
 #, c-format
 msgid "PC5 can't move the saves: %s."
 msgstr "PC5 tidak bisa memindahkan data simpanan: %s."
 
-#: title/pc5_library.c:2226
+#: title/pc5_library.c:2215
 #, c-format
 msgid "A path in the update is too long: %s."
 msgstr "Ada jalur di pembaruan yang terlalu panjang: %s."
 
-#: title/pc5_library.c:2308
+#: title/pc5_library.c:2297
 #, c-format
 msgid "PC5 can't write the game's list of files: %s."
 msgstr "PC5 tidak bisa menulis daftar file game: %s."
 
-#: title/pc5_library.c:2433 title/pc5_library.c:2470
+#: title/pc5_library.c:2422 title/pc5_library.c:2459
 #, c-format
 msgid "PC5 can't move %.150s into the new Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:2550 title/pc5_library.c:2556 title/pc5_library.c:2562
+#: title/pc5_library.c:2539 title/pc5_library.c:2545 title/pc5_library.c:2551
 #, c-format
 msgid "PC5 can't keep the old registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:2588 title/pc5_library.c:3638
+#: title/pc5_library.c:2577 title/pc5_library.c:3627
 #, c-format
 msgid "PC5 can't put the game in place: %s."
 msgstr "PC5 tidak bisa menaruh game di tempatnya: %s."
 
-#: title/pc5_library.c:2927
+#: title/pc5_library.c:2916
 msgid ""
 "PC5's Windows template is missing from the app: copy the PC5 folder again."
 msgstr "Templat Windows PC5 tidak ada di aplikasi: salin lagi folder PC5."
 
-#: title/pc5_library.c:2951
+#: title/pc5_library.c:2940
 msgid "PC5's Windows template is damaged: copy the PC5 folder again."
 msgstr "Templat Windows PC5 rusak: salin lagi folder PC5."
 
-#: title/pc5_library.c:3033 title/pc5_library.c:3093
+#: title/pc5_library.c:3022 title/pc5_library.c:3082
 #, c-format
 msgid "PC5 can't make its folders in %s: %s."
 msgstr "PC5 tidak bisa membuat foldernya di %s: %s."
 
-#: title/pc5_library.c:3044
+#: title/pc5_library.c:3033
 #, c-format
 msgid "PC5 can't make its folder on the USB drive: %s."
 msgstr "PC5 tidak bisa membuat foldernya di drive USB: %s."
 
-#: title/pc5_library.c:3047
+#: title/pc5_library.c:3036
 msgid "PC5 can't name the game's folder on the USB drive."
 msgstr "PC5 tidak bisa memberi nama folder game di drive USB."
 
-#: title/pc5_library.c:3065
+#: title/pc5_library.c:3054
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s here, too slow to play from (%.0f needed). "
@@ -788,7 +788,7 @@ msgstr ""
 "darinya (perlu %.0f). Colokkan ke port di belakang atau port USB-C di "
 "depan. Instal ke konsol tetap bisa."
 
-#: title/pc5_library.c:3073
+#: title/pc5_library.c:3062
 #, c-format
 msgid ""
 "Not enough space on the USB drive: the game needs %s and it has %s free."
@@ -796,18 +796,18 @@ msgstr ""
 "Ruang di drive USB tidak cukup: game perlu %s, sedangkan drive hanya punya "
 "%s ruang kosong."
 
-#: title/pc5_library.c:3077
+#: title/pc5_library.c:3066
 msgid ""
 "Only a game on a USB drive can play from it: this folder isn't on one."
 msgstr ""
 "Hanya game di drive USB yang bisa dimainkan langsung dari drive itu: "
 "folder ini tidak ada di drive USB."
 
-#: title/pc5_library.c:3079
+#: title/pc5_library.c:3068
 msgid "A game in PC5's INSTALL folder is installed, not played from there."
 msgstr "Game di folder INSTALL PC5 diinstal, bukan dimainkan dari sana."
 
-#: title/pc5_library.c:3084
+#: title/pc5_library.c:3073
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s in this USB port, too slow to play from (at "
@@ -820,72 +820,72 @@ msgstr ""
 "depan adalah yang lambat: colokkan drive ke port di belakang, atau port "
 "USB-C depan. Instal tetap bisa dari port ini."
 
-#: title/pc5_library.c:3090
+#: title/pc5_library.c:3079
 msgid "The game's program is too deep in its folder for Windows."
 msgstr "Program game terlalu dalam di foldernya untuk Windows."
 
-#: title/pc5_library.c:3098
+#: title/pc5_library.c:3087
 #, c-format
 msgid "Not enough space: the game needs %s and the console has %s free."
 msgstr ""
 "Ruang tidak cukup: game perlu %s, sedangkan konsol hanya punya %s ruang "
 "kosong."
 
-#: title/pc5_library.c:3101
+#: title/pc5_library.c:3090
 msgid "PC5 can't name the game."
 msgstr "PC5 tidak bisa memberi nama game."
 
-#: title/pc5_library.c:3104 title/pc5_library.c:3530
+#: title/pc5_library.c:3093 title/pc5_library.c:3519
 #, c-format
 msgid "PC5 can't start the install: %s."
 msgstr "PC5 tidak bisa memulai instalasi: %s."
 
-#: title/pc5_library.c:3147 title/pc5_library.c:3160
+#: title/pc5_library.c:3136 title/pc5_library.c:3149
 msgid "A path in the Windows template is too long."
 msgstr "Ada jalur di templat Windows yang terlalu panjang."
 
-#: title/pc5_library.c:3148
+#: title/pc5_library.c:3137
 #, c-format
 msgid "PC5 can't put back the game's registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:3163 title/pc5_library.c:3168 title/pc5_library.c:3372
+#: title/pc5_library.c:3152 title/pc5_library.c:3157 title/pc5_library.c:3361
 #: title/pc5_tile.c:522
 #, c-format
 msgid "PC5 can't make %s: %s."
 msgstr "PC5 tidak bisa membuat %s: %s."
 
-#: title/pc5_library.c:3171
+#: title/pc5_library.c:3160
 #, c-format
 msgid "PC5's Windows template is missing %s."
 msgstr "Templat Windows PC5 tidak memiliki %s."
 
-#: title/pc5_library.c:3190
+#: title/pc5_library.c:3179
 #, c-format
 msgid "PC5 can't copy %s: %s."
 msgstr "PC5 tidak bisa menyalin %s: %s."
 
-#: title/pc5_library.c:3215
+#: title/pc5_library.c:3204
 #, c-format
 msgid "PC5 can't read %s on the USB drive: %s."
 msgstr "PC5 tidak bisa membaca %s di drive USB: %s."
 
-#: title/pc5_library.c:3379 title/pc5_library.c:3391
+#: title/pc5_library.c:3368 title/pc5_library.c:3380
 #, c-format
 msgid "PC5 can't read back %s: %s."
 msgstr "PC5 tidak bisa membaca ulang %s: %s."
 
-#: title/pc5_library.c:3379
+#: title/pc5_library.c:3368
 #, c-format
 msgid "PC5 can't open %s on the USB drive: %s."
 msgstr "PC5 tidak bisa membuka %s di drive USB: %s."
 
-#: title/pc5_library.c:3392
+#: title/pc5_library.c:3381
 #, c-format
 msgid "The USB drive stopped answering while PC5 copied %s (%s)."
 msgstr "Drive USB berhenti merespons saat PC5 menyalin %s (%s)."
 
-#: title/pc5_library.c:3461
+#: title/pc5_library.c:3450
 #, c-format
 msgid ""
 "The copy of %s doesn't match the USB drive. The drive or its cable may be "
@@ -894,22 +894,22 @@ msgstr ""
 "Salinan %s tidak cocok dengan drive USB. Drive atau kabelnya mungkin "
 "bermasalah; tidak ada yang disimpan."
 
-#: title/pc5_library.c:3580 title/pc5_library.c:3592
+#: title/pc5_library.c:3569 title/pc5_library.c:3581
 #, c-format
 msgid ""
 "The game couldn't be put back in the INSTALL folder: it is in %.180s."
 msgstr "Game tidak bisa dikembalikan ke folder INSTALL: game ada di %.180s."
 
-#: title/pc5_library.c:3631
+#: title/pc5_library.c:3620
 #, c-format
 msgid "PC5 can't save the cover: %s."
 msgstr "PC5 tidak bisa menyimpan sampul: %s."
 
-#: title/pc5_library.c:3747
+#: title/pc5_library.c:3736
 msgid "PC5 didn't install this game, so it can't update it."
 msgstr "PC5 tidak menginstal game ini, jadi tidak bisa memperbaruinya."
 
-#: title/pc5_library.c:3749
+#: title/pc5_library.c:3738
 #, c-format
 msgid ""
 "%s plays from its USB drive: copy the newer version over its folder %s "
@@ -918,11 +918,11 @@ msgstr ""
 "%s dimainkan dari drive USB-nya: salin versi yang lebih baru untuk menimpa "
 "foldernya %s di sana."
 
-#: title/pc5_library.c:3754 title/pc5_library.c:3816
+#: title/pc5_library.c:3743 title/pc5_library.c:3805
 msgid "The game's folder is missing: uninstall it and install it again."
 msgstr "Folder game hilang: hapus instalannya lalu instal lagi."
 
-#: title/pc5_library.c:3757
+#: title/pc5_library.c:3746
 #, c-format
 msgid ""
 "This folder doesn't have %s, the program %s starts. Choose the folder of a "
@@ -931,14 +931,14 @@ msgstr ""
 "Folder ini tidak punya %s, program yang dijalankan %s. Pilih folder "
 "salinan %s yang lebih baru."
 
-#: title/pc5_library.c:3771
+#: title/pc5_library.c:3760
 #, c-format
 msgid "Not enough space: the update needs %s and the console has %s free."
 msgstr ""
 "Ruang tidak cukup: pembaruan perlu %s, sedangkan konsol hanya punya %s "
 "ruang kosong."
 
-#: title/pc5_library.c:3777
+#: title/pc5_library.c:3766
 msgid ""
 "An earlier update of this game isn't finished: close PC5 and open it again "
 "to finish it."
@@ -946,18 +946,18 @@ msgstr ""
 "Pembaruan sebelumnya untuk game ini belum selesai: tutup PC5 lalu buka "
 "lagi untuk menyelesaikannya."
 
-#: title/pc5_library.c:3779
+#: title/pc5_library.c:3768
 #, c-format
 msgid "PC5 can't start the update: %s."
 msgstr "PC5 tidak bisa memulai pembaruan: %s."
 
-#: title/pc5_library.c:3814
+#: title/pc5_library.c:3803
 msgid ""
 "PC5 didn't install this game in a Windows of its own, so its Windows can't "
 "be reset."
 msgstr ""
 
-#: title/pc5_library.c:3819
+#: title/pc5_library.c:3808
 #, fuzzy
 msgid ""
 "An update or a reset of this game isn't finished: close PC5 and open it "
@@ -966,7 +966,7 @@ msgstr ""
 "Pembaruan sebelumnya untuk game ini belum selesai: tutup PC5 lalu buka "
 "lagi untuk menyelesaikannya."
 
-#: title/pc5_library.c:3825
+#: title/pc5_library.c:3814
 #, c-format, fuzzy
 msgid ""
 "Not enough space: a new Windows needs %s and the console has %s free."
@@ -974,27 +974,27 @@ msgstr ""
 "Ruang tidak cukup: pembaruan perlu %s, sedangkan konsol hanya punya %s "
 "ruang kosong."
 
-#: title/pc5_library.c:3829
+#: title/pc5_library.c:3818
 #, c-format
 msgid "PC5 can't start resetting its Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:3972
+#: title/pc5_library.c:3961
 msgid ""
 "Kept saves can't be put back for a game that plays from its USB drive."
 msgstr ""
 "Data simpanan yang dipertahankan tidak bisa dikembalikan untuk game yang "
 "dimainkan dari drive USB-nya."
 
-#: title/pc5_library.c:3979
+#: title/pc5_library.c:3968
 msgid "The install has begun already."
 msgstr "Instalasi sudah dimulai."
 
-#: title/pc5_library.c:4009
+#: title/pc5_library.c:3998
 msgid "PC5 can't read the kept saves."
 msgstr "PC5 tidak bisa membaca data simpanan yang dipertahankan."
 
-#: title/pc5_library.c:4081
+#: title/pc5_library.c:4070
 #, c-format
 msgid "PC5 can't make the game's folder on the USB drive: %s."
 msgstr "PC5 tidak bisa membuat folder game di drive USB: %s."
@@ -1033,7 +1033,7 @@ msgid "Console's colour"
 msgstr "Warna konsol"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:17 title/pc5_ui.c:7578
+#: title/pc5_settings.c:17 title/pc5_ui.c:7577
 msgid "Normal"
 msgstr "Normal"
 
@@ -1053,9 +1053,9 @@ msgstr "Ekstra besar"
 #: title/pc5_ui.c:2830 title/pc5_ui.c:2835 title/pc5_ui.c:2840
 #: title/pc5_ui.c:2891 title/pc5_ui.c:2904 title/pc5_ui.c:2943
 #: title/pc5_ui.c:3252 title/pc5_ui.c:3254 title/pc5_ui.c:3255
-#: title/pc5_ui.c:7625 title/pc5_ui.c:7636 title/pc5_ui.c:7643
-#: title/pc5_ui.c:7698 title/pc5_ui.c:7793 title/pc5_ui.c:7807
-#: title/pc5_ui.c:7813 title/pc5_ui.c:7819 title/pc5_ui.c:7826
+#: title/pc5_ui.c:7624 title/pc5_ui.c:7635 title/pc5_ui.c:7642
+#: title/pc5_ui.c:7697 title/pc5_ui.c:7792 title/pc5_ui.c:7806
+#: title/pc5_ui.c:7812 title/pc5_ui.c:7818 title/pc5_ui.c:7824
 msgid "Off"
 msgstr "Nonaktif"
 
@@ -1262,7 +1262,7 @@ msgstr ""
 "Game ini sudah tidak ada di PC5. Hapus pintasannya dari layar beranda, "
 "atau instal lagi game-nya."
 
-#: title/pc5_tile.c:702 title/pc5_ui.c:6644
+#: title/pc5_tile.c:702 title/pc5_ui.c:6643
 msgid ""
 "Its program is wrapped in Steam's DRM (SteamStub), which starts only with "
 "Steam running, and Steam doesn't run on the console. A copy of the game "
@@ -1294,20 +1294,20 @@ msgstr "Kompatibilitas"
 #. One of the tabs along the top of the screen: one short word.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:70 title/pc5_ui.c:8522 title/pc5_ui.c:9727
+#: title/pc5_ui.c:70 title/pc5_ui.c:8519 title/pc5_ui.c:9724
 msgid "Install"
 msgstr "Instal"
 
 #. One of the tabs along the top of the screen: one short word.
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:70 title/pc5_ui.c:143 title/pc5_ui.c:7432 title/pc5_ui.c:7446
+#: title/pc5_ui.c:70 title/pc5_ui.c:143 title/pc5_ui.c:7431 title/pc5_ui.c:7445
 msgid "Settings"
 msgstr "Pengaturan"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:73 title/pc5_ui.c:7704 title/pc5_ui_enhancements_draw.h:57
+#: title/pc5_ui.c:73 title/pc5_ui.c:7703 title/pc5_ui_enhancements_draw.h:57
 msgid "All"
 msgstr "Semua"
 
@@ -1322,7 +1322,7 @@ msgid "Favourites"
 msgstr "Favorit"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:73 title/pc5_ui.c:7304 title/pc5_ui.c:9520
+#: title/pc5_ui.c:73 title/pc5_ui.c:7303 title/pc5_ui.c:9517
 msgid "USB drive"
 msgstr "Drive USB"
 
@@ -1367,51 +1367,51 @@ msgstr "Jaringan"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:225 title/pc5_ui.c:7581
+#: title/pc5_ui.c:225 title/pc5_ui.c:7580
 msgid "Graphics"
 msgstr "Grafis"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:225 title/pc5_ui.c:7586
+#: title/pc5_ui.c:225 title/pc5_ui.c:7585
 msgid "Appearance"
 msgstr "Tampilan"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:225 title/pc5_ui.c:7591
+#: title/pc5_ui.c:225 title/pc5_ui.c:7590
 msgid "Manage"
 msgstr "Kelola"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:225 title/pc5_ui.c:7712
+#: title/pc5_ui.c:225 title/pc5_ui.c:7711
 msgid "Background"
 msgstr "Latar belakang"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:226 title/pc5_ui.c:7738 title/pc5_ui.c:8827
+#: title/pc5_ui.c:226 title/pc5_ui.c:7737 title/pc5_ui.c:8824
 msgid "Library music"
 msgstr "Musik pustaka"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:226 title/pc5_ui.c:7723 title/pc5_ui.c:8827
+#: title/pc5_ui.c:226 title/pc5_ui.c:7722 title/pc5_ui.c:8824
 msgid "Background video"
 msgstr "Video latar"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:227 title/pc5_ui.c:7748
+#: title/pc5_ui.c:227 title/pc5_ui.c:7747
 msgid "Media settings and backup"
 msgstr "Pengaturan media dan cadangan"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:227 title/pc5_ui.c:4253 title/pc5_ui.c:7759
-#: title/pc5_ui.c:8828
+#: title/pc5_ui.c:227 title/pc5_ui.c:4253 title/pc5_ui.c:7758
+#: title/pc5_ui.c:8825
 msgid "Loading screen"
 msgstr "Layar memuat"
 
 #. a percentage (Vibration 50%); put a space before % where your language does.
-#: title/pc5_ui.c:375 title/pc5_ui.c:8119
+#: title/pc5_ui.c:375 title/pc5_ui.c:8116
 #, c-format
 msgid "%d%%"
 msgstr "%d%%"
@@ -1436,8 +1436,8 @@ msgstr ""
 msgid "You have %s: PC5 downloads the whole app (%s)"
 msgstr "Anda punya %s: PC5 mengunduh seluruh aplikasi (%s)"
 
-#: title/pc5_ui.c:1813 title/pc5_ui.c:4283 title/pc5_ui.c:5997
-#: title/pc5_ui.c:6006
+#: title/pc5_ui.c:1813 title/pc5_ui.c:4283 title/pc5_ui.c:5996
+#: title/pc5_ui.c:6005
 msgid "PC5 didn't install this game"
 msgstr "PC5 tidak menginstal game ini"
 
@@ -1490,7 +1490,7 @@ msgstr ""
 msgid "PC5 couldn't make the card from the game's icon and name."
 msgstr "PC5 tidak bisa membuat kartu dari ikon dan nama game."
 
-#: title/pc5_ui.c:2073 title/pc5_ui.c:8356
+#: title/pc5_ui.c:2073 title/pc5_ui.c:8353
 #, c-format
 msgid "USB drive %d"
 msgstr "Drive USB %d"
@@ -1515,7 +1515,7 @@ msgid "%s can't be updated"
 msgstr "%s tidak bisa diperbarui"
 
 #: title/pc5_ui.c:2152 title/pc5_ui.c:3490 title/pc5_ui.c:5087
-#: title/pc5_ui.c:5809 title/pc5_ui.c:6585 title/pc5_ui.c:8767
+#: title/pc5_ui.c:5809 title/pc5_ui.c:6584 title/pc5_ui.c:8764
 msgid "The game"
 msgstr "Game ini"
 
@@ -1524,7 +1524,7 @@ msgstr "Game ini"
 msgid "The Windows of %s wasn't reset"
 msgstr ""
 
-#: title/pc5_ui.c:2181 title/pc5_ui.c:2378 title/pc5_ui.c:6294
+#: title/pc5_ui.c:2181 title/pc5_ui.c:2378 title/pc5_ui.c:6293
 #, c-format
 msgid "%s Nothing was changed."
 msgstr "%s Tidak ada yang diubah."
@@ -1567,7 +1567,7 @@ msgstr ""
 msgid "The new Windows made so far was deleted: the game is as it was."
 msgstr ""
 
-#: title/pc5_ui.c:2378 title/pc5_ui.c:6369
+#: title/pc5_ui.c:2378 title/pc5_ui.c:6368
 #, c-format
 msgid "%s PC5 finishes it the next time it starts."
 msgstr "%s PC5 akan menyelesaikannya saat dijalankan berikutnya."
@@ -1695,7 +1695,7 @@ msgid "They're in your library. The USB drive wasn't changed."
 msgstr "Game-game itu ada di pustaka Anda. Drive USB tidak diubah."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2645 title/pc5_ui.c:8552
+#: title/pc5_ui.c:2645 title/pc5_ui.c:8549
 msgid "Install games from USB"
 msgstr "Instal game dari USB"
 
@@ -1704,7 +1704,7 @@ msgid "Copies one game, or several in a row, to the console"
 msgstr "Menyalin satu game, atau beberapa berturut-turut, ke konsol"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2649 title/pc5_ui.c:9589 title/pc5_ui.c:9596
+#: title/pc5_ui.c:2649 title/pc5_ui.c:9586 title/pc5_ui.c:9593
 msgid "Uninstall game"
 msgstr "Hapus instalan game"
 
@@ -1715,7 +1715,7 @@ msgstr ""
 "yang dipertahankan dari sebelumnya"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2653 title/pc5_ui.c:8828 title/pc5_ui.c:8835
+#: title/pc5_ui.c:2653 title/pc5_ui.c:8825 title/pc5_ui.c:8832
 msgid "Library appearance from phone"
 msgstr "Tampilan dari ponsel"
 
@@ -1729,7 +1729,7 @@ msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:2655 title/pc5_ui.c:9065 title/pc5_ui.c:9067
+#: title/pc5_ui.c:2655 title/pc5_ui.c:9062 title/pc5_ui.c:9064
 msgid "Open"
 msgstr "Buka"
 
@@ -1772,7 +1772,7 @@ msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2682 title/pc5_ui.c:9662
+#: title/pc5_ui.c:2682 title/pc5_ui.c:9659
 msgid "Clean up"
 msgstr ""
 
@@ -1840,8 +1840,8 @@ msgstr "Mati: game tampil hingga 60 fps"
 #: title/pc5_ui.c:2820 title/pc5_ui.c:2825 title/pc5_ui.c:2830
 #: title/pc5_ui.c:2835 title/pc5_ui.c:2840 title/pc5_ui.c:2891
 #: title/pc5_ui.c:2943 title/pc5_ui.c:3252 title/pc5_ui.c:3254
-#: title/pc5_ui.c:7698 title/pc5_ui.c:7793 title/pc5_ui.c:7813
-#: title/pc5_ui.c:7819 title/pc5_ui.c:7826
+#: title/pc5_ui.c:7697 title/pc5_ui.c:7792 title/pc5_ui.c:7812
+#: title/pc5_ui.c:7818 title/pc5_ui.c:7824
 msgid "On"
 msgstr "Aktif"
 
@@ -1994,12 +1994,12 @@ msgid "Optional: none set, no password is asked for"
 msgstr "Opsional: belum diatur, tidak ada kata sandi yang diminta"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2796 title/pc5_ui.c:8115
+#: title/pc5_ui.c:2796 title/pc5_ui.c:8112
 msgid "None"
 msgstr "Tidak ada"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2799 title/pc5_ui.c:9049
+#: title/pc5_ui.c:2799 title/pc5_ui.c:9046
 msgid "File manager"
 msgstr "Pengelola file"
 
@@ -2089,7 +2089,7 @@ msgid "Where the overlay sits on the screen"
 msgstr "Posisi overlay di layar"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2848 title/pc5_ui.c:8487
+#: title/pc5_ui.c:2848 title/pc5_ui.c:8484
 msgid "Size"
 msgstr "Ukuran"
 
@@ -2249,7 +2249,7 @@ msgstr "Bawaan sistem"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2926 title/pc5_ui.c:9400 title/pc5_ui.c:9743
+#: title/pc5_ui.c:2926 title/pc5_ui.c:9397 title/pc5_ui.c:9740
 msgid "Update now"
 msgstr "Perbarui sekarang"
 
@@ -2294,52 +2294,52 @@ msgid "It refused the key in %s: check it there"
 msgstr "Kunci di %s ditolak: periksa di sana"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3249 title/pc5_ui.c:7606 title/pc5_ui.c:8225
+#: title/pc5_ui.c:3249 title/pc5_ui.c:7605 title/pc5_ui.c:8222
 msgid "Graphics mode"
 msgstr "Mode grafis"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3250 title/pc5_ui.c:7556 title/pc5_ui_enhancements_draw.h:110
+#: title/pc5_ui.c:3250 title/pc5_ui.c:7555 title/pc5_ui_enhancements_draw.h:110
 msgid "Controller"
 msgstr "Kontroler"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3252 title/pc5_ui.c:7612
+#: title/pc5_ui.c:3252 title/pc5_ui.c:7611
 msgid "Frame generation"
 msgstr "Frame generation"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3252 title/pc5_ui.c:7617
+#: title/pc5_ui.c:3252 title/pc5_ui.c:7616
 msgid "40 → 120 fps"
 msgstr "40 → 120 fps"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3253 title/pc5_ui.c:7658
+#: title/pc5_ui.c:3253 title/pc5_ui.c:7657
 msgid "Game memory"
 msgstr "Memori game"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3253 title/pc5_ui.c:7661 title/pc5_ui.c:7682
+#: title/pc5_ui.c:3253 title/pc5_ui.c:7660 title/pc5_ui.c:7681
 msgid "4 GB"
 msgstr "4 GB"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3254 title/pc5_ui.c:7696
+#: title/pc5_ui.c:3254 title/pc5_ui.c:7695
 msgid "Stutter fix"
 msgstr "Perbaikan tersendat"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3255 title/pc5_ui.c:7804
+#: title/pc5_ui.c:3255 title/pc5_ui.c:7803
 msgid "Steam emulator"
 msgstr "Emulator Steam"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3256 title/pc5_ui.c:7690
+#: title/pc5_ui.c:3256 title/pc5_ui.c:7689
 msgid "Sound output"
 msgstr "Keluaran suara"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3256 title/pc5_ui.c:7693
+#: title/pc5_ui.c:3256 title/pc5_ui.c:7692
 msgid "Stereo"
 msgstr "Stereo"
 
@@ -2596,8 +2596,8 @@ msgstr "Aplikasi PC5"
 msgid "Whole console"
 msgstr "Seluruh konsol"
 
-#: title/pc5_ui.c:4015 title/pc5_ui.c:4022 title/pc5_ui.c:6418
-#: title/pc5_ui.c:6422 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4015 title/pc5_ui.c:4022 title/pc5_ui.c:6417
+#: title/pc5_ui.c:6421 title/pc5_ui_enhancements_input.h:19
 msgid "Music wasn't saved"
 msgstr "Musik tidak tersimpan"
 
@@ -2609,8 +2609,8 @@ msgstr "PC5 tidak bisa membuat folder musik game. Periksa ruang kosong."
 msgid "PC5 couldn't start importing the music. Try again."
 msgstr "PC5 tidak bisa mulai mengimpor musik. Coba lagi."
 
-#: title/pc5_ui.c:4059 title/pc5_ui.c:4066 title/pc5_ui.c:6445
-#: title/pc5_ui.c:6449 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4059 title/pc5_ui.c:4066 title/pc5_ui.c:6444
+#: title/pc5_ui.c:6448 title/pc5_ui_enhancements_input.h:19
 msgid "Video wasn't saved"
 msgstr "Video tidak tersimpan"
 
@@ -2634,7 +2634,7 @@ msgstr "File-nya ada di drive USB tempat game ini dimainkan."
 msgid "PC5 can't find the game's folder"
 msgstr "PC5 tidak menemukan folder game"
 
-#: title/pc5_ui.c:4176 title/pc5_ui.c:6194
+#: title/pc5_ui.c:4176 title/pc5_ui.c:6193
 msgid "Its files may be missing: uninstall it and install it again."
 msgstr "File-nya mungkin hilang: hapus instalannya lalu instal lagi."
 
@@ -2687,7 +2687,7 @@ msgstr ""
 "Periksa jaringan, lalu coba lagi. Ponsel dan PS5 harus berada di jaringan "
 "yang sama atau hotspot ponsel."
 
-#: title/pc5_ui.c:4463 title/pc5_ui.c:9073
+#: title/pc5_ui.c:4463 title/pc5_ui.c:9070
 msgid "Choose an appearance backup"
 msgstr "Pilih cadangan tampilan"
 
@@ -2703,15 +2703,15 @@ msgstr "Pilih gambar"
 msgid "Choose a JPEG or PNG picture."
 msgstr "Pilih gambar JPEG atau PNG."
 
-#: title/pc5_ui.c:4481 title/pc5_ui.c:9075
+#: title/pc5_ui.c:4481 title/pc5_ui.c:9072
 msgid "Choose a music file"
 msgstr "Pilih file musik"
 
-#: title/pc5_ui.c:4481 title/pc5_ui.c:9076
+#: title/pc5_ui.c:4481 title/pc5_ui.c:9073
 msgid "Choose an MP3 or a 16-bit PCM WAV file."
 msgstr "Pilih file MP3 atau 16-bit PCM WAV."
 
-#: title/pc5_ui.c:4491 title/pc5_ui.c:9085
+#: title/pc5_ui.c:4491 title/pc5_ui.c:9082
 msgid "PC5 can't open this folder"
 msgstr "PC5 tidak bisa membuka folder ini"
 
@@ -2806,24 +2806,24 @@ msgstr "PC5 tidak bisa membuat folder"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4681 title/pc5_ui.c:9108
+#: title/pc5_ui.c:4681 title/pc5_ui.c:9105
 msgid "Rename"
 msgstr "Ganti nama"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4681 title/pc5_ui.c:4683 title/pc5_ui.c:9109
+#: title/pc5_ui.c:4681 title/pc5_ui.c:4683 title/pc5_ui.c:9106
 msgid "New folder"
 msgstr "Folder baru"
 
 #: title/pc5_ui.c:4686 title/pc5_ui.c:4787 title/pc5_ui.c:5441
-#: title/pc5_ui.c:6065 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:6064 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The keyboard didn't open"
 msgstr "Keyboard tidak terbuka"
 
 #: title/pc5_ui.c:4686 title/pc5_ui.c:4787 title/pc5_ui.c:5441
-#: title/pc5_ui.c:6065 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:6064 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The console's on-screen keyboard can't be used just now."
 msgstr "Keyboard layar konsol tidak bisa dipakai saat ini."
@@ -2848,7 +2848,7 @@ msgstr ""
 "Keyboard konsol memuat sekitar 1000 karakter. Ubah dari halaman web PC5, "
 "atau dari komputer lewat FTP."
 
-#: title/pc5_ui.c:4779 title/pc5_ui.c:9215
+#: title/pc5_ui.c:4779 title/pc5_ui.c:9212
 #, c-format
 msgid "Line %d"
 msgstr "Baris %d"
@@ -2919,8 +2919,8 @@ msgstr "Pembaruan PC5 belum selesai"
 msgid "PC5 wasn't updated"
 msgstr "PC5 tidak diperbarui"
 
-#: title/pc5_ui.c:5368 title/pc5_ui.c:6568 title/pc5_ui.c:6585
-#: title/pc5_ui.c:6665
+#: title/pc5_ui.c:5368 title/pc5_ui.c:6567 title/pc5_ui.c:6584
+#: title/pc5_ui.c:6664
 #, c-format
 msgid "%s can't start"
 msgstr "%s tidak bisa dimulai"
@@ -2933,7 +2933,7 @@ msgstr ""
 "%s Anda bisa menghapus instalannya dari menunya (Segitiga) lalu "
 "menginstalnya lagi."
 
-#: title/pc5_ui.c:5370 title/pc5_ui.c:5973
+#: title/pc5_ui.c:5370 title/pc5_ui.c:5972
 msgid "Something it needs is missing."
 msgstr "Ada sesuatu yang dibutuhkannya yang hilang."
 
@@ -3025,43 +3025,43 @@ msgstr "%s sekarang menjalankan %s"
 msgid "It runs as %d-bit %s."
 msgstr "Berjalan sebagai %d-bit %s."
 
-#: title/pc5_ui.c:5836 title/pc5_ui.c:5973
+#: title/pc5_ui.c:5836 title/pc5_ui.c:5972
 msgid "This game can't start"
 msgstr "Game ini tidak bisa dimulai"
 
-#: title/pc5_ui.c:5997
+#: title/pc5_ui.c:5996
 msgid "Media settings need a game with its own PC5 folder."
 msgstr "Pengaturan media butuh game dengan folder PC5 sendiri."
 
-#: title/pc5_ui.c:6007
+#: title/pc5_ui.c:6006
 msgid "PC5 didn't install it, so its program can't be changed here."
 msgstr "PC5 tidak menginstalnya, jadi programnya tidak bisa diubah di sini."
 
-#: title/pc5_ui.c:6059
+#: title/pc5_ui.c:6058
 msgid "Search for covers by name"
 msgstr "Cari sampul berdasarkan nama"
 
-#: title/pc5_ui.c:6060
+#: title/pc5_ui.c:6059
 msgid "Search for tile pictures by name"
 msgstr "Cari gambar pintasan berdasarkan nama"
 
-#: title/pc5_ui.c:6061
+#: title/pc5_ui.c:6060
 msgid "Search for backgrounds by name"
 msgstr "Cari latar belakang berdasarkan nama"
 
-#: title/pc5_ui.c:6119
+#: title/pc5_ui.c:6118
 msgid "Your mapping wasn't saved"
 msgstr "Pemetaan Anda tidak disimpan"
 
-#: title/pc5_ui.c:6119
+#: title/pc5_ui.c:6118
 msgid "PC5 couldn't write it to the console's storage."
 msgstr "PC5 tidak bisa menulisnya ke penyimpanan konsol."
 
-#: title/pc5_ui.c:6122
+#: title/pc5_ui.c:6121
 msgid "Saved as your mapping"
 msgstr "Disimpan sebagai pemetaan Anda"
 
-#: title/pc5_ui.c:6123
+#: title/pc5_ui.c:6122
 msgid ""
 "Games set up from now on start with it, and Use my mapping puts it on any "
 "game."
@@ -3069,39 +3069,39 @@ msgstr ""
 "Game yang disiapkan mulai sekarang memakai pemetaan ini, dan Pakai "
 "pemetaan saya menerapkannya ke game mana pun."
 
-#: title/pc5_ui.c:6194
+#: title/pc5_ui.c:6193
 msgid "PC5 can't read the game's folder"
 msgstr "PC5 tidak bisa membaca folder game"
 
-#: title/pc5_ui.c:6199
+#: title/pc5_ui.c:6198
 msgid "This game has one program"
 msgstr "Game ini hanya punya satu program"
 
-#: title/pc5_ui.c:6199
+#: title/pc5_ui.c:6198
 msgid "There is no other program in its folder to start."
 msgstr "Tidak ada program lain di foldernya untuk dijalankan."
 
-#: title/pc5_ui.c:6293
+#: title/pc5_ui.c:6292
 #, c-format
 msgid "%s wasn't uninstalled"
 msgstr "Instalan %s tidak dihapus"
 
-#: title/pc5_ui.c:6348
+#: title/pc5_ui.c:6347
 #, fuzzy
 msgid "Not everything was cleaned up"
 msgstr "Tidak semuanya dihapus"
 
-#: title/pc5_ui.c:6348
+#: title/pc5_ui.c:6347
 msgid "Cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:6349
+#: title/pc5_ui.c:6348
 #, c-format
 msgid ""
 "About %s is free now. Some files couldn't be deleted: try again later."
 msgstr ""
 
-#: title/pc5_ui.c:6350
+#: title/pc5_ui.c:6349
 #, c-format
 msgid ""
 "About %s is free now. Your games, their saves and settings are as they "
@@ -3110,7 +3110,7 @@ msgstr ""
 
 #. added after the sentence before it, hence the space at its start.
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:6360
+#: title/pc5_ui.c:6359
 msgid ""
 " Its home screen tile's folder was deleted: if the tile is still on the "
 "home screen, delete it there."
@@ -3118,38 +3118,38 @@ msgstr ""
 " Folder pintasan layar berandanya sudah dihapus: jika pintasan masih ada "
 "di layar beranda, hapus di sana."
 
-#: title/pc5_ui.c:6363
+#: title/pc5_ui.c:6362
 #, c-format
 msgid "The saves of %s weren't fully deleted"
 msgstr "Data simpanan %s tidak terhapus sepenuhnya"
 
-#: title/pc5_ui.c:6363
+#: title/pc5_ui.c:6362
 #, c-format
 msgid "The saves of %s are deleted"
 msgstr "Data simpanan %s sudah dihapus"
 
-#: title/pc5_ui.c:6365
+#: title/pc5_ui.c:6364
 #, c-format
 msgid "%s PC5 finishes deleting them the next time it starts."
 msgstr "%s PC5 akan selesai menghapusnya saat dijalankan berikutnya."
 
-#: title/pc5_ui.c:6366
+#: title/pc5_ui.c:6365
 msgid "Its saves and settings, kept when it was uninstalled, are gone."
 msgstr ""
 "Data simpanan dan pengaturannya, yang dipertahankan saat instalannya "
 "dihapus, sudah hilang."
 
-#: title/pc5_ui.c:6368
+#: title/pc5_ui.c:6367
 #, c-format
 msgid "%s wasn't fully uninstalled"
 msgstr "Instalan %s tidak terhapus sepenuhnya"
 
-#: title/pc5_ui.c:6368
+#: title/pc5_ui.c:6367
 #, c-format
 msgid "%s is uninstalled"
 msgstr "Instalan %s sudah dihapus"
 
-#: title/pc5_ui.c:6371
+#: title/pc5_ui.c:6370
 #, c-format
 msgid ""
 "Its saves and settings are kept: installing it again puts them back. "
@@ -3159,12 +3159,12 @@ msgstr ""
 "mengembalikannya. Pengaturan › Pemeliharaan game › Hapus instalan game "
 "akan menghapusnya.%s"
 
-#: title/pc5_ui.c:6373
+#: title/pc5_ui.c:6372
 #, c-format
 msgid "The game, its saves and its settings were deleted.%s"
 msgstr "Game, data simpanan, dan pengaturannya sudah dihapus.%s"
 
-#: title/pc5_ui.c:6414
+#: title/pc5_ui.c:6413
 msgid ""
 "Choose a readable MP3 or 16-bit PCM WAV file. Protected or damaged files "
 "may not work."
@@ -3172,12 +3172,12 @@ msgstr ""
 "Pilih file MP3 atau 16-bit PCM WAV yang bisa dibaca. File yang dilindungi "
 "atau rusak mungkin tidak berfungsi."
 
-#: title/pc5_ui.c:6416
+#: title/pc5_ui.c:6415
 msgid "The prepared music exceeds the 2 GB limit. Choose a shorter track."
 msgstr ""
 "Musik yang disiapkan melebihi batas 2 GB. Pilih lagu yang lebih pendek."
 
-#: title/pc5_ui.c:6417
+#: title/pc5_ui.c:6416
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous music was kept."
@@ -3185,11 +3185,11 @@ msgstr ""
 "Periksa ruang kosong dan biarkan drive sumber terhubung sampai impor "
 "selesai. Musik sebelumnya tetap ada."
 
-#: title/pc5_ui.c:6422 title/pc5_ui_enhancements_input.h:21
+#: title/pc5_ui.c:6421 title/pc5_ui_enhancements_input.h:21
 msgid "PC5 couldn't save the music selection. Try again."
 msgstr "PC5 tidak bisa menyimpan pilihan musik. Coba lagi."
 
-#: title/pc5_ui.c:6442
+#: title/pc5_ui.c:6441
 msgid ""
 "Choose an H.264 video up to 1920x1080, 60 fps and 1 GB. MP4 is "
 "recommended. Audio is ignored."
@@ -3197,7 +3197,7 @@ msgstr ""
 "Pilih video H.264 hingga 1920x1080, 60 fps, dan 1 GB. MP4 disarankan. "
 "Audio diabaikan."
 
-#: title/pc5_ui.c:6443
+#: title/pc5_ui.c:6442
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous video was kept."
@@ -3205,66 +3205,66 @@ msgstr ""
 "Periksa ruang kosong dan biarkan drive sumber terhubung sampai impor "
 "selesai. Video sebelumnya tetap ada."
 
-#: title/pc5_ui.c:6449
+#: title/pc5_ui.c:6448
 msgid "PC5 couldn't save the video selection. Try again."
 msgstr "PC5 tidak bisa menyimpan pilihan video. Coba lagi."
 
-#: title/pc5_ui.c:6641
+#: title/pc5_ui.c:6640
 #, c-format
 msgid "%s needs Steam"
 msgstr "%s memerlukan Steam"
 
-#: title/pc5_ui.c:7275 title/pc5_ui.c:7285
+#: title/pc5_ui.c:7274 title/pc5_ui.c:7284
 msgid "Play Game"
 msgstr "Mainkan Game"
 
 #. a chip under the game's name: 64-bit or 32-bit. Keep it short.
-#: title/pc5_ui.c:7296
+#: title/pc5_ui.c:7295
 #, c-format
 msgid "%d-bit"
 msgstr "%d-bit"
 
-#: title/pc5_ui.c:7300
+#: title/pc5_ui.c:7299
 msgid "Frame gen"
 msgstr "Frame gen"
 
-#: title/pc5_ui.c:7301
+#: title/pc5_ui.c:7300
 #, c-format
 msgid "Controller: %s"
 msgstr "Kontroler: %s"
 
-#: title/pc5_ui.c:7390
+#: title/pc5_ui.c:7389
 msgid "No games yet."
 msgstr "Belum ada game."
 
-#: title/pc5_ui.c:7390
+#: title/pc5_ui.c:7389
 msgid "Nothing played yet: games show here once you play them."
 msgstr ""
 "Belum ada yang dimainkan: game muncul di sini setelah Anda memainkannya."
 
-#: title/pc5_ui.c:7391
+#: title/pc5_ui.c:7390
 msgid "No favourites yet: press Square on a game to add it."
 msgstr "Belum ada favorit: tekan Kotak pada game untuk menambahkannya."
 
-#: title/pc5_ui.c:7392
+#: title/pc5_ui.c:7391
 msgid "No game is played from a USB drive."
 msgstr "Tidak ada game yang dimainkan dari drive USB."
 
-#: title/pc5_ui.c:7392
+#: title/pc5_ui.c:7391
 msgid "Every game can start."
 msgstr "Semua game bisa dijalankan."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7416 title/pc5_ui.c:7461 title/pc5_ui.c:7537
-#: title/pc5_ui.c:8025 title/pc5_ui.c:8056 title/pc5_ui.c:8157
-#: title/pc5_ui.c:8186 title/pc5_ui.c:8243 title/pc5_ui.c:8290
-#: title/pc5_ui.c:8525 title/pc5_ui.c:8534 title/pc5_ui.c:8551
-#: title/pc5_ui.c:8781 title/pc5_ui.c:8797 title/pc5_ui.c:9006
-#: title/pc5_ui.c:9065 title/pc5_ui.c:9067 title/pc5_ui.c:9068
-#: title/pc5_ui.c:9084 title/pc5_ui.c:9149 title/pc5_ui.c:9181
-#: title/pc5_ui.c:9183 title/pc5_ui.c:9226 title/pc5_ui.c:9432
-#: title/pc5_ui.c:9550 title/pc5_ui.c:9561 title/pc5_ui.c:9588
-#: title/pc5_ui.c:9594 title/pc5_ui_enhancements_draw.h:120
+#: title/pc5_ui.c:7415 title/pc5_ui.c:7460 title/pc5_ui.c:7536
+#: title/pc5_ui.c:8022 title/pc5_ui.c:8053 title/pc5_ui.c:8154
+#: title/pc5_ui.c:8183 title/pc5_ui.c:8240 title/pc5_ui.c:8287
+#: title/pc5_ui.c:8522 title/pc5_ui.c:8531 title/pc5_ui.c:8548
+#: title/pc5_ui.c:8778 title/pc5_ui.c:8794 title/pc5_ui.c:9003
+#: title/pc5_ui.c:9062 title/pc5_ui.c:9064 title/pc5_ui.c:9065
+#: title/pc5_ui.c:9081 title/pc5_ui.c:9146 title/pc5_ui.c:9178
+#: title/pc5_ui.c:9180 title/pc5_ui.c:9223 title/pc5_ui.c:9429
+#: title/pc5_ui.c:9547 title/pc5_ui.c:9558 title/pc5_ui.c:9585
+#: title/pc5_ui.c:9591 title/pc5_ui_enhancements_draw.h:120
 #: title/pc5_ui_enhancements_draw.h:132 title/pc5_ui_enhancements_draw.h:158
 #: title/pc5_ui_gog.h:415 title/pc5_ui_gog.h:425 title/pc5_ui_gog.h:494
 #: title/pc5_ui_gog.h:557 title/pc5_ui_steam.h:411 title/pc5_ui_steam.h:421
@@ -3274,16 +3274,16 @@ msgstr "Kembali"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7416 title/pc5_ui.c:7440 title/pc5_ui.c:7446
-#: title/pc5_ui.c:7551 title/pc5_ui.c:9561
+#: title/pc5_ui.c:7415 title/pc5_ui.c:7439 title/pc5_ui.c:7445
+#: title/pc5_ui.c:7550 title/pc5_ui.c:9558
 msgid "Play"
 msgstr "Main"
 
-#: title/pc5_ui.c:7426 title/pc5_ui_steam.h:429
+#: title/pc5_ui.c:7425 title/pc5_ui_steam.h:429
 msgid "No games yet"
 msgstr "Belum ada game"
 
-#: title/pc5_ui.c:7428
+#: title/pc5_ui.c:7427
 msgid ""
 "Put a game's folder in PC5/INSTALL on a USB drive, then open Install › "
 "Install games from USB."
@@ -3291,7 +3291,7 @@ msgstr ""
 "Taruh folder game di PC5/INSTALL pada drive USB, lalu buka Instal › Instal "
 "game dari USB."
 
-#: title/pc5_ui.c:7431
+#: title/pc5_ui.c:7430
 msgid ""
 "Or send it from a phone or PC: Settings › Network › Web page or FTP server."
 msgstr ""
@@ -3299,151 +3299,151 @@ msgstr ""
 "Server FTP."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7432
+#: title/pc5_ui.c:7431
 msgid "Tabs"
 msgstr "Tab"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7440 title/pc5_ui_enhancements_draw.h:56
+#: title/pc5_ui.c:7439 title/pc5_ui_enhancements_draw.h:56
 #: title/pc5_ui_enhancements_draw.h:101
 msgid "Filter"
 msgstr "Filter"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7440 title/pc5_ui.c:7446
+#: title/pc5_ui.c:7439 title/pc5_ui.c:7445
 msgid "Game options"
 msgstr "Opsi game"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7440 title/pc5_ui.c:7446
+#: title/pc5_ui.c:7439 title/pc5_ui.c:7445
 msgid "Favourite"
 msgstr "Favorit"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7537 title/pc5_ui.c:8056 title/pc5_ui.c:8156
-#: title/pc5_ui.c:9182
+#: title/pc5_ui.c:7536 title/pc5_ui.c:8053 title/pc5_ui.c:8153
+#: title/pc5_ui.c:9179
 msgid "Change"
 msgstr "Ubah"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7537 title/pc5_ui.c:8056 title/pc5_ui.c:8186
-#: title/pc5_ui.c:8243 title/pc5_ui.c:8534 title/pc5_ui.c:9068
-#: title/pc5_ui.c:9149 title/pc5_ui.c:9226 title/pc5_ui.c:9550
+#: title/pc5_ui.c:7536 title/pc5_ui.c:8053 title/pc5_ui.c:8183
+#: title/pc5_ui.c:8240 title/pc5_ui.c:8531 title/pc5_ui.c:9065
+#: title/pc5_ui.c:9146 title/pc5_ui.c:9223 title/pc5_ui.c:9547
 #: title/pc5_ui_gog.h:421 title/pc5_ui_gog.h:557 title/pc5_ui_steam.h:417
 #: title/pc5_ui_steam.h:576
 msgid "Choose"
 msgstr "Pilih"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7537
+#: title/pc5_ui.c:7536
 msgid "QR code"
 msgstr "Kode QR"
 
-#: title/pc5_ui.c:7552
+#: title/pc5_ui.c:7551
 msgid "To leave it, hold the touchpad and OPTIONS for 2 s"
 msgstr "Untuk keluar, tahan touchpad dan OPTIONS selama 2 detik"
 
-#: title/pc5_ui.c:7557
+#: title/pc5_ui.c:7556
 msgid "The game sees a DualSense, as one plugged into a PC"
 msgstr "Game melihat DualSense, seperti yang dicolokkan ke PC"
 
-#: title/pc5_ui.c:7558
+#: title/pc5_ui.c:7557
 msgid "The game sees an Xbox controller, and a mod can use the DualSense"
 msgstr ""
 
-#: title/pc5_ui.c:7559
+#: title/pc5_ui.c:7558
 msgid "The buttons press keys, the sticks move the mouse"
 msgstr "Tombol menekan tombol keyboard, stik menggerakkan mouse"
 
-#: title/pc5_ui.c:7560
+#: title/pc5_ui.c:7559
 msgid "Games with controller support see an Xbox controller"
 msgstr "Game yang mendukung kontroler melihat kontroler Xbox"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7564 title/pc5_ui.c:8077
+#: title/pc5_ui.c:7563 title/pc5_ui.c:8074
 msgid "Button mapping"
 msgstr "Pemetaan tombol"
 
-#: title/pc5_ui.c:7565
+#: title/pc5_ui.c:7564
 msgid "The key or mouse button each one sends"
 msgstr "Tombol keyboard atau mouse yang dikirim masing-masing"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7569
+#: title/pc5_ui.c:7568
 msgid "Create button"
 msgstr ""
 
-#: title/pc5_ui.c:7570
+#: title/pc5_ui.c:7569
 msgid "Kept from the game: safe for the PS5's screenshots"
 msgstr ""
 
-#: title/pc5_ui.c:7571
+#: title/pc5_ui.c:7570
 msgid "The game sees it, as a DualSense's Create"
 msgstr ""
 
-#: title/pc5_ui.c:7572
+#: title/pc5_ui.c:7571
 msgid "The game sees it as Back (Select)"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7573
+#: title/pc5_ui.c:7572
 msgid "Not sent"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7573
+#: title/pc5_ui.c:7572
 msgid "Sent"
 msgstr ""
 
-#: title/pc5_ui.c:7577
+#: title/pc5_ui.c:7576
 msgid "Hides when not moved or clicked for 5 s"
 msgstr "Sembunyi jika tak digerakkan atau diklik selama 5 dtk"
 
-#: title/pc5_ui.c:7577
+#: title/pc5_ui.c:7576
 msgid "Stays as the game shows it"
 msgstr "Tetap seperti yang ditampilkan game"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7578
+#: title/pc5_ui.c:7577
 msgid "Auto-hide"
 msgstr "Sembunyi otomatis"
 
-#: title/pc5_ui.c:7582
+#: title/pc5_ui.c:7581
 msgid "Frames, resolution, aspect ratio, memory and CPU"
 msgstr "Frame, resolusi, rasio aspek, memori, dan CPU"
 
-#: title/pc5_ui.c:7582
+#: title/pc5_ui.c:7581
 msgid "Frame generation, resolution, aspect ratio and CPU"
 msgstr "Frame generation, resolusi, rasio aspek, dan CPU"
 
-#: title/pc5_ui.c:7582
+#: title/pc5_ui.c:7581
 msgid "Frame generation, aspect ratio, memory and CPU"
 msgstr "Frame generation, rasio aspek, memori, dan CPU"
 
-#: title/pc5_ui.c:7582
+#: title/pc5_ui.c:7581
 msgid "Frame generation, aspect ratio and CPU"
 msgstr "Frame generation, rasio aspek, dan CPU"
 
-#: title/pc5_ui.c:7587
+#: title/pc5_ui.c:7586
 msgid "Its cover, its background and a home screen tile"
 msgstr "Sampul, latar belakang, dan pintasan layar beranda"
 
-#: title/pc5_ui.c:7592
+#: title/pc5_ui.c:7591
 msgid "Its program, updating it and uninstalling it"
 msgstr "Programnya, pembaruan, dan hapus instalannya"
 
-#: title/pc5_ui.c:7592
+#: title/pc5_ui.c:7591
 msgid "Its program and uninstalling it"
 msgstr "Programnya dan hapus instalannya"
 
-#: title/pc5_ui.c:7599
+#: title/pc5_ui.c:7598
 msgid ""
 "The usual way for older games like this; change it only if the picture is "
 "wrong"
 msgstr ""
 "Cara biasa untuk game lama seperti ini; ubah hanya jika gambarnya salah"
 
-#: title/pc5_ui.c:7600
+#: title/pc5_ui.c:7599
 msgid ""
 "Best for most games; change it only if the picture is wrong or it won't "
 "start"
@@ -3451,33 +3451,33 @@ msgstr ""
 "Terbaik untuk sebagian besar game; ubah hanya jika gambarnya salah atau "
 "game tidak mau jalan"
 
-#: title/pc5_ui.c:7601
+#: title/pc5_ui.c:7600
 msgid "Without OpenGL; set it back to Auto if it doesn't help"
 msgstr ""
 
-#: title/pc5_ui.c:7602
+#: title/pc5_ui.c:7601
 msgid "A slower way to draw it; set it back to Auto if it doesn't help"
 msgstr ""
 "Cara menggambar yang lebih lambat; kembalikan ke Otomatis jika tidak "
 "membantu"
 
-#: title/pc5_ui.c:7603
+#: title/pc5_ui.c:7602
 msgid "Drawn in 2D only; set it back to Auto if it doesn't help"
 msgstr "Hanya digambar dalam 2D; kembalikan ke Otomatis jika tidak membantu"
 
-#: title/pc5_ui.c:7604
+#: title/pc5_ui.c:7603
 msgid "Another way to draw it; set it back to Auto if it doesn't help"
 msgstr ""
 "Cara lain untuk menggambarnya; kembalikan ke Otomatis jika tidak membantu"
 
-#: title/pc5_ui.c:7605
+#: title/pc5_ui.c:7604
 msgid ""
 "The slowest way, but it starts the most games; Auto if it doesn't help"
 msgstr ""
 "Cara paling lambat, tapi paling banyak game bisa jalan; Otomatis jika "
 "tidak membantu"
 
-#: title/pc5_ui.c:7616
+#: title/pc5_ui.c:7615
 msgid ""
 "Held at 40 fps, two frames made between each two: for a game that can't "
 "hold 60"
@@ -3485,34 +3485,34 @@ msgstr ""
 "Ditahan di 40 fps, dua frame dibuat di antara tiap dua: untuk game yang "
 "tidak bisa bertahan di 60"
 
-#: title/pc5_ui.c:7619
+#: title/pc5_ui.c:7618
 msgid ""
 "Held at 60 fps, a frame made between each two: smoother on a 120 Hz TV"
 msgstr ""
 "Ditahan di 60 fps, satu frame dibuat di antara tiap dua: lebih mulus di TV "
 "120 Hz"
 
-#: title/pc5_ui.c:7620
+#: title/pc5_ui.c:7619
 msgid "Held at 30 fps and shown at 60: smoother where it runs below 60"
 msgstr ""
 "Dikunci di 30 fps dan ditampilkan di 60: lebih mulus jika berjalan di "
 "bawah 60"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7621
+#: title/pc5_ui.c:7620
 msgid "60 → 120 fps"
 msgstr "60 → 120 fps"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7621
+#: title/pc5_ui.c:7620
 msgid "30 → 60 fps"
 msgstr "30 → 60 fps"
 
-#: title/pc5_ui.c:7623
+#: title/pc5_ui.c:7622
 msgid "Off. Left and right: 60 → 120 or 40 → 120 fps"
 msgstr "Mati. Kiri dan kanan: 60 → 120 atau 40 → 120 fps"
 
-#: title/pc5_ui.c:7624
+#: title/pc5_ui.c:7623
 msgid ""
 "Off. Left and right: 30 → 60 fps (with 120 Hz output on, 60 → 120 or 40 → "
 "120)"
@@ -3521,142 +3521,142 @@ msgstr ""
 "atau 40 → 120)"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7633
+#: title/pc5_ui.c:7632
 msgid "Frame rate cap"
 msgstr ""
 
-#: title/pc5_ui.c:7635
+#: title/pc5_ui.c:7634
 msgid "Off while Frame generation is on, which sets the rate itself"
 msgstr ""
 
-#: title/pc5_ui.c:7638
+#: title/pc5_ui.c:7637
 msgid ""
 "Shown at most at this rate, evenly: steadier for a game that can't hold "
 "its full speed"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7639
+#: title/pc5_ui.c:7638
 msgid "30 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7639
+#: title/pc5_ui.c:7638
 msgid "40 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7639
+#: title/pc5_ui.c:7638
 msgid "60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7641
+#: title/pc5_ui.c:7640
 msgid "Off: as fast as the game draws. Left and right: 30, 40 or 60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7642
+#: title/pc5_ui.c:7641
 msgid ""
 "Off: as fast as the game draws. Left and right: 30 fps (with 120 Hz output "
 "on, 40 or 60 too)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7648
+#: title/pc5_ui.c:7647
 msgid "Resolution"
 msgstr "Resolusi"
 
-#: title/pc5_ui.c:7649
+#: title/pc5_ui.c:7648
 msgid "Drawn at 4K, as the console shows it; four times the work of 1080p"
 msgstr ""
 "Digambar di 4K, seperti yang ditampilkan konsol; empat kali beban 1080p"
 
-#: title/pc5_ui.c:7649
+#: title/pc5_ui.c:7648
 msgid "Drawn at 1440p and shown at 4K; sharper than 1080p, slower"
 msgstr ""
 "Digambar di 1440p dan ditampilkan di 4K; lebih tajam dari 1080p, lebih "
 "lambat"
 
-#: title/pc5_ui.c:7649
+#: title/pc5_ui.c:7648
 msgid "Drawn at 1080p and shown at 4K by the console"
 msgstr "Digambar di 1080p dan ditampilkan di 4K oleh konsol"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7650
+#: title/pc5_ui.c:7649
 msgid "4K"
 msgstr "4K"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7653
+#: title/pc5_ui.c:7652
 msgid "Aspect ratio"
 msgstr "Rasio aspek"
 
-#: title/pc5_ui.c:7654
+#: title/pc5_ui.c:7653
 msgid "Stretched to fill the screen: a 4:3 picture gets wider"
 msgstr "Direntangkan memenuhi layar: gambar 4:3 jadi lebih lebar"
 
-#: title/pc5_ui.c:7654
+#: title/pc5_ui.c:7653
 msgid "The picture's own shape, with bars beside a 4:3 one"
 msgstr "Bentuk asli gambar, dengan bilah di samping gambar 4:3"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7655 title/pc5_ui_enhancements_draw.h:145
+#: title/pc5_ui.c:7654 title/pc5_ui_enhancements_draw.h:145
 msgid "Stretch"
 msgstr "Rentangkan"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7655
+#: title/pc5_ui.c:7654
 msgid "Keep"
 msgstr "Pertahankan"
 
-#: title/pc5_ui.c:7659
+#: title/pc5_ui.c:7658
 msgid ""
 "4 GB even for a game not made for it: room for mods; Auto if it misbehaves"
 msgstr ""
 "4 GB bahkan untuk game yang tidak dibuat untuk itu: ruang untuk mod; "
 "Otomatis jika bermasalah"
 
-#: title/pc5_ui.c:7660
+#: title/pc5_ui.c:7659
 msgid "2 GB, or 4 GB for a game made for it, as on Windows"
 msgstr "2 GB, atau 4 GB untuk game yang dibuat untuk itu, seperti di Windows"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7668
+#: title/pc5_ui.c:7667
 msgid "Graphics memory"
 msgstr "Memori grafis"
 
-#: title/pc5_ui.c:7670
+#: title/pc5_ui.c:7669
 msgid "All the console's; Auto if the game says there is too little"
 msgstr "Semua memori konsol; Otomatis jika game bilang terlalu sedikit"
 
-#: title/pc5_ui.c:7671
+#: title/pc5_ui.c:7670
 msgid "All 8 GB: the game may take memory the rest of it needs"
 msgstr ""
 "Semua 8 GB: game bisa mengambil memori yang dibutuhkan bagian lainnya"
 
-#: title/pc5_ui.c:7673
+#: title/pc5_ui.c:7672
 msgid "2 GB at most, so older games don't get confused"
 msgstr "Paling banyak 2 GB, agar game lama tidak bingung"
 
-#: title/pc5_ui.c:7674
+#: title/pc5_ui.c:7673
 msgid ""
 "4 GB, so the game leaves room for the rest: the console's memory is shared"
 msgstr ""
 "4 GB, agar game menyisakan ruang untuk yang lain: memori konsol dipakai "
 "bersama"
 
-#: title/pc5_ui.c:7676
+#: title/pc5_ui.c:7675
 msgid ""
 "Less for textures, more for the game: for one that runs out of memory"
 msgstr ""
 "Lebih sedikit untuk tekstur, lebih banyak untuk game: jika memorinya habis"
 
-#: title/pc5_ui.c:7678
+#: title/pc5_ui.c:7677
 msgid "More for a game that says there is too little; Auto if it misbehaves"
 msgstr ""
 "Lebih banyak untuk game yang melihat terlalu sedikit; Otomatis jika "
 "bermasalah"
 
-#: title/pc5_ui.c:7679
+#: title/pc5_ui.c:7678
 msgid ""
 "More for the game's textures, less for the rest; Auto if it runs out of "
 "memory"
@@ -3665,116 +3665,116 @@ msgstr ""
 "jika memorinya habis"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7680
+#: title/pc5_ui.c:7679
 msgid "Maximum"
 msgstr "Maksimum"
 
-#: title/pc5_ui.c:7682
+#: title/pc5_ui.c:7681
 #, c-format
 msgid "%s (%s)"
 msgstr "%s (%s)"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7682 title/pc5_ui.c:7685
+#: title/pc5_ui.c:7681 title/pc5_ui.c:7684
 msgid "2 GB"
 msgstr "2 GB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7685
+#: title/pc5_ui.c:7684
 msgid "512 MB"
 msgstr "512 MB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7685
+#: title/pc5_ui.c:7684
 msgid "1 GB"
 msgstr "1 GB"
 
-#: title/pc5_ui.c:7686
+#: title/pc5_ui.c:7685
 msgid "3 GB"
 msgstr "3 GB"
 
-#: title/pc5_ui.c:7686
+#: title/pc5_ui.c:7685
 msgid "5 GB"
 msgstr "5 GB"
 
-#: title/pc5_ui.c:7686
+#: title/pc5_ui.c:7685
 msgid "6 GB"
 msgstr "6 GB"
 
-#: title/pc5_ui.c:7691
+#: title/pc5_ui.c:7690
 msgid ""
 "Each sound on its own speaker of a surround system; Stereo if it is silent"
 msgstr ""
 "Tiap suara di speakernya sendiri pada sistem surround; Stereo jika senyap"
 
-#: title/pc5_ui.c:7692
+#: title/pc5_ui.c:7691
 msgid ""
 "Two speakers, for a TV or headphones; 5.1 or 7.1 for a surround system"
 msgstr ""
 "Dua speaker, untuk TV atau headphone; 5.1 atau 7.1 untuk sistem surround"
 
-#: title/pc5_ui.c:7697
+#: title/pc5_ui.c:7696
 msgid "The game's work takes turns, as on a PC: steadier for some games"
 msgstr ""
 "Pekerjaan game bergiliran, seperti di PC: lebih stabil untuk beberapa game"
 
-#: title/pc5_ui.c:7697
+#: title/pc5_ui.c:7696
 msgid "Fastest for most games; turn on if it freezes or stutters"
 msgstr ""
 "Tercepat untuk sebagian besar game; aktifkan jika game macet atau tersendat"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7701
+#: title/pc5_ui.c:7700
 msgid "CPU cores"
 msgstr ""
 
-#: title/pc5_ui.c:7702
+#: title/pc5_ui.c:7701
 msgid "Limits how many processor cores the game sees; All for most games"
 msgstr ""
 
-#: title/pc5_ui.c:7703
+#: title/pc5_ui.c:7702
 msgid "All of the console's cores; try 4 if a game hangs or won't start"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7707 title/pc5_ui.c:8827
+#: title/pc5_ui.c:7706 title/pc5_ui.c:8824
 msgid "Cover"
 msgstr "Sampul"
 
-#: title/pc5_ui.c:7708
+#: title/pc5_ui.c:7707
 msgid "Another of those found, or search by another name"
 msgstr "Pilih yang lain dari yang ditemukan, atau cari dengan nama lain"
 
-#: title/pc5_ui.c:7713
+#: title/pc5_ui.c:7712
 msgid "Choose a background image or a silent video"
 msgstr "Pilih gambar latar atau video tanpa suara"
 
-#: title/pc5_ui.c:7714
+#: title/pc5_ui.c:7713
 msgid "Another of those found, search by another name, or none"
 msgstr ""
 "Pilih yang lain dari yang ditemukan, cari dengan nama lain, atau tanpa "
 "latar"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7718 title/pc5_ui.c:8827
+#: title/pc5_ui.c:7717 title/pc5_ui.c:8824
 msgid "Background image"
 msgstr "Gambar latar"
 
-#: title/pc5_ui.c:7719
+#: title/pc5_ui.c:7718
 msgid ""
 "Choose a still image; it also appears when video playback is unavailable"
 msgstr "Pilih gambar diam; juga tampil saat video tidak bisa diputar"
 
-#: title/pc5_ui.c:7724
+#: title/pc5_ui.c:7723
 msgid "Choose or remove this game's silent background video"
 msgstr "Pilih atau hapus video latar tanpa suara untuk game ini"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7728
+#: title/pc5_ui.c:7727
 msgid "Choose video file"
 msgstr "Pilih file video"
 
-#: title/pc5_ui.c:7729
+#: title/pc5_ui.c:7728
 msgid ""
 "Import H.264 video to console storage; experimental 1080p/60, without audio"
 msgstr ""
@@ -3782,110 +3782,110 @@ msgstr ""
 "audio"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7733
+#: title/pc5_ui.c:7732
 msgid "Remove background video"
 msgstr "Hapus video latar"
 
-#: title/pc5_ui.c:7734
+#: title/pc5_ui.c:7733
 msgid ""
 "Delete the imported video and return to the background image; keep the "
 "source file"
 msgstr ""
 "Hapus video yang diimpor dan kembali ke gambar latar; file sumber tetap ada"
 
-#: title/pc5_ui.c:7739
+#: title/pc5_ui.c:7738
 msgid "Choose or remove the music that plays on this game's cover"
 msgstr "Pilih atau hapus musik yang diputar di sampul game ini"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7743
+#: title/pc5_ui.c:7742
 msgid "Choose music file"
 msgstr "Pilih file musik"
 
-#: title/pc5_ui.c:7744
+#: title/pc5_ui.c:7743
 msgid ""
 "Import MP3 or WAV to console storage: plays on this cover, even without USB"
 msgstr ""
 "Impor MP3 atau WAV ke penyimpanan konsol: diputar di sampul ini, bahkan "
 "tanpa USB"
 
-#: title/pc5_ui.c:7749
+#: title/pc5_ui.c:7748
 msgid ""
 "Its cover, background and loading screen, and its music and video settings"
 msgstr "Sampul, latar, dan layar memuat, serta pengaturan musik dan video"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7753
+#: title/pc5_ui.c:7752
 msgid "Music, video and backup"
 msgstr "Musik, video, dan cadangan"
 
-#: title/pc5_ui.c:7754
+#: title/pc5_ui.c:7753
 msgid ""
 "Music volume and start, video loop, framing, darkness and appearance backup"
 msgstr ""
 "Volume dan awal musik, ulang video, pembingkaian, kegelapan, dan cadangan "
 "tampilan"
 
-#: title/pc5_ui.c:7760
+#: title/pc5_ui.c:7759
 msgid "The picture shown while it starts: PC5's own, or one of yours"
 msgstr "Gambar saat dimulai: milik PC5 atau milikmu"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7761
+#: title/pc5_ui.c:7760
 #, fuzzy
 msgid "Own"
 msgstr "Aktif"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7761
+#: title/pc5_ui.c:7760
 msgid "PC5's"
 msgstr "Milik PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7765
+#: title/pc5_ui.c:7764
 #, fuzzy
 msgid "Choose image file"
 msgstr "Pilih file video"
 
-#: title/pc5_ui.c:7766
+#: title/pc5_ui.c:7765
 msgid ""
 "A JPEG or PNG from a USB drive or the console; Square: from your phone"
 msgstr "JPEG atau PNG dari USB atau konsol; Kotak: dari ponsel"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7770
+#: title/pc5_ui.c:7769
 #, fuzzy
 msgid "Use its background"
 msgstr "Latar belakangnya"
 
-#: title/pc5_ui.c:7771
+#: title/pc5_ui.c:7770
 msgid "Its background picture, as its loading screen"
 msgstr "Gambar latarnya sebagai layar memuat"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7775
+#: title/pc5_ui.c:7774
 msgid "Use PC5's"
 msgstr "Pakai milik PC5"
 
-#: title/pc5_ui.c:7776
+#: title/pc5_ui.c:7775
 msgid "Back to PC5's own loading screen for it"
 msgstr "Kembali ke layar memuat PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7780
+#: title/pc5_ui.c:7779
 msgid "Remove library music"
 msgstr "Hapus musik pustaka"
 
-#: title/pc5_ui.c:7781
+#: title/pc5_ui.c:7780
 msgid "Delete this game's imported music; the original source file is kept"
 msgstr "Hapus musik yang diimpor untuk game ini; file sumber asli tetap ada"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7785 title/pc5_ui.c:8827
+#: title/pc5_ui.c:7784 title/pc5_ui.c:8824
 msgid "Tile picture"
 msgstr "Gambar pintasan"
 
-#: title/pc5_ui.c:7786
+#: title/pc5_ui.c:7785
 msgid ""
 "Its home screen tile's picture: a square one found online, or one made "
 "from its cover"
@@ -3893,139 +3893,135 @@ msgstr ""
 "Gambar pintasan layar berandanya: gambar persegi yang ditemukan online, "
 "atau yang dibuat dari sampulnya"
 
-#: title/pc5_ui.c:7790
+#: title/pc5_ui.c:7789
 #, c-format
 msgid "Its tile, %.40s, starts the game"
 msgstr "Pintasannya, %.40s, menjalankan game"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7791
+#: title/pc5_ui.c:7790
 msgid "Home screen tile"
 msgstr "Pintasan layar beranda"
 
-#: title/pc5_ui.c:7792
+#: title/pc5_ui.c:7791
 msgid "A tile on the PS5's home screen that starts it"
 msgstr "Pintasan di layar beranda PS5 yang menjalankannya"
 
-#: title/pc5_ui.c:7797
+#: title/pc5_ui.c:7796
 #, c-format
 msgid "Now: %.150s"
 msgstr "Sekarang: %.150s"
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7798 title/pc5_ui.c:8524
+#: title/pc5_ui.c:7797 title/pc5_ui.c:8521
 msgid "Change program"
 msgstr "Ganti program"
 
-#: title/pc5_ui.c:7805
+#: title/pc5_ui.c:7804
 msgid "Steam's own library: the game won't find Steam on the console"
 msgstr "Library asli Steam: game tidak akan menemukan Steam di konsol"
 
-#: title/pc5_ui.c:7806
+#: title/pc5_ui.c:7805
 msgid "Stands in for Steam, which the game asks for; Off if it misbehaves"
 msgstr "Menggantikan Steam, yang diminta game; Nonaktif jika bermasalah"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7810
+#: title/pc5_ui.c:7809
 msgid "Steam Online"
 msgstr ""
 
-#: title/pc5_ui.c:7811
+#: title/pc5_ui.c:7810
 msgid "Uses your signed-in Steam account for real Valve multiplayer tickets"
 msgstr ""
 
-#: title/pc5_ui.c:7812
+#: title/pc5_ui.c:7811
 msgid "Offline Steam emulator only; turn On for online Steam multiplayer"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7816
+#: title/pc5_ui.c:7815
 msgid "Direct system calls"
 msgstr ""
 
-#: title/pc5_ui.c:7817
+#: title/pc5_ui.c:7816
 msgid "Calls the game makes to the system reach Wine; the rest go slower"
 msgstr ""
 
-#: title/pc5_ui.c:7818
+#: title/pc5_ui.c:7817
 msgid "Off for most games; On for one that calls the system directly"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7822
+#: title/pc5_ui.c:7821
 msgid "Read data files"
 msgstr ""
 
-#: title/pc5_ui.c:7823
+#: title/pc5_ui.c:7822
 msgid "Its data files are copied into memory, not mapped"
 msgstr ""
 
-#: title/pc5_ui.c:7824
-msgid "Its data files are mapped, as for most games"
-msgstr ""
-
-#: title/pc5_ui.c:7825
-msgid "On for a game PC5 knows needs it, such as Path of Exile 2"
+#: title/pc5_ui.c:7823
+msgid "Off for most games; On for one that hangs while loading"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7829 title/pc5_ui.c:9043
+#: title/pc5_ui.c:7827 title/pc5_ui.c:9040
 msgid "Game files"
 msgstr "File game"
 
-#: title/pc5_ui.c:7830
+#: title/pc5_ui.c:7828
 msgid "Its folder: copy, move, rename and delete its files"
 msgstr "Foldernya: salin, pindahkan, ganti nama, dan hapus file-nya"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7834 title/pc5_ui.c:9488 title/pc5_ui_gog.h:492
+#: title/pc5_ui.c:7832 title/pc5_ui.c:9485 title/pc5_ui_gog.h:492
 #: title/pc5_ui_steam.h:510
 msgid "Update"
 msgstr "Perbarui"
 
-#: title/pc5_ui.c:7835
+#: title/pc5_ui.c:7833
 msgid "A newer copy from USB; its saves and settings stay"
 msgstr "Salinan lebih baru dari USB; data simpanan dan pengaturan tetap ada"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7839
+#: title/pc5_ui.c:7837
 msgid "Report a problem"
 msgstr "Laporkan masalah"
 
-#: title/pc5_ui.c:7840
+#: title/pc5_ui.c:7838
 msgid "A QR code for GitHub's form, filled in from the game's newest log"
 msgstr "Kode QR untuk formulir GitHub, terisi dari log terbaru game"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7844
+#: title/pc5_ui.c:7842
 msgid "Report it works"
 msgstr ""
 
-#: title/pc5_ui.c:7845
+#: title/pc5_ui.c:7843
 msgid ""
 "A QR code for the game compatibility form, filled in: adds the game to the "
 "list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7849
+#: title/pc5_ui.c:7847
 #, fuzzy
 msgid "Settings that worked"
 msgstr "Pengaturan yang membantu"
 
-#: title/pc5_ui.c:7850
+#: title/pc5_ui.c:7848
 msgid "A player's settings for it, from the game compatibility list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7854
+#: title/pc5_ui.c:7852
 msgid "Reset Windows"
 msgstr ""
 
-#: title/pc5_ui.c:7855
+#: title/pc5_ui.c:7853
 msgid ""
 "Makes its Windows new, as a fresh install's; its files, saves and settings "
 "stay"
@@ -4033,24 +4029,24 @@ msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7859 title/pc5_ui.c:9588 title/pc5_ui.c:9616
+#: title/pc5_ui.c:7857 title/pc5_ui.c:9585 title/pc5_ui.c:9613
 msgid "Uninstall"
 msgstr "Hapus instalan"
 
-#: title/pc5_ui.c:7860
+#: title/pc5_ui.c:7858
 msgid "Deletes the game, or keeps its saves for later"
 msgstr "Menghapus game, atau mempertahankan data simpanannya untuk nanti"
 
-#: title/pc5_ui.c:7873
+#: title/pc5_ui.c:7871
 msgid "What the game sees when you play with the controller."
 msgstr "Apa yang dilihat game saat Anda bermain dengan kontroler."
 
-#: title/pc5_ui.c:7874
+#: title/pc5_ui.c:7872
 msgid "Xbox controller: what most PC games expect. Try this first."
 msgstr ""
 "Kontroler Xbox: yang diharapkan sebagian besar game PC. Coba ini dulu."
 
-#: title/pc5_ui.c:7875
+#: title/pc5_ui.c:7873
 msgid ""
 "DualSense: a PS5 controller plugged into a PC, with PlayStation buttons in "
 "games that support it."
@@ -4058,7 +4054,7 @@ msgstr ""
 "DualSense: kontroler PS5 yang dicolokkan ke PC, dengan tombol PlayStation "
 "di game yang mendukungnya."
 
-#: title/pc5_ui.c:7876
+#: title/pc5_ui.c:7874
 msgid ""
 "Keyboard & mouse: for games with no controller support. The buttons press "
 "keys and the sticks move the mouse; Button mapping changes which key each "
@@ -4068,7 +4064,7 @@ msgstr ""
 "tombol keyboard dan stik menggerakkan mouse; Pemetaan tombol mengatur "
 "tombol keyboard mana yang dikirim tiap tombol."
 
-#: title/pc5_ui.c:7879
+#: title/pc5_ui.c:7877
 msgid ""
 "What each button, stick and the touchpad sends to the game with Keyboard & "
 "mouse."
@@ -4076,7 +4072,7 @@ msgstr ""
 "Apa yang dikirim setiap tombol, stik, dan touchpad ke game dengan Keyboard "
 "& mouse."
 
-#: title/pc5_ui.c:7880
+#: title/pc5_ui.c:7878
 msgid ""
 "Touchpad: One button (a click sends one key), Halves and swipes (a key for "
 "each half's click and each quick swipe up, down, left or right), or Mouse "
@@ -4087,41 +4083,41 @@ msgstr ""
 "ke atas, bawah, kiri, atau kanan), atau Mouse (jari menggerakkan penunjuk, "
 "seperti di laptop)."
 
-#: title/pc5_ui.c:7881
+#: title/pc5_ui.c:7879
 msgid "Two-finger click: PC5's on-screen keyboard, or a key of its own."
 msgstr "Klik dua jari: keyboard layar PC5, atau tombol keyboard tersendiri."
 
-#: title/pc5_ui.c:7882
+#: title/pc5_ui.c:7880
 msgid "Save as my mapping keeps your layout for every game set up after it."
 msgstr ""
 "Simpan sebagai pemetaan saya memakai tata letak Anda untuk setiap game "
 "yang disiapkan sesudahnya."
 
-#: title/pc5_ui.c:7885
+#: title/pc5_ui.c:7883
 msgid "Whether the game sees the Create button."
 msgstr ""
 
-#: title/pc5_ui.c:7886
+#: title/pc5_ui.c:7884
 msgid ""
 "Sent: the game sees it, as Back (Select) on an Xbox controller or as "
 "Create on a DualSense."
 msgstr ""
 
-#: title/pc5_ui.c:7887
+#: title/pc5_ui.c:7885
 msgid ""
 "Not sent: the game never sees it, so taking a screenshot with the PS5's "
 "Create button doesn't press anything in the game."
 msgstr ""
 
-#: title/pc5_ui.c:7890
+#: title/pc5_ui.c:7888
 msgid "Whether the mouse pointer shows over the game."
 msgstr "Apakah penunjuk mouse tampil di atas game."
 
-#: title/pc5_ui.c:7891
+#: title/pc5_ui.c:7889
 msgid "Normal: the game decides, as on a PC."
 msgstr "Normal: game yang menentukan, seperti di PC."
 
-#: title/pc5_ui.c:7892
+#: title/pc5_ui.c:7890
 msgid ""
 "Auto-hide: hidden after 5 seconds without moving or clicking, for a game "
 "that leaves it on the screen."
@@ -4129,7 +4125,7 @@ msgstr ""
 "Sembunyi otomatis: disembunyikan setelah 5 detik tanpa digerakkan atau "
 "diklik, untuk game yang membiarkannya di layar."
 
-#: title/pc5_ui.c:7895
+#: title/pc5_ui.c:7893
 msgid ""
 "How the game's pictures are made on the console. Auto is right for almost "
 "every game; the others are for a game that won't start or shows a wrong "
@@ -4138,7 +4134,7 @@ msgstr ""
 "Cara gambar game dibuat di konsol. Otomatis cocok untuk hampir semua game; "
 "yang lain untuk game yang tidak mau jalan atau gambarnya salah."
 
-#: title/pc5_ui.c:7897
+#: title/pc5_ui.c:7895
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto."
@@ -4146,14 +4142,14 @@ msgstr ""
 "Alternatif: cara lain untuk menggambar game. Coba jika gambarnya salah "
 "dengan Otomatis."
 
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7896
 msgid ""
 "2D only: for a 2D game that flickers or shows only part of its screen."
 msgstr ""
 "Hanya 2D: untuk game 2D yang berkedip atau hanya menampilkan sebagian "
 "layarnya."
 
-#: title/pc5_ui.c:7900
+#: title/pc5_ui.c:7898
 msgid ""
 "Alternative: slower than Auto. Try it if the game won't start or its "
 "picture is wrong."
@@ -4161,18 +4157,18 @@ msgstr ""
 "Alternatif: lebih lambat dari Otomatis. Coba jika game tidak mau jalan "
 "atau gambarnya salah."
 
-#: title/pc5_ui.c:7902
+#: title/pc5_ui.c:7900
 msgid ""
 "Auto: OpenGL is ready for the game in case it asks for it while it runs."
 msgstr ""
 
-#: title/pc5_ui.c:7903
+#: title/pc5_ui.c:7901
 msgid ""
 "Windows only: without OpenGL. Try it if the game starts or draws worse "
 "with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:7905
+#: title/pc5_ui.c:7903
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto. Some mods need it."
@@ -4180,16 +4176,16 @@ msgstr ""
 "Alternatif: cara lain untuk menggambar game. Coba jika gambarnya salah "
 "dengan Otomatis. Beberapa mod memerlukannya."
 
-#: title/pc5_ui.c:7906
+#: title/pc5_ui.c:7904
 msgid "Compatibility (slow): the slowest, but it starts the most games."
 msgstr ""
 "Kompatibel (lambat): paling lambat, tapi paling banyak game bisa jalan."
 
-#: title/pc5_ui.c:7908
+#: title/pc5_ui.c:7906
 msgid "Choose the row to see each one with what it does."
 msgstr "Pilih barisnya untuk melihat tiap pilihan beserta fungsinya."
 
-#: title/pc5_ui.c:7911
+#: title/pc5_ui.c:7909
 msgid ""
 "Makes extra frames between the game's own, so movement looks smoother. It "
 "can add a little delay to the controls."
@@ -4197,11 +4193,11 @@ msgstr ""
 "Membuat frame tambahan di antara frame game sendiri, agar gerakan terlihat "
 "lebih mulus. Bisa menambah sedikit jeda pada kontrol."
 
-#: title/pc5_ui.c:7912
+#: title/pc5_ui.c:7910
 msgid "30 → 60 fps: the game is held at 30 fps and shown at 60."
 msgstr "30 → 60 fps: game ditahan di 30 fps dan ditampilkan di 60."
 
-#: title/pc5_ui.c:7913
+#: title/pc5_ui.c:7911
 msgid ""
 "60 → 120 fps: held at 60 and shown at 120, on a 120 Hz TV with 120 Hz "
 "output on in Settings."
@@ -4209,7 +4205,7 @@ msgstr ""
 "60 → 120 fps: ditahan di 60 dan ditampilkan di 120, di TV 120 Hz dengan "
 "Output 120 Hz aktif di Pengaturan."
 
-#: title/pc5_ui.c:7914
+#: title/pc5_ui.c:7912
 msgid ""
 "40 → 120 fps: held at 40, two frames made between each two, for a game "
 "that can't hold 60."
@@ -4217,29 +4213,29 @@ msgstr ""
 "40 → 120 fps: ditahan di 40, dua frame dibuat di antara tiap dua, untuk "
 "game yang tidak bisa bertahan di 60."
 
-#: title/pc5_ui.c:7917
+#: title/pc5_ui.c:7915
 msgid ""
 "Holds the game to a steady frame rate. A game that jumps between fast and "
 "slow feels smoother kept at a rate it can always reach."
 msgstr ""
 
-#: title/pc5_ui.c:7918
+#: title/pc5_ui.c:7916
 msgid "30 fps: for a demanding game that can't hold 60."
 msgstr ""
 
-#: title/pc5_ui.c:7919
+#: title/pc5_ui.c:7917
 msgid ""
 "40 or 60 fps: with 120 Hz output on in Settings and a TV that takes it, "
 "where 40 is shown evenly."
 msgstr ""
 
-#: title/pc5_ui.c:7920
+#: title/pc5_ui.c:7918
 msgid ""
 "It works on games drawn with DirectX, OpenGL or Vulkan. It is off while "
 "Frame generation is on."
 msgstr ""
 
-#: title/pc5_ui.c:7923
+#: title/pc5_ui.c:7921
 msgid ""
 "The size the game is drawn at. The console always shows 4K, so a smaller "
 "picture is scaled up."
@@ -4247,24 +4243,24 @@ msgstr ""
 "Ukuran game digambar. Konsol selalu menampilkan 4K, jadi gambar yang lebih "
 "kecil diperbesar."
 
-#: title/pc5_ui.c:7924
+#: title/pc5_ui.c:7922
 msgid "1080p: the fastest, and right for most games."
 msgstr "1080p: paling cepat, dan tepat untuk sebagian besar game."
 
-#: title/pc5_ui.c:7925
+#: title/pc5_ui.c:7923
 msgid "1440p: sharper, but slower."
 msgstr "1440p: lebih tajam, tapi lebih lambat."
 
-#: title/pc5_ui.c:7926
+#: title/pc5_ui.c:7924
 msgid ""
 "4K: the sharpest, four times the work of 1080p: only for light games."
 msgstr "4K: paling tajam, empat kali kerja 1080p: hanya untuk game ringan."
 
-#: title/pc5_ui.c:7929
+#: title/pc5_ui.c:7927
 msgid "The shape of the picture on the TV."
 msgstr "Bentuk gambar di TV."
 
-#: title/pc5_ui.c:7930
+#: title/pc5_ui.c:7928
 msgid ""
 "Keep: the picture's own shape. An older 4:3 game gets black bars at the "
 "sides."
@@ -4272,22 +4268,22 @@ msgstr ""
 "Pertahankan: bentuk asli gambar. Game lama 4:3 mendapat bilah hitam di "
 "sisi."
 
-#: title/pc5_ui.c:7931
+#: title/pc5_ui.c:7929
 msgid "Stretch: fills the whole screen, so a 4:3 picture gets wider."
 msgstr ""
 "Rentangkan: memenuhi seluruh layar, jadi gambar 4:3 jadi lebih lebar."
 
-#: title/pc5_ui.c:7934
+#: title/pc5_ui.c:7932
 msgid "How much memory an older 32-bit game may use."
 msgstr "Berapa banyak memori yang boleh dipakai game 32-bit lama."
 
-#: title/pc5_ui.c:7935
+#: title/pc5_ui.c:7933
 msgid "Auto: as on Windows, 4 GB for a game made for it, otherwise 2 GB."
 msgstr ""
 "Otomatis: seperti di Windows, 4 GB untuk game yang dibuat untuk itu, "
 "selain itu 2 GB."
 
-#: title/pc5_ui.c:7936
+#: title/pc5_ui.c:7934
 msgid ""
 "4 GB: for a game that runs out of memory, often with big mods. Set it back "
 "to Auto if the game misbehaves."
@@ -4295,7 +4291,7 @@ msgstr ""
 "4 GB: untuk game yang kehabisan memori, sering dengan mod besar. "
 "Kembalikan ke Otomatis jika game bermasalah."
 
-#: title/pc5_ui.c:7939
+#: title/pc5_ui.c:7937
 msgid ""
 "How much graphics memory the game is told the console has. The PS5's "
 "memory is shared by the game and its graphics, so more for graphics leaves "
@@ -4305,7 +4301,7 @@ msgstr ""
 "dibagi antara game dan grafisnya, jadi lebih banyak untuk grafis berarti "
 "lebih sedikit untuk game."
 
-#: title/pc5_ui.c:7941
+#: title/pc5_ui.c:7939
 msgid ""
 "512 MB or 1 GB: less for textures, more for the game, for one that runs "
 "out of memory."
@@ -4313,14 +4309,14 @@ msgstr ""
 "512 MB atau 1 GB: lebih sedikit untuk tekstur, lebih banyak untuk game, "
 "jika memorinya habis."
 
-#: title/pc5_ui.c:7942
+#: title/pc5_ui.c:7940
 msgid ""
 "Auto: 2 GB at most, so older games don't get confused by a large number."
 msgstr ""
 "Otomatis: paling banyak 2 GB, agar game lama tidak bingung dengan angka "
 "besar."
 
-#: title/pc5_ui.c:7943
+#: title/pc5_ui.c:7941
 msgid ""
 "3 GB or Maximum: for a game that says there is too little. Set it back to "
 "Auto if it misbehaves."
@@ -4328,7 +4324,7 @@ msgstr ""
 "3 GB atau Maksimum: untuk game yang melihat terlalu sedikit. Kembalikan ke "
 "Otomatis jika bermasalah."
 
-#: title/pc5_ui.c:7945
+#: title/pc5_ui.c:7943
 msgid ""
 "2 GB or 3 GB: less for textures, more for the game, for one that runs out "
 "of memory."
@@ -4336,11 +4332,11 @@ msgstr ""
 "2 GB atau 3 GB: lebih sedikit untuk tekstur, lebih banyak untuk game, jika "
 "memorinya habis."
 
-#: title/pc5_ui.c:7946
+#: title/pc5_ui.c:7944
 msgid "Auto: 4 GB, room for both."
 msgstr "Otomatis: 4 GB, cukup untuk keduanya."
 
-#: title/pc5_ui.c:7947
+#: title/pc5_ui.c:7945
 msgid ""
 "5 GB or 6 GB: more for textures. Set it back to Auto if the game runs out "
 "of memory."
@@ -4348,7 +4344,7 @@ msgstr ""
 "5 GB atau 6 GB: lebih banyak untuk tekstur. Kembalikan ke Otomatis jika "
 "game kehabisan memori."
 
-#: title/pc5_ui.c:7948
+#: title/pc5_ui.c:7946
 msgid ""
 "Maximum: all of it, only for a game that won't start because it sees too "
 "little."
@@ -4356,15 +4352,15 @@ msgstr ""
 "Maksimum: semuanya, hanya untuk game yang tidak mau jalan karena melihat "
 "terlalu sedikit."
 
-#: title/pc5_ui.c:7952
+#: title/pc5_ui.c:7950
 msgid "How many speakers the game is told the console has."
 msgstr "Berapa speaker yang dikatakan kepada game dimiliki konsol."
 
-#: title/pc5_ui.c:7953
+#: title/pc5_ui.c:7951
 msgid "Stereo: two, right for a TV or headphones."
 msgstr "Stereo: dua, untuk TV atau headphone."
 
-#: title/pc5_ui.c:7954
+#: title/pc5_ui.c:7952
 msgid ""
 "5.1 or 7.1: the game plays each sound on its own speaker of a surround "
 "system, and the PS5 sends it on as it does its own games' sound."
@@ -4372,22 +4368,22 @@ msgstr ""
 "5.1 atau 7.1: game memutar tiap suara di speakernya sendiri pada sistem "
 "surround, dan PS5 meneruskannya seperti suara game-nya sendiri."
 
-#: title/pc5_ui.c:7955
+#: title/pc5_ui.c:7953
 msgid ""
 "If the game is silent or plays only from the front, set it back to Stereo."
 msgstr ""
 "Jika game senyap atau hanya terdengar dari depan, kembalikan ke Stereo."
 
-#: title/pc5_ui.c:7958
+#: title/pc5_ui.c:7956
 msgid ""
 "Changes how the game's work is shared out on the console's processor."
 msgstr "Mengubah cara pekerjaan game dibagi di prosesor konsol."
 
-#: title/pc5_ui.c:7959
+#: title/pc5_ui.c:7957
 msgid "Off: the fastest for most games."
 msgstr "Nonaktif: paling cepat untuk sebagian besar game."
 
-#: title/pc5_ui.c:7960
+#: title/pc5_ui.c:7958
 msgid ""
 "On: the game's work takes turns, as on a PC. Try it if the game freezes, "
 "stutters or hangs while loading; it can be a little slower."
@@ -4395,62 +4391,59 @@ msgstr ""
 "Aktif: pekerjaan game bergiliran, seperti di PC. Coba jika game macet, "
 "tersendat, atau tertahan saat memuat; bisa sedikit lebih lambat."
 
-#: title/pc5_ui.c:7963
+#: title/pc5_ui.c:7961
 msgid "Limits how many processor cores the game is told the console has."
 msgstr ""
 
-#: title/pc5_ui.c:7964
+#: title/pc5_ui.c:7962
 msgid "All: every core, right for most games."
 msgstr ""
 
-#: title/pc5_ui.c:7965
+#: title/pc5_ui.c:7963
 msgid ""
 "4, 6 or 8: try 4 for a game that hangs on a black screen or runs badly "
 "with all cores, such as SP Football Life 2027."
 msgstr ""
 
-#: title/pc5_ui.c:7968
+#: title/pc5_ui.c:7966
 msgid ""
 "A few games skip Windows' usual functions and call the system directly, as "
 "SP Football Life 2027 does. The console refuses those calls."
 msgstr ""
 
-#: title/pc5_ui.c:7969
+#: title/pc5_ui.c:7967
 msgid ""
 "On: PC5 passes them on, so such a game can start. It needs kstuff-ng with "
 "SUD; with other kstuff it changes nothing."
 msgstr ""
 
-#: title/pc5_ui.c:7970
+#: title/pc5_ui.c:7968
 msgid ""
 "It also sends the game's other calls a longer way, so leave it Off for a "
 "game that doesn't need it."
 msgstr ""
 
-#: title/pc5_ui.c:7973
+#: title/pc5_ui.c:7971
 msgid ""
 "A game opens its data files as if they were memory. On the console that "
 "can stall for minutes, and the game stays on its loading screen, as Path "
 "of Exile 2 did."
 msgstr ""
 
-#: title/pc5_ui.c:7974
+#: title/pc5_ui.c:7972
 msgid ""
 "On: its data files of up to 128 MB that it only reads are copied into "
-"memory instead. Try it for a game that hangs while loading."
+"memory instead. Path of Exile 2 needs it; try it for a game that hangs "
+"while loading."
 msgstr ""
 
-#: title/pc5_ui.c:7975
+#: title/pc5_ui.c:7973
 msgid ""
 "It uses more memory, and the copy doesn't see changes the game writes to a "
-"file later."
+"file later, so leave it Off for a game that runs."
 msgstr ""
 
 #: title/pc5_ui.c:7976
-msgid "Auto: On for the games PC5 knows need it, Off for the rest."
-msgstr ""
-
-#: title/pc5_ui.c:7979
 msgid ""
 "Many PC games need Steam running to start. The console has no Steam, so "
 "PC5 stands in for it."
@@ -4458,11 +4451,11 @@ msgstr ""
 "Banyak game PC perlu Steam berjalan agar bisa mulai. Konsol tidak punya "
 "Steam, jadi PC5 menggantikannya."
 
-#: title/pc5_ui.c:7980
+#: title/pc5_ui.c:7977
 msgid "Auto: the game starts as if Steam were running, offline."
 msgstr "Otomatis: game mulai seolah Steam sedang berjalan, secara offline."
 
-#: title/pc5_ui.c:7981
+#: title/pc5_ui.c:7978
 msgid ""
 "Off: the game's own Steam files are used. It won't find Steam and may not "
 "start; only for a game that misbehaves with Auto."
@@ -4471,171 +4464,171 @@ msgstr ""
 "menemukan Steam dan mungkin tidak mau jalan; hanya untuk game yang "
 "bermasalah dengan Otomatis."
 
-#: title/pc5_ui.c:7984
+#: title/pc5_ui.c:7981
 msgid ""
 "Lets supported Steam multiplayer games sign in online using your Steam "
 "account in PC5, without running steam.exe."
 msgstr ""
 
-#: title/pc5_ui.c:7985
+#: title/pc5_ui.c:7982
 msgid ""
 "Off: stays offline with the Steam emulator (fastest startup, keeps offline "
 "saves untouched)."
 msgstr ""
 
-#: title/pc5_ui.c:7986
+#: title/pc5_ui.c:7983
 msgid ""
 "On: connects to Steam while the game runs and issues real Valve Auth "
 "Session Tickets. Requires Steam sign-in in PC5."
 msgstr ""
 
-#: title/pc5_ui.c:7989
+#: title/pc5_ui.c:7986
 msgid ""
 "A player who got this game running put their settings in the game "
 "compatibility list (Report it works)."
 msgstr ""
 
-#: title/pc5_ui.c:7990
+#: title/pc5_ui.c:7987
 msgid ""
 "Choose it to see what they changed, and use the same settings. The game's "
 "other settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:7993
+#: title/pc5_ui.c:7990
 msgid ""
 "Makes the game's Windows new, as a fresh install has it. Use it when a "
 "game that used to work stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:7994
+#: title/pc5_ui.c:7991
 msgid ""
 "What stays: the game's files, its saves in its Windows user folders "
 "(AppData, Documents, Saved Games) and PC5's settings for it."
 msgstr ""
 
-#: title/pc5_ui.c:7995
+#: title/pc5_ui.c:7992
 msgid ""
 "What goes back to its default: the Windows settings the game kept in the "
 "registry. Some games keep options or saves there; the old registry is kept "
 "in the game's pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:8057
+#: title/pc5_ui.c:8054
 msgid "About"
 msgstr "Info"
 
-#: title/pc5_ui.c:8057 title/pc5_ui.c:8832
+#: title/pc5_ui.c:8054 title/pc5_ui.c:8829
 msgid "Receive from phone"
 msgstr "Terima dari ponsel"
 
-#: title/pc5_ui.c:8085
+#: title/pc5_ui.c:8082
 msgid "Touchpad + OPTIONS for 2 s still leaves the game"
 msgstr "Touchpad + OPTIONS selama 2 detik tetap keluar dari game"
 
-#: title/pc5_ui.c:8087
+#: title/pc5_ui.c:8084
 msgid "Two fingers: PC5's on-screen keyboard, or a key of its own"
 msgstr "Dua jari: keyboard layar PC5, atau tombol keyboard tersendiri"
 
-#: title/pc5_ui.c:8090
+#: title/pc5_ui.c:8087
 msgid "A key for each half's click and each quick swipe"
 msgstr "Satu tombol keyboard untuk klik tiap separuh dan tiap usapan cepat"
 
-#: title/pc5_ui.c:8091
+#: title/pc5_ui.c:8088
 msgid "A finger moves the pointer; a click sends its key"
 msgstr "Jari menggerakkan penunjuk; klik mengirim tombolnya"
 
-#: title/pc5_ui.c:8092
+#: title/pc5_ui.c:8089
 msgid "The whole touchpad is one button"
 msgstr "Seluruh touchpad menjadi satu tombol"
 
-#: title/pc5_ui.c:8102
+#: title/pc5_ui.c:8099
 msgid "Right stick"
 msgstr "Stik kanan"
 
-#: title/pc5_ui.c:8102
+#: title/pc5_ui.c:8099
 msgid "Left stick"
 msgstr "Stik kiri"
 
-#: title/pc5_ui.c:8110
+#: title/pc5_ui.c:8107
 msgid "Pointer speed"
 msgstr "Kecepatan penunjuk"
 
 #. which picture is shown: 3 of 12.
-#: title/pc5_ui.c:8111 title/pc5_ui.c:8305 title/pc5_ui.c:8970
+#: title/pc5_ui.c:8108 title/pc5_ui.c:8302 title/pc5_ui.c:8967
 #, c-format
 msgid "%d of %d"
 msgstr "%d dari %d"
 
-#: title/pc5_ui.c:8114
+#: title/pc5_ui.c:8111
 msgid "Slow pointer button"
 msgstr "Tombol penunjuk lambat"
 
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:8118
+#: title/pc5_ui.c:8115
 msgid "    Slower by"
 msgstr "    Lebih lambat"
 
-#: title/pc5_ui.c:8123
+#: title/pc5_ui.c:8120
 msgid "Click"
 msgstr "Klik"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8126
+#: title/pc5_ui.c:8123
 msgid "Slows the pointer"
 msgstr "Memperlambat"
 
-#: title/pc5_ui.c:8128
+#: title/pc5_ui.c:8125
 msgid "On-screen keyboard"
 msgstr "Keyboard layar"
 
-#: title/pc5_ui.c:8136
+#: title/pc5_ui.c:8133
 msgid "Reset to default"
 msgstr "Atur ulang ke bawaan"
 
-#: title/pc5_ui.c:8139
+#: title/pc5_ui.c:8136
 msgid "Save as my mapping"
 msgstr "Simpan sebagai pemetaan saya"
 
-#: title/pc5_ui.c:8142
+#: title/pc5_ui.c:8139
 msgid "Use my mapping"
 msgstr "Pakai pemetaan saya"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8154
+#: title/pc5_ui.c:8151
 msgid "Choose a key"
 msgstr "Pilih tombol"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8154 title/pc5_ui.c:9679
+#: title/pc5_ui.c:8151 title/pc5_ui.c:9676
 msgid "Reset"
 msgstr "Atur ulang"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:8155 title/pc5_ui.c:9200 title/pc5_ui.c:9271
+#: title/pc5_ui.c:8152 title/pc5_ui.c:9197 title/pc5_ui.c:9268
 msgid "Save"
 msgstr "Simpan"
 
-#: title/pc5_ui.c:8155
+#: title/pc5_ui.c:8152
 msgid "Use"
 msgstr "Pakai"
 
-#: title/pc5_ui.c:8176
+#: title/pc5_ui.c:8173
 #, c-format
 msgid "What %s sends"
 msgstr "Yang dikirim %s"
 
-#: title/pc5_ui.c:8194
+#: title/pc5_ui.c:8191
 msgid "The usual way for older games like this one, with their 2D and 3D."
 msgstr "Cara biasa untuk game lama seperti ini, dengan 2D dan 3D-nya."
 
-#: title/pc5_ui.c:8195
+#: title/pc5_ui.c:8192
 msgid ""
 "Draws as Windows programs do, with OpenGL ready in case the game asks for "
 "it. Leave it here unless the game won't start or its picture is wrong."
 msgstr ""
 
-#: title/pc5_ui.c:8196
+#: title/pc5_ui.c:8193
 msgid ""
 "The fastest, and what most games want. Leave it here unless the game won't "
 "start or its picture is wrong."
@@ -4643,13 +4636,13 @@ msgstr ""
 "Paling cepat, dan yang diinginkan sebagian besar game. Biarkan saja, "
 "kecuali game tidak mau jalan atau gambarnya salah."
 
-#: title/pc5_ui.c:8198
+#: title/pc5_ui.c:8195
 msgid ""
 "Draws as Windows programs do, without OpenGL. For a game that starts or "
 "draws worse with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8200
+#: title/pc5_ui.c:8197
 msgid ""
 "Another way to draw the game, slower than Auto. Try it if the game won't "
 "start or its picture is wrong."
@@ -4657,7 +4650,7 @@ msgstr ""
 "Cara lain untuk menggambar game, lebih lambat dari Otomatis. Coba jika "
 "game tidak mau jalan atau gambarnya salah."
 
-#: title/pc5_ui.c:8202
+#: title/pc5_ui.c:8199
 msgid ""
 "Draws everything in 2D, the way ordinary Windows programs are drawn. For a "
 "2D game that flickers or shows only part of its screen; a game with 3D "
@@ -4667,7 +4660,7 @@ msgstr ""
 "Untuk game 2D yang berkedip atau hanya menampilkan sebagian layarnya; game "
 "dengan adegan 3D tidak akan jalan dengan ini."
 
-#: title/pc5_ui.c:8204
+#: title/pc5_ui.c:8201
 msgid ""
 "Another way to draw the game. Try it if the picture is wrong with Auto; "
 "faster than Compatibility. Some mods need it."
@@ -4675,7 +4668,7 @@ msgstr ""
 "Cara lain untuk menggambar game. Coba jika gambarnya salah dengan "
 "Otomatis; lebih cepat dari Kompatibel. Beberapa mod memerlukannya."
 
-#: title/pc5_ui.c:8205
+#: title/pc5_ui.c:8202
 msgid ""
 "The slowest, but it starts the most games. Try it if the game won't start "
 "with the others."
@@ -4683,16 +4676,16 @@ msgstr ""
 "Paling lambat, tapi paling banyak game bisa jalan. Coba jika game tidak "
 "mau jalan dengan yang lain."
 
-#: title/pc5_ui.c:8226
+#: title/pc5_ui.c:8223
 #, c-format
 msgid "The game uses %s"
 msgstr "Game memakai %s"
 
-#: title/pc5_ui.c:8238
+#: title/pc5_ui.c:8235
 msgid "In use"
 msgstr "Dipakai"
 
-#: title/pc5_ui.c:8258
+#: title/pc5_ui.c:8255
 msgid ""
 "PC5 runs your PC games with prospero-win: Wine, DXVK for Direct3D 8 to 11, "
 "VKD3D-Proton for Direct3D 12, and Mesa (RADV for Vulkan, Zink for OpenGL)."
@@ -4701,7 +4694,7 @@ msgstr ""
 "Direct3D 8 hingga 11, VKD3D-Proton untuk Direct3D 12, dan Mesa (RADV untuk "
 "Vulkan, Zink untuk OpenGL)."
 
-#: title/pc5_ui.c:8260
+#: title/pc5_ui.c:8257
 msgid ""
 "Covers come from Steam, GOG, PCGamingWiki and Wikidata, and SteamGridDB "
 "with your key. No game is part of PC5."
@@ -4709,232 +4702,232 @@ msgstr ""
 "Sampul berasal dari Steam, GOG, PCGamingWiki, dan Wikidata, serta "
 "SteamGridDB dengan kunci Anda. Tidak ada game yang termasuk dalam PC5."
 
-#: title/pc5_ui.c:8261
+#: title/pc5_ui.c:8258
 msgid "Free software under the GNU GPL 3.0 or later."
 msgstr "Perangkat lunak bebas di bawah GNU GPL 3.0 atau yang lebih baru."
 
 #. About PC5: the version (2.0.7 · PPSA11018).
-#: title/pc5_ui.c:8270
+#: title/pc5_ui.c:8267
 #, c-format
 msgid "version %s"
 msgstr "versi %s"
 
-#: title/pc5_ui.c:8276
+#: title/pc5_ui.c:8273
 msgid "Like PC5?"
 msgstr "Suka PC5?"
 
-#: title/pc5_ui.c:8279
+#: title/pc5_ui.c:8276
 msgid "Buy me a coffee"
 msgstr "Traktir saya kopi"
 
-#: title/pc5_ui.c:8283
+#: title/pc5_ui.c:8280
 #, c-format
 msgid "Games are kept in %.150s"
 msgstr "Game disimpan di %.150s"
 
-#: title/pc5_ui.c:8287
+#: title/pc5_ui.c:8284
 #, c-format
 msgid "%s free on the console"
 msgstr "%s kosong di konsol"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8353
+#: title/pc5_ui.c:8350
 msgid "Installer · INSTALL folder"
 msgstr ""
 
-#: title/pc5_ui.c:8353
+#: title/pc5_ui.c:8350
 msgid "INSTALL folder"
 msgstr "Folder INSTALL"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8355
+#: title/pc5_ui.c:8352
 #, c-format
 msgid "Installer · INSTALL folder, %.20s"
 msgstr ""
 
-#: title/pc5_ui.c:8355
+#: title/pc5_ui.c:8352
 #, c-format
 msgid "INSTALL folder, %.20s"
 msgstr "Folder INSTALL, %.20s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8356
+#: title/pc5_ui.c:8353
 #, c-format
 msgid "Installer · USB drive %d"
 msgstr ""
 
-#: title/pc5_ui.c:8371
+#: title/pc5_ui.c:8368
 msgid "No program found: it will be skipped"
 msgstr "Tidak ada program: akan dilewati"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8375
+#: title/pc5_ui.c:8372
 #, c-format
 msgid "%s · %d-bit · %s · %s"
 msgstr "%s · %d-bit · %s · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8388
+#: title/pc5_ui.c:8385
 #, c-format
 msgid "%d-bit · %s · %s%s"
 msgstr "%d-bit · %s · %s%s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8389 title/pc5_ui.c:8407
+#: title/pc5_ui.c:8386 title/pc5_ui.c:8404
 msgid " · chosen"
 msgstr " · dipilih"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8390
+#: title/pc5_ui.c:8387
 msgid " · offered at Play"
 msgstr " · ditawarkan saat Main"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8406 title/pc5_ui.c:8484
+#: title/pc5_ui.c:8403 title/pc5_ui.c:8481
 #, c-format
 msgid "%d-bit · %s"
 msgstr "%d-bit · %s"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8421
+#: title/pc5_ui.c:8418
 msgid "Jan"
 msgstr "Jan"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8421
+#: title/pc5_ui.c:8418
 msgid "Feb"
 msgstr "Feb"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8421
+#: title/pc5_ui.c:8418
 msgid "Mar"
 msgstr "Mar"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8421
+#: title/pc5_ui.c:8418
 msgid "Apr"
 msgstr "Apr"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8421
+#: title/pc5_ui.c:8418
 msgid "May"
 msgstr "Mei"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8421
+#: title/pc5_ui.c:8418
 msgid "Jun"
 msgstr "Jun"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8422
+#: title/pc5_ui.c:8419
 msgid "Jul"
 msgstr "Jul"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8422
+#: title/pc5_ui.c:8419
 msgid "Aug"
 msgstr "Agu"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8422
+#: title/pc5_ui.c:8419
 msgid "Sep"
 msgstr "Sep"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8422
+#: title/pc5_ui.c:8419
 msgid "Oct"
 msgstr "Okt"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8422
+#: title/pc5_ui.c:8419
 msgid "Nov"
 msgstr "Nov"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8422
+#: title/pc5_ui.c:8419
 msgid "Dec"
 msgstr "Des"
 
-#: title/pc5_ui.c:8424
+#: title/pc5_ui.c:8421
 #, c-format
 msgid "Saves of %s"
 msgstr "Data simpanan %s"
 
 #. the day, the month (Jan to Dec, translated on their own) and the year: put them in your order with %1$d, %2$s, %3$d.
-#: title/pc5_ui.c:8433
+#: title/pc5_ui.c:8430
 #, c-format
 msgid "Kept %d %s %d; installing it again puts them back"
 msgstr "Dipertahankan %d %s %d; menginstalnya lagi akan mengembalikannya"
 
-#: title/pc5_ui.c:8436
+#: title/pc5_ui.c:8433
 msgid "Kept when it was uninstalled; installing it again puts them back"
 msgstr ""
 "Dipertahankan saat instalannya dihapus; menginstalnya lagi akan "
 "mengembalikannya"
 
-#: title/pc5_ui.c:8472
+#: title/pc5_ui.c:8469
 #, c-format
 msgid "Cover %d of %d"
 msgstr "Sampul %d dari %d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8473
+#: title/pc5_ui.c:8470
 #, c-format
 msgid "Made from the game's icon · %d of %d"
 msgstr "Dibuat dari ikon game · %d dari %d"
 
-#: title/pc5_ui.c:8481
+#: title/pc5_ui.c:8478
 msgid "Program"
 msgstr "Program"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8482
+#: title/pc5_ui.c:8479
 msgid "none found"
 msgstr "tidak ditemukan"
 
-#: title/pc5_ui.c:8483
+#: title/pc5_ui.c:8480
 msgid "Runs as"
 msgstr "Berjalan sebagai"
 
-#: title/pc5_ui.c:8488
+#: title/pc5_ui.c:8485
 #, c-format
 msgid "%s in %u file"
 msgstr "%s dalam %u file"
 
-#: title/pc5_ui.c:8488
+#: title/pc5_ui.c:8485
 #, c-format
 msgid "%s in %u files"
 msgstr "%s dalam %u file"
 
-#: title/pc5_ui.c:8489
+#: title/pc5_ui.c:8486
 msgid "Space"
 msgstr "Ruang"
 
-#: title/pc5_ui.c:8493
+#: title/pc5_ui.c:8490
 #, c-format
 msgid "%s free after installing"
 msgstr "%s kosong setelah instal"
 
-#: title/pc5_ui.c:8493
+#: title/pc5_ui.c:8490
 #, c-format
 msgid "not enough: %s free"
 msgstr "tidak cukup: %s kosong"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8495
+#: title/pc5_ui.c:8492
 msgid "unknown"
 msgstr "tidak diketahui"
 
-#: title/pc5_ui.c:8508
+#: title/pc5_ui.c:8505
 #, c-format
 msgid ""
 "This copy has %s, which its store doesn't ship. Games with it often close "
 "before starting: try a copy as its store ships it."
 msgstr ""
 
-#: title/pc5_ui.c:8514
+#: title/pc5_ui.c:8511
 msgid ""
 "A .NET program: PC5 sets up what it needs the first time a .NET game "
 "starts."
@@ -4942,7 +4935,7 @@ msgstr ""
 "Program .NET: PC5 menyiapkan yang dibutuhkannya saat game .NET pertama "
 "kali dijalankan."
 
-#: title/pc5_ui.c:8518
+#: title/pc5_ui.c:8515
 msgid ""
 "The game is copied once and checked, to the console or, with a USB drive "
 "plugged in, to its PC5 folder. Whether a game runs is only known by trying "
@@ -4953,36 +4946,36 @@ msgstr ""
 "dengan mencobanya."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8522 title/pc5_ui.c:8818
+#: title/pc5_ui.c:8519 title/pc5_ui.c:8815
 msgid "Done"
 msgstr "Selesai"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8523 title/pc5_ui.c:9004
+#: title/pc5_ui.c:8520 title/pc5_ui.c:9001
 msgid "Other covers"
 msgstr "Sampul lain"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8534 title/pc5_ui.c:8550
+#: title/pc5_ui.c:8531 title/pc5_ui.c:8547
 msgid "Look again"
 msgstr "Cari lagi"
 
-#: title/pc5_ui.c:8535
+#: title/pc5_ui.c:8532
 #, c-format
 msgid "Update %s from USB"
 msgstr "Perbarui %s dari USB"
 
-#: title/pc5_ui.c:8535 title/pc5_ui.c:9411 title/pc5_ui.c:9482
-#: title/pc5_ui.c:9597 title/pc5_ui.c:9632 title/pc5_ui.c:9673
-#: title/pc5_ui.c:9748
+#: title/pc5_ui.c:8532 title/pc5_ui.c:9408 title/pc5_ui.c:9479
+#: title/pc5_ui.c:9594 title/pc5_ui.c:9629 title/pc5_ui.c:9670
+#: title/pc5_ui.c:9745
 msgid "the game"
 msgstr "game ini"
 
-#: title/pc5_ui.c:8536 title/pc5_ui.c:8553
+#: title/pc5_ui.c:8533 title/pc5_ui.c:8550
 msgid "No game folders found"
 msgstr "Tidak ada folder game"
 
-#: title/pc5_ui.c:8537
+#: title/pc5_ui.c:8534
 msgid ""
 "Put the newer copy's folder (the one with the game's .exe in it) at the "
 "top of a USB drive formatted as exFAT, plug the drive into the PS5, then "
@@ -4991,26 +4984,26 @@ msgstr ""
 "Taruh folder salinan yang lebih baru (yang berisi .exe game) di tingkat "
 "teratas drive USB berformat exFAT, colokkan drive ke PS5, lalu cari lagi."
 
-#: title/pc5_ui.c:8544
+#: title/pc5_ui.c:8541
 #, c-format
 msgid "Install ticked (%d)"
 msgstr "Instal yang dicentang (%d)"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8548
+#: title/pc5_ui.c:8545
 msgid "Install one"
 msgstr "Instal satu"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8549 title/pc5_ui.c:9067
+#: title/pc5_ui.c:8546 title/pc5_ui.c:9064
 msgid "Tick"
 msgstr "Centang"
 
-#: title/pc5_ui.c:8552
+#: title/pc5_ui.c:8549
 msgid "Install games from the INSTALL folder"
 msgstr "Instal game dari folder INSTALL"
 
-#: title/pc5_ui.c:8554
+#: title/pc5_ui.c:8551
 #, fuzzy
 msgid ""
 "Put each game's folder (the one with its .exe in it), or its installer "
@@ -5020,163 +5013,163 @@ msgstr ""
 "Taruh folder setiap game (yang berisi .exe-nya) di tingkat teratas drive "
 "USB berformat exFAT, colokkan drive ke PS5, lalu cari lagi."
 
-#: title/pc5_ui.c:8569
+#: title/pc5_ui.c:8566
 msgid "Making a new Windows from PC5's template"
 msgstr ""
 
-#: title/pc5_ui.c:8570
+#: title/pc5_ui.c:8567
 #, fuzzy
 msgid "Deleting the old Windows"
 msgstr "Menghapus file lama"
 
-#: title/pc5_ui.c:8570
+#: title/pc5_ui.c:8567
 msgid "Moving the game's files, saves and settings into it"
 msgstr ""
 
-#: title/pc5_ui.c:8573
+#: title/pc5_ui.c:8570
 msgid "Putting back its saves and settings"
 msgstr "Mengembalikan data simpanan dan pengaturan"
 
-#: title/pc5_ui.c:8573
+#: title/pc5_ui.c:8570
 msgid "Setting up the game's Windows"
 msgstr "Menyiapkan Windows untuk game"
 
-#: title/pc5_ui.c:8576
+#: title/pc5_ui.c:8573
 msgid "Copying the newer version"
 msgstr "Menyalin versi yang lebih baru"
 
-#: title/pc5_ui.c:8576
+#: title/pc5_ui.c:8573
 msgid "Copying the game"
 msgstr "Menyalin game"
 
-#: title/pc5_ui.c:8577
+#: title/pc5_ui.c:8574
 msgid "Checking the copy against the USB drive"
 msgstr "Memeriksa salinan dengan drive USB"
 
-#: title/pc5_ui.c:8578 title/pc5_ui.c:8879 title/pc5_ui_gog.h:520
+#: title/pc5_ui.c:8575 title/pc5_ui.c:8876 title/pc5_ui_gog.h:520
 #: title/pc5_ui_steam.h:538
 msgid "Putting the new files in place"
 msgstr "Menaruh file baru di tempatnya"
 
-#: title/pc5_ui.c:8578 title/pc5_ui.c:8580 title/pc5_ui_gog.h:521
+#: title/pc5_ui.c:8575 title/pc5_ui.c:8577 title/pc5_ui_gog.h:521
 #: title/pc5_ui_steam.h:539
 msgid "Finishing"
 msgstr "Menyelesaikan"
 
-#: title/pc5_ui.c:8581
+#: title/pc5_ui.c:8578
 msgid "Stopping: deleting what was copied"
 msgstr "Menghentikan: menghapus yang sudah disalin"
 
-#: title/pc5_ui.c:8581
+#: title/pc5_ui.c:8578
 msgid "Deleting what was copied"
 msgstr "Menghapus yang sudah disalin"
 
-#: title/pc5_ui.c:8586
+#: title/pc5_ui.c:8583
 #, c-format
 msgid "Game %d of %d"
 msgstr "Game %d dari %d"
 
-#: title/pc5_ui.c:8589
+#: title/pc5_ui.c:8586
 #, c-format
 msgid "Resetting the Windows of %s"
 msgstr ""
 
-#: title/pc5_ui.c:8589
+#: title/pc5_ui.c:8586
 #, c-format
 msgid "Updating %s"
 msgstr "Memperbarui %s"
 
-#: title/pc5_ui.c:8589
+#: title/pc5_ui.c:8586
 #, c-format
 msgid "Installing %s"
 msgstr "Menginstal %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8592
+#: title/pc5_ui.c:8589
 #, c-format, fuzzy
 msgid "Step %d of 2 · %s"
 msgstr "Langkah %d dari 3 · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8593 title/pc5_ui.c:8888
+#: title/pc5_ui.c:8590 title/pc5_ui.c:8885
 #, c-format
 msgid "Step %d of 3 · %s"
 msgstr "Langkah %d dari 3 · %s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8607 title/pc5_ui.c:8903 title/pc5_ui.c:9868
+#: title/pc5_ui.c:8604 title/pc5_ui.c:8900 title/pc5_ui.c:9865
 msgid " · under a minute left"
 msgstr " · kurang dari semenit lagi"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8608 title/pc5_ui.c:8904 title/pc5_ui.c:9869
+#: title/pc5_ui.c:8605 title/pc5_ui.c:8901 title/pc5_ui.c:9866
 #, c-format
 msgid " · about %d min left"
 msgstr " · sekitar %d menit lagi"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8610 title/pc5_ui.c:8906 title/pc5_ui.c:9871
+#: title/pc5_ui.c:8607 title/pc5_ui.c:8903 title/pc5_ui.c:9868
 #, c-format
 msgid "%s of %s · %s/s%s"
 msgstr "%s dari %s · %s/s%s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8612 title/pc5_ui.c:8908 title/pc5_ui.c:9873
+#: title/pc5_ui.c:8609 title/pc5_ui.c:8905 title/pc5_ui.c:9870
 #, c-format
 msgid "%s of %s · measuring the speed"
 msgstr "%s dari %s · mengukur kecepatan"
 
-#: title/pc5_ui.c:8615 title/pc5_ui.c:9876
+#: title/pc5_ui.c:8612 title/pc5_ui.c:9873
 #, c-format
 msgid "%u of %u files"
 msgstr "%u dari %u file"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8619 title/pc5_ui.c:8919 title/pc5_ui.c:9256
-#: title/pc5_ui.c:9574 title/pc5_ui.c:9577 title/pc5_ui.c:9585
+#: title/pc5_ui.c:8616 title/pc5_ui.c:8916 title/pc5_ui.c:9253
+#: title/pc5_ui.c:9571 title/pc5_ui.c:9574 title/pc5_ui.c:9582
 #: title/pc5_ui_gog.h:533 title/pc5_ui_steam.h:551 title/pc5_ui_unpack.h:314
 msgid "Stop"
 msgstr "Hentikan"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8724 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:452
+#: title/pc5_ui.c:8721 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:452
 #: title/pc5_ui_steam.h:532 title/pc5_ui_unpack.h:289
 msgid "OK"
 msgstr "OK"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8724 title/pc5_ui.c:8763
+#: title/pc5_ui.c:8721 title/pc5_ui.c:8760
 msgid "Report on GitHub"
 msgstr "Lapor di GitHub"
 
-#: title/pc5_ui.c:8770
+#: title/pc5_ui.c:8767
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's game compatibility form opens, "
 "filled in with %s, PC5's version and the game's settings."
 msgstr ""
 
-#: title/pc5_ui.c:8773
+#: title/pc5_ui.c:8770
 #, c-format
 msgid ""
 "1. On your phone or computer, open %s and start a new Game compatibility "
 "discussion."
 msgstr ""
 
-#: title/pc5_ui.c:8778
+#: title/pc5_ui.c:8775
 msgid ""
 "2. Say how well it runs and anything that helped, then post it. You need a "
 "GitHub account."
 msgstr ""
 
-#: title/pc5_ui.c:8780
+#: title/pc5_ui.c:8777
 msgid ""
 "3. The game compatibility list adds it, so other players know it runs."
 msgstr ""
 
-#: title/pc5_ui.c:8786
+#: title/pc5_ui.c:8783
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's form for a new issue opens, "
@@ -5185,19 +5178,19 @@ msgstr ""
 "1. Pindai kode dengan ponsel Anda. Formulir GitHub untuk issue baru akan "
 "terbuka, terisi dengan %s, versi PC5, dan apa yang dilihat PC5."
 
-#: title/pc5_ui.c:8789
+#: title/pc5_ui.c:8786
 #, c-format
 msgid "1. On your phone or computer, open %s and choose New issue."
 msgstr "1. Di ponsel atau komputer, buka %s lalu pilih New issue."
 
-#: title/pc5_ui.c:8792
+#: title/pc5_ui.c:8789
 #, c-format
 msgid "2. Copy %s off the console, from %s/logs, as you copy files to it."
 msgstr ""
 "2. Salin %s dari konsol, dari %s/logs, dengan cara yang sama seperti Anda "
 "menyalin file ke konsol."
 
-#: title/pc5_ui.c:8796
+#: title/pc5_ui.c:8793
 msgid ""
 "3. Say what happened, attach the zip, and submit. You need a GitHub "
 "account."
@@ -5205,11 +5198,11 @@ msgstr ""
 "3. Ceritakan apa yang terjadi, lampirkan zip, lalu kirim. Anda perlu akun "
 "GitHub."
 
-#: title/pc5_ui.c:8809
+#: title/pc5_ui.c:8806
 msgid "PC5's web page"
 msgstr "Halaman web PC5"
 
-#: title/pc5_ui.c:8813
+#: title/pc5_ui.c:8810
 #, c-format
 msgid ""
 "Scan the code with your phone, or open %s in a browser on a PC on the same "
@@ -5218,7 +5211,7 @@ msgstr ""
 "Pindai kode dengan ponsel Anda, atau buka %s di browser pada PC di "
 "jaringan yang sama."
 
-#: title/pc5_ui.c:8816
+#: title/pc5_ui.c:8813
 msgid ""
 "From there: send a game's folder to install, report a problem with a game "
 "(its log and settings go with it), edit launch options and download logs. "
@@ -5228,7 +5221,7 @@ msgstr ""
 "(log dan pengaturannya ikut terkirim), ubah opsi peluncuran, dan unduh "
 "log. Bisa dipakai selama PC5 terbuka."
 
-#: title/pc5_ui.c:8837
+#: title/pc5_ui.c:8834
 msgid ""
 "Connect your phone and PS5 to the same network or phone hotspot. Scan this "
 "code and choose one file. Keep this screen open."
@@ -5236,7 +5229,7 @@ msgstr ""
 "Hubungkan ponsel dan PS5 ke jaringan yang sama atau hotspot ponsel. Pindai "
 "kode ini dan pilih satu file. Biarkan layar ini terbuka."
 
-#: title/pc5_ui.c:8840
+#: title/pc5_ui.c:8837
 msgid ""
 "This link expires after 10 minutes or when you leave. Your previous "
 "selection stays until import succeeds."
@@ -5244,32 +5237,32 @@ msgstr ""
 "Tautan ini kedaluwarsa setelah 10 menit atau saat Anda keluar. Pilihan "
 "sebelumnya tetap berlaku sampai impor berhasil."
 
-#: title/pc5_ui.c:8841
+#: title/pc5_ui.c:8838
 #, c-format
 msgid "Receiving: %u%%"
 msgstr "Menerima: %u%%"
 
-#: title/pc5_ui.c:8842
+#: title/pc5_ui.c:8839
 msgid "Waiting for a file"
 msgstr "Menunggu file"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:8845 title/pc5_ui.c:9271 title/pc5_ui.c:9307
-#: title/pc5_ui.c:9447 title/pc5_ui.c:9450 title/pc5_ui.c:9488
-#: title/pc5_ui.c:9599 title/pc5_ui.c:9612 title/pc5_ui.c:9616
-#: title/pc5_ui.c:9662 title/pc5_ui.c:9679 title/pc5_ui_gog.h:464
+#: title/pc5_ui.c:8842 title/pc5_ui.c:9268 title/pc5_ui.c:9304
+#: title/pc5_ui.c:9444 title/pc5_ui.c:9447 title/pc5_ui.c:9485
+#: title/pc5_ui.c:9596 title/pc5_ui.c:9609 title/pc5_ui.c:9613
+#: title/pc5_ui.c:9659 title/pc5_ui.c:9676 title/pc5_ui_gog.h:464
 #: title/pc5_ui_gog.h:551 title/pc5_ui_steam.h:461 title/pc5_ui_steam.h:476
 #: title/pc5_ui_steam.h:480 title/pc5_ui_steam.h:570 title/pc5_ui_unpack.h:337
 msgid "Cancel"
 msgstr "Batal"
 
-#: title/pc5_ui.c:8868
+#: title/pc5_ui.c:8865
 #, c-format
 msgid "PC5 %s is installed"
 msgstr "PC5 %s sudah diinstal"
 
-#: title/pc5_ui.c:8871
+#: title/pc5_ui.c:8868
 msgid ""
 "PC5 restarts now with the new version. Your games, saves and settings are "
 "as they were."
@@ -5278,112 +5271,112 @@ msgstr ""
 "pengaturan Anda tetap seperti semula."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8872
+#: title/pc5_ui.c:8869
 msgid "Restart PC5"
 msgstr "Mulai ulang PC5"
 
-#: title/pc5_ui.c:8877
+#: title/pc5_ui.c:8874
 msgid "Downloading it from GitHub"
 msgstr "Mengunduh dari GitHub"
 
-#: title/pc5_ui.c:8878
+#: title/pc5_ui.c:8875
 msgid "Unpacking it and checking every file"
 msgstr "Mengekstrak dan memeriksa setiap file"
 
-#: title/pc5_ui.c:8880
+#: title/pc5_ui.c:8877
 msgid "Deleting the old files"
 msgstr "Menghapus file lama"
 
-#: title/pc5_ui.c:8881
+#: title/pc5_ui.c:8878
 msgid "Asking GitHub and finding PC5's folder"
 msgstr "Menghubungi GitHub dan mencari folder PC5"
 
-#: title/pc5_ui.c:8884 title/pc5_ui.c:9239
+#: title/pc5_ui.c:8881 title/pc5_ui.c:9236
 msgid "Stopping"
 msgstr "Menghentikan"
 
-#: title/pc5_ui.c:8885
+#: title/pc5_ui.c:8882
 #, c-format
 msgid "Updating PC5 to %s"
 msgstr "Memperbarui PC5 ke %s"
 
-#: title/pc5_ui.c:8886
+#: title/pc5_ui.c:8883
 msgid "Updating PC5"
 msgstr "Memperbarui PC5"
 
-#: title/pc5_ui.c:8893
+#: title/pc5_ui.c:8890
 #, c-format
 msgid "%llu of %llu files"
 msgstr "%llu dari %llu file"
 
-#: title/pc5_ui.c:8915
+#: title/pc5_ui.c:8912
 #, c-format
 msgid "Into %.280s"
 msgstr "Ke %.280s"
 
-#: title/pc5_ui.c:8923
+#: title/pc5_ui.c:8920
 msgid "Don't turn the console off now. This takes a moment."
 msgstr "Jangan matikan konsol sekarang. Ini butuh waktu sebentar."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8936 title/pc5_ui.c:9286
+#: title/pc5_ui.c:8933 title/pc5_ui.c:9283
 msgid "Skip"
 msgstr "Lewati"
 
-#: title/pc5_ui.c:8975
+#: title/pc5_ui.c:8972
 msgid "Its cover"
 msgstr "Sampulnya"
 
-#: title/pc5_ui.c:8975
+#: title/pc5_ui.c:8972
 msgid "Its tile picture"
 msgstr "Gambar pintasannya"
 
-#: title/pc5_ui.c:8975
+#: title/pc5_ui.c:8972
 msgid "Its background"
 msgstr "Latar belakangnya"
 
-#: title/pc5_ui.c:8979
+#: title/pc5_ui.c:8976
 msgid "The cover it has now"
 msgstr "Sampul saat ini"
 
-#: title/pc5_ui.c:8979
+#: title/pc5_ui.c:8976
 msgid "The tile picture it has now"
 msgstr "Gambar pintasan saat ini"
 
-#: title/pc5_ui.c:8979
+#: title/pc5_ui.c:8976
 msgid "The background it has now"
 msgstr "Latar belakang saat ini"
 
-#: title/pc5_ui.c:8981
+#: title/pc5_ui.c:8978
 msgid "A cover found online"
 msgstr "Sampul yang ditemukan online"
 
-#: title/pc5_ui.c:8981
+#: title/pc5_ui.c:8978
 msgid "A square picture found online"
 msgstr "Gambar persegi yang ditemukan online"
 
-#: title/pc5_ui.c:8981
+#: title/pc5_ui.c:8978
 msgid "A background found online"
 msgstr "Latar belakang yang ditemukan online"
 
-#: title/pc5_ui.c:8983
+#: title/pc5_ui.c:8980
 msgid "Made from the game's icon and name"
 msgstr "Dibuat dari ikon dan nama game"
 
-#: title/pc5_ui.c:8984
+#: title/pc5_ui.c:8981
 msgid "Made from its cover"
 msgstr "Dibuat dari sampulnya"
 
-#: title/pc5_ui.c:8984
+#: title/pc5_ui.c:8981
 msgid "None: a backdrop made from its cover"
 msgstr "Tidak ada: latar dibuat dari sampulnya"
 
-#: title/pc5_ui.c:8991
+#: title/pc5_ui.c:8988
 #, c-format
 msgid "Nothing found for “%s”."
 msgstr "Tidak ada hasil untuk “%s”."
 
-#: title/pc5_ui.c:8993
+#: title/pc5_ui.c:8990
 msgid ""
 "Square pictures come from SteamGridDB: put your key in api_keys.txt "
 "(Covers on the wiki)."
@@ -5391,335 +5384,335 @@ msgstr ""
 "Gambar persegi berasal dari SteamGridDB: taruh kunci Anda di api_keys.txt "
 "(Covers di wiki)."
 
-#: title/pc5_ui.c:8995
+#: title/pc5_ui.c:8992
 msgid "Nothing found for its name."
 msgstr "Tidak ada hasil untuk namanya."
 
-#: title/pc5_ui.c:8998
+#: title/pc5_ui.c:8995
 #, c-format
 msgid "Found for “%s”"
 msgstr "Ditemukan untuk “%s”"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9003
+#: title/pc5_ui.c:9000
 msgid "Use this"
 msgstr "Pakai ini"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9004
+#: title/pc5_ui.c:9001
 msgid "Other pictures"
 msgstr "Gambar lain"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9004
+#: title/pc5_ui.c:9001
 msgid "Other backgrounds"
 msgstr "Latar lain"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9005
+#: title/pc5_ui.c:9002
 msgid "Search by name"
 msgstr "Cari nama"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9019 title/pc5_ui.c:9059 title/pc5_ui.c:9179
+#: title/pc5_ui.c:9016 title/pc5_ui.c:9056 title/pc5_ui.c:9176
 msgid " · read-only"
 msgstr " · hanya-baca"
 
-#: title/pc5_ui.c:9035
+#: title/pc5_ui.c:9032
 msgid "Folder"
 msgstr "Folder"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9060
+#: title/pc5_ui.c:9057
 #, c-format
 msgid " · %d ticked"
 msgstr " · %d dicentang"
 
-#: title/pc5_ui.c:9062
+#: title/pc5_ui.c:9059
 msgid "△ Paste or New folder puts something in it."
 msgstr "△ Tempel atau Folder baru akan menaruh sesuatu di dalamnya."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9067 title/pc5_ui.c:9182
+#: title/pc5_ui.c:9064 title/pc5_ui.c:9179
 msgid "Actions"
 msgstr "Tindakan"
 
-#: title/pc5_ui.c:9071
+#: title/pc5_ui.c:9068
 msgid "Choose backup destination"
 msgstr "Pilih tujuan cadangan"
 
-#: title/pc5_ui.c:9072
+#: title/pc5_ui.c:9069
 msgid "Open a folder, then press OPTIONS to save the backup here."
 msgstr "Buka folder, lalu tekan OPTIONS untuk menyimpan cadangan di sini."
 
-#: title/pc5_ui.c:9079
+#: title/pc5_ui.c:9076
 msgid "Choose a background video"
 msgstr "Pilih video latar"
 
-#: title/pc5_ui.c:9080
+#: title/pc5_ui.c:9077
 msgid "H.264 up to 1080p/60 and 1 GB; MP4 recommended. Playback is silent."
 msgstr "H.264 hingga 1080p/60 dan 1 GB; MP4 disarankan. Diputar tanpa suara."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9084
+#: title/pc5_ui.c:9081
 msgid "Open folder"
 msgstr "Buka folder"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9084
+#: title/pc5_ui.c:9081
 msgid "Save here"
 msgstr "Simpan di sini"
 
-#: title/pc5_ui.c:9085
+#: title/pc5_ui.c:9082
 msgid "This folder is empty"
 msgstr "Folder ini kosong"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9097
+#: title/pc5_ui.c:9094
 msgid "Copy"
 msgstr "Salin"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9097
+#: title/pc5_ui.c:9094
 msgid "Then Paste puts a copy in another folder"
 msgstr "Lalu Tempel menaruh salinan di folder lain"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9098
+#: title/pc5_ui.c:9095
 msgid "Cut"
 msgstr "Potong"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9098
+#: title/pc5_ui.c:9095
 msgid "Then Paste moves it to another folder"
 msgstr "Lalu Tempel memindahkannya ke folder lain"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9101
+#: title/pc5_ui.c:9098
 msgid "Paste"
 msgstr "Tempel"
 
-#: title/pc5_ui.c:9102
+#: title/pc5_ui.c:9099
 #, c-format
 msgid "Moves %d item from %.120s"
 msgstr "Memindahkan %d item dari %.120s"
 
-#: title/pc5_ui.c:9102
+#: title/pc5_ui.c:9099
 #, c-format
 msgid "Moves %d items from %.120s"
 msgstr "Memindahkan %d item dari %.120s"
 
-#: title/pc5_ui.c:9102
+#: title/pc5_ui.c:9099
 #, c-format
 msgid "Copies %d item from %.120s"
 msgstr "Menyalin %d item dari %.120s"
 
-#: title/pc5_ui.c:9102
+#: title/pc5_ui.c:9099
 #, c-format
 msgid "Copies %d items from %.120s"
 msgstr "Menyalin %d item dari %.120s"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9108
+#: title/pc5_ui.c:9105
 msgid "Type its new name"
 msgstr "Ketik nama barunya"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9109
+#: title/pc5_ui.c:9106
 msgid "An empty folder in this one"
 msgstr "Folder kosong di dalam folder ini"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9110 title/pc5_ui.c:9307 title/pc5_ui.c:9447
-#: title/pc5_ui.c:9588 title/pc5_ui.c:9594 title/pc5_ui.c:9599
+#: title/pc5_ui.c:9107 title/pc5_ui.c:9304 title/pc5_ui.c:9444
+#: title/pc5_ui.c:9585 title/pc5_ui.c:9591 title/pc5_ui.c:9596
 msgid "Delete"
 msgstr "Hapus"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9110
+#: title/pc5_ui.c:9107
 msgid "Deleted for good: there is no undo"
 msgstr "Dihapus permanen: tidak bisa dibatalkan"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9112
+#: title/pc5_ui.c:9109
 msgid "Untick all"
 msgstr "Hapus semua centang"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9112
+#: title/pc5_ui.c:9109
 msgid "Tick all"
 msgstr "Centang semua"
 
-#: title/pc5_ui.c:9113
+#: title/pc5_ui.c:9110
 msgid "Every item in this folder"
 msgstr "Semua item di folder ini"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9117
+#: title/pc5_ui.c:9114
 msgid "Edit"
 msgstr "Edit"
 
-#: title/pc5_ui.c:9118
+#: title/pc5_ui.c:9115
 msgid ""
 "A text file (.ini, .cfg, .txt and the like), changed a line at a time"
 msgstr "File teks (.ini, .cfg, .txt, dan sejenisnya), diubah per baris"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9120
+#: title/pc5_ui.c:9117
 msgid "View"
 msgstr "Lihat"
 
-#: title/pc5_ui.c:9121
+#: title/pc5_ui.c:9118
 msgid "A text file, shown: nothing here can be changed"
 msgstr "File teks, hanya ditampilkan: tidak ada yang bisa diubah di sini"
 
-#: title/pc5_ui.c:9134
+#: title/pc5_ui.c:9131
 #, c-format
 msgid "%d items"
 msgstr "%d item"
 
-#: title/pc5_ui.c:9136
+#: title/pc5_ui.c:9133
 msgid "This folder"
 msgstr "Folder ini"
 
-#: title/pc5_ui.c:9140
+#: title/pc5_ui.c:9137
 msgid "Read-only: PC5 changes nothing here"
 msgstr "Hanya-baca: PC5 tidak mengubah apa pun di sini"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9180
+#: title/pc5_ui.c:9177
 msgid " · not saved"
 msgstr " · belum disimpan"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9181 title/pc5_ui.c:9183
+#: title/pc5_ui.c:9178 title/pc5_ui.c:9180
 msgid "Page"
 msgstr "Halaman"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9182
+#: title/pc5_ui.c:9179
 msgid "Add a line"
 msgstr "Tambah baris"
 
-#: title/pc5_ui.c:9186
+#: title/pc5_ui.c:9183
 msgid "This file is empty"
 msgstr "File ini kosong"
 
-#: title/pc5_ui.c:9187
+#: title/pc5_ui.c:9184
 msgid "There's nothing in it."
 msgstr "Tidak ada isinya."
 
-#: title/pc5_ui.c:9187
+#: title/pc5_ui.c:9184
 msgid "✕ puts a first line in it."
 msgstr "✕ menambahkan baris pertama."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9196
+#: title/pc5_ui.c:9193
 msgid "Add a line below"
 msgstr "Tambah baris di bawah"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9196
+#: title/pc5_ui.c:9193
 msgid "Typed with the keyboard, under the line chosen"
 msgstr "Diketik dengan keyboard, di bawah baris yang dipilih"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9197
+#: title/pc5_ui.c:9194
 msgid "Add a line above"
 msgstr "Tambah baris di atas"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9197
+#: title/pc5_ui.c:9194
 msgid "Typed with the keyboard, over the line chosen"
 msgstr "Diketik dengan keyboard, di atas baris yang dipilih"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9198
+#: title/pc5_ui.c:9195
 msgid "Delete line"
 msgstr "Hapus baris"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9198
+#: title/pc5_ui.c:9195
 msgid "The line chosen goes; nothing is saved until Save"
 msgstr "Baris yang dipilih hilang; tidak ada yang disimpan sampai Simpan"
 
-#: title/pc5_ui.c:9201
+#: title/pc5_ui.c:9198
 msgid "Written back as it was: UTF-16, with its line ends"
 msgstr "Ditulis kembali seperti semula: UTF-16, dengan akhir barisnya"
 
-#: title/pc5_ui.c:9202
+#: title/pc5_ui.c:9199
 msgid "Written back as it was: one byte a letter, with its line ends"
 msgstr ""
 "Ditulis kembali seperti semula: satu byte per huruf, dengan akhir barisnya"
 
-#: title/pc5_ui.c:9203
+#: title/pc5_ui.c:9200
 msgid "Written back as it was: UTF-8, with its line ends"
 msgstr "Ditulis kembali seperti semula: UTF-8, dengan akhir barisnya"
 
-#: title/pc5_ui.c:9216
+#: title/pc5_ui.c:9213
 msgid "This file"
 msgstr "File ini"
 
-#: title/pc5_ui.c:9240
+#: title/pc5_ui.c:9237
 msgid "Deleting"
 msgstr "Menghapus"
 
-#: title/pc5_ui.c:9241
+#: title/pc5_ui.c:9238
 msgid "Moving"
 msgstr "Memindahkan"
 
-#: title/pc5_ui.c:9241
+#: title/pc5_ui.c:9238
 msgid "Copying"
 msgstr "Menyalin"
 
-#: title/pc5_ui.c:9243 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:383
+#: title/pc5_ui.c:9240 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:383
 msgid "Getting ready"
 msgstr "Bersiap"
 
-#: title/pc5_ui.c:9250
+#: title/pc5_ui.c:9247
 #, c-format
 msgid "%s of %s"
 msgstr "%s dari %s"
 
-#: title/pc5_ui.c:9252
+#: title/pc5_ui.c:9249
 #, c-format
 msgid "%u of %u"
 msgstr "%u dari %u"
 
-#: title/pc5_ui.c:9270
+#: title/pc5_ui.c:9267
 #, c-format
 msgid "Save the changes to %.200s?"
 msgstr "Simpan perubahan pada %.200s?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9271
+#: title/pc5_ui.c:9268
 msgid "Don't save leaves the file as it was before."
 msgstr "Jangan simpan membiarkan file seperti sebelumnya."
 
-#: title/pc5_ui.c:9272
+#: title/pc5_ui.c:9269
 msgid "Don't save"
 msgstr "Jangan simpan"
 
-#: title/pc5_ui.c:9281
+#: title/pc5_ui.c:9278
 #, c-format
 msgid "This folder has %.200s already"
 msgstr "Folder ini sudah berisi %.200s"
 
-#: title/pc5_ui.c:9281 title/pc5_ui.c:9296
+#: title/pc5_ui.c:9278 title/pc5_ui.c:9293
 msgid "it"
 msgstr "item itu"
 
-#: title/pc5_ui.c:9282
+#: title/pc5_ui.c:9279
 #, c-format
 msgid "This folder has %d of the %d items already"
 msgstr "Folder ini sudah berisi %d dari %d item"
 
-#: title/pc5_ui.c:9284
+#: title/pc5_ui.c:9281
 msgid ""
 "Skip leaves those as they are. Keep both gives the new ones a name like "
 "“name (2)”. Replace overwrites files and puts folders' contents together."
@@ -5727,50 +5720,50 @@ msgstr ""
 "Lewati membiarkannya seperti semula. Simpan keduanya memberi yang baru "
 "nama seperti “nama (2)”. Ganti menimpa file dan menggabungkan isi folder."
 
-#: title/pc5_ui.c:9286
+#: title/pc5_ui.c:9283
 msgid "Keep both"
 msgstr "Simpan keduanya"
 
-#: title/pc5_ui.c:9286
+#: title/pc5_ui.c:9283
 msgid "Replace"
 msgstr "Ganti"
 
-#: title/pc5_ui.c:9291
+#: title/pc5_ui.c:9288
 #, c-format
 msgid "Delete %d items?"
 msgstr "Hapus %d item?"
 
-#: title/pc5_ui.c:9296
+#: title/pc5_ui.c:9293
 #, c-format
 msgid "Delete %.200s?"
 msgstr "Hapus %.200s?"
 
-#: title/pc5_ui.c:9297
+#: title/pc5_ui.c:9294
 msgid "Delete?"
 msgstr "Hapus?"
 
-#: title/pc5_ui.c:9299
+#: title/pc5_ui.c:9296
 #, c-format
 msgid "%u file"
 msgstr "%u file"
 
-#: title/pc5_ui.c:9299
+#: title/pc5_ui.c:9296
 #, c-format
 msgid "%u files"
 msgstr "%u file"
 
-#: title/pc5_ui.c:9300
+#: title/pc5_ui.c:9297
 #, c-format
 msgid "%u folder"
 msgstr "%u folder"
 
-#: title/pc5_ui.c:9300
+#: title/pc5_ui.c:9297
 #, c-format
 msgid "%u folders"
 msgstr "%u folder"
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9303
+#: title/pc5_ui.c:9300
 #, c-format
 msgid ""
 "At least %s and %s, %s. They're deleted for good: there is no backup and "
@@ -5780,7 +5773,7 @@ msgstr ""
 "dan tidak bisa dibatalkan."
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9303
+#: title/pc5_ui.c:9300
 #, c-format
 msgid ""
 "%s and %s, %s. They're deleted for good: there is no backup and no undo."
@@ -5788,30 +5781,30 @@ msgstr ""
 "%s dan %s, %s. Semuanya dihapus permanen: tidak ada cadangan dan tidak "
 "bisa dibatalkan."
 
-#: title/pc5_ui.c:9370
+#: title/pc5_ui.c:9367
 msgid "Finishing an install or uninstall that was cut short"
 msgstr "Menyelesaikan instalasi atau penghapusan instalan yang terputus"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9373
+#: title/pc5_ui.c:9370
 #, c-format
 msgid "Getting covers · %d of %d"
 msgstr "Mengambil sampul · %d dari %d"
 
-#: title/pc5_ui.c:9377 title/pc5_ui.c:9393 title/pc5_ui.c:9734
+#: title/pc5_ui.c:9374 title/pc5_ui.c:9390 title/pc5_ui.c:9731
 msgid "Checking for a newer PC5"
 msgstr "Memeriksa PC5 yang lebih baru"
 
-#: title/pc5_ui.c:9393
+#: title/pc5_ui.c:9390
 msgid "Asking GitHub"
 msgstr "Menghubungi GitHub"
 
-#: title/pc5_ui.c:9397
+#: title/pc5_ui.c:9394
 #, c-format
 msgid "PC5 %s is available"
 msgstr "PC5 %s tersedia"
 
-#: title/pc5_ui.c:9398
+#: title/pc5_ui.c:9395
 #, c-format
 msgid ""
 "%s, installs it and restarts. Your games, saves and settings stay. Later: "
@@ -5821,66 +5814,66 @@ msgstr ""
 "Anda tetap ada. Nanti: Pengaturan › Sistem."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9400 title/pc5_ui.c:9727
+#: title/pc5_ui.c:9397 title/pc5_ui.c:9724
 msgid "Later"
 msgstr "Nanti"
 
-#: title/pc5_ui.c:9411 title/pc5_ui.c:9477
+#: title/pc5_ui.c:9408 title/pc5_ui.c:9474
 #, c-format
 msgid "Reading %s"
 msgstr "Membaca %s"
 
-#: title/pc5_ui.c:9412
+#: title/pc5_ui.c:9409
 msgid "Finding its programs"
 msgstr "Mencari programnya"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9417
+#: title/pc5_ui.c:9414
 #, c-format
 msgid "Getting ready · %d of %d"
 msgstr "Bersiap · %d dari %d"
 
-#: title/pc5_ui.c:9421
+#: title/pc5_ui.c:9418
 msgid "reading its files"
 msgstr "membaca file-nya"
 
-#: title/pc5_ui.c:9421
+#: title/pc5_ui.c:9418
 msgid "looking for its cover"
 msgstr "mencari sampulnya"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9430
+#: title/pc5_ui.c:9427
 #, c-format
 msgid "Install %d game · %s"
 msgstr "Instal %d game · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9430
+#: title/pc5_ui.c:9427
 #, c-format
 msgid "Install %d games · %s"
 msgstr "Instal %d game · %s"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9432
+#: title/pc5_ui.c:9429
 msgid "Install all"
 msgstr "Instal semua"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9432
+#: title/pc5_ui.c:9429
 msgid "Review"
 msgstr "Tinjau"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9444
+#: title/pc5_ui.c:9441
 msgid "Remove background video?"
 msgstr "Hapus video latar?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9444
+#: title/pc5_ui.c:9441
 msgid "Remove library music?"
 msgstr "Hapus musik pustaka?"
 
-#: title/pc5_ui.c:9445
+#: title/pc5_ui.c:9442
 msgid ""
 "Delete this game's imported video and return to the background image? The "
 "original source file is kept."
@@ -5888,17 +5881,17 @@ msgstr ""
 "Hapus video yang diimpor untuk game ini dan kembali ke gambar latar? File "
 "sumber asli tetap ada."
 
-#: title/pc5_ui.c:9446
+#: title/pc5_ui.c:9443
 msgid "Delete this game's imported music? The original source file is kept."
 msgstr "Hapus musik yang diimpor untuk game ini? File sumber asli tetap ada."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9450
+#: title/pc5_ui.c:9447
 msgid "Restore this appearance?"
 msgstr "Pulihkan tampilan ini?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9450
+#: title/pc5_ui.c:9447
 msgid ""
 "This replaces this game's pictures, music, video and media settings. Game "
 "files and saves are kept."
@@ -5907,36 +5900,36 @@ msgstr ""
 "game dan data simpanan tetap ada."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9450
+#: title/pc5_ui.c:9447
 msgid "Restore"
 msgstr "Pulihkan"
 
-#: title/pc5_ui.c:9452
+#: title/pc5_ui.c:9449
 msgid "Restoring appearance"
 msgstr "Memulihkan tampilan"
 
-#: title/pc5_ui.c:9452
+#: title/pc5_ui.c:9449
 msgid "Exporting appearance"
 msgstr "Mengekspor tampilan"
 
-#: title/pc5_ui.c:9452
+#: title/pc5_ui.c:9449
 msgid "Keep the drive connected. Back cancels."
 msgstr "Biarkan drive tetap terhubung. Kembali untuk membatalkan."
 
-#: title/pc5_ui.c:9474
+#: title/pc5_ui.c:9471
 msgid "Looking at the USB drives"
 msgstr "Memeriksa drive USB"
 
-#: title/pc5_ui.c:9478
+#: title/pc5_ui.c:9475
 msgid "Counting its files and finding its program"
 msgstr "Menghitung file-nya dan mencari programnya"
 
-#: title/pc5_ui.c:9485
+#: title/pc5_ui.c:9482
 #, c-format
 msgid "Update %s?"
 msgstr "Perbarui %s?"
 
-#: title/pc5_ui.c:9486
+#: title/pc5_ui.c:9483
 #, c-format
 msgid ""
 "PC5 copies %s (%s) from the USB drive over the game's folder: the files it "
@@ -5947,17 +5940,17 @@ msgstr ""
 "ada di sana menggantikan file game, sisanya tetap. Data simpanan, "
 "pengaturan, dan opsinya juga tetap."
 
-#: title/pc5_ui.c:9498
+#: title/pc5_ui.c:9495
 #, c-format
 msgid "Where should the %d games go?"
 msgstr "Ke mana %d game ini akan dipasang?"
 
-#: title/pc5_ui.c:9499
+#: title/pc5_ui.c:9496
 #, c-format
 msgid "Where should %s go?"
 msgstr "Ke mana %s akan dipasang?"
 
-#: title/pc5_ui.c:9503
+#: title/pc5_ui.c:9500
 #, c-format
 msgid ""
 "The console has %s free. Extended storage (%.40s) has %s free: a game "
@@ -5967,7 +5960,7 @@ msgstr ""
 "di sana dimainkan dari folder PC5-nya. Simpanannya tetap di konsol "
 "bagaimanapun juga."
 
-#: title/pc5_ui.c:9508
+#: title/pc5_ui.c:9505
 #, c-format
 msgid ""
 "The console has %s free. The USB drive (%.40s) has %s free: a game there "
@@ -5978,27 +5971,27 @@ msgstr ""
 "game di sana dimainkan dari folder PC5-nya, jadi biarkan drive terpasang "
 "di port yang cepat. Data simpanannya tetap di konsol."
 
-#: title/pc5_ui.c:9518
+#: title/pc5_ui.c:9515
 #, c-format
 msgid "Left and right choose among the %d drives a game can go on."
 msgstr "Kiri dan kanan memilih di antara %d drive tempat game bisa dipasang."
 
-#: title/pc5_ui.c:9520
+#: title/pc5_ui.c:9517
 msgid "Extended storage"
 msgstr "Penyimpanan diperluas"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9523
+#: title/pc5_ui.c:9520
 msgid "Console"
 msgstr "Konsol"
 
-#: title/pc5_ui.c:9528
+#: title/pc5_ui.c:9525
 #, c-format
 msgid "Put back the saves of %s?"
 msgstr "Kembalikan data simpanan %s?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9530
+#: title/pc5_ui.c:9527
 msgid ""
 "They were kept when it was uninstalled: its saves, settings and options "
 "come back with it. Start fresh: they stay kept, for later."
@@ -6007,81 +6000,81 @@ msgstr ""
 "pengaturan, dan opsinya kembali bersamanya. Mulai baru: data tetap "
 "disimpan, untuk nanti."
 
-#: title/pc5_ui.c:9531
+#: title/pc5_ui.c:9528
 msgid "Start fresh"
 msgstr "Mulai baru"
 
-#: title/pc5_ui.c:9531
+#: title/pc5_ui.c:9528
 msgid "Put them back"
 msgstr "Kembalikan"
 
-#: title/pc5_ui.c:9535
+#: title/pc5_ui.c:9532
 msgid "Looking for the cover"
 msgstr "Mencari sampul"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9535 title/pc5_ui.c:9541
+#: title/pc5_ui.c:9532 title/pc5_ui.c:9538
 msgid "On Steam, GOG and others"
 msgstr "Di Steam, GOG, dan lainnya"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9540
+#: title/pc5_ui.c:9537
 #, c-format
 msgid "“%s”, %s"
 msgstr "“%s”, %s"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9540
+#: title/pc5_ui.c:9537
 msgid "on Steam, GOG and others"
 msgstr "di Steam, GOG, dan lainnya"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9542
+#: title/pc5_ui.c:9539
 msgid "Looking for covers"
 msgstr "Mencari sampul"
 
-#: title/pc5_ui.c:9543
+#: title/pc5_ui.c:9540
 msgid "Looking for tile pictures"
 msgstr "Mencari gambar pintasan"
 
-#: title/pc5_ui.c:9543
+#: title/pc5_ui.c:9540
 msgid "Looking for backgrounds"
 msgstr "Mencari latar belakang"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9550
+#: title/pc5_ui.c:9547
 msgid "Offer at Play"
 msgstr "Tawarkan saat Main"
 
-#: title/pc5_ui.c:9553 title/pc5_ui.c:9556
+#: title/pc5_ui.c:9550 title/pc5_ui.c:9553
 msgid "Which program is the game?"
 msgstr "Program mana yang merupakan game-nya?"
 
-#: title/pc5_ui.c:9566
+#: title/pc5_ui.c:9563
 msgid "Which program?"
 msgstr "Program yang mana?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9573
+#: title/pc5_ui.c:9570
 msgid "Stop resetting?"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9573
+#: title/pc5_ui.c:9570
 msgid "The new Windows made so far is deleted and the game stays as it was."
 msgstr ""
 
-#: title/pc5_ui.c:9574
+#: title/pc5_ui.c:9571
 msgid "Keep resetting"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9576
+#: title/pc5_ui.c:9573
 msgid "Stop updating?"
 msgstr "Hentikan pembaruan?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9576
+#: title/pc5_ui.c:9573
 msgid ""
 "The copy made so far is deleted and the game stays as it was. The USB "
 "drive isn't changed."
@@ -6089,16 +6082,16 @@ msgstr ""
 "Salinan yang sudah dibuat akan dihapus dan game tetap seperti semula. "
 "Drive USB tidak diubah."
 
-#: title/pc5_ui.c:9577
+#: title/pc5_ui.c:9574
 msgid "Keep updating"
 msgstr "Lanjutkan pembaruan"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9579 title/pc5_ui.c:9584
+#: title/pc5_ui.c:9576 title/pc5_ui.c:9581
 msgid "Stop installing?"
 msgstr "Hentikan instalasi?"
 
-#: title/pc5_ui.c:9580
+#: title/pc5_ui.c:9577
 msgid ""
 "What this game copied so far is deleted; games already installed stay. The "
 "USB drive isn't changed. Press the back button to keep installing."
@@ -6107,34 +6100,34 @@ msgstr ""
 "tetap ada. Drive USB tidak diubah. Tekan tombol kembali untuk melanjutkan "
 "instalasi."
 
-#: title/pc5_ui.c:9582
+#: title/pc5_ui.c:9579
 msgid "Stop this game"
 msgstr "Hentikan game ini"
 
-#: title/pc5_ui.c:9582
+#: title/pc5_ui.c:9579
 msgid "Stop all"
 msgstr "Hentikan semua"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9584
+#: title/pc5_ui.c:9581
 msgid "Everything copied so far is deleted. The USB drive isn't changed."
 msgstr "Semua yang sudah disalin akan dihapus. Drive USB tidak diubah."
 
-#: title/pc5_ui.c:9585
+#: title/pc5_ui.c:9582
 msgid "Keep installing"
 msgstr "Lanjutkan instalasi"
 
-#: title/pc5_ui.c:9589
+#: title/pc5_ui.c:9586
 msgid "There are no games to uninstall"
 msgstr "Tidak ada game untuk dihapus instalannya"
 
-#: title/pc5_ui.c:9597
+#: title/pc5_ui.c:9594
 #, c-format
 msgid "Delete the saves of %s?"
 msgstr "Hapus data simpanan %s?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9598
+#: title/pc5_ui.c:9595
 msgid ""
 "Its saves and settings, kept when it was uninstalled, are deleted. There "
 "is no backup and no undo."
@@ -6142,12 +6135,12 @@ msgstr ""
 "Data simpanan dan pengaturannya, yang dipertahankan saat instalannya "
 "dihapus, akan dihapus. Tidak ada cadangan dan tidak bisa dibatalkan."
 
-#: title/pc5_ui.c:9607
+#: title/pc5_ui.c:9604
 #, c-format
 msgid "Uninstall %s?"
 msgstr "Hapus instalan %s?"
 
-#: title/pc5_ui.c:9610
+#: title/pc5_ui.c:9607
 msgid ""
 "Keep saves: the game goes, its saves and settings stay, and installing it "
 "again puts them back. Delete all: the game, its saves and settings go, "
@@ -6158,15 +6151,15 @@ msgstr ""
 "simpanan, dan pengaturannya dihapus, tanpa cadangan dan tidak bisa "
 "dibatalkan."
 
-#: title/pc5_ui.c:9612
+#: title/pc5_ui.c:9609
 msgid "Keep saves"
 msgstr "Pertahankan simpanan"
 
-#: title/pc5_ui.c:9612
+#: title/pc5_ui.c:9609
 msgid "Delete all"
 msgstr "Hapus semua"
 
-#: title/pc5_ui.c:9615
+#: title/pc5_ui.c:9612
 msgid ""
 "This deletes the game and all its saves and settings. There is no backup "
 "and no undo."
@@ -6174,19 +6167,19 @@ msgstr ""
 "Ini menghapus game beserta semua data simpanan dan pengaturannya. Tidak "
 "ada cadangan dan tidak bisa dibatalkan."
 
-#: title/pc5_ui.c:9632
+#: title/pc5_ui.c:9629
 #, c-format
 msgid "Settings that worked for %s"
 msgstr ""
 
-#: title/pc5_ui.c:9634
+#: title/pc5_ui.c:9631
 #, c-format
 msgid ""
 "A player got it running with PC5 %s with these settings: %s. Its other "
 "settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:9637
+#: title/pc5_ui.c:9634
 #, c-format
 msgid ""
 "A player got it running with these settings: %s. Its other settings stay "
@@ -6194,54 +6187,54 @@ msgid ""
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9638
+#: title/pc5_ui.c:9635
 msgid "Not now"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9638
+#: title/pc5_ui.c:9635
 msgid "Use them"
 msgstr ""
 
-#: title/pc5_ui.c:9648
+#: title/pc5_ui.c:9645
 #, c-format
 msgid "Frees about %s."
 msgstr ""
 
-#: title/pc5_ui.c:9650
+#: title/pc5_ui.c:9647
 #, c-format
 msgid "The games' Temp folders: %s."
 msgstr ""
 
 #. the first %s is a list of file names ("Neon Drift.jpg, Old Game.png"), the second a size.
-#: title/pc5_ui.c:9656
+#: title/pc5_ui.c:9653
 #, c-format
 msgid "Your own pictures of games no longer installed: %s (%s)."
 msgstr ""
 
-#: title/pc5_ui.c:9661
+#: title/pc5_ui.c:9658
 msgid "Your games, their saves and settings stay."
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9662
+#: title/pc5_ui.c:9659
 msgid "Clean up?"
 msgstr ""
 
-#: title/pc5_ui.c:9667
+#: title/pc5_ui.c:9664
 msgid "Cleaning up"
 msgstr ""
 
-#: title/pc5_ui.c:9667
+#: title/pc5_ui.c:9664
 msgid "Deleting temporary files and pictures no game uses"
 msgstr ""
 
-#: title/pc5_ui.c:9673
+#: title/pc5_ui.c:9670
 #, c-format
 msgid "Reset the Windows of %s?"
 msgstr ""
 
-#: title/pc5_ui.c:9675
+#: title/pc5_ui.c:9672
 msgid ""
 "Its Windows is made new, like a fresh install. The game's files, its saves "
 "(its Windows user folders) and PC5's settings for it stay. Windows "
@@ -6250,26 +6243,26 @@ msgid ""
 "stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:9683
+#: title/pc5_ui.c:9680
 #, c-format
 msgid "Deleting the saves of %s"
 msgstr "Menghapus data simpanan %s"
 
-#: title/pc5_ui.c:9683
+#: title/pc5_ui.c:9680
 #, c-format
 msgid "Uninstalling %s"
 msgstr "Menghapus instalan %s"
 
-#: title/pc5_ui.c:9686
+#: title/pc5_ui.c:9683
 #, c-format
 msgid "%u files and folders deleted"
 msgstr "%u file dan folder dihapus"
 
-#: title/pc5_ui.c:9692
+#: title/pc5_ui.c:9689
 msgid "Importing library music"
 msgstr "Mengimpor musik pustaka"
 
-#: title/pc5_ui.c:9693
+#: title/pc5_ui.c:9690
 msgid ""
 "Preparing a copy on the console. Keep the source drive connected until "
 "this finishes."
@@ -6277,18 +6270,18 @@ msgstr ""
 "Menyiapkan salinan di konsol. Biarkan drive sumber terhubung sampai "
 "selesai."
 
-#: title/pc5_ui.c:9696
+#: title/pc5_ui.c:9693
 msgid "Importing background video"
 msgstr "Mengimpor video latar"
 
-#: title/pc5_ui.c:9697
+#: title/pc5_ui.c:9694
 msgid ""
 "Copying video to the console. Keep the source drive connected until this "
 "finishes."
 msgstr ""
 "Menyalin video ke konsol. Biarkan drive sumber terhubung sampai selesai."
 
-#: title/pc5_ui.c:9715
+#: title/pc5_ui.c:9712
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6299,7 +6292,7 @@ msgstr ""
 "di drive USB). Instal sekarang? Game yang diinstal dari sana dipindahkan "
 "ke pustaka PC5, keluar dari folder INSTALL."
 
-#: title/pc5_ui.c:9715
+#: title/pc5_ui.c:9712
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6310,7 +6303,7 @@ msgstr ""
 "di drive USB). Instal sekarang? Game yang diinstal dari sana dipindahkan "
 "ke pustaka PC5, keluar dari folder INSTALL."
 
-#: title/pc5_ui.c:9715
+#: title/pc5_ui.c:9712
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folder. Install it now? A game "
@@ -6320,7 +6313,7 @@ msgstr ""
 "%d game menunggu di folder INSTALL PC5. Instal sekarang? Game yang "
 "diinstal dari sana dipindahkan ke pustaka PC5, keluar dari folder INSTALL."
 
-#: title/pc5_ui.c:9715
+#: title/pc5_ui.c:9712
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folder. Install them now? A game "
@@ -6331,33 +6324,33 @@ msgstr ""
 "diinstal dari sana dipindahkan ke pustaka PC5, keluar dari folder INSTALL."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9727
+#: title/pc5_ui.c:9724
 msgid "Games in PC5's INSTALL folder"
 msgstr "Game di folder INSTALL PC5"
 
-#: title/pc5_ui.c:9732
+#: title/pc5_ui.c:9729
 msgid "Updating the home screen tile"
 msgstr "Memperbarui pintasan layar beranda"
 
-#: title/pc5_ui.c:9732
+#: title/pc5_ui.c:9729
 msgid "Its picture and background"
 msgstr "Gambar dan latar belakangnya"
 
-#: title/pc5_ui.c:9734
+#: title/pc5_ui.c:9731
 msgid "A newer one may have fixed it"
 msgstr "Versi yang lebih baru mungkin sudah memperbaikinya"
 
-#: title/pc5_ui.c:9737
+#: title/pc5_ui.c:9734
 #, c-format
 msgid "Update to PC5 %s first?"
 msgstr "Perbarui ke PC5 %s dulu?"
 
-#: title/pc5_ui.c:9739
+#: title/pc5_ui.c:9736
 #, c-format
 msgid "You have %s"
 msgstr "Anda punya %s"
 
-#: title/pc5_ui.c:9740
+#: title/pc5_ui.c:9737
 #, c-format
 msgid ""
 "This may already be fixed in it. Update, try the game again, and report it "
@@ -6367,21 +6360,21 @@ msgstr ""
 "game-nya, dan laporkan jika masih terjadi. %s."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9743
+#: title/pc5_ui.c:9740
 msgid "Report anyway"
 msgstr "Tetap laporkan"
 
-#: title/pc5_ui.c:9748
+#: title/pc5_ui.c:9745
 #, c-format
 msgid "Starting %s"
 msgstr "Memulai %s"
 
-#: title/pc5_ui.c:9751
+#: title/pc5_ui.c:9748
 #, c-format
 msgid "Installing %.80s for it, once"
 msgstr "Menginstal %.80s untuknya, sekali saja"
 
-#: title/pc5_ui.c:9755
+#: title/pc5_ui.c:9752
 #, c-format
 msgid "Setting up .NET for your games, once: %u of %u"
 msgstr "Menyiapkan .NET untuk game Anda, sekali saja: %u dari %u"

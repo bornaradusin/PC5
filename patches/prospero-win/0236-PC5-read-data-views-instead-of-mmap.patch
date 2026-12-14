@@ -6,7 +6,7 @@ Subject: [PATCH] PC5: read views of read-only data files instead of mapping
 
 Path of Exile 2 stayed on its loading screen for good: mmap() of one of its data files stalled for up to 139 s on the console while Wine held its memory lock. A view without write access of a data file of up to 128 MB is now read into direct memory, the path PC5 already takes when flexible memory runs short.
 
-The copy does not see what is written to the file later, so only a game started with WINE_PS5_READ_VIEWS=1 gets it: PC5 sets it for Path of Exile 2. Larger views stay mapped, as before.
+The copy does not see what is written to the file later, so only a game started with WINE_PS5_READ_VIEWS=1 gets it: PC5 sets it from the game's Read data files switch (Manage), which Path of Exile 2 needs On. Larger views stay mapped, as before.
 ---
  ...-ps5-read-data-views-instead-of-mmap.patch | 44 ++++++++++++++++++++++++++++++++++++++++++
  1 file changed, 44 insertions(+)
@@ -24,7 +24,7 @@ index 0000000..10d3068
 +Subject: [PATCH] ntdll: PS5: read views of read-only data files instead of
 + mapping them.
 +
-+mmap() of a game data file stalled for up to 139 s on the console with virtual_mutex held, so every thread that needed memory waited behind it and Path of Exile 2 stopped on its loading screen. Only for a game started with WINE_PS5_READ_VIEWS=1, which PC5 sets for Path of Exile 2.
++mmap() of a game data file stalled for up to 139 s on the console with virtual_mutex held, so every thread that needed memory waited behind it and Path of Exile 2 stopped on its loading screen. Only for a game started with WINE_PS5_READ_VIEWS=1, which PC5 sets from the game's Read data files switch.
 +---
 + dlls/ntdll/unix/virtual.c | 19 +++++++++++++++++++
 + 1 file changed, 19 insertions(+)
