@@ -739,5 +739,7 @@ controller's speaker.
 
 | # | Do | Expect | In the log |
 |---|----|--------|------------|
-| 468 | Path of Exile 2 (Steam, over 60,000 files): start it and wait | it gets past its loading screens to the login screen; no "missing file" box | `wine-ps5: read-only views of files are read, not mapped` |
+| 468 | Path of Exile 2 (Steam, over 60,000 files): start it and wait (△ › Manage › Read data files left on Auto) | it gets past its loading screens to the login screen; no "missing file" box | `PC5 this game's data files are read into memory, not mapped (Auto)`, then `wine-ps5: read-only views of files are read, not mapped` |
 | 469 | The same with △ › Manage › Steam Online On and PC5 signed in to Steam: log in with Steam on the login screen | the login goes through | the game folder's `steam_settings/pc5_online.log`: `RequestEncryptedAppTicket: SUCCESS real Valve ticket` |
+| 470 | Another game that ran on 2.6.3-test1 (Read data files on Auto): start it | it starts and runs as on 2.6.3-test1 | no `read into memory, not mapped` line, no `wine-ps5: read-only views of files are read` |
+| 471 | The same game with △ › Manage › Read data files On, then Off | the row shows On, then Off; the game starts both times | On: `PC5 this game's data files are read into memory, not mapped (On)`; Off: no such line |

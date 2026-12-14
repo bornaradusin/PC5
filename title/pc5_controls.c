@@ -339,6 +339,10 @@ static void controls_parse(char *data, Pc5Controls *controls)
         } else if (!strcmp(name, "direct_system_calls")) {
             if (!strcmp(value, "on")) controls->direct_syscalls = 1;
             else if (!strcmp(value, "off")) controls->direct_syscalls = 0;
+        } else if (!strcmp(name, "read_data_files")) {
+            if (!strcmp(value, "auto")) controls->read_files = 0;
+            else if (!strcmp(value, "on")) controls->read_files = 1;
+            else if (!strcmp(value, "off")) controls->read_files = 2;
         } else if (!strcmp(name, "graphics_api")) {
             for (int i = 0; i < PC5_GRAPHICS_COUNT; i++)
                 if (!strcmp(value, graphics_keys[i])) controls->graphics = (Pc5Graphics)i;
@@ -399,6 +403,8 @@ int pc5_controls_save(const char *root, const char *id, const Pc5Controls *contr
                                    "steam_online = %s\n"
                                    "# Triangle on the game, then Manage, then Direct system calls: off, or on for a game that makes them (needs kstuff-ng with SUD)\n"
                                    "direct_system_calls = %s\n"
+                                   "# Triangle on the game, then Manage, then Read data files: auto, on, or off\n"
+                                   "read_data_files = %s\n"
                                    "# Triangle on the game, then Controller: the mouse pointer shown, or hides when unused\n"
                                    "mouse_pointer = %s\n"
                                    "# Triangle on the game, then Create button (Xbox controller and DualSense): sent, or kept for the PS5's screenshots\n"
@@ -419,6 +425,7 @@ int pc5_controls_save(const char *root, const char *id, const Pc5Controls *contr
                             graphics_keys[controls->graphics % PC5_GRAPHICS_COUNT], controls->steam_off ? "off" : "auto",
                             controls->steam_online ? "on" : "off",
                             controls->direct_syscalls ? "on" : "off",
+                            controls->read_files == 1 ? "on" : controls->read_files == 2 ? "off" : "auto",
                             controls->pointer_hide ? "hides" : "shown", controls->create_kept ? "kept" : "sent",
                             controls->surround == 2 ? "8" : controls->surround == 1 ? "6" : "2");
     for (int i = 0; i < PC5_CONTROLS && !status; i++)

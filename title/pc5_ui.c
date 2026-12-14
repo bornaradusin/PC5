@@ -218,7 +218,7 @@ typedef enum GameRow {
     GR_KNOWN, GR_COVER, GR_BACKGROUND, GR_HOME, GR_ICON, GR_MUSIC, GR_MUSIC_CLEAR,
     GR_BACKGROUND_IMAGE, GR_BACKGROUND_VIDEO, GR_VIDEO_CLEAR, GR_MEDIA_OPTIONS, GR_MUSIC_FILE, GR_VIDEO_FILE,
     GR_MEDIA, GR_LOADING, GR_LOADING_FILE, GR_LOADING_BACKGROUND, GR_LOADING_CLEAR,
-    GR_PROGRAM, GR_STEAM, GR_STEAM_ONLINE, GR_DIRECT_SYSCALLS, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL
+    GR_PROGRAM, GR_STEAM, GR_STEAM_ONLINE, GR_DIRECT_SYSCALLS, GR_READ_FILES, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL
 } GameRow;
 enum { GAME_ROWS = 11, GAME_PAGES = 9, GP_MAIN = 0, GP_GRAPHICS = 1, GP_APPEARANCE = 2, GP_MANAGE = 3, GP_BACKGROUND = 4,
        GP_MUSIC = 5, GP_VIDEO = 6, GP_MEDIA = 7, GP_LOADING = 8 };
@@ -290,11 +290,12 @@ static int game_rows(const Pc5Controls *controls, int kind, int page, GameRow ro
         if (kind & GAME_STEAM) rows[n++] = GR_STEAM;
         if ((kind & GAME_STEAM) && !controls->steam_off) rows[n++] = GR_STEAM_ONLINE;
         rows[n++] = GR_DIRECT_SYSCALLS;
+        rows[n++] = GR_READ_FILES;
         if (kind & GAME_PC5) rows[n++] = GR_FILES;
         if (kind & GAME_PC5) rows[n++] = GR_UPDATE;
         rows[n++] = GR_REPORT;
         rows[n++] = GR_WORKS;
-        /* Only a game PC5 installed has a Windows of its own to make new (9 rows at most). */
+        /* Only a game PC5 installed has a Windows of its own to make new (11 rows at most). */
         if (kind & GAME_MEDIA) rows[n++] = GR_RESET;
         rows[n++] = GR_UNINSTALL;
         break;
@@ -5959,6 +5960,11 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             ui->controls.direct_syscalls = !ui->controls.direct_syscalls;
             controls_changed(ui);
             ui->dirty = 1;
+        } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_READ_FILES) {
+            /* Auto, On, Off */
+            ui->controls.read_files = (ui->controls.read_files + ((k & PC5_KEY_LEFT) ? 2 : 1)) % 3;
+            controls_changed(ui);
+            ui->dirty = 1;
         } else if ((k & accept) && row == GR_HOME) {
             home_toggle(ui, game);
         } else if (k & accept) {
@@ -7812,6 +7818,13 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
                                              : T("Off for most games; On for one that calls the system directly");
         *value = ui->controls.direct_syscalls ? T("On") : T("Off");
         break;
+    case GR_READ_FILES:
+        *label = T("Read data files");
+        *text = ui->controls.read_files == 1 ? T("Its data files are copied into memory, not mapped")
+                : ui->controls.read_files == 2 ? T("Its data files are mapped, as for most games")
+                                               : T("On for a game PC5 knows needs it, such as Path of Exile 2");
+        *value = ui->controls.read_files == 1 ? T("On") : ui->controls.read_files == 2 ? T("Off") : T("Auto");
+        break;
     case GR_FILES:
         *label = T("Game files");
         *text = T("Its folder: copy, move, rename and delete its files");
@@ -7956,6 +7969,12 @@ static int setting_about(Pc5Ui *ui, GameRow row, const char *lines[6])
         lines[n++] = T("On: PC5 passes them on, so such a game can start. It needs kstuff-ng with SUD; with other kstuff it changes nothing.");
         lines[n++] = T("It also sends the game's other calls a longer way, so leave it Off for a game that doesn't need it.");
         break;
+    case GR_READ_FILES:
+        lines[n++] = T("A game opens its data files as if they were memory. On the console that can stall for minutes, and the game stays on its loading screen, as Path of Exile 2 did.");
+        lines[n++] = T("On: its data files of up to 128 MB that it only reads are copied into memory instead. Try it for a game that hangs while loading.");
+        lines[n++] = T("It uses more memory, and the copy doesn't see changes the game writes to a file later.");
+        lines[n++] = T("Auto: On for the games PC5 knows need it, Off for the rest.");
+        break;
     case GR_STEAM:
         lines[n++] = T("Many PC games need Steam running to start. The console has no Steam, so PC5 stands in for it.");
         lines[n++] = T("Auto: the game starts as if Steam were running, offline.");
@@ -8030,7 +8049,7 @@ static void game_menu_screen(Pc5Ui *ui, Pc5Canvas *c, int chosen)
     }
     GameRow row = chosen >= 0 && chosen < count ? rows[chosen] : GR_PLAY;
     int changes = row == GR_CONTROLLER || row == GR_FRAMEGEN || row == GR_FPS_CAP || row == GR_RESOLUTION || row == GR_ASPECT ||
-                  row == GR_MEMORY || row == GR_VIDEO_MEMORY || row == GR_CPU_SHARING || row == GR_CPU_CORES || row == GR_HOME || row == GR_STEAM || row == GR_STEAM_ONLINE || row == GR_DIRECT_SYSCALLS ||
+                  row == GR_MEMORY || row == GR_VIDEO_MEMORY || row == GR_CPU_SHARING || row == GR_CPU_CORES || row == GR_HOME || row == GR_STEAM || row == GR_STEAM_ONLINE || row == GR_DIRECT_SYSCALLS || row == GR_READ_FILES ||
                   row == GR_SOUND;
     const char *about_lines[6];
     int has_about = setting_about(ui, row, about_lines) > 0;

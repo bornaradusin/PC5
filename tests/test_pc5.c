@@ -7362,6 +7362,19 @@ static void test_game(const char *fonts_path)
         pc5_controls_save(game_root, "liberty", &controls);
         pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
         CHECK(!getenv("WINE_PS5_SUD"), "and off again");
+        /* Read data files: Auto leaves another game's files mapped, On reads them. */
+        CHECK(!getenv("WINE_PS5_READ_VIEWS"), "data files mapped by default");
+        controls.read_files = 1;
+        pc5_controls_save(game_root, "liberty", &controls);
+        pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+        env = getenv("WINE_PS5_READ_VIEWS");
+        CHECK(env && !strcmp(env, "1"), "Read data files On tells Wine");
+        controls.read_files = 2;
+        pc5_controls_save(game_root, "liberty", &controls);
+        pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+        CHECK(!getenv("WINE_PS5_READ_VIEWS"), "and Off doesn't");
+        controls.read_files = 0;
+        pc5_controls_save(game_root, "liberty", &controls);
         /* CPU cores: unset (All) by default, 4/6/8 set CPU_TOPOLOGY for Wine. */
         CHECK(!getenv("CPU_TOPOLOGY") && !getenv("WINE_CPU_TOPOLOGY"), "all CPU cores by default");
         controls.cpu_cores = 4;
@@ -10737,6 +10750,15 @@ static void test_steam(void)
     pc5_controls_save(root_steam, "steamgame", &controls);
     pc5_controls_load(root_steam, "steamgame", &controls);
     CHECK(controls.direct_syscalls && controls.steam_off, "On kept, beside the Steam emulator's Off");
+    CHECK(controls.read_files == 0, "Read data files Auto by default");
+    for (int choice = 1; choice <= 2; choice++) {
+        controls.read_files = choice;
+        pc5_controls_save(root_steam, "steamgame", &controls);
+        pc5_controls_load(root_steam, "steamgame", &controls);
+        CHECK(controls.read_files == choice, "Read data files On and Off kept");
+    }
+    controls.read_files = 0;
+    pc5_controls_save(root_steam, "steamgame", &controls);
     CHECK(controls.cpu_cores == 0, "CPU cores All by default");
     controls.cpu_cores = 4;
     pc5_controls_save(root_steam, "steamgame", &controls);
