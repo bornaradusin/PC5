@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""A game that keeps hundreds of files mapped (Wine patch 1095).
+"""A game that keeps hundreds of files mapped (Wine patch 1099).
 
 Runs tests/wine_mapped_files.c under a host build of the patched Wine whose
 server parks descriptors as the console's does, with 512 descriptors, and says
 how many of the test's files the server holds open while all are mapped.
-Without patch 1095 every mode fails near the 300th of 600 files: too many open
+Without patch 1099 every mode fails near the 300th of 600 files: too many open
 files.
 
 Not part of test.sh, as it needs that build. From a copy of the patched tree

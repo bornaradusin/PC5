@@ -2400,11 +2400,13 @@ int pc5_game_env_name_ok(const char *name)
      * wait spins before it sleeps (Wine patch 0998; 0 off), and how long the pointer stays on
      * screen unused (Wine patch 0999; 0 always), and turning off read-ahead (Wine patch 1001; 0 off),
      * and the GiB of the high area left to a program's own addresses (Wine patch 1042: an Xbox 360
-     * recompilation's guest memory, gtav-recomp, #779), and Direct system calls (Wine patch 1069). */
+     * recompilation's guest memory, gtav-recomp, #779), and Direct system calls (Wine patch 1069),
+     * and reading data files instead of mapping them (Wine patch 1100). */
     static const char *const profile[] = { "PW_NATIVE_PROFILE", "PW_VK_RADV_PROFILE", "PW_VK_RADV_EVENT_US",
                                            "PW_NATIVE_SLOW_SYSCALL_US", "WINE_PS5_SYNC_SPIN_US",
                                            "WINE_PS5_CURSOR_IDLE_MS", "WINE_PS5_READ_AHEAD",
-                                           "WINE_PS5_HIGH_FREE_GIB", "WINE_PS5_NO_SELF_HANDOFF", "WINE_PS5_SUD" };
+                                           "WINE_PS5_HIGH_FREE_GIB", "WINE_PS5_NO_SELF_HANDOFF", "WINE_PS5_SUD",
+                                           "WINE_PS5_READ_VIEWS" };
     for (size_t i = 0; i < sizeof(profile) / sizeof(profile[0]); i++)
         if (!strcmp(name, profile[i])) return 1;
     if (!name[0] || strlen(name) > 64 || !((name[0] >= 'A' && name[0] <= 'Z') || (name[0] >= 'a' && name[0] <= 'z') ||
@@ -2618,6 +2620,28 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
         if (dxvk_config[0]) setenv("DXVK_CONFIG", dxvk_config, 1);
         else unsetenv("DXVK_CONFIG");
     }
+#ifdef PW_PC5
+    /* Data files read into memory instead of mapped (Wine patch 1100), only for the games that
+     * need it (pc5_known_read_views: Path of Exile 2, #905): the copy doesn't see what is written
+     * to the file later. Its Steam app id from steam_appid.txt, else the one PC5 knows for it.
+     * A game's env.txt, applied after, can set WINE_PS5_READ_VIEWS=1 for another game. */
+    {
+        uint32_t steam_appid = 0;
+        char folder[PC5_PATH], appid_path[PC5_PATH];
+        Pc5Identity ident;
+        if (prefix && prefix[0] && root && root[0]) {
+            if (!pc5_game_folder(root, prefix, folder, sizeof(folder)) &&
+                !pc5_join(appid_path, sizeof(appid_path), folder, "steam_appid.txt"))
+                steam_appid = read_steam_appid_file(appid_path);
+            if (!steam_appid && !pc5_identity_read(root, prefix, &ident)) steam_appid = ident.steam_appid;
+        }
+        if (pc5_known_read_views(steam_appid)) {
+            setenv("WINE_PS5_READ_VIEWS", "1", 1);
+            say(game, "PC5 this game's data files are read, not mapped (Steam app %u)", (unsigned)steam_appid);
+        } else
+            unsetenv("WINE_PS5_READ_VIEWS");
+    }
+#endif
     /* One generator at most: PC5's own (PW_PC5_FRAMEGEN=1; 60 -> 120, or 30 -> 60 at 60 Hz) or
      * MihawkGen at three pictures a frame (PW_FRAMEGEN=3; 40 -> 120). That one only with 120 Hz
      * output: without, it would be 30 -> 60 as PC5's own is, and the menu shows it as that. */

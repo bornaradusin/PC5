@@ -3321,6 +3321,8 @@ static void test_known_games(void)
                                                                  "d3d9.weakRenderTargetFlushHint = True"),
           "GTA IV's DXVK option");
     CHECK(!pc5_known_dxvk("Game.exe") && !pc5_known_dxvk(NULL), "no DXVK options for another game");
+    CHECK(pc5_known_read_views(2694490), "Path of Exile 2's data files are read, not mapped");
+    CHECK(!pc5_known_read_views(0) && !pc5_known_read_views(238960), "other games' data files stay mapped");
     CHECK(pc5_known_dxvk("Games/Max Payne 3/maxpayne3.exe") &&
               !strcmp(pc5_known_dxvk("Games/Max Payne 3/maxpayne3.exe"), "d3d11.cachedDynamicResources = vi"),
           "Max Payne 3's DXVK option, its name in any case (#262)");

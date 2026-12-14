@@ -2,25 +2,25 @@ From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PC5 <pc5@invalid>
 Date: Thu, 10 Dec 2026 12:00:00 +0000
 Subject: [PATCH] PC5: park the descriptors sections and views duplicate (Wine
- patch 1095)
+ patch 1099)
 
 A game that keeps hundreds of data files mapped ran out of open files on the
 console and failed with "File not found" (Path of Exile 2): the server's
 descriptor for each section was a dup() of the file's and was never parked.
-Wine patch 1095 parks them like the files they come from.
+Wine patch 1099 parks them like the files they come from.
 
 Tested on a PC with a host Wine built with the console's parking and a
 512-descriptor limit: tests/test_wine_mapped_files.py.
 ---
  ...s5-park-section-and-view-descriptors.patch | 91 +++++++++++++++++++
  1 file changed, 91 insertions(+)
- create mode 100644 wine/patches/1095-server-ps5-park-section-and-view-descriptors.patch
+ create mode 100644 wine/patches/1099-server-ps5-park-section-and-view-descriptors.patch
 
-diff --git a/wine/patches/1095-server-ps5-park-section-and-view-descriptors.patch b/wine/patches/1095-server-ps5-park-section-and-view-descriptors.patch
+diff --git a/wine/patches/1099-server-ps5-park-section-and-view-descriptors.patch b/wine/patches/1099-server-ps5-park-section-and-view-descriptors.patch
 new file mode 100644
 index 0000000..1541a51
 --- /dev/null
-+++ b/wine/patches/1095-server-ps5-park-section-and-view-descriptors.patch
++++ b/wine/patches/1099-server-ps5-park-section-and-view-descriptors.patch
 @@ -0,0 +1,91 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: PC5 <pc5@invalid>
