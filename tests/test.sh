@@ -141,6 +141,12 @@ cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undef
     -o "$out/test_steam_download"
 "$out/test_steam_download" "$out/steam-download"
 
+# PC5's Steam Online bridge: the tickets it gives the steam_api64.dll proxy, with Steam made up.
+cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
+    tests/test_steam_online.c title/pc5_base.c title/pc5_json.c title/pc5_lzma.c title/pc5_zstd.c title/pc5_cab.c title/pc5_zip.c title/pc5_stb.c title/pc5_net.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_auth.c title/pc5_steam_online.c "$out/libmbedtls-pc5.a" -lm -lpthread \
+    -o "$out/test_steam_online"
+"$out/test_steam_online" "$out/steam-online"
+
 # Wine patch 0935: the MOVs through %fs: that Wine's handler does when the kernel didn't apply
 # an FS base repair, taken from Wine's signal_x86_64.c with prospero-win's patches applied
 # (tools/build.sh sources fetches Wine; without it the check is left out, and says so).

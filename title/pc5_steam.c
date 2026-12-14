@@ -15,32 +15,41 @@
 #include <unistd.h>
 
 /* Deep UE5 plugin trees (such as Bodycam's Bodycam/Plugins/SteamCorePro_5.5/Source/ThirdParty/
- * SteamLibrary/redistributable_bin/Win64/steam_api64.dll) place steam_api64.dll 8 levels down. */
+ * SteamLibrary/redistributable_bin/Win64/steam_api64.dll) place steam_api64.dll 8 levels down.
+ * FIND_ENTRIES counts the entries looked at with a stat. */
 enum { FIND_DEPTH = 10, FIND_ENTRIES = 40000 };
 
+/* Each folder's own libraries first, then its folders: a game with tens of thousands of files in
+ * one folder used up the limit before the library beside that folder was read, and the game found
+ * Valve's library and no Steam (Path of Exile 2, 66,242 files). */
 static void find_in(const char *dir, const char *relative, int depth, int *visited, char found[][PC5_PATH], int max,
                     int *count)
 {
     DIR *d = opendir(dir);
     struct dirent *e;
     if (!d) return;
-    while (*count < max && (e = readdir(d)) && ++*visited < FIND_ENTRIES) {
-        char path[PC5_PATH], rel[PC5_PATH];
-        struct stat st;
-        if (e->d_name[0] == '.' || !strcasecmp(e->d_name, "steam_settings")) continue;
-        /* The entry's kind from the folder's listing: a stat for each of a game's tens of thousands of
-         * files took seconds on a USB hard drive when its menu first opened. A stat only for a name
-         * that matters, or where the listing doesn't say. */
-        int steam = !strcasecmp(e->d_name, "steam_api.dll") || !strcasecmp(e->d_name, "steam_api64.dll");
-        if (e->d_type != DT_DIR && e->d_type != DT_UNKNOWN && e->d_type != DT_LNK && !steam) continue;
-        if (e->d_type == DT_DIR && depth >= FIND_DEPTH) continue;
-        if (pc5_join(path, sizeof(path), dir, e->d_name) ||
-            pc5_format(rel, sizeof(rel), "%s%s%s", relative, relative[0] ? "/" : "", e->d_name) || lstat(path, &st))
-            continue;
-        if (S_ISDIR(st.st_mode)) {
-            if (depth < FIND_DEPTH) find_in(path, rel, depth + 1, visited, found, max, count);
-        } else if (S_ISREG(st.st_mode) && steam) {
-            pc5_copy(found[(*count)++], PC5_PATH, rel);
+    for (int folders = 0; folders < 2; folders++) {
+        if (folders) rewinddir(d);
+        while (*count < max && (!folders || *visited < FIND_ENTRIES) && (e = readdir(d))) {
+            char path[PC5_PATH], rel[PC5_PATH];
+            struct stat st;
+            if (e->d_name[0] == '.' || !strcasecmp(e->d_name, "steam_settings")) continue;
+            /* The entry's kind from the folder's listing: a stat for each of a game's tens of thousands
+             * of files took seconds on a USB hard drive when its menu first opened. A stat only for a
+             * name that matters, or where the listing doesn't say. */
+            int steam = !strcasecmp(e->d_name, "steam_api.dll") || !strcasecmp(e->d_name, "steam_api64.dll");
+            if (!folders ? !steam : e->d_type != DT_DIR && e->d_type != DT_UNKNOWN && e->d_type != DT_LNK) continue;
+            if (e->d_type == DT_DIR && depth >= FIND_DEPTH) continue;
+            if (pc5_join(path, sizeof(path), dir, e->d_name) ||
+                pc5_format(rel, sizeof(rel), "%s%s%s", relative, relative[0] ? "/" : "", e->d_name))
+                continue;
+            ++*visited;
+            if (lstat(path, &st)) continue;
+            if (S_ISDIR(st.st_mode)) {
+                if (folders && depth < FIND_DEPTH) find_in(path, rel, depth + 1, visited, found, max, count);
+            } else if (!folders && S_ISREG(st.st_mode) && steam) {
+                pc5_copy(found[(*count)++], PC5_PATH, rel);
+            }
         }
     }
     closedir(d);
@@ -49,12 +58,13 @@ static void find_in(const char *dir, const char *relative, int depth, int *visit
 int pc5_steam_find(const char *root, const char *id, const char *game_dir, const char *program,
                    char found[][PC5_PATH], int max)
 {
-    char note[PC5_PATH], stamp[96] = "program - -";
+    /* "program2": what an earlier search noted (it could miss a library) is looked for again. */
+    char note[PC5_PATH], stamp[96] = "program2 - -";
     struct stat st;
     Pc5Buf text = { 0 };
     int count = 0, visited = 0;
 
-    if (program && !stat(program, &st)) snprintf(stamp, sizeof(stamp), "program %lld %lld", (long long)st.st_size, (long long)st.st_mtime);
+    if (program && !stat(program, &st)) snprintf(stamp, sizeof(stamp), "program2 %lld %lld", (long long)st.st_size, (long long)st.st_mtime);
     if (pc5_format(note, sizeof(note), "%s/prefixes/%s/pc5/steam.txt", root, id)) return 0;
     /* What was found before, while the program is the same. */
     if (pc5_is_file(note) && !pc5_read_file(note, &text, 65536) && !pc5_buf_terminate(&text)) {

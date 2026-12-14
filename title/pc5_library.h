@@ -111,6 +111,8 @@ const char *pc5_recipe_name(const char *program, const char *program_dir);
  * recipe in pc5/recipe.txt: 1 when it has one, 0 when not, -1 when it can't. */
 int pc5_recipe_apply(const char *root, const char *id);
 const char *pc5_known_dxvk(const char *program);
+/* 1 for a game whose data files Wine reads instead of mapping (WINE_PS5_READ_VIEWS=1), by its Steam app id. */
+int pc5_known_read_views(uint32_t steam_appid);
 /* The DXVK options a game needs for what its program has in it (NULL for none), added to
  * DXVK_CONFIG: d3d11.shareDevice for an Unreal Engine game with the engine's Media Foundation
  * video player (pc5_pe_unreal_media_player), whose videos showed green without it. Only an

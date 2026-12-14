@@ -536,6 +536,17 @@ const char *pc5_known_dxvk(const char *program)
     return i < 0 ? NULL : known_games[i].dxvk;
 }
 
+int pc5_known_read_views(uint32_t steam_appid)
+{
+    /* Games whose data files Wine reads instead of mapping (Wine patch 1100): Path of Exile 2,
+     * where mmap() of one of them stalled for up to 139 s and it never left its loading screen
+     * (#905). */
+    static const uint32_t games[] = { 2694490 };
+    for (size_t i = 0; steam_appid && i < sizeof(games) / sizeof(games[0]); i++)
+        if (games[i] == steam_appid) return 1;
+    return 0;
+}
+
 static int resolve_ci(const char *base, const char *relative, char *out, size_t size);
 
 const char *pc5_program_dxvk(const char *root, const char *id, const char *program)
