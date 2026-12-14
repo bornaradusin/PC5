@@ -545,6 +545,7 @@ enum {
     FETCH_ROUNDS = 6,          /* a chunk's rounds of tries with nothing written by anyone, then no more */
 };
 static int fetch_wait_ms = 5000;   /* between those rounds (tests shorten it) */
+static int home_again_ms = 60000;  /* away from its own server this long, a fetcher asks it again */
 enum { DOWNLOAD_UNSERVED = -2 };   /* download(): Steam gave nothing at all of what was wanted */
 
 /* A chunk to fetch: its file and itself, as indexes into the manifest. */
@@ -673,6 +674,7 @@ static int fetch_one(Download *d, const Want *want, int *server, uint8_t *buffer
 
 /* fetch_one, again while Steam doesn't deliver, until FETCH_ROUNDS rounds in a row passed with no
  * chunk written by anyone: a network gone for a while (or a console just woken) is waited out.
+ * Each round goes on from the server after those the last one tried, so none is left unasked.
  * Rounds are counted, not time, as the clock may run on in rest mode. 0, or -1 when the download
  * is stopped or has now failed. */
 static int fetch_patiently(Download *d, const Want *want, int *server, uint8_t *buffer, SteamTimes *times)
@@ -690,6 +692,7 @@ static int fetch_patiently(Download *d, const Want *want, int *server, uint8_t *
         }
         pthread_mutex_unlock(&d->lock);
         if (r < 0 || ++rounds >= FETCH_ROUNDS) break;
+        *server = (*server + STEAM_CHUNK_TRIES) % d->plan->server_count;
         if (steam_sleep_ms(fetch_wait_ms, &d->stop)) return -1;
     }
     download_failed(d, error, r > 0);
@@ -702,10 +705,21 @@ static void *fetch_main(void *arg)
     Download *d = fetcher->download;
     SteamTimes times = { 0, 0, 0 };
     int servers = d->plan->server_count < FETCH_SERVERS ? d->plan->server_count : FETCH_SERVERS;
-    int server = fetcher->number % servers;   /* then whichever served the last chunk */
+    int own = fetcher->number % servers;
+    int server = own;     /* then whichever served the last chunk */
+    uint64_t away = 0;    /* when another than its own was first seen to serve it */
     uint8_t *buffer = pc5_alloc(d->biggest);
     /* With no memory it leaves the chunks to the others. */
     while (buffer && !d->stop && !d->job->cancel) {
+        /* What moved it off its own server may have passed: asked again after a while. */
+        if (server == own) {
+            away = 0;
+        } else if (!away) {
+            away = steam_now_ms();
+        } else if (steam_now_ms() - away >= (uint64_t)home_again_ms) {
+            server = own;
+            away = 0;
+        }
         pthread_mutex_lock(&d->lock);
         uint32_t at = d->next < d->count ? d->next++ : d->count;
         pthread_mutex_unlock(&d->lock);

@@ -29,6 +29,8 @@ typedef struct Pc5SteamNet {
     void (*ws_close)(void *ws);
     /* Random bytes from the system: 0 or -1. */
     int (*random)(void *data, size_t size);
+    /* A line for the session log (it keeps nothing printed to stderr); NULL: stderr. */
+    void (*log)(const char *line);
 } Pc5SteamNet;
 
 void pc5_steam_store_init(const char *root, const Pc5SteamNet *net);

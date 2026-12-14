@@ -746,6 +746,15 @@ static void test_pe(void)
             CHECK(pc5_pe_unreal_d3d12(re8, PC5_IMPORT_DXGI) && pc5_pe_unreal_d3d12(re8, 0) &&
                       !pc5_pe_unreal_d3d12(re8, PC5_IMPORT_D3D9) && !pc5_pe_unreal_d3d12(re8_lone, PC5_IMPORT_DXGI),
                   "Resident Evil Village (#861) by re8.exe and re_chunk_000.pak");
+            /* Resident Evil Requiem (#915): same RE Engine dynamic Direct3D 12 load. */
+            char re9[PC5_PATH], re9_pak[PC5_PATH];
+            path(re9, sizeof(re9), "%s/re9-requiem/re9.exe", work);
+            write_text(re9, "MZ ... dxgi.dll ...");
+            path(re9_pak, sizeof(re9_pak), "%s/re9-requiem/re_chunk_000.pak", work);
+            write_text(re9_pak, "chunk");
+            CHECK(pc5_pe_unreal_d3d12(re9, PC5_IMPORT_DXGI) && pc5_pe_unreal_d3d12(re9, 0) &&
+                      !pc5_pe_unreal_d3d12(re9, PC5_IMPORT_D3D9),
+                  "Resident Evil Requiem (#915) by re9.exe and re_chunk_000.pak");
         }
         /* Another folder of Binaries (Gears Tactics' Steam), but not a 32-bit one's, Binaries
          * itself or a folder only ending in it. */
@@ -1423,13 +1432,25 @@ static void test_install(void)
         CHECK(text.len && strstr((char *)text.data, "neondrift.profile\n"), "index has the game");
         pc5_buf_free(&text);
     }
-    /* A Direct3D 12 game gets VKD3D-Proton. */
+    /* A Direct3D 12 game gets VKD3D-Proton, as does one whose launch options ask for it. */
     {
-        Pc5Info twelve = info;
+        Pc5Info twelve = info, gl = info;
         static char text[4096];
         twelve.api = PC5_API_D3D12;
         CHECK(!pc5_profile_text_at("twelve", &twelve, "", NULL, NULL, NULL, text, sizeof(text)) &&
               strstr(text, "dll_overrides = d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64=b\n"), "d3d12 overrides");
+        gl.api = PC5_API_OPENGL;
+        CHECK(!pc5_profile_text_at("godot12", &gl, "--rendering-driver d3d12", NULL, NULL, NULL, text, sizeof(text)) &&
+              strstr(text, "graphics = dxvk\n") &&
+              strstr(text, "dll_overrides = d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64=b\n"),
+              "godot --rendering-driver d3d12 gets VKD3D-Proton");
+        CHECK(!pc5_profile_text_at("dx12flag", &info, "-dx12", NULL, NULL, NULL, text, sizeof(text)) &&
+              strstr(text, "dll_overrides = d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n;amd_ags_x64=b\n"),
+              "-dx12 flag gets VKD3D-Proton");
+        CHECK(!pc5_profile_text_at("godotgl", &gl, "--rendering-driver opengl3", NULL, NULL, NULL, text, sizeof(text)) &&
+              strstr(text, "graphics = opengl\n") &&
+              strstr(text, "d3d12,d3d12core,amd_ags_x64=b\n"),
+              "godot opengl3 stays on opengl");
     }
     /* Changed launch options take effect at the next start. */
     path(file, sizeof(file), "%s/neondrift/drive_c/Games/NeonDrift/launch.txt", prefixes);
@@ -1585,13 +1606,15 @@ static void test_install(void)
         CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == -1, "no climbing out");
         write_text(handoff, "C:\\Games\\NeonDrift\\Missing.exe\nMissing.exe\nC:\\Games\\NeonDrift\n");
         CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == -1, "a program that isn't there");
-        /* A working folder outside the game's: the program's own. A bare program name: no arguments. */
-        write_text(handoff, "C:\\Games\\NeonDrift\\bin\\Real Game.exe\nRealGame\nC:\\users\n");
-        CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == 1, "second in a row");
+        /* Different letter casing on a case-sensitive filesystem (e.g. Cloudheim #932). */
+        write_text(handoff, "C:\\Games\\NeonDrift\\BIN\\real game.EXE\nRealGame\nC:\\users\n");
+        CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == 1, "second in a row (case-insensitive): %s", error);
         pw_wine_library_load(pw, root);
         profile = pw_wine_library_find(pw, "neondrift");
-        CHECK(profile && !strcmp(profile->app.working_directory, "C:\\Games\\NeonDrift\\bin") && !profile->app.arguments[0],
-              "its own folder: %s", profile ? profile->app.working_directory : "");
+        CHECK(profile && !strcmp(profile->app.executable, "C:\\Games\\NeonDrift\\bin\\Real Game.exe") &&
+              !strcmp(profile->app.working_directory, "C:\\Games\\NeonDrift\\bin") && !profile->app.arguments[0],
+              "its own folder (resolved casing): %s | %s", profile ? profile->app.executable : "",
+              profile ? profile->app.working_directory : "");
         /* Three in a row are the most: a launcher and a game that keep starting each other stop. */
         write_text(handoff, "C:\\Games\\NeonDrift\\bin\\Real Game.exe\nx\nC:\\Games\\NeonDrift\n");
         CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == 1, "third in a row");

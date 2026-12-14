@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 04:15:00 +0100
+Subject: [PATCH] PC5: require 64-byte alignment in colorcnv/msvproc wrap buffer and guard copy overflow (Wine patch 1097, fixes Pinball FX #941)
+
+Pinball FX (#941) crashes in ntdll!heap_allocate_block immediately after
+colorcnv converts a 360x330 yuv420p -> yuyv422 table video frame.
+video_frame_wrap_buffer only checked 16-byte alignment, so it accepted the
+unpadded heap output buffer (stride 720, size 237600 = 0x3a020). On PS5's
+Zen 2 CPU, libswscale's AVX2 routines write 32-byte vectors (736 bytes per
+row for 360 pixels), overflowing the last scanline by 16 bytes into the
+adjacent Wine heap block header (corrupting base_offset).
+
+Require 64-byte alignment when wrapping external buffers in both colorcnv
+and msvproc so non-64-aligned strides fall back to FFmpeg's padded internal
+AVFrame, and guard negative return values from fill_arrays_with_format
+before calling av_image_copy.
+---
+ .../1097-colorcnv-msvproc-align-wrap-buffer-for-avx2.patch | 85 ++++++++++++++++++++++
+ 1 file changed, 85 insertions(+)
+ create mode 100644 wine/patches/1097-colorcnv-msvproc-align-wrap-buffer-for-avx2.patch
+
+diff --git a/wine/patches/1097-colorcnv-msvproc-align-wrap-buffer-for-avx2.patch b/wine/patches/1097-colorcnv-msvproc-align-wrap-buffer-for-avx2.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1097-colorcnv-msvproc-align-wrap-buffer-for-avx2.patch
+@@ -0,0 +1,85 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sun, 13 Dec 2026 04:15:00 +0100
++Subject: [PATCH] colorcnv, msvproc: Require 64-byte alignment when wrapping
++ buffers for swscale and guard fill_arrays_with_format failures.
++
++---
++ dlls/colorcnv/color_converter.c | 10 ++++++----
++ dlls/msvproc/video_processor.c  | 10 ++++++----
++ 2 files changed, 12 insertions(+), 8 deletions(-)
++
++diff --git a/dlls/colorcnv/color_converter.c b/dlls/colorcnv/color_converter.c
++--- a/dlls/colorcnv/color_converter.c
+++++ b/dlls/colorcnv/color_converter.c
++@@ -223,10 +223,10 @@ static BOOL video_frame_wrap_buffer(AVFrame *frame, const MFVIDEOFORMAT *format,
++ 
++     if ((size = fill_arrays_with_format(frame->data, frame->linesize, buffer, format, pitch)) < 0)
++         return size;
++-    /* swscale requires 16byte alignment for data pointers when SSE2 optimizations are used. */
++-    if (!check_arrays_alignment(frame->data, frame->linesize, size, 16))
+++    /* swscale AVX2/SIMD routines require 32/64-byte aligned strides to avoid overflowing unpadded buffers. */
+++    if (!check_arrays_alignment(frame->data, frame->linesize, size, 64))
++     {
++-        ERR("frame %s isn't aligned to 16 bytes\n", debugstr_avframe(frame));
+++        TRACE("frame %s isn't aligned to 64 bytes\n", debugstr_avframe(frame));
++         return -1;
++     }
++ 
++@@ -244,7 +244,8 @@ static int video_frame_copy_from_buffer(AVFrame *frame, const MFVIDEOFORMAT *for
++ 
++     ERR("frame %s, format %p, buffer %p\n", debugstr_avframe(frame), format, buffer);
++ 
++-    size = fill_arrays_with_format(input_planes, input_strides, buffer, format, pitch);
+++    if ((size = fill_arrays_with_format(input_planes, input_strides, buffer, format, pitch)) < 0)
+++        return size;
++     av_image_copy(frame->data, frame->linesize, (const UINT8 **)input_planes, input_strides,
++             frame->format, format->videoInfo.dwWidth, format->videoInfo.dwHeight);
++     return size;
++@@ -258,7 +259,8 @@ static int video_frame_copy_to_buffer(AVFrame *frame, const MFVIDEOFORMAT *forma
++ 
++     ERR("frame %s, format %p, buffer %p\n", debugstr_avframe(frame), format, buffer);
++ 
++-    size = fill_arrays_with_format(output_planes, output_strides, buffer, format, pitch);
+++    if ((size = fill_arrays_with_format(output_planes, output_strides, buffer, format, pitch)) < 0)
+++        return size;
++     av_image_copy(output_planes, output_strides, (const UINT8 **)frame->data, frame->linesize,
++             frame->format, format->videoInfo.dwWidth, format->videoInfo.dwHeight);
++     return size;
++diff --git a/dlls/msvproc/video_processor.c b/dlls/msvproc/video_processor.c
++--- a/dlls/msvproc/video_processor.c
+++++ b/dlls/msvproc/video_processor.c
++@@ -232,10 +232,10 @@ static BOOL video_frame_wrap_buffer(AVFrame *frame, const MFVIDEOFORMAT *format,
++ 
++     if ((size = fill_arrays_with_format(frame->data, frame->linesize, buffer, format, pitch)) < 0)
++         return size;
++-    /* swscale requires 16byte alignment for data pointers when SSE2 optimizations are used. */
++-    if (!check_arrays_alignment(frame->data, frame->linesize, size, 16))
+++    /* swscale AVX2/SIMD routines require 32/64-byte aligned strides to avoid overflowing unpadded buffers. */
+++    if (!check_arrays_alignment(frame->data, frame->linesize, size, 64))
++     {
++-        ERR("frame %s isn't aligned to 16 bytes\n", debugstr_avframe(frame));
+++        TRACE("frame %s isn't aligned to 64 bytes\n", debugstr_avframe(frame));
++         return -1;
++     }
++ 
++@@ -253,7 +253,8 @@ static int video_frame_copy_from_buffer(AVFrame *frame, const MFVIDEOFORMAT *for
++ 
++     ERR("frame %s, format %p, buffer %p\n", debugstr_avframe(frame), format, buffer);
++ 
++-    size = fill_arrays_with_format(input_planes, input_strides, buffer, format, pitch);
+++    if ((size = fill_arrays_with_format(input_planes, input_strides, buffer, format, pitch)) < 0)
+++        return size;
++     av_image_copy(frame->data, frame->linesize, (const UINT8 **)input_planes, input_strides,
++             frame->format, format->videoInfo.dwWidth, format->videoInfo.dwHeight);
++     return size;
++@@ -267,7 +268,8 @@ static int video_frame_copy_to_buffer(AVFrame *frame, const MFVIDEOFORMAT *forma
++ 
++     ERR("frame %s, format %p, buffer %p\n", debugstr_avframe(frame), format, buffer);
++ 
++-    size = fill_arrays_with_format(output_planes, output_strides, buffer, format, pitch);
+++    if ((size = fill_arrays_with_format(output_planes, output_strides, buffer, format, pitch)) < 0)
+++        return size;
++     av_image_copy(output_planes, output_strides, (const UINT8 **)frame->data, frame->linesize,
++             frame->format, format->videoInfo.dwWidth, format->videoInfo.dwHeight);
++     return size;

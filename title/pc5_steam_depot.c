@@ -222,7 +222,7 @@ int steam_chunk_fetch(const SteamServer *servers, int server_count, int *server,
     int first = *server;
     Pc5Buf body = { 0 };
     uint8_t *plain = pc5_alloc((size_t)chunk->compressed + 32);
-    int attempts = 3 * (server_count < 2 ? server_count : 2);
+    int attempts = server_count < 2 ? 3 * server_count : STEAM_CHUNK_TRIES;
     steam_hex(chunk->sha, 20, hex);
     if (!plain) {
         snprintf(error, size, "%s", "Out of memory.");

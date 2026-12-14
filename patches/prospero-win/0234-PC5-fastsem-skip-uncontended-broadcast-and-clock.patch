@@ -1,0 +1,289 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 04:25:00 +0100
+Subject: [PATCH] PC5: optimize ps5_fast_sem to skip uncontended broadcasts, clock_gettime, and non-fastsem locks (Wine patch 1098, fixes Max Payne 3 #911)
+
+Max Payne 3 (#911) dropped from 54-60 FPS in 2.6.2-test8 to 40-45 FPS in
+2.6.2-test9/2.6.2 while GPU utilization stayed at ~13% (CPU-bound).
+ps5_fast_sem (introduced in test9) was:
+1. Calling pthread_cond_broadcast() (a libkernel syscall) on EVERY
+   NtSetEvent/NtReleaseSemaphore even when 0 threads were waiting, and
+   waking unrelated threads sharing the same stripe.
+2. Calling clock_gettime(CLOCK_REALTIME) in NtWaitForSingleObject and
+   NtWaitForMultipleObjects before checking whether the handle was already
+   signaled or even a ps5_fast_sem handle.
+3. Taking stripe pthread_mutex_lock on every NtClose, NtWaitForSingleObject,
+   NtSetEvent, NtResetEvent, and NtReleaseSemaphore even for non-fastsem
+   handles (mutexes, threads, files, named events).
+
+Track per-stripe ps5_fast_waiters[64], only broadcast when waiters > 0,
+defer ps5_fast_sem_to_timespec() until actually blocking, and fast-reject
+non-fastsem handles atomically before acquiring any mutex.
+---
+ .../1098-ntdll-ps5-fastsem-skip-uncontended-broadcast-and-clock.patch | 257 ++++++++++++++++++++
+ 1 file changed, 257 insertions(+)
+ create mode 100644 wine/patches/1098-ntdll-ps5-fastsem-skip-uncontended-broadcast-and-clock.patch
+
+diff --git a/wine/patches/1098-ntdll-ps5-fastsem-skip-uncontended-broadcast-and-clock.patch b/wine/patches/1098-ntdll-ps5-fastsem-skip-uncontended-broadcast-and-clock.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1098-ntdll-ps5-fastsem-skip-uncontended-broadcast-and-clock.patch
+@@ -0,0 +1,257 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Sun, 13 Dec 2026 04:25:00 +0100
++Subject: [PATCH] ntdll: Skip uncontended cond_broadcast, clock_gettime, and
++ mutex locks on fast-path in ps5_fast_sem.
++
++---
++diff --git a/dlls/ntdll/unix/sync.c b/dlls/ntdll/unix/sync.c
++index 4777037..a6433a9 100644
++--- a/dlls/ntdll/unix/sync.c
+++++ b/dlls/ntdll/unix/sync.c
++@@ -977,6 +977,8 @@ struct ps5_fast_sem
++ static struct ps5_fast_sem ps5_fast_sems[PS5_FSEM_SLOTS];
++ static pthread_mutex_t ps5_fast_locks[PS5_FSEM_LOCKS];
++ static pthread_cond_t  ps5_fast_conds[PS5_FSEM_LOCKS];
+++static unsigned int    ps5_fast_waiters[PS5_FSEM_LOCKS];
+++static volatile int    ps5_fast_sem_ready;
++ static pthread_once_t ps5_fast_sem_once = PTHREAD_ONCE_INIT;
++ 
++ static void ps5_fast_sem_init_all( void )
++@@ -986,7 +988,9 @@ static void ps5_fast_sem_init_all( void )
++     {
++         pthread_mutex_init( &ps5_fast_locks[i], NULL );
++         pthread_cond_init( &ps5_fast_conds[i], NULL );
+++        ps5_fast_waiters[i] = 0;
++     }
+++    __atomic_store_n( &ps5_fast_sem_ready, 1, __ATOMIC_RELEASE );
++ }
++ 
++ static inline unsigned int ps5_fast_sem_stripe( const struct ps5_fast_sem *s )
++@@ -1010,6 +1014,15 @@ static inline struct ps5_fast_sem *ps5_fast_sem_slot( HANDLE h )
++     return &ps5_fast_sems[(v >> 2) & (PS5_FSEM_SLOTS - 1)];
++ }
++ 
+++static inline BOOL ps5_fast_sem_maybe_hit( HANDLE h )
+++{
+++    const struct ps5_fast_sem *s;
+++    if (!h || !__atomic_load_n( &ps5_fast_sem_ready, __ATOMIC_ACQUIRE )) return FALSE;
+++    s = ps5_fast_sem_slot( h );
+++    return __atomic_load_n( &s->handle, __ATOMIC_RELAXED ) == h &&
+++           __atomic_load_n( &s->state, __ATOMIC_RELAXED ) == 1;
+++}
+++
++ static void ps5_fast_sem_wake_links( const unsigned short *links, int n )
++ {
++     int i;
++@@ -1017,7 +1030,7 @@ static void ps5_fast_sem_wake_links( const unsigned short *links, int n )
++     {
++         unsigned int st = links[i];
++         pthread_mutex_lock( &ps5_fast_locks[st] );
++-        pthread_cond_broadcast( &ps5_fast_conds[st] );
+++        if (ps5_fast_waiters[st] > 0) pthread_cond_broadcast( &ps5_fast_conds[st] );
++         pthread_mutex_unlock( &ps5_fast_locks[st] );
++     }
++ }
++@@ -1062,18 +1075,19 @@ void ps5_fast_sem_close( HANDLE h )
++     struct ps5_fast_sem *s;
++     unsigned short links[PS5_FSEM_MAX_LINKS];
++     int n = 0;
++-    if (!h) return;
++-    pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
+++    if (!h || !__atomic_load_n( &ps5_fast_sem_ready, __ATOMIC_ACQUIRE )) return;
++     s = ps5_fast_sem_slot( h );
+++    if (__atomic_load_n( &s->handle, __ATOMIC_RELAXED ) != h) return;
++     pthread_mutex_lock( ps5_fast_sem_lock( s ) );
++     if (s->handle == h)
++     {
+++        unsigned int st = ps5_fast_sem_stripe( s );
++         n = s->linked_cnt;
++         if (n > 0) memcpy( links, s->linked, n * sizeof(links[0]) );
++         s->handle = 0;
++         s->state = 0;
++         s->linked_cnt = 0;
++-        pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
+++        if (ps5_fast_waiters[st] > 0) pthread_cond_broadcast( &ps5_fast_conds[st] );
++     }
++     pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
++     if (n > 0) ps5_fast_sem_wake_links( links, n );
++@@ -1087,12 +1101,12 @@ void ps5_fast_sem_demote( HANDLE h )
++     LONG rem = 0;
++     BOOL was_fast = FALSE;
++ 
++-    if (!h) return;
++-    pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
+++    if (!ps5_fast_sem_maybe_hit( h )) return;
++     s = ps5_fast_sem_slot( h );
++     pthread_mutex_lock( ps5_fast_sem_lock( s ) );
++     if (s->handle == h && s->state == 1)
++     {
+++        unsigned int st = ps5_fast_sem_stripe( s );
++         was_fast = TRUE;
++         kind = s->kind;
++         rem = s->count;
++@@ -1100,7 +1114,7 @@ void ps5_fast_sem_demote( HANDLE h )
++         if (n > 0) memcpy( links, s->linked, n * sizeof(links[0]) );
++         s->state = 2;
++         s->linked_cnt = 0;
++-        pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
+++        if (ps5_fast_waiters[st] > 0) pthread_cond_broadcast( &ps5_fast_conds[st] );
++     }
++     pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
++     if (n > 0) ps5_fast_sem_wake_links( links, n );
++@@ -1282,23 +1296,21 @@ NTSTATUS WINAPI NtReleaseSemaphore( HANDLE handle, ULONG count, ULONG *previous
++     TRACE( "handle %p, count %u, prev_count %p\n", handle, count, previous );
++ 
++ #ifdef __PROSPERO__
++-    if (handle && count > 0)
+++    if (count > 0 && ps5_fast_sem_maybe_hit( handle ))
++     {
++-        struct ps5_fast_sem *s;
++-        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
++-        s = ps5_fast_sem_slot( handle );
++-        pthread_mutex_lock( ps5_fast_sem_lock( s ) );
+++        struct ps5_fast_sem *s = ps5_fast_sem_slot( handle );
+++        unsigned int st = ps5_fast_sem_stripe( s );
+++        pthread_mutex_lock( &ps5_fast_locks[st] );
++         if (s->handle == handle && s->state == 1 && s->kind == 0)
++         {
++             LONG prev = s->count;
++             if ((ULONG)prev + count > (ULONG)s->max)
++             {
++-                pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
+++                pthread_mutex_unlock( &ps5_fast_locks[st] );
++                 return STATUS_SEMAPHORE_LIMIT_EXCEEDED;
++             }
++             s->count = prev + (LONG)count;
++-            if (count == 1) pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
++-            else pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
+++            if (ps5_fast_waiters[st] > 0) pthread_cond_broadcast( &ps5_fast_conds[st] );
++             {
++                 unsigned short links[PS5_FSEM_MAX_LINKS];
++                 int n = s->linked_cnt;
++@@ -1438,12 +1450,11 @@ NTSTATUS WINAPI NtSetEvent( HANDLE handle, LONG *prev_state )
++     TRACE( "handle %p, prev_state %p\n", handle, prev_state );
++ 
++ #ifdef __PROSPERO__
++-    if (handle)
+++    if (ps5_fast_sem_maybe_hit( handle ))
++     {
++-        struct ps5_fast_sem *s;
++-        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
++-        s = ps5_fast_sem_slot( handle );
++-        pthread_mutex_lock( ps5_fast_sem_lock( s ) );
+++        struct ps5_fast_sem *s = ps5_fast_sem_slot( handle );
+++        unsigned int st = ps5_fast_sem_stripe( s );
+++        pthread_mutex_lock( &ps5_fast_locks[st] );
++         if (s->handle == handle && s->state == 1 && (s->kind == 1 || s->kind == 2))
++         {
++             LONG prev = s->count;
++@@ -1451,9 +1462,8 @@ NTSTATUS WINAPI NtSetEvent( HANDLE handle, LONG *prev_state )
++             int n = s->linked_cnt;
++             if (n > 0) memcpy( links, s->linked, n * sizeof(links[0]) );
++             s->count = 1;
++-            if (s->kind == 2) pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
++-            else pthread_cond_broadcast( ps5_fast_sem_cond( s ) );
++-            pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
+++            if (ps5_fast_waiters[st] > 0) pthread_cond_broadcast( &ps5_fast_conds[st] );
+++            pthread_mutex_unlock( &ps5_fast_locks[st] );
++             if (n > 0) ps5_fast_sem_wake_links( links, n );
++             if (prev_state) *prev_state = prev;
++             return STATUS_SUCCESS;
++@@ -1496,11 +1506,9 @@ NTSTATUS WINAPI NtResetEvent( HANDLE handle, LONG *prev_state )
++     TRACE( "handle %p, prev_state %p\n", handle, prev_state );
++ 
++ #ifdef __PROSPERO__
++-    if (handle)
+++    if (ps5_fast_sem_maybe_hit( handle ))
++     {
++-        struct ps5_fast_sem *s;
++-        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
++-        s = ps5_fast_sem_slot( handle );
+++        struct ps5_fast_sem *s = ps5_fast_sem_slot( handle );
++         pthread_mutex_lock( ps5_fast_sem_lock( s ) );
++         if (s->handle == handle && s->state == 1 && (s->kind == 1 || s->kind == 2))
++         {
++@@ -2663,15 +2671,14 @@ NTSTATUS WINAPI NtWaitForMultipleObjects( DWORD count, const HANDLE *handles, WA
++     {
++         struct ps5_fast_sem *slots[4];
++         struct timespec ts;
++-        int tmode = ps5_fast_sem_to_timespec( timeout, &ts );
+++        int tmode = -2;
++         unsigned int stripes[4], uniq[4], uniq_n = 0, s0;
++-        BOOL ok = TRUE;
+++        BOOL ok = __atomic_load_n( &ps5_fast_sem_ready, __ATOMIC_ACQUIRE ) != 0;
++         DWORD j, k;
++ 
++-        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
++-        for (j = 0; j < count; j++)
+++        for (j = 0; ok && j < count; j++)
++         {
++-            if (!handles[j]) { ok = FALSE; break; }
+++            if (!ps5_fast_sem_maybe_hit( handles[j] )) { ok = FALSE; break; }
++             slots[j] = ps5_fast_sem_slot( handles[j] );
++             stripes[j] = ps5_fast_sem_stripe( slots[j] );
++             for (k = 0; k < j; k++)
++@@ -2712,6 +2719,7 @@ NTSTATUS WINAPI NtWaitForMultipleObjects( DWORD count, const HANDLE *handles, WA
++                         return STATUS_WAIT_0 + j;
++                     }
++                 }
+++                if (tmode == -2) tmode = ps5_fast_sem_to_timespec( timeout, &ts );
++                 if (tmode < 0)
++                 {
++                     for (k = uniq_n; k > 0; k--) pthread_mutex_unlock( &ps5_fast_locks[uniq[k - 1]] );
++@@ -2727,8 +2735,10 @@ NTSTATUS WINAPI NtWaitForMultipleObjects( DWORD count, const HANDLE *handles, WA
++                 /* Unlock all unique stripes except s0, then wait on ps5_fast_conds[s0] */
++                 for (j = uniq_n; j > 0; j--)
++                     if (uniq[j - 1] != s0) pthread_mutex_unlock( &ps5_fast_locks[uniq[j - 1]] );
+++                ps5_fast_waiters[s0]++;
++                 if (tmode == 0) wrc = pthread_cond_wait( &ps5_fast_conds[s0], &ps5_fast_locks[s0] );
++                 else wrc = pthread_cond_timedwait( &ps5_fast_conds[s0], &ps5_fast_locks[s0], &ts );
+++                ps5_fast_waiters[s0]--;
++                 if (slots[0]->handle == handles[0] && slots[0]->state == 1 && slots[0]->count > 0)
++                 {
++                     if (slots[0]->kind != 2) slots[0]->count--;
++@@ -2774,30 +2784,32 @@ NTSTATUS WINAPI NtWaitForSingleObject( HANDLE handle, BOOLEAN alertable, const L
++     {
++         ps5_fast_sem_demote( handle );
++     }
++-    else if (handle)
+++    else if (ps5_fast_sem_maybe_hit( handle ))
++     {
++-        struct ps5_fast_sem *s;
+++        struct ps5_fast_sem *s = ps5_fast_sem_slot( handle );
+++        unsigned int st = ps5_fast_sem_stripe( s );
++         struct timespec ts;
++-        int tmode = ps5_fast_sem_to_timespec( timeout, &ts );
++-        pthread_once( &ps5_fast_sem_once, ps5_fast_sem_init_all );
++-        s = ps5_fast_sem_slot( handle );
++-        pthread_mutex_lock( ps5_fast_sem_lock( s ) );
+++        int tmode = -2;
+++        pthread_mutex_lock( &ps5_fast_locks[st] );
++         while (s->handle == handle && s->state == 1)
++         {
++             int wrc;
++             if (s->count > 0)
++             {
++                 if (s->kind != 2) s->count--;
++-                pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
+++                pthread_mutex_unlock( &ps5_fast_locks[st] );
++                 return STATUS_WAIT_0;
++             }
+++            if (tmode == -2) tmode = ps5_fast_sem_to_timespec( timeout, &ts );
++             if (tmode < 0)
++             {
++-                pthread_mutex_unlock( ps5_fast_sem_lock( s ) );
+++                pthread_mutex_unlock( &ps5_fast_locks[st] );
++                 return STATUS_TIMEOUT;
++             }
++-            if (tmode == 0) wrc = pthread_cond_wait( ps5_fast_sem_cond( s ), ps5_fast_sem_lock( s ) );
++-            else wrc = pthread_cond_timedwait( ps5_fast_sem_cond( s ), ps5_fast_sem_lock( s ), &ts );
+++            ps5_fast_waiters[st]++;
+++            if (tmode == 0) wrc = pthread_cond_wait( &ps5_fast_conds[st], &ps5_fast_locks[st] );
+++            else wrc = pthread_cond_timedwait( &ps5_fast_conds[st], &ps5_fast_locks[st], &ts );
+++            ps5_fast_waiters[st]--;
++             if (wrc == ETIMEDOUT)
++             {
++                 if (s->handle == handle && s->state == 1 && s->count > 0)
