@@ -753,3 +753,4 @@ controller's speaker.
 | 474 | DiRT 3 Complete Edition on 2.6.3-test4: start it until it crashes | the crash as before | after the memory check, `wine-ps5: pointer check: jump target …`, `ecx …` and `esi …` lines, each at the low address and at 0x10_… and 0x20_… |
 | 475 | DiRT 3 Complete Edition on 2.6.3-test5 with `WINE_PS5_LOW_FIRST=1` in its Environment variables | it gets past the crash at start | the log has `wine-ps5: a 32-bit program's allocations try below 4 GiB first` |
 | 476 | DiRT 3 Complete Edition on 2.6.3-test6: start it until it crashes | the crash as before | `wine-ps5: heap watch` lines with frames, one of them freeing the address the crash jumps to |
+| 477 | DiRT 3 Complete Edition on 2.6.3-test7: start it until it crashes | the crash as before | `wine-ps5: heap N created at` lines, one of them at the start of the region the crash jumps into |
