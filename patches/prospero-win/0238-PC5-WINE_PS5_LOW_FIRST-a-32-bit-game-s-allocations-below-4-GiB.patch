@@ -1,0 +1,96 @@
+From 282a9bddb09c5bca44763253f0dcd01eec2c1887 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Mon, 14 Dec 2026 21:00:00 +0000
+Subject: [PATCH] PC5: WINE_PS5_LOW_FIRST, a 32-bit game's allocations below 4
+ GiB first (Wine patch 1102)
+
+---
+ ...ll-ps5-low-first-for-32-bit-programs.patch | 76 +++++++++++++++++++
+ 1 file changed, 76 insertions(+)
+ create mode 100644 wine/patches/1102-ntdll-ps5-low-first-for-32-bit-programs.patch
+
+diff --git a/wine/patches/1102-ntdll-ps5-low-first-for-32-bit-programs.patch b/wine/patches/1102-ntdll-ps5-low-first-for-32-bit-programs.patch
+new file mode 100644
+index 0000000..155a59f
+--- /dev/null
++++ b/wine/patches/1102-ntdll-ps5-low-first-for-32-bit-programs.patch
+@@ -0,0 +1,76 @@
++From e07d91c8eab3b44341483a3a0bbeda0423e158cd Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Mon, 14 Dec 2026 21:00:00 +0000
++Subject: [PATCH] ntdll: PS5: WINE_PS5_LOW_FIRST, a 32-bit program's
++ allocations below 4 GiB first.
++
++---
++ dlls/ntdll/unix/virtual.c | 31 ++++++++++++++++++++++++++++++-
++ 1 file changed, 30 insertions(+), 1 deletion(-)
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++index 6ff4f73..1733f64 100644
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -870,6 +870,12 @@ static char *ps5_high_top = (char *)PS5_HIGH_BASE;
++  * console's own mappings hold or refuse each one, while Wine's first allocations sat at
++  * 0x1000000000 itself. */
++ static char *ps5_anywhere_base = (char *)PS5_HIGH_BASE;
+++/* WINE_PS5_LOW_FIRST=1: in a 32-bit program, an allocation free to go anywhere tries
+++ * below 4 GiB first, as on Windows and Linux. A 32-bit program handed a pointer that
+++ * Wine's 64-bit side allocated (a bug Windows hides, its 64-bit heaps sitting below
+++ * 4 GiB in such a process) then gets a pointer it can use instead of its low 32 bits:
+++ * DiRT 3 jumped to the low half of a 64-bit heap block at 0x1000220368. */
+++static BOOL ps5_low_first;
++ #endif
++ 
++ static void *anon_mmap_tryfixed( void *start, size_t size, int prot, int flags )
++@@ -1102,6 +1108,16 @@ static void mmap_init( const struct preload_info *preload_info )
++             mmap_add_reserved_area( high, PS5_HIGH_RESERVE );
++             ps5_high_top = (char *)high + PS5_HIGH_RESERVE;
++         }
+++        {
+++            const char *low = getenv( "WINE_PS5_LOW_FIRST" );
+++
+++            if (low && *low == '1')
+++            {
+++                ps5_low_first = TRUE;
+++                fprintf( stderr, "wine-ps5: a 32-bit program's allocations try below 4 GiB first "
+++                         "(WINE_PS5_LOW_FIRST)\n" );
+++            }
+++        }
++         {
++             const char *keep = getenv( "WINE_PS5_HIGH_FREE_GIB" );
++             unsigned long gib = keep ? strtoul( keep, NULL, 10 ) : 0;
++@@ -2987,7 +3003,7 @@ static NTSTATUS map_view( struct file_view **view_ret, void *base, size_t size,
++          * the low reserved areas to the i386 guest. When the high areas
++          * cannot take it, they grow (a 64-bit game's 512 MiB allocation found
++          * no room in the first 16 GiB and failed, 2026-10-24). */
++-        if ((char *)end > ps5_anywhere_base &&
+++        if ((char *)end > ps5_anywhere_base && !(ps5_low_first && is_wow64()) &&
++             ((ptr = map_reserved_area( max( start, (void *)ps5_anywhere_base ), end, host_size, top_down,
++                                        unix_prot, align_mask )) ||
++              (ps5_grow_high_area( end, view_size, unix_prot ) &&
++@@ -3003,6 +3019,19 @@ static NTSTATUS map_view( struct file_view **view_ret, void *base, size_t size,
++             TRACE( "got mem in reserved area %p-%p\n", ptr, (char *)ptr + size );
++             goto done;
++         }
+++#ifdef __PROSPERO__
+++        /* Low first, and the low reserved areas are full: the high ones after all. */
+++        if (ps5_low_first && is_wow64() && (char *)end > ps5_anywhere_base &&
+++            ((ptr = map_reserved_area( max( start, (void *)ps5_anywhere_base ), end, host_size, top_down,
+++                                       unix_prot, align_mask )) ||
+++             (ps5_grow_high_area( end, view_size, unix_prot ) &&
+++              (ptr = map_reserved_area( max( start, (void *)ps5_anywhere_base ), end, host_size, top_down,
+++                                        unix_prot, align_mask )))))
+++        {
+++            TRACE( "got mem in the high reserved area %p-%p\n", ptr, (char *)ptr + size );
+++            goto done;
+++        }
+++#endif
++ 
++         if (start > address_space_start || end < host_addr_space_limit || top_down)
++         {
++-- 
++2.56.1.windows.1
++
+-- 
+2.56.1.windows.1
+
