@@ -1,0 +1,98 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 01:47:00 +0100
+Subject: [PATCH] dxgi: fall back CreateSwapChainForComposition to process HWND (fixes #885)
+
+Godot 4.5+ D3D12 builds with DCOMP_ENABLED (such as Slay the Spire 2, #885)
+call IDXGIFactory2::CreateSwapChainForComposition() and fail swap_chain_resize
+every frame with ERR_CANT_CREATE when DXVK returns E_NOTIMPL, producing a
+permanent black screen with audio.
+
+When enableDummyCompositionSwapchain is not set, resolve the process's active
+or visible top-level HWND, normalize DXGI_ALPHA_MODE_PREMULTIPLIED to
+DXGI_ALPHA_MODE_IGNORE, and delegate to CreateSwapChainBase().
+---
+diff --git a/src/dxgi/dxgi_factory.cpp b/src/dxgi/dxgi_factory.cpp
+index af73212..9c9a6f6 100644
+--- a/src/dxgi/dxgi_factory.cpp
++++ b/src/dxgi/dxgi_factory.cpp
+@@ -270,6 +270,33 @@ namespace dxvk {
+   }
+   
+   
++  struct FindCompositionWindowCtx {
++    DWORD pid;
++    HWND  visible;
++    HWND  any;
++  };
++
++  static BOOL CALLBACK FindCompositionWindowProc(HWND hwnd, LPARAM lParam) {
++    auto* ctx = reinterpret_cast<FindCompositionWindowCtx*>(lParam);
++    DWORD pid = 0;
++    GetWindowThreadProcessId(hwnd, &pid);
++    if (pid != ctx->pid)
++      return TRUE;
++    if (!ctx->any)
++      ctx->any = hwnd;
++    if (IsWindowVisible(hwnd)) {
++      RECT rc{};
++      if (GetClientRect(hwnd, &rc) && (rc.right > rc.left) && (rc.bottom > rc.top)) {
++        ctx->visible = hwnd;
++        return FALSE;
++      }
++      if (!ctx->visible)
++        ctx->visible = hwnd;
++    }
++    return TRUE;
++  }
++
++
+   HRESULT STDMETHODCALLTYPE DxgiFactory::CreateSwapChainForComposition(
+           IUnknown*             pDevice,
+     const DXGI_SWAP_CHAIN_DESC1* pDesc,
+@@ -277,15 +304,41 @@ namespace dxvk {
+           IDXGISwapChain1**     ppSwapChain) {
+     InitReturnPtr(ppSwapChain);
+ 
+-    if (!m_options.enableDummyCompositionSwapchain) {
+-      Logger::err("DxgiFactory::CreateSwapChainForComposition: Not implemented");
++    if (!pDevice || !pDesc || !ppSwapChain)
++      return DXGI_ERROR_INVALID_CALL;
++
++    if (m_options.enableDummyCompositionSwapchain) {
++      Logger::warn("DxgiFactory::CreateSwapChainForComposition: Creating dummy swap chain");
++      return CreateSwapChainBase(pDevice,
++        nullptr, pDesc, nullptr, pRestrictToOutput, ppSwapChain);
++    }
++
++    HWND hwnd = GetActiveWindow();
++    if (!hwnd || !IsWindow(hwnd)) {
++      HWND fg = GetForegroundWindow();
++      DWORD pid = 0;
++      if (fg && GetWindowThreadProcessId(fg, &pid) && pid == GetCurrentProcessId())
++        hwnd = fg;
++      else
++        hwnd = nullptr;
++    }
++    if (!hwnd) {
++      FindCompositionWindowCtx ctx = { GetCurrentProcessId(), nullptr, nullptr };
++      EnumWindows(FindCompositionWindowProc, reinterpret_cast<LPARAM>(&ctx));
++      hwnd = ctx.visible ? ctx.visible : ctx.any;
++    }
++    if (!hwnd) {
++      Logger::err("DxgiFactory::CreateSwapChainForComposition: No process window found");
+       return E_NOTIMPL;
+     }
+ 
+-    Logger::warn("DxgiFactory::CreateSwapChainForComposition: Creating dummy swap chain");
++    DXGI_SWAP_CHAIN_DESC1 desc = *pDesc;
++    if (desc.AlphaMode == DXGI_ALPHA_MODE_PREMULTIPLIED)
++      desc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
+ 
++    Logger::warn("DxgiFactory::CreateSwapChainForComposition: Falling back to HWND swap chain");
+     return CreateSwapChainBase(pDevice,
+-      nullptr, pDesc, nullptr, pRestrictToOutput, ppSwapChain);
++      hwnd, &desc, nullptr, pRestrictToOutput, ppSwapChain);
+   }
+   
+   

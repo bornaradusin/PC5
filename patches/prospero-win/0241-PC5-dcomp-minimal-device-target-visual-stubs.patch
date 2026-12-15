@@ -1,0 +1,455 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 01:47:00 +0100
+Subject: [PATCH] PC5: implement minimal dcomp.dll device/target/visual stubs (Wine patch 1105, fixes #885)
+
+Companion to DXVK patch 0009 (CreateSwapChainForComposition HWND fallback).
+Godot 4.5+ D3D12 (Slay the Spire 2, #885) calls DCompositionCreateDevice,
+CreateTargetForHwnd, CreateVisual, SetContent, SetRoot, and Commit right
+after creating its composition swap chain. Return minimal refcounted COM
+stubs instead of E_NOTIMPL so swap_chain_resize completes.
+---
+ wine/patches/1105-dcomp-minimal-device-target-visual-stubs.patch | 434 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 434 insertions(+)
+ create mode 100644 wine/patches/1105-dcomp-minimal-device-target-visual-stubs.patch
+
+diff --git a/wine/patches/1105-dcomp-minimal-device-target-visual-stubs.patch b/wine/patches/1105-dcomp-minimal-device-target-visual-stubs.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1105-dcomp-minimal-device-target-visual-stubs.patch
+@@ -0,0 +1,434 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Tue, 15 Dec 2026 01:47:00 +0100
++Subject: [PATCH] dcomp: Implement minimal IDCompositionDevice/Target/Visual stubs.
++
++Godot 4.5+ D3D12 builds with DCOMP_ENABLED (such as Slay the Spire 2, #885)
++call DCompositionCreateDevice -> CreateTargetForHwnd -> CreateVisual ->
++SetContent(swapchain) -> SetRoot(visual) -> Commit() immediately after
++CreateSwapChainForComposition(). Provide minimal refcounted COM stubs so
++this sequence succeeds while DXGI presents directly to the HWND.
++---
++diff --git a/dlls/dcomp/device.c b/dlls/dcomp/device.c
++index 2744d75..057061f 100644
++--- a/dlls/dcomp/device.c
+++++ b/dlls/dcomp/device.c
++@@ -15,7 +15,10 @@
++  * License along with this library; if not, write to the Free Software
++  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
++  */
+++#define COBJMACROS
+++
++ #include <stdarg.h>
+++#include <stdlib.h>
++ 
++ #include "windef.h"
++ #include "winbase.h"
++@@ -25,13 +28,405 @@
++ 
++ WINE_DEFAULT_DEBUG_CHANNEL(dcomp);
++ 
++-HRESULT WINAPI DCompositionCreateDevice(IDXGIDevice *dxgi_device, REFIID iid, void **device)
+++/* Minimal DirectComposition device/target/visual stubs so apps (e.g. Godot 4.5+
+++ * D3D12 with DCOMP_ENABLED) that attach a composition swap chain to an HWND
+++ * succeed when DXGI falls back to an HWND-backed swap chain.
+++ *
+++ * Vtable layouts match Wine's include/dcomp.idl exactly without depending on
+++ * mingw-w64's C-incompatible dcomp.h. */
+++
+++static const GUID dcomp_IID_IUnknown =
+++    {0x00000000, 0x0000, 0x0000, {0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
+++static const GUID dcomp_IID_IDCompositionVisual =
+++    {0x4d93059d, 0x097b, 0x4651, {0x9a, 0x60, 0xf0, 0xf2, 0x51, 0x16, 0xe2, 0xf3}};
+++static const GUID dcomp_IID_IDCompositionTarget =
+++    {0xeacdd04c, 0x117e, 0x4e17, {0x88, 0xf4, 0xd1, 0xb1, 0x2b, 0x0e, 0x3d, 0x89}};
+++static const GUID dcomp_IID_IDCompositionDevice =
+++    {0xc37ea93a, 0xe7aa, 0x450d, {0xb1, 0x6f, 0x97, 0x46, 0xcb, 0x04, 0x07, 0xf3}};
+++
+++struct dcomp_frame_statistics
+++{
+++    LARGE_INTEGER last_frame_time;
+++    DXGI_RATIONAL current_composition_rate;
+++    LARGE_INTEGER current_time;
+++    LARGE_INTEGER time_frequency;
+++    LARGE_INTEGER next_estimated_frame_time;
+++};
+++
+++struct dcomp_visual;
+++struct dcomp_target;
+++struct dcomp_device;
+++
+++struct dcomp_visual_vtbl
+++{
+++    HRESULT (WINAPI *QueryInterface)(struct dcomp_visual *iface, REFIID iid, void **out);
+++    ULONG   (WINAPI *AddRef)(struct dcomp_visual *iface);
+++    ULONG   (WINAPI *Release)(struct dcomp_visual *iface);
+++    HRESULT (WINAPI *SetOffsetXAnimation)(struct dcomp_visual *iface, void *animation);
+++    HRESULT (WINAPI *SetOffsetX)(struct dcomp_visual *iface, float offset_x);
+++    HRESULT (WINAPI *SetOffsetYAnimation)(struct dcomp_visual *iface, void *animation);
+++    HRESULT (WINAPI *SetOffsetY)(struct dcomp_visual *iface, float offset_y);
+++    HRESULT (WINAPI *SetTransformObject)(struct dcomp_visual *iface, void *transform);
+++    HRESULT (WINAPI *SetTransform)(struct dcomp_visual *iface, const void *matrix);
+++    HRESULT (WINAPI *SetTransformParent)(struct dcomp_visual *iface, struct dcomp_visual *visual);
+++    HRESULT (WINAPI *SetEffect)(struct dcomp_visual *iface, void *effect);
+++    HRESULT (WINAPI *SetBitmapInterpolationMode)(struct dcomp_visual *iface, int mode);
+++    HRESULT (WINAPI *SetBorderMode)(struct dcomp_visual *iface, int mode);
+++    HRESULT (WINAPI *SetClipObject)(struct dcomp_visual *iface, void *clip);
+++    HRESULT (WINAPI *SetClip)(struct dcomp_visual *iface, const void *rect);
+++    HRESULT (WINAPI *SetContent)(struct dcomp_visual *iface, IUnknown *content);
+++    HRESULT (WINAPI *AddVisual)(struct dcomp_visual *iface, struct dcomp_visual *child,
+++            BOOL insert_above, struct dcomp_visual *reference_visual);
+++    HRESULT (WINAPI *RemoveVisual)(struct dcomp_visual *iface, struct dcomp_visual *child);
+++    HRESULT (WINAPI *RemoveAllVisuals)(struct dcomp_visual *iface);
+++    HRESULT (WINAPI *SetCompositeMode)(struct dcomp_visual *iface, int mode);
+++};
+++
+++struct dcomp_visual
+++{
+++    const struct dcomp_visual_vtbl *lpVtbl;
+++    LONG refcount;
+++    IUnknown *content;
+++};
+++
+++struct dcomp_target_vtbl
+++{
+++    HRESULT (WINAPI *QueryInterface)(struct dcomp_target *iface, REFIID iid, void **out);
+++    ULONG   (WINAPI *AddRef)(struct dcomp_target *iface);
+++    ULONG   (WINAPI *Release)(struct dcomp_target *iface);
+++    HRESULT (WINAPI *SetRoot)(struct dcomp_target *iface, struct dcomp_visual *visual);
+++};
+++
+++struct dcomp_target
+++{
+++    const struct dcomp_target_vtbl *lpVtbl;
+++    LONG refcount;
+++    HWND hwnd;
+++    struct dcomp_visual *root;
+++};
+++
+++struct dcomp_device_vtbl
+++{
+++    HRESULT (WINAPI *QueryInterface)(struct dcomp_device *iface, REFIID iid, void **out);
+++    ULONG   (WINAPI *AddRef)(struct dcomp_device *iface);
+++    ULONG   (WINAPI *Release)(struct dcomp_device *iface);
+++    HRESULT (WINAPI *Commit)(struct dcomp_device *iface);
+++    HRESULT (WINAPI *WaitForCommitCompletion)(struct dcomp_device *iface);
+++    HRESULT (WINAPI *GetFrameStatistics)(struct dcomp_device *iface, struct dcomp_frame_statistics *statistics);
+++    HRESULT (WINAPI *CreateTargetForHwnd)(struct dcomp_device *iface, HWND hwnd, BOOL topmost, struct dcomp_target **target);
+++    HRESULT (WINAPI *CreateVisual)(struct dcomp_device *iface, struct dcomp_visual **visual);
+++    HRESULT (WINAPI *CreateSurface)(struct dcomp_device *iface, UINT width, UINT height, DXGI_FORMAT fmt, UINT alpha, void **surface);
+++    HRESULT (WINAPI *CreateVirtualSurface)(struct dcomp_device *iface, UINT width, UINT height, DXGI_FORMAT fmt, UINT alpha, void **surface);
+++    HRESULT (WINAPI *CreateSurfaceFromHandle)(struct dcomp_device *iface, HANDLE handle, IUnknown **surface);
+++    HRESULT (WINAPI *CreateSurfaceFromHwnd)(struct dcomp_device *iface, HWND hwnd, IUnknown **surface);
+++    HRESULT (WINAPI *CreateTranslateTransform)(struct dcomp_device *iface, void **transform);
+++    HRESULT (WINAPI *CreateScaleTransform)(struct dcomp_device *iface, void **transform);
+++    HRESULT (WINAPI *CreateRotateTransform)(struct dcomp_device *iface, void **transform);
+++    HRESULT (WINAPI *CreateSkewTransform)(struct dcomp_device *iface, void **transform);
+++    HRESULT (WINAPI *CreateMatrixTransform)(struct dcomp_device *iface, void **transform);
+++    HRESULT (WINAPI *CreateTransformGroup)(struct dcomp_device *iface, void **transforms, UINT elements, void **group);
+++    HRESULT (WINAPI *CreateTranslateTransform3D)(struct dcomp_device *iface, void **transform);
+++    HRESULT (WINAPI *CreateScaleTransform3D)(struct dcomp_device *iface, void **transform);
+++    HRESULT (WINAPI *CreateRotateTransform3D)(struct dcomp_device *iface, void **transform);
+++    HRESULT (WINAPI *CreateMatrixTransform3D)(struct dcomp_device *iface, void **transform);
+++    HRESULT (WINAPI *CreateTransform3DGroup)(struct dcomp_device *iface, void **transforms, UINT elements, void **group);
+++    HRESULT (WINAPI *CreateEffectGroup)(struct dcomp_device *iface, void **effect_group);
+++    HRESULT (WINAPI *CreateRectangleClip)(struct dcomp_device *iface, void **clip);
+++    HRESULT (WINAPI *CreateAnimation)(struct dcomp_device *iface, void **animation);
+++    HRESULT (WINAPI *CheckDeviceState)(struct dcomp_device *iface, BOOL *valid);
+++};
+++
+++struct dcomp_device
+++{
+++    const struct dcomp_device_vtbl *lpVtbl;
+++    LONG refcount;
+++};
+++
+++/* IDCompositionVisual */
+++
+++static ULONG WINAPI dcomp_visual_AddRef(struct dcomp_visual *iface)
+++{
+++    return InterlockedIncrement(&iface->refcount);
+++}
+++
+++static ULONG WINAPI dcomp_visual_Release(struct dcomp_visual *iface)
+++{
+++    ULONG ref = InterlockedDecrement(&iface->refcount);
+++    if (!ref)
+++    {
+++        if (iface->content) IUnknown_Release(iface->content);
+++        free(iface);
+++    }
+++    return ref;
+++}
+++
+++static HRESULT WINAPI dcomp_visual_QueryInterface(struct dcomp_visual *iface, REFIID iid, void **out)
+++{
+++    if (!out) return E_POINTER;
+++    if (IsEqualIID(iid, &dcomp_IID_IUnknown) || IsEqualIID(iid, &dcomp_IID_IDCompositionVisual))
+++    {
+++        dcomp_visual_AddRef(iface);
+++        *out = iface;
+++        return S_OK;
+++    }
+++    *out = NULL;
+++    return E_NOINTERFACE;
+++}
+++
+++static HRESULT WINAPI dcomp_visual_SetOffsetXAnimation(struct dcomp_visual *iface, void *animation) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetOffsetX(struct dcomp_visual *iface, float offset_x) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetOffsetYAnimation(struct dcomp_visual *iface, void *animation) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetOffsetY(struct dcomp_visual *iface, float offset_y) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetTransformObject(struct dcomp_visual *iface, void *transform) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetTransform(struct dcomp_visual *iface, const void *matrix) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetTransformParent(struct dcomp_visual *iface, struct dcomp_visual *visual) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetEffect(struct dcomp_visual *iface, void *effect) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetBitmapInterpolationMode(struct dcomp_visual *iface, int mode) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetBorderMode(struct dcomp_visual *iface, int mode) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetClipObject(struct dcomp_visual *iface, void *clip) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetClip(struct dcomp_visual *iface, const void *rect) { return S_OK; }
+++
+++static HRESULT WINAPI dcomp_visual_SetContent(struct dcomp_visual *iface, IUnknown *content)
+++{
+++    if (content) IUnknown_AddRef(content);
+++    if (iface->content) IUnknown_Release(iface->content);
+++    iface->content = content;
+++    return S_OK;
+++}
+++
+++static HRESULT WINAPI dcomp_visual_AddVisual(struct dcomp_visual *iface, struct dcomp_visual *child,
+++        BOOL insert_above, struct dcomp_visual *reference_visual) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_RemoveVisual(struct dcomp_visual *iface, struct dcomp_visual *child) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_RemoveAllVisuals(struct dcomp_visual *iface) { return S_OK; }
+++static HRESULT WINAPI dcomp_visual_SetCompositeMode(struct dcomp_visual *iface, int mode) { return S_OK; }
+++
+++static const struct dcomp_visual_vtbl dcomp_visual_vtbl =
+++{
+++    dcomp_visual_QueryInterface,
+++    dcomp_visual_AddRef,
+++    dcomp_visual_Release,
+++    dcomp_visual_SetOffsetXAnimation,
+++    dcomp_visual_SetOffsetX,
+++    dcomp_visual_SetOffsetYAnimation,
+++    dcomp_visual_SetOffsetY,
+++    dcomp_visual_SetTransformObject,
+++    dcomp_visual_SetTransform,
+++    dcomp_visual_SetTransformParent,
+++    dcomp_visual_SetEffect,
+++    dcomp_visual_SetBitmapInterpolationMode,
+++    dcomp_visual_SetBorderMode,
+++    dcomp_visual_SetClipObject,
+++    dcomp_visual_SetClip,
+++    dcomp_visual_SetContent,
+++    dcomp_visual_AddVisual,
+++    dcomp_visual_RemoveVisual,
+++    dcomp_visual_RemoveAllVisuals,
+++    dcomp_visual_SetCompositeMode,
+++};
+++
+++/* IDCompositionTarget */
+++
+++static ULONG WINAPI dcomp_target_AddRef(struct dcomp_target *iface)
+++{
+++    return InterlockedIncrement(&iface->refcount);
+++}
+++
+++static ULONG WINAPI dcomp_target_Release(struct dcomp_target *iface)
+++{
+++    ULONG ref = InterlockedDecrement(&iface->refcount);
+++    if (!ref)
+++    {
+++        if (iface->root) dcomp_visual_Release(iface->root);
+++        free(iface);
+++    }
+++    return ref;
+++}
+++
+++static HRESULT WINAPI dcomp_target_QueryInterface(struct dcomp_target *iface, REFIID iid, void **out)
+++{
+++    if (!out) return E_POINTER;
+++    if (IsEqualIID(iid, &dcomp_IID_IUnknown) || IsEqualIID(iid, &dcomp_IID_IDCompositionTarget))
+++    {
+++        dcomp_target_AddRef(iface);
+++        *out = iface;
+++        return S_OK;
+++    }
+++    *out = NULL;
+++    return E_NOINTERFACE;
+++}
+++
+++static HRESULT WINAPI dcomp_target_SetRoot(struct dcomp_target *iface, struct dcomp_visual *visual)
+++{
+++    if (visual) dcomp_visual_AddRef(visual);
+++    if (iface->root) dcomp_visual_Release(iface->root);
+++    iface->root = visual;
+++    return S_OK;
+++}
+++
+++static const struct dcomp_target_vtbl dcomp_target_vtbl =
+++{
+++    dcomp_target_QueryInterface,
+++    dcomp_target_AddRef,
+++    dcomp_target_Release,
+++    dcomp_target_SetRoot,
+++};
+++
+++/* IDCompositionDevice */
+++
+++static ULONG WINAPI dcomp_device_AddRef(struct dcomp_device *iface)
++ {
++-    FIXME("%p, %s, %p.\n", dxgi_device, debugstr_guid(iid), device);
+++    return InterlockedIncrement(&iface->refcount);
+++}
+++
+++static ULONG WINAPI dcomp_device_Release(struct dcomp_device *iface)
+++{
+++    ULONG ref = InterlockedDecrement(&iface->refcount);
+++    if (!ref) free(iface);
+++    return ref;
+++}
+++
+++static HRESULT WINAPI dcomp_device_QueryInterface(struct dcomp_device *iface, REFIID iid, void **out)
+++{
+++    if (!out) return E_POINTER;
+++    if (IsEqualIID(iid, &dcomp_IID_IUnknown) || IsEqualIID(iid, &dcomp_IID_IDCompositionDevice))
+++    {
+++        dcomp_device_AddRef(iface);
+++        *out = iface;
+++        return S_OK;
+++    }
+++    *out = NULL;
+++    return E_NOINTERFACE;
+++}
++ 
+++static HRESULT WINAPI dcomp_device_Commit(struct dcomp_device *iface) { return S_OK; }
+++static HRESULT WINAPI dcomp_device_WaitForCommitCompletion(struct dcomp_device *iface) { return S_OK; }
+++
+++static HRESULT WINAPI dcomp_device_GetFrameStatistics(struct dcomp_device *iface, struct dcomp_frame_statistics *statistics)
+++{
+++    if (!statistics) return E_POINTER;
+++    memset(statistics, 0, sizeof(*statistics));
+++    return S_OK;
+++}
+++
+++static HRESULT WINAPI dcomp_device_CreateTargetForHwnd(struct dcomp_device *iface, HWND hwnd,
+++        BOOL topmost, struct dcomp_target **target)
+++{
+++    struct dcomp_target *obj;
+++
+++    if (!target) return E_POINTER;
+++    if (!(obj = calloc(1, sizeof(*obj)))) return E_OUTOFMEMORY;
+++    obj->lpVtbl = &dcomp_target_vtbl;
+++    obj->refcount = 1;
+++    obj->hwnd = hwnd;
+++    *target = obj;
+++    return S_OK;
+++}
+++
+++static HRESULT WINAPI dcomp_device_CreateVisual(struct dcomp_device *iface, struct dcomp_visual **visual)
+++{
+++    struct dcomp_visual *obj;
+++
+++    if (!visual) return E_POINTER;
+++    if (!(obj = calloc(1, sizeof(*obj)))) return E_OUTOFMEMORY;
+++    obj->lpVtbl = &dcomp_visual_vtbl;
+++    obj->refcount = 1;
+++    *visual = obj;
+++    return S_OK;
+++}
+++
+++static HRESULT WINAPI dcomp_device_CreateSurface(struct dcomp_device *iface, UINT width, UINT height, DXGI_FORMAT fmt, UINT alpha, void **out)
+++{
+++    if (out) *out = NULL;
++     return E_NOTIMPL;
++ }
++ 
+++static HRESULT WINAPI dcomp_device_CreateVirtualSurface(struct dcomp_device *iface, UINT width, UINT height, DXGI_FORMAT fmt, UINT alpha, void **out)
+++{
+++    if (out) *out = NULL;
+++    return E_NOTIMPL;
+++}
+++
+++static HRESULT WINAPI dcomp_device_CreateSurfaceFromHandle(struct dcomp_device *iface, HANDLE handle, IUnknown **out)
+++{
+++    if (out) *out = NULL;
+++    return E_NOTIMPL;
+++}
+++
+++static HRESULT WINAPI dcomp_device_CreateSurfaceFromHwnd(struct dcomp_device *iface, HWND hwnd, IUnknown **out)
+++{
+++    if (out) *out = NULL;
+++    return E_NOTIMPL;
+++}
+++
+++static HRESULT WINAPI dcomp_device_stub_out(struct dcomp_device *iface, void **out)
+++{
+++    if (out) *out = NULL;
+++    return E_NOTIMPL;
+++}
+++
+++static HRESULT WINAPI dcomp_device_stub_group(struct dcomp_device *iface, void **items, UINT elements, void **out)
+++{
+++    if (out) *out = NULL;
+++    return E_NOTIMPL;
+++}
+++
+++static HRESULT WINAPI dcomp_device_CheckDeviceState(struct dcomp_device *iface, BOOL *valid)
+++{
+++    if (!valid) return E_POINTER;
+++    *valid = TRUE;
+++    return S_OK;
+++}
+++
+++static const struct dcomp_device_vtbl dcomp_device_vtbl =
+++{
+++    dcomp_device_QueryInterface,
+++    dcomp_device_AddRef,
+++    dcomp_device_Release,
+++    dcomp_device_Commit,
+++    dcomp_device_WaitForCommitCompletion,
+++    dcomp_device_GetFrameStatistics,
+++    dcomp_device_CreateTargetForHwnd,
+++    dcomp_device_CreateVisual,
+++    dcomp_device_CreateSurface,
+++    dcomp_device_CreateVirtualSurface,
+++    dcomp_device_CreateSurfaceFromHandle,
+++    dcomp_device_CreateSurfaceFromHwnd,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_group,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_group,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_out,
+++    dcomp_device_stub_out,
+++    dcomp_device_CheckDeviceState,
+++};
+++
+++HRESULT WINAPI DCompositionCreateDevice(IDXGIDevice *dxgi_device, REFIID iid, void **device)
+++{
+++    struct dcomp_device *obj;
+++    HRESULT hr;
+++
+++    FIXME("%p, %s, %p: stub.\n", dxgi_device, debugstr_guid(iid), device);
+++
+++    if (!device) return E_POINTER;
+++    *device = NULL;
+++
+++    if (!(obj = calloc(1, sizeof(*obj)))) return E_OUTOFMEMORY;
+++    obj->lpVtbl = &dcomp_device_vtbl;
+++    obj->refcount = 1;
+++
+++    hr = dcomp_device_QueryInterface(obj, iid, device);
+++    dcomp_device_Release(obj);
+++    return hr;
+++}
+++
++ HRESULT WINAPI DCompositionCreateDevice2(IUnknown *rendering_device, REFIID iid, void **device)
++ {
++     FIXME("%p, %s, %p.\n", rendering_device, debugstr_guid(iid), device);
