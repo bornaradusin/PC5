@@ -1,0 +1,142 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 22:12:00 +0100
+Subject: [PATCH] PC5: fix unsequenced texture argument UB in D3DX11CreateShaderResourceViewFrom* (Wine patch 1103, fixes #943)
+
+Dragon Ball Xenoverse 2 (#943) crashes inside d3dx11_43.dll+0x316c
+(D3DX11CreateShaderResourceViewFromMemory) with a NULL dereference
+because GCC evaluates the local `texture` argument (NULL) before
+calling `create_texture(..., &texture)` in the same argument list,
+causing `view_from_texture` to call CreateShaderResourceView(NULL)
+and Release(NULL).
+
+Sequence the texture creation call into a local `HRESULT hr` before
+calling `view_from_texture` in all five D3DX11CreateShaderResourceViewFrom*
+functions and guard `texture != NULL` in `view_from_texture`.
+---
+ wine/patches/1103-d3dx11-fix-unsequenced-texture-arg-in-srv-from.patch | 116 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 116 insertions(+)
+ create mode 100644 wine/patches/1103-d3dx11-fix-unsequenced-texture-arg-in-srv-from.patch
+
+diff --git a/wine/patches/1103-d3dx11-fix-unsequenced-texture-arg-in-srv-from.patch b/wine/patches/1103-d3dx11-fix-unsequenced-texture-arg-in-srv-from.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1103-d3dx11-fix-unsequenced-texture-arg-in-srv-from.patch
+@@ -0,0 +1,116 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Mon, 14 Dec 2026 22:12:00 +0100
++Subject: [PATCH] d3dx11_43: Sequence texture creation before reading texture pointer.
++
++In all five D3DX11CreateShaderResourceViewFrom* functions, passing
++texture alongside create_texture(..., &texture) in the same argument
++list is unspecified C evaluation order. GCC evaluates texture (NULL)
++before create_texture writes to &texture, passing NULL into
++view_from_texture and emitting an unconditional NULL dereference.
++Sequence the creation call into a local HRESULT hr first and guard
++texture != NULL in view_from_texture.
++---
++diff --git a/dlls/d3dx11_43/texture.c b/dlls/d3dx11_43/texture.c
++--- a/dlls/d3dx11_43/texture.c
+++++ b/dlls/d3dx11_43/texture.c
++@@ -737,7 +737,7 @@
++ static HRESULT view_from_texture(ID3D11Device *device, HRESULT hr, ID3D11Resource *texture,
++         ID3D11ShaderResourceView **view, HRESULT *hresult)
++ {
++-    if (SUCCEEDED(hr))
+++    if (SUCCEEDED(hr) && texture)
++     {
++         hr = ID3D11Device_CreateShaderResourceView(device, texture, NULL, view);
++         ID3D11Resource_Release(texture);
++@@ -752,6 +752,7 @@
++         ID3D11ShaderResourceView **view, HRESULT *hresult)
++ {
++     ID3D11Resource *texture = NULL;
+++    HRESULT hr;
++ 
++     TRACE("device %p, data %p, data_size %Iu, load_info %p, pump %p, view %p, hresult %p.\n",
++             device, data, data_size, load_info, pump, view, hresult);
++@@ -764,8 +765,8 @@
++     if (pump)
++         FIXME("D3DX11 thread pump is currently unimplemented.\n");
++ 
++-    return view_from_texture(device, create_texture(device, data, data_size, load_info, &texture),
++-            texture, view, hresult);
+++    hr = create_texture(device, data, data_size, load_info, &texture);
+++    return view_from_texture(device, hr, texture, view, hresult);
++ }
++ 
++ HRESULT WINAPI D3DX11CreateShaderResourceViewFromFileA(ID3D11Device *device, const char *src_file,
++@@ -773,14 +774,15 @@
++         HRESULT *hresult)
++ {
++     ID3D11Resource *texture = NULL;
+++    HRESULT hr;
++ 
++     TRACE("device %p, src_file %s, load_info %p, pump %p, view %p, hresult %p.\n",
++             device, debugstr_a(src_file), load_info, pump, view, hresult);
++ 
++     if (!device)
++         return E_INVALIDARG;
++-    return view_from_texture(device, D3DX11CreateTextureFromFileA(device, src_file, load_info, pump, &texture, NULL),
++-            texture, view, hresult);
+++    hr = D3DX11CreateTextureFromFileA(device, src_file, load_info, pump, &texture, NULL);
+++    return view_from_texture(device, hr, texture, view, hresult);
++ }
++ 
++ HRESULT WINAPI D3DX11CreateShaderResourceViewFromFileW(ID3D11Device *device, const WCHAR *src_file,
++@@ -788,14 +790,15 @@
++         HRESULT *hresult)
++ {
++     ID3D11Resource *texture = NULL;
+++    HRESULT hr;
++ 
++     TRACE("device %p, src_file %s, load_info %p, pump %p, view %p, hresult %p.\n",
++             device, debugstr_w(src_file), load_info, pump, view, hresult);
++ 
++     if (!device)
++         return E_INVALIDARG;
++-    return view_from_texture(device, D3DX11CreateTextureFromFileW(device, src_file, load_info, pump, &texture, NULL),
++-            texture, view, hresult);
+++    hr = D3DX11CreateTextureFromFileW(device, src_file, load_info, pump, &texture, NULL);
+++    return view_from_texture(device, hr, texture, view, hresult);
++ }
++ 
++ HRESULT WINAPI D3DX11CreateShaderResourceViewFromResourceA(ID3D11Device *device, HMODULE module,
++@@ -803,14 +806,15 @@
++         ID3D11ShaderResourceView **view, HRESULT *hresult)
++ {
++     ID3D11Resource *texture = NULL;
+++    HRESULT hr;
++ 
++     TRACE("device %p, module %p, resource %s, load_info %p, pump %p, view %p, hresult %p.\n",
++             device, module, debugstr_a(resource), load_info, pump, view, hresult);
++ 
++     if (!device)
++         return E_INVALIDARG;
++-    return view_from_texture(device, D3DX11CreateTextureFromResourceA(device, module, resource, load_info, pump,
++-            &texture, NULL), texture, view, hresult);
+++    hr = D3DX11CreateTextureFromResourceA(device, module, resource, load_info, pump, &texture, NULL);
+++    return view_from_texture(device, hr, texture, view, hresult);
++ }
++ 
++ HRESULT WINAPI D3DX11CreateShaderResourceViewFromResourceW(ID3D11Device *device, HMODULE module,
++@@ -818,14 +822,15 @@
++         ID3D11ShaderResourceView **view, HRESULT *hresult)
++ {
++     ID3D11Resource *texture = NULL;
+++    HRESULT hr;
++ 
++     TRACE("device %p, module %p, resource %s, load_info %p, pump %p, view %p, hresult %p.\n",
++             device, module, debugstr_w(resource), load_info, pump, view, hresult);
++ 
++     if (!device)
++         return E_INVALIDARG;
++-    return view_from_texture(device, D3DX11CreateTextureFromResourceW(device, module, resource, load_info, pump,
++-            &texture, NULL), texture, view, hresult);
+++    hr = D3DX11CreateTextureFromResourceW(device, module, resource, load_info, pump, &texture, NULL);
+++    return view_from_texture(device, hr, texture, view, hresult);
++ }
++ 
++ HRESULT WINAPI D3DX11CreateTextureFromMemory(ID3D11Device *device, const void *data,
