@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 01:55:00 +0100
+Subject: [PATCH] PC5: gate ps5_fast_sem to MW4 so other games use lock-free spinning shared sync (Wine patch 1106, fixes #911)
+
+Max Payne 3 (#911) dropped from 54-60 FPS in 2.6.2-test8 to 40-45 FPS
+in 2.6.2-test9/2.6.2/2.6.3-test1 because ps5_fast_sem (introduced in
+test9 for Modern Warfare 4) intercepted every unnamed semaphore and
+event with pthread_mutex/pthread_cond_wait (no spinning), bypassing
+wine-ps5's lock-free 100 us spinning shared event/semaphore backend.
+
+Gate ps5_fast_sem to ps5_is_mw4_process() (or WINE_PS5_FAST_SEM=1).
+For all other games ps5_fast_sem_ready stays 0, so fast-path checks
+exit in a single atomic load and all unnamed semaphores/events use
+the 2.6.2-test8 lock-free spinning backend.
+---
+ wine/patches/1106-ntdll-ps5-gate-fastsem-to-mw4.patch | 57 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 57 insertions(+)
+ create mode 100644 wine/patches/1106-ntdll-ps5-gate-fastsem-to-mw4.patch
+
+diff --git a/wine/patches/1106-ntdll-ps5-gate-fastsem-to-mw4.patch b/wine/patches/1106-ntdll-ps5-gate-fastsem-to-mw4.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1106-ntdll-ps5-gate-fastsem-to-mw4.patch
+@@ -0,0 +1,57 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Tue, 15 Dec 2026 01:55:00 +0100
++Subject: [PATCH] ntdll: Gate ps5_fast_sem to MW4 / WINE_PS5_FAST_SEM=1.
++
++wine-ps5 already provides a lock-free shared event/semaphore backend
++with 100 us userspace spinning before blocking (inproc_wait). Routing
++all games through ps5_fast_sem's pthread_mutex/pthread_cond_wait
++bypassed that spinning backend and dropped Max Payne 3 (#911) from
++54-60 FPS (2.6.2-test8) to 40-45 FPS (2.6.2-test9+).
++
++Gate ps5_fast_sem installation in NtCreateSemaphore and NtCreateEvent
++to ps5_is_mw4_process() or WINE_PS5_FAST_SEM=1 so all other games use
++wine-ps5's lock-free spinning backend with zero overhead.
++---
++diff --git a/dlls/ntdll/unix/sync.c b/dlls/ntdll/unix/sync.c
++--- a/dlls/ntdll/unix/sync.c
+++++ b/dlls/ntdll/unix/sync.c
++@@ -1016,6 +1016,20 @@
++     return &ps5_fast_sems[(v >> 2) & (PS5_FSEM_SLOTS - 1)];
++ }
++ 
+++static inline BOOL ps5_fast_sem_enabled( void )
+++{
+++    static int enabled = -1;
+++    int val = __atomic_load_n( &enabled, __ATOMIC_RELAXED );
+++    if (val == -1)
+++    {
+++        extern BOOL ps5_is_mw4_process( void );
+++        const char *env = getenv( "WINE_PS5_FAST_SEM" );
+++        val = (env && env[0] == '1') || ps5_is_mw4_process();
+++        __atomic_store_n( &enabled, val, __ATOMIC_RELAXED );
+++    }
+++    return val != 0;
+++}
+++
++ static inline BOOL ps5_fast_sem_maybe_hit( HANDLE h )
++ {
++     const struct ps5_fast_sem *s;
++@@ -1156,7 +1170,7 @@
++     data_size_t len;
++     struct object_attributes *objattr;
++ #ifdef __PROSPERO__
++-    BOOL try_fast = (!attr || (!attr->ObjectName && !(attr->Attributes & OBJ_INHERIT)));
+++    BOOL try_fast = ps5_fast_sem_enabled() && (!attr || (!attr->ObjectName && !(attr->Attributes & OBJ_INHERIT)));
++ #endif
++ 
++     TRACE( "access %#x, name %s, initial %d, max %d\n", access,
++@@ -1360,7 +1374,7 @@
++     data_size_t len;
++     struct object_attributes *objattr;
++ #ifdef __PROSPERO__
++-    BOOL try_fast = (!attr || (!attr->ObjectName && !(attr->Attributes & OBJ_INHERIT)));
+++    BOOL try_fast = ps5_fast_sem_enabled() && (!attr || (!attr->ObjectName && !(attr->Attributes & OBJ_INHERIT)));
++ #endif
++ 
++     TRACE( "access %#x, name %s, type %u, state %u\n", access,
