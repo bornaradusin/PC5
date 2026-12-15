@@ -1,0 +1,62 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 22:12:00 +0100
+Subject: [PATCH] PC5: fix winegstreamer quartz parser stop deadlock on multi-stream video (Wine patch 1104, fixes #965)
+
+Bully: Scholarship Edition (#965) freezes when stopping/skipping a
+DirectShow video because parser_cleanup_stream() decommits pin 0 and
+immediately calls WaitForSingleObject(pin->thread, INFINITE) before
+decommitting or disabling pin 1. When the ffmpeg demuxer thread is
+blocked on pin 1's full buffer queue while pin 0 waits for a buffer,
+pin 0's thread never exits.
+
+Split parser_cleanup_stream() into two passes: first decommit, disable,
+and wake all connected pins, then join their threads.
+---
+ wine/patches/1104-winegstreamer-disable-all-pins-before-joining-on-stop.patch | 37 +++++++++++++++++++++++++++++++++++++
+ 1 file changed, 37 insertions(+)
+ create mode 100644 wine/patches/1104-winegstreamer-disable-all-pins-before-joining-on-stop.patch
+
+diff --git a/wine/patches/1104-winegstreamer-disable-all-pins-before-joining-on-stop.patch b/wine/patches/1104-winegstreamer-disable-all-pins-before-joining-on-stop.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1104-winegstreamer-disable-all-pins-before-joining-on-stop.patch
+@@ -0,0 +1,37 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Mon, 14 Dec 2026 22:12:00 +0100
++Subject: [PATCH] winegstreamer: Disable and decommit all pins before joining on stop.
++
++In parser_cleanup_stream(), decommitting pin 0 and immediately waiting
++for pin 0's thread before decommitting/disabling pin 1 can deadlock
++multi-stream playback (e.g. video + audio): if the demuxer is blocked
++on pin 1's full queue while pin 0 is waiting in prepare_stream(), pin 0
++never wakes.
++
++Decommit, disable (wg_parser_stream_disable), and wake eos_cv on all
++connected pins in a first pass, then join all pin threads in a second
++pass. parser_init_stream() always re-enables each stream on Stop->Run.
++---
++diff --git a/dlls/winegstreamer/quartz_parser.c b/dlls/winegstreamer/quartz_parser.c
++--- a/dlls/winegstreamer/quartz_parser.c
+++++ b/dlls/winegstreamer/quartz_parser.c
++@@ -1834,8 +1834,17 @@
++             continue;
++ 
++         IMemAllocator_Decommit(pin->pin.pAllocator);
++-
+++        wg_parser_stream_disable(pin->wg_stream);
++         WakeConditionVariable(&pin->eos_cv);
+++    }
+++
+++    for (i = 0; i < filter->source_count; ++i)
+++    {
+++        struct parser_source *pin = filter->sources[i];
+++
+++        if (!pin->pin.pin.peer)
+++            continue;
+++
++         WaitForSingleObject(pin->thread, INFINITE);
++         CloseHandle(pin->thread);
++         pin->thread = NULL;
