@@ -10,6 +10,7 @@
 //   POST /v1/link/forget   {console}
 //   GET  /v1/log/<id>      a report with its log (Authorization: Bearer ADMIN_TOKEN)
 //   POST /v1/ban           {console} (ADMIN_TOKEN)
+//   GET  /v1/check         the GitHub App's access to the repository, tried (ADMIN_TOKEN)
 //
 // An issue is opened for a game when consoles failed with it (a crash, or a failure PC5 found)
 // counting FAIL_CONSOLES (a console with a linked account counts twice), or at once when a player
@@ -48,6 +49,7 @@ async function route(request, env, ctx) {
   const path = url.pathname;
   if (request.method === "GET" && path === "/v1/games") return games(env);
   if (request.method === "GET" && path.startsWith("/v1/log/")) return readLog(request, env, path.slice(8));
+  if (request.method === "GET" && path === "/v1/check") return check(request, env);
   if (request.method !== "POST") return json({ error: "not found" }, 404);
   const body = await readJson(request);
   if (!body) return json({ error: "bad request" }, 400);
@@ -335,6 +337,17 @@ async function readLog(request, env, id) {
   if (!admin(request, env)) return json({ error: "not allowed" }, 403);
   const row = await env.DB.prepare("SELECT * FROM reports WHERE id = ?").bind(int(id)).first();
   return row ? json(row) : json({ error: "not found" }, 404);
+}
+
+// The GitHub App's installation on the repository, tried (ADMIN_TOKEN).
+async function check(request, env) {
+  if (!admin(request, env)) return json({ error: "not allowed" }, 403);
+  try {
+    const repo = await github(env, "GET", `/repos/${env.REPO}`);
+    return json({ ok: true, repo: repo.full_name });
+  } catch (error) {
+    return json({ ok: false, error: String(error.message || error).slice(0, 300) }, 502);
+  }
 }
 
 async function ban(request, env, body) {
