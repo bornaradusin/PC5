@@ -27,6 +27,7 @@ void pc5_web_host_init(void);   /* the same */
 #include "pc5_msi.h"
 #include "pc5_qr.h"
 #include "pc5_report.h"
+#include "pc5_play.h"
 #include "pc5_pe.h"
 #include "pc5_settings.h"
 #include "pc5_source.h"
@@ -3391,6 +3392,9 @@ static void test_settings(void)
     set.pictures_off = PC5_PICTURES_GOG | PC5_PICTURES_WIKIDATA;
     CHECK(set.copy_check == PC5_CHECK_OFF, "copies not checked by default");
     set.copy_check = PC5_CHECK_BIG;
+    CHECK(set.share_results == -1 && set.compatibility_tab == 1, "results not shared until asked, the tab shown");
+    set.share_results = 1;
+    set.compatibility_tab = 0;
     CHECK(!pc5_settings_save(dir, &set), "saved");
     CHECK(!pc5_settings_load(dir, &back) && !memcmp(&set, &back, sizeof(set)), "read back the same");
     path(file, sizeof(file), "%s/pc5/settings.txt", dir);
@@ -3403,6 +3407,10 @@ static void test_settings(void)
     write_text(file, "pictures_steam = maybe\npictures_steamgriddb = off\npictures_wikipedia = off\npictures_bing = off\n");
     CHECK(!pc5_settings_load(dir, &back) && back.pictures_off == PC5_PICTURES_STEAMGRIDDB, "picture sources: %#x",
           (unsigned)back.pictures_off);
+    write_text(file, "share_results = off\ncompatibility_tab = off\n");
+    CHECK(!pc5_settings_load(dir, &back) && back.share_results == 0 && back.compatibility_tab == 0, "results and the tab off");
+    write_text(file, "share_results = ask\n");
+    CHECK(!pc5_settings_load(dir, &back) && back.share_results == -1 && back.compatibility_tab == 1, "asked again");
     write_text(file, "check_copies = always\n");
     CHECK(!pc5_settings_load(dir, &back) && back.copy_check == PC5_CHECK_ALWAYS, "copies checked always");
     write_text(file, "check_copies = sometimes\n");
@@ -4931,6 +4939,145 @@ static void test_log_notes(void)
               strstr((const char *)out.data, "  Started from PC5's library.\n") && !strstr((const char *)out.data, "crash address"),
           "a null pointer, no module named without a module list: %s", out.data ? (const char *)out.data : "");
     pc5_buf_free(&out);
+}
+
+/* A fake generator, for the console's id. */
+static int play_random(void *data, size_t size)
+{
+    memset(data, 0xab, size);
+    return 0;
+}
+
+static int play_posted, play_answer;
+static int play_post(void *context, const char *url, const void *body, size_t size, int *status)
+{
+    (void)context;
+    (void)url;
+    (void)body;
+    (void)size;
+    play_posted++;
+    *status = play_answer;
+    return 0;
+}
+
+static void test_play(void)
+{
+    char text[4096], root_dir[PC5_PATH], id[33], again[33], path[PC5_PATH];
+    Pc5LogIssue issue;
+    Pc5PlayResult result;
+    Pc5Buf report = { 0 };
+    Pc5Json json;
+    const char *head =
+        "PW_REPORT/1 build=abc profile=dirt3 cycle=2 pid=1 time=1792700000\n"
+        "REC seq=1 t=100.000 PW_WINE64 profile id=dirt3 prefix=/data/prospero-win/prefixes/dirt3 desktop=1920x1080 "
+        "scaling=0 view=window show_fps=0 input=ok preset=- mode=xbox mouse=0\n"
+        "REC seq=2 t=100.100 PW_WINE64 ntdll=/app0/ntdll.prx prefix=/data/prospero-win/prefixes/dirt3 "
+        "exe=C:\\Games\\DiRT 3\\dirt3_game.exe\n"
+        "REC seq=3 t=100.200 PC5 system firmware=12.70 firmware_version=0x13090001 version=2.6.3-test9\n"
+        "REC seq=4 t=100.300 PC5 game fps=0 overlay=0 vibration=100 frame_generation=0 fps_cap=0 cpu_cores=4\n";
+
+    /* Played: input and drawing in 12 minutes, closed. */
+    snprintf(text, sizeof(text), "%s"
+             "REC seq=5 t=400.000 PW_WINE64 play s=300 input_min=4 frame_min=5 frames=18000\n"
+             "REC seq=6 t=900.000 PW_WINE64 play s=780 input_min=12 frame_min=13 frames=46000\n"
+             "REC seq=7 t=901.000 PW_WINE64 session_end reason=wine-exit\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.tracked, "a game's session");
+    CHECK(result.level == PC5_PLAY_IS_PLAYABLE && result.end == PC5_PLAY_CLOSED && result.seconds == 780 &&
+          result.input_minutes == 12 && result.frame_minutes == 13 && result.frames == 46000,
+          "playable: %d %d", (int)result.level, (int)result.end);
+    CHECK(!strcmp(result.version, "2.6.3-test9") && !strcmp(result.firmware, "12.70") && !strcmp(result.mode, "xbox") &&
+          !strcmp(result.settings, "fps=0 overlay=0 vibration=100 frame_generation=0 fps_cap=0 cpu_cores=4"),
+          "its details: %s|%s|%s|%s", result.version, result.firmware, result.mode, result.settings);
+    /* At the menu: drawing, little input. */
+    snprintf(text, sizeof(text), "%sREC seq=5 t=400.000 PW_WINE64 play s=300 input_min=1 frame_min=5 frames=18000\n"
+             "REC seq=6 t=401.000 PW_WINE64 session_end reason=wine-exit\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.level == PC5_PLAY_MENU, "the menu");
+    /* A crash, with Wine's line, after its first frames. */
+    snprintf(text, sizeof(text), "%sREC seq=5 t=130.000 PW_WINE64 play s=30 input_min=0 frame_min=1 frames=900\n"
+             "REC seq=6 t=131.000 WINE wine: Unhandled page fault on read access to 0000002C at address 7985D308\n"
+             "REC seq=7 t=132.000 PW_WINE64 session_end reason=wine-exit\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.level == PC5_PLAY_BOOTS &&
+          result.end == PC5_PLAY_CRASHED, "a crash: %d %d", (int)result.level, (int)result.end);
+    /* Stopped without its end line or a crash (the PS button): unknown, not a failure. */
+    snprintf(text, sizeof(text), "%sREC seq=5 t=400.000 PW_WINE64 play s=300 input_min=5 frame_min=5 frames=18000\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.end == PC5_PLAY_UNKNOWN, "unknown: %d",
+          (int)result.end);
+    /* No play lines: an older PC5's log, not reported. */
+    snprintf(text, sizeof(text), "%sREC seq=6 t=401.000 PW_WINE64 session_end reason=wine-exit\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && !result.tracked && result.level == PC5_PLAY_NONE,
+          "untracked");
+
+    /* Paths out. */
+    {
+        char log[] = "open C:\\Games\\DiRT 3\\data\\x.pak, L\"C:\\\\Games\\\\DiRT 3\\\\y\" "
+                     "/data/prospero-win/prefixes/dirt3/drive_c /data/prospero-win/pc5 /mnt/usb0/Games/a "
+                     "/mnt/ext1/b /mnt/sandbox/PCWN00005_000/app0/ntdll.prx c:\\games\\dirt 3\\z";
+        size_t n = pc5_play_strip_paths(log, strlen(log), "C:\\Games\\DiRT 3", "/data/prospero-win/prefixes/dirt3",
+                                        "/data/prospero-win");
+        log[n] = 0;
+        CHECK(!strcmp(log, "open <GAME_DIR>\\data\\x.pak, L\"<GAME_DIR>\\\\y\" <PREFIX>/drive_c <ROOT>/pc5 <USB>/Games/a "
+                           "<EXT>/b <APP>/ntdll.prx <GAME_DIR>\\z"),
+              "paths: %s", log);
+    }
+
+    /* The console's id, kept. */
+    snprintf(root_dir, sizeof(root_dir), "%s/play", work);
+    CHECK(!pc5_mkdirs(root_dir), "its root");
+    CHECK(!pc5_play_console_id(root_dir, play_random, id) && !strcmp(id, "abababababababababababababababab"), "an id: %s", id);
+    CHECK(!pc5_play_console_id(root_dir, NULL, again) && !strcmp(id, again), "the same id");
+
+    /* The report: JSON with what it says. */
+    snprintf(text, sizeof(text), "%sREC seq=5 t=400.000 PW_WINE64 play s=300 input_min=1 frame_min=5 frames=18000\n"
+             "REC seq=6 t=401.000 PW_WINE64 session_end reason=wine-exit\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_note(root_dir, text, strlen(text), &issue, play_random), "queued");
+    CHECK(pc5_play_waiting(root_dir) == 1, "one waiting");
+    snprintf(path, sizeof(path), "%s/pc5/results/001792700000-dirt3.json", root_dir);
+    CHECK(!pc5_read_file(path, &report, 1u << 20) && report.data, "the report");
+    if (report.data && !pc5_json_parse(&json, (const char *)report.data, report.len, 4096)) {
+        char value[256];
+        uint32_t game = pc5_json_get(&json, 0, "game"), result_token = pc5_json_get(&json, 0, "result"),
+                 settings = pc5_json_get(&json, 0, "settings");
+        CHECK(!pc5_json_text(&json, pc5_json_get(&json, 0, "console"), value, sizeof(value)) && !strcmp(value, id),
+              "console: %s", value);
+        CHECK(!pc5_json_text(&json, pc5_json_get(&json, game, "id"), value, sizeof(value)) && !strcmp(value, "dirt3"), "id");
+        CHECK(!pc5_json_text(&json, pc5_json_get(&json, game, "exe"), value, sizeof(value)) &&
+              !strcmp(value, "dirt3_game.exe"), "exe: %s", value);
+        CHECK(!pc5_json_text(&json, pc5_json_get(&json, result_token, "level"), value, sizeof(value)) &&
+              !strcmp(value, "menu"), "level: %s", value);
+        CHECK(!pc5_json_text(&json, pc5_json_get(&json, settings, "cpu_cores"), value, sizeof(value)) &&
+              !strcmp(value, "4"), "setting: %s", value);
+        CHECK(!pc5_json_text(&json, pc5_json_get(&json, 0, "log"), value, sizeof(value)) || 1, "log");
+        pc5_json_free(&json);
+    } else {
+        CHECK(0, "the report parses");
+    }
+    CHECK(report.data && !strstr((const char *)report.data, "prospero-win/prefixes") &&
+          !strstr((const char *)report.data, "DiRT 3\\\\dirt3_game"), "no paths: %s", report.data ? (const char *)report.data : "");
+    pc5_buf_free(&report);
+
+    /* Sent: a busy server keeps it, one that took it deletes it. */
+    play_answer = 503;
+    CHECK(pc5_play_send(root_dir, "https://x.invalid/r", play_post, NULL) == 0 && pc5_play_waiting(root_dir) == 1,
+          "kept for later");
+    play_answer = 201;
+    CHECK(pc5_play_send(root_dir, "https://x.invalid/r", play_post, NULL) == 1 && pc5_play_waiting(root_dir) == 0,
+          "sent");
+    /* No more than PC5_PLAY_QUEUE wait. */
+    for (int i = 0; i < PC5_PLAY_QUEUE + 3; i++) {
+        snprintf(text, sizeof(text), "PW_REPORT/1 build=abc profile=dirt3 cycle=2 pid=1 time=%d\n"
+                 "REC seq=5 t=400.000 PW_WINE64 play s=300 input_min=1 frame_min=5 frames=18000\n", 1000 + i);
+        pc5_log_classify(text, strlen(text), &issue);
+        CHECK(!pc5_play_note(root_dir, text, strlen(text), &issue, play_random), "queued %d", i);
+    }
+    CHECK(pc5_play_waiting(root_dir) == PC5_PLAY_QUEUE, "at most: %d", pc5_play_waiting(root_dir));
+    pc5_play_forget(root_dir);
+    CHECK(pc5_play_waiting(root_dir) == 0, "forgotten");
 }
 
 static void test_logs(void)
@@ -12315,6 +12462,7 @@ int main(int argc, char **argv)
     test_controls_from_report();
     test_log_notes();
     test_logs();
+    test_play();
     test_cover_fill();
     test_prefix_media();
     test_home();

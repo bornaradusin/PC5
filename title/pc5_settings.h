@@ -65,6 +65,13 @@ typedef struct Pc5Settings {
      * PC5 asks for a newer one (pc5_update_track); 0, the default: only releases. */
     int test_versions;
     int keep_logs;            /* every session's log, not only those with a problem */
+    /* Share game results (Settings › Network, pc5_play.h): how each game ran, sent to PC5's
+     * compatibility list. -1 not asked yet (asked once, after a game), 0 off, 1 on.
+     * "share_results = ask|on|off". */
+    int share_results;
+    /* The Compatibility tab at the top (Settings › Game maintenance): 1, the default, shown; 0 hidden (the
+     * list stays in Settings › Game maintenance). "compatibility_tab = on|off". */
+    int compatibility_tab;
     int ftp_server;           /* the INSTALL folder's FTP server, while PC5 is open (pc5_ftp.h) */
     int web_page;             /* PC5's page for a browser, while PC5 is open (pc5_web.h) */
     /* The username and password the FTP server and the page ask for: "" any (no password). */

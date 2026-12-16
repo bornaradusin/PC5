@@ -13,6 +13,8 @@
 #include "pc5_image.h"
 #include "pc5_library.h"
 #include "pc5_logs.h"
+#include "pc5_net.h"
+#include "pc5_play.h"
 #include "pc5_msi.h"
 #include "pc5_qr.h"
 #include "pc5_report.h"
@@ -86,7 +88,7 @@ typedef enum Screen {
     S_MUSIC_IMPORT, S_VIDEO_IMPORT, S_PHONE_QR, S_COMPAT_SEARCH, S_COMPAT_REPORT, S_MEDIA_OPTIONS, S_LOOK_CONFIRM, S_LOOK_WORK,
     S_MEDIA_DELETE, S_COMPAT_SHARE, S_SETTING_ABOUT, S_RESET_CONFIRM, S_KNOWN_CONFIRM, S_CLEANUP_CONFIRM, S_CLEANING,
     S_GOG, S_GOG_SIGNIN, S_GOG_GAME, S_GOG_WORK, S_GOG_SIGNOUT, S_STEAM, S_STEAM_SIGNIN, S_STEAM_TYPING, S_STEAM_GAME,
-    S_STEAM_WORK, S_STEAM_SIGNOUT, S_EPIC, S_EPIC_SIGNIN, S_EPIC_GAME, S_EPIC_WORK, S_EPIC_SIGNOUT, S_UNPACK_READ, S_UNPACK_ASK, S_UNPACK
+    S_STEAM_WORK, S_STEAM_SIGNOUT, S_EPIC, S_EPIC_SIGNIN, S_EPIC_GAME, S_EPIC_WORK, S_EPIC_SIGNOUT, S_UNPACK_READ, S_UNPACK_ASK, S_UNPACK, S_SHARE_ASK
 } Screen;
 
 static const char *const screen_names[] = { "start", "covers", "library", "settings", "about", "scan", "sources",
@@ -104,7 +106,7 @@ static const char *const screen_names[] = { "start", "covers", "library", "setti
                                             "cleanup-confirm", "cleaning", "gog", "gog-signin", "gog-game", "gog-work",
                                             "gog-signout", "steam", "steam-signin", "steam-typing", "steam-game",
                                             "steam-work", "steam-signout", "epic", "epic-signin", "epic-game", "epic-work",
-                                            "epic-signout", "unpack-read", "unpack-ask", "unpack" };
+                                            "epic-signout", "unpack-read", "unpack-ask", "unpack", "share-ask" };
 
 /* One game of several being installed in a row. */
 typedef enum QueueState { Q_WAITING, Q_INSTALLED, Q_FAILED, Q_STOPPED, Q_SKIPPED } QueueState;
@@ -132,7 +134,7 @@ typedef enum SettingRow {
     SR_INSTALL, SR_UNINSTALL, SR_COMPATIBILITY, SR_MAINTENANCE, SR_GAMES, SR_OVERLAY, SR_SYSTEM, SR_ABOUT,
     SR_FPS, SR_FRAME_TIME, SR_CPU_USAGE, SR_GPU_USAGE, SR_CPU_TEMPERATURE, SR_SOC_TEMPERATURE, SR_MEMORY, SR_FPS_CORNER,
     SR_OVERLAY_SIZE, SR_VIBRATION, SR_LIGHT, SR_TRIGGERS, SR_TRIGGER_RUMBLE, SR_TRIGGER_RESISTANCE,
-    SR_STARTUP_SOUND, SR_STARTUP_VOLUME, SR_KEEP_LOGS, SR_PICTURES, SR_CHECK_ON_OPEN, SR_CHECK_NOW, SR_UPDATE_NOW,
+    SR_STARTUP_SOUND, SR_STARTUP_VOLUME, SR_KEEP_LOGS, SR_SHARE_RESULTS, SR_COMPAT_TAB, SR_PICTURES, SR_CHECK_ON_OPEN, SR_CHECK_NOW, SR_UPDATE_NOW,
     SR_FILES, SR_FTP, SR_WEB, SR_PHONE_LIBRARY, SR_NETWORK, SR_REMOTE_USER, SR_REMOTE_PASSWORD, SR_LANGUAGE, SR_KEYBOARD,
     SR_HIGH_REFRESH, SR_CHECK_COPIES, SR_OTHER_PROGRAMS, SR_CLEANUP, SR_GOG, SR_STEAM, SR_EPIC,
     SR_SOURCE   /* a picture source: SR_SOURCE + its index (pc5_cover.h) */
@@ -190,6 +192,8 @@ static int page_rows(const Pc5Settings *set, int page, int offer_update, Setting
         rows[n++] = SR_UNINSTALL;
         rows[n++] = SR_CHECK_COPIES;
         rows[n++] = SR_CLEANUP;
+        rows[n++] = SR_COMPATIBILITY;
+        rows[n++] = SR_COMPAT_TAB;
         rows[n++] = SR_GOG;
         rows[n++] = SR_STEAM;
         rows[n++] = SR_EPIC;
@@ -199,6 +203,7 @@ static int page_rows(const Pc5Settings *set, int page, int offer_update, Setting
         rows[n++] = SR_REMOTE_USER;
         rows[n++] = SR_REMOTE_PASSWORD;
         rows[n++] = SR_PHONE_LIBRARY;
+        rows[n++] = SR_SHARE_RESULTS;
     } else {
         rows[n++] = SR_MAINTENANCE;
         rows[n++] = SR_GAMES;
@@ -633,6 +638,8 @@ struct Pc5Ui {
     UpdateJob update_job;
     Pc5LogIssue issue;             /* what went wrong last time, told once the library shows */
     int issue_pending;
+    int share_ask;                 /* a game was played and Share game results wasn't asked yet */
+    atomic_int share_busy;         /* the results' sender is running */
     Pc5InstallPhase speed_phase;
     int program_for;               /* S_PROGRAMS for: 0 the review, 1 the game in launch_id */
     /* The game's programs offered at Play (pc5_programs_load), for S_PROGRAMS' marks, and
@@ -2751,6 +2758,20 @@ static void setting_text(Pc5Ui *ui, SettingRow row, const char **label, char *ab
                                                    : T("Problem sessions and each game's newest; turn on when testing a game"));
         pc5_copy(value, value_size, set->keep_logs ? T("On") : T("Off"));
         break;
+    case SR_COMPAT_TAB:
+        *label = T("Compatibility tab");
+        pc5_copy(about, about_size, set->compatibility_tab
+                                        ? T("Shown at the top beside Library")
+                                        : T("Hidden: the list stays in Settings \xe2\x80\xba Game maintenance"));
+        pc5_copy(value, value_size, set->compatibility_tab ? T("Shown") : T("Hidden"));
+        break;
+    case SR_SHARE_RESULTS:
+        *label = T("Share game results");
+        pc5_copy(about, about_size, set->share_results > 0
+                                        ? T("How each game runs goes to PC5's compatibility list, without your name or console's serial")
+                                        : T("Help the compatibility list: how each game runs, without your name or console's serial"));
+        pc5_copy(value, value_size, set->share_results > 0 ? T("On") : T("Off"));
+        break;
     case SR_FTP: {
         Pc5FtpStatus ftp;
         pc5_ftp_status(&ftp);
@@ -3047,6 +3068,11 @@ static int setting_change(Pc5Ui *ui, SettingRow row, int step)
     Pc5Settings *set = &ui->settings;
     switch (row) {
     case SR_KEEP_LOGS: set->keep_logs = !set->keep_logs; break;
+    case SR_COMPAT_TAB: set->compatibility_tab = !set->compatibility_tab; break;
+    case SR_SHARE_RESULTS:
+        set->share_results = set->share_results > 0 ? 0 : 1;
+        if (!set->share_results) pc5_play_forget(ui->root);
+        break;
     case SR_KEYBOARD: set->keyboard_us = !set->keyboard_us; break;
     case SR_HIGH_REFRESH: set->high_refresh = !set->high_refresh; break;
     case SR_OTHER_PROGRAMS: set->other_programs = !set->other_programs; break;
@@ -3700,12 +3726,79 @@ static void report_begin(Pc5Ui *ui)
 }
 
 /* From the start screens to the library, telling first what went wrong last time. */
+/* ---- game results (pc5_play.h) ------------------------------------------------------------------ */
+
+/* Each game's session as last time's logs are tidied: a report into the queue when the player
+ * shares results; the question asked once when they weren't asked yet. */
+static void share_session(void *context, const char *text, size_t length, const Pc5LogIssue *issue)
+{
+    Pc5Ui *ui = context;
+    if (ui->settings.share_results < 0) {
+        ui->share_ask = 1;
+        return;
+    }
+    if (ui->settings.share_results > 0) {
+        int rc = pc5_play_note(ui->root, text, length, issue, pc5_net_random);
+        if (rc < 0) say(ui, "PC5 problem results: can't keep %s's", issue->profile);
+        else if (!rc) say(ui, "PC5 results kept game=%s problem=%d", issue->profile, (int)issue->problem);
+    }
+}
+
+static int share_post(void *context, const char *url, const void *body, size_t size, int *status)
+{
+    Pc5Buf answer = { 0 };
+    int rc;
+    (void)context;
+    rc = pc5_net_request(NULL, "POST", url, "application/json", body, size, &answer, 4096, status, NULL, NULL, 0);
+    pc5_buf_free(&answer);
+    return rc;
+}
+
+typedef struct ShareJob {
+    Pc5Ui *ui;
+    char root[PC5_PATH];
+} ShareJob;
+
+static void *share_worker(void *arg)
+{
+    ShareJob *job = arg;
+    (void)pc5_play_send(job->root, PC5_PLAY_URL, share_post, NULL);
+    atomic_store(&job->ui->share_busy, 0);
+    free(job);
+    return NULL;
+}
+
+/* The reports waiting, sent on a thread of their own (each is kept until the server takes it). */
+static void share_send(Pc5Ui *ui)
+{
+    ShareJob *job;
+    pthread_t thread;
+    int waiting;
+    if (ui->settings.share_results <= 0 || atomic_load(&ui->share_busy) || !(waiting = pc5_play_waiting(ui->root)))
+        return;
+    if (!(job = calloc(1, sizeof(*job)))) return;
+    job->ui = ui;
+    pc5_copy(job->root, sizeof(job->root), ui->root);
+    atomic_store(&ui->share_busy, 1);
+    if (pc5_thread_start(&thread, share_worker, job, 1)) {
+        atomic_store(&ui->share_busy, 0);
+        free(job);
+        return;
+    }
+    say(ui, "PC5 results sending=%d", waiting);
+}
+
 static void to_library(Pc5Ui *ui)
 {
     covers_clear(ui);
     go(ui, S_LIBRARY);
     if (ui->issue_pending) {
         issue_message(ui);
+    } else if (ui->share_ask && ui->settings.share_results < 0) {
+        /* After a game, once: Share game results? */
+        ui->share_ask = 0;
+        ui->button = 0;
+        go(ui, S_SHARE_ASK);
     } else if (ui->install_waiting) {
         /* Games put in PC5's INSTALL folder: asked about once each time PC5 opens. */
         ui->button = 1;   /* Install first */
@@ -3774,6 +3867,8 @@ static void tab_move(Pc5Ui *ui, int by)
     if (right_to_left()) by = -by;
     int shown = ui->screen == S_SETTINGS ? (ui->tab == TAB_INSTALL ? TAB_INSTALL : TAB_SETTINGS) : ui->tab;
     int next = (shown + by + TABS) % TABS;
+    /* The Compatibility tab hidden (Settings › Game maintenance): passed over. */
+    if (next == TAB_COMPATIBILITY && !ui->settings.compatibility_tab) next = (next + by + TABS) % TABS;
     ui->tab = next;
     ui->focus = 0;
     ui->dirty = 1;
@@ -5201,7 +5296,10 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             library_reload(ui, id[0] ? id : NULL);
             /* Last time's logs: kept only when something went wrong, for a week. */
             if (now > 0) {
+                pc5_logs_on_session(share_session, ui);
                 int issues = pc5_logs_tidy(ui->root, ui->settings.keep_logs, now, offset, &ui->issue);
+                pc5_logs_on_session(NULL, NULL);
+                share_send(ui);
                 ui->issue_pending = issues > 0 && ui->issue.problem != PC5_LOG_PC5_PROBLEM;
                 if (issues) say(ui, "PC5 logs kept=%d newest=%s problem=%d", issues, ui->issue.file, (int)ui->issue.problem);
             }
@@ -5239,6 +5337,15 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
         } else if (ui->cover_count) {
             go(ui, S_COVERS);
         } else {
+            to_library(ui);
+        }
+        break;
+    case S_SHARE_ASK:
+        if (k & (PC5_KEY_LEFT | PC5_KEY_RIGHT)) { ui->button = !ui->button; ui->dirty = 1; }
+        if (k & (accept | back)) {
+            ui->settings.share_results = (k & accept) && !ui->button;
+            if (pc5_settings_save(ui->root, &ui->settings)) say(ui, "PC5 problem settings: can't write them");
+            say(ui, "PC5 results share=%d", ui->settings.share_results);
             to_library(ui);
         }
         break;
@@ -7146,6 +7253,7 @@ static void top_bar(Pc5Ui *ui, Pc5Canvas *c)
     pc5_line(c, x, 46, x, 96, 1.5f, 0x55ffffffu);
     x += 36;
     for (int i = 0; i < TABS; i++) {
+        if (i == TAB_COMPATIBILITY && !ui->settings.compatibility_tab) continue;
         const char *name = T(tab_names[i]);
         int tw = pc5_text_width(&ui->fonts, PC5_FACE_LABEL, name), w = tw + 70;
         if (i == chosen) {
@@ -7531,7 +7639,7 @@ static void settings_screen(Pc5Ui *ui, Pc5Canvas *c)
                    i == ui->menu, label, about, value);
     }
     SettingRow row = rows[ui->menu < count ? ui->menu : 0];
-    int changes = row == SR_KEEP_LOGS || row == SR_KEYBOARD || row == SR_HIGH_REFRESH || row == SR_OTHER_PROGRAMS || row == SR_CHECK_COPIES || row == SR_FTP || row == SR_WEB || (row >= SR_FPS && row <= SR_TRIGGER_RESISTANCE) || row == SR_CHECK_ON_OPEN ||
+    int changes = row == SR_KEEP_LOGS || row == SR_SHARE_RESULTS || row == SR_COMPAT_TAB || row == SR_KEYBOARD || row == SR_HIGH_REFRESH || row == SR_OTHER_PROGRAMS || row == SR_CHECK_COPIES || row == SR_FTP || row == SR_WEB || (row >= SR_FPS && row <= SR_TRIGGER_RESISTANCE) || row == SR_CHECK_ON_OPEN ||
                   row == SR_STARTUP_SOUND || row == SR_STARTUP_VOLUME || row >= SR_SOURCE;
     Hint list[] = { { accept_glyph(ui), changes ? T("Change") : T("Choose") }, { back_glyph(ui), T("Back") }, { G_TRIANGLE, T("QR code") } };
     Pc5WebStatus web = { 0 };
@@ -9398,6 +9506,13 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
         break;
     }
     case S_UPGRADING: upgrade_screen(ui, c); break;
+    case S_SHARE_ASK:
+        confirm_dialog(ui, c, T("Share game results?"),
+                       T("PC5 can tell its compatibility list how each game runs: whether it starts, gets to its menu or "
+                         "can be played, and its log when it crashes, without your name, account or console's serial. "
+                         "Change it any time: Settings \xe2\x80\xba Network."),
+                       T("Share"), T("Don't share"), 0, NULL);
+        break;
     case S_GAME_MENU: game_menu_screen(ui, c, ui->menu); break;
     case S_BUTTONS: buttons_screen(ui, c); break;
     case S_KEYS: buttons_screen(ui, c); keys_dialog(ui, c); break;

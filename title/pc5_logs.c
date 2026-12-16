@@ -1248,6 +1248,15 @@ int pc5_logs_newest(const char *root, const char *profile, char *out, size_t siz
     return name[0] ? pc5_join(out, size, logs, name) : -1;
 }
 
+static Pc5LogsSession session_call;
+static void *session_context;
+
+void pc5_logs_on_session(Pc5LogsSession call, void *context)
+{
+    session_call = call;
+    session_context = context;
+}
+
 int pc5_logs_tidy(const char *root, int keep_all, int64_t now, int offset_s, Pc5LogIssue *newest)
 {
     char logs[PC5_PATH], path[PC5_PATH], marker[PC5_PATH];
@@ -1273,12 +1282,13 @@ int pc5_logs_tidy(const char *root, int keep_all, int64_t now, int offset_s, Pc5
         Pc5Buf notes = { 0 };
         int game = strcmp(issue.profile, "launcher") != 0;
         if (game) pc5_log_notes((const char *)text.data, text.len, &notes);
-        pc5_buf_free(&text);
         /* PC5's own crash (pc5_console.c leaves crash-<session>.txt behind). */
         if (!pc5_format(marker, sizeof(marker), "%s/pc5/crash-%d.txt", root, session) && pc5_exists(marker)) {
             if (!issue.problem) issue.problem = PC5_LOG_CRASHED;
             unlink(marker);
         }
+        if (session_call && game) session_call(session_context, (const char *)text.data, text.len, &issue);
+        pc5_buf_free(&text);
         if (issue.problem) {
             if (!keep(root, logs, session, "issue", &issue, offset_s, now, &notes)) {
                 issues++;

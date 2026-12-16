@@ -83,6 +83,10 @@ void pc5_log_cause_text(const Pc5LogIssue *issue, char *out, size_t size);
  * the time in seconds since 1970 and offset_s the console's offset from UTC,
  * for the kept logs' names. Returns how many sessions had a problem; the
  * newest of them is in *newest (when not NULL). */
+/* Called by pc5_logs_tidy with every session that ended, its whole log and what it says,
+ * before the log is kept or deleted (PC5's game results, pc5_play.h); NULL: none. */
+typedef void (*Pc5LogsSession)(void *context, const char *text, size_t length, const Pc5LogIssue *issue);
+void pc5_logs_on_session(Pc5LogsSession call, void *context);
 int pc5_logs_tidy(const char *root, int keep_all, int64_t now, int offset_s, Pc5LogIssue *newest);
 
 /* The newest kept log of a game (issue-... or log-...), its path in out. 0, or -1 when there is none. */

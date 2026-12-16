@@ -1,0 +1,142 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Wed, 16 Dec 2026 22:11:54 +0000
+Subject: [PATCH] PC5: a play line every 30 s: the minutes with input and with
+ frames, for game results
+
+The title's loop logs "PW_WINE64 play s= input_min= frame_min= frames=" every
+30 seconds: cumulative, so the newest line says how far a session got (PC5's
+title/pc5_play.c reads it). A minute counts as input when a button was
+pressed, a stick or trigger pushed well off centre, or a key or the mouse
+posted; as frames when Windows' frames or the Vulkan swapchain's flips
+(libvulkan.prx's new pw_pc5_flips) moved on.
+---
+ native/wine64_main.c      | 51 +++++++++++++++++++++++++++++++++++++++
+ tools/link_radv_prx.sh    |  2 +-
+ wine/ps5/pw_vulkan_radv.c | 12 +++++++++
+ 3 files changed, 64 insertions(+), 1 deletion(-)
+
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index 2735ae6..20e74bd 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -1517,6 +1517,7 @@ static struct {
+     void (*hud_stats)(const PwPc5HudStats *stats);
+     void (*hud_tick)(void);
+     uint32_t (*screen_color)(void);
++    uint64_t (*flips)(void);
+     int hud_set;
+     uint64_t looked_at;
+ } pc5_vulkan;
+@@ -1535,11 +1536,57 @@ static void pc5_vulkan_find(const PwPrxDescriptor *ntdll, uint64_t ms)
+     pc5_vulkan.hud_stats = (void (*)(const PwPc5HudStats *))(uintptr_t)wine_dlsym(NULL, "pw_pc5_hud_stats");
+     pc5_vulkan.hud_tick = (void (*)(void))(uintptr_t)wine_dlsym(NULL, "pw_pc5_hud_tick");
+     pc5_vulkan.screen_color = (uint32_t (*)(void))(uintptr_t)wine_dlsym(NULL, "pw_pc5_screen_color");
++    pc5_vulkan.flips = (uint64_t (*)(void))(uintptr_t)wine_dlsym(NULL, "pw_pc5_flips");
+     if (pc5_vulkan.hud)
+         PS5LOG_LOG("PW_WINE64 pc5 vulkan hud=%d stats=%d tick=%d color=%d", pc5_vulkan.hud != NULL,
+                    pc5_vulkan.hud_stats != NULL, pc5_vulkan.hud_tick != NULL, pc5_vulkan.screen_color != NULL);
+ }
+ 
++/* PC5's session results (PC5's title/pc5_play.c reads them from the log): every 30 s a
++ * "PW_WINE64 play" line with the seconds the game has run and the minutes in which the
++ * player gave input (a button, a stick or trigger pushed, a key or the mouse) and in which
++ * the game drew (Vulkan flips, or Windows' frames). Cumulative, so the newest line says it
++ * all, whatever part of a long log is kept. */
++static struct {
++    uint64_t input_minutes, frame_minutes, input_minute, frame_minute, posted, frames;
++    int input;
++} pc5_play = { .input_minute = UINT64_MAX, .frame_minute = UINT64_MAX };
++
++static int pc5_stick_moved(PwPadPs5Stick stick)
++{
++    return stick.x < 0x80 - 40 || stick.x > 0x80 + 40 || stick.y < 0x80 - 40 || stick.y > 0x80 + 40;
++}
++
++static void pc5_play_pad(const PwPadPs5 *pad)
++{
++    if (pad->core.pressed_edges || pc5_stick_moved(pad->left_stick) || pc5_stick_moved(pad->right_stick) ||
++        pad->l2 > 40 || pad->r2 > 40)
++        pc5_play.input = 1;
++}
++
++/* Once a second, from the alive check. */
++static void pc5_play_second(uint64_t tick, uint64_t posted, uint64_t windows_frames)
++{
++    uint64_t minute = tick / (60u * PW_WINE64_TICKS_PER_S);
++    uint64_t frames = windows_frames + (pc5_vulkan.flips ? pc5_vulkan.flips() : 0);
++
++    if ((pc5_play.input || posted != pc5_play.posted) && minute != pc5_play.input_minute) {
++        pc5_play.input_minutes++;
++        pc5_play.input_minute = minute;
++    }
++    if (frames != pc5_play.frames && minute != pc5_play.frame_minute) {
++        pc5_play.frame_minutes++;
++        pc5_play.frame_minute = minute;
++    }
++    pc5_play.input = 0;
++    pc5_play.posted = posted;
++    pc5_play.frames = frames;
++    if (tick % (30u * PW_WINE64_TICKS_PER_S) == 0)
++        PS5LOG_LOG("PW_WINE64 play s=%llu input_min=%llu frame_min=%llu frames=%llu",
++                   (unsigned long long)(tick / PW_WINE64_TICKS_PER_S), (unsigned long long)pc5_play.input_minutes,
++                   (unsigned long long)pc5_play.frame_minutes, (unsigned long long)frames);
++}
++
+ /* Every tick of the game's loop: the controller, and the overlay once the
+  * game shows something (over Vulkan's frames by libvulkan, with the numbers
+  * PC5 measures, over the title's own by the title). */
+@@ -2366,6 +2413,7 @@ int main(int argc, char **argv)
+             pad.core.pressed_edges &= ~pc5_hidden;
+             pad.core.released_edges &= ~pc5_hidden;
+         }
++        if (pad_read) pc5_play_pad(&pad);
+ #endif
+         /* XInput controller 0: the DualSense, and in a script build the
+          * macro's controller added to it, every frame, so a scripted press
+@@ -2608,6 +2656,9 @@ int main(int argc, char **argv)
+                        (unsigned long long)vulkan_frames.held, cpu_ms(),
+                        audio_grains, audio_audible, audio_peak, blocks_in, blocks_out, held_taps);
+             audio_peak = 0;
++#ifdef PW_PC5
++            pc5_play_second(tick, posted, frames.sequence);
++#endif
+             if (start.virtual_stats && tick % 300 == 0) {
+                 static uint64_t faults_logged;
+ 
+diff --git a/tools/link_radv_prx.sh b/tools/link_radv_prx.sh
+index 5708c21..a81916d 100755
+--- a/tools/link_radv_prx.sh
++++ b/tools/link_radv_prx.sh
+@@ -105,7 +105,7 @@ framegen_objects+=("$work/obj/pw_mihawkgen_network.o")
+ python3 "$root/tools/gen_prx_descriptor.py" "$work/obj/libvulkan_desc.c" \
+     vkGetInstanceProcAddr vkGetDeviceProcAddr pw_videoout_idle pw_videoout_show_tiled pw_videoout_cursor pw_videoout_cursor_follow pw_videoout_quiesce \
+     pw_vk_radv_profile_set_frame_hook pw_pc5_hud pw_pc5_hud_stats pw_pc5_hud_tick pw_pc5_screen_color \
+-    pw_framegen_counts
++    pw_framegen_counts pw_pc5_flips
+ "$sdk/bin/prospero-clang" -std=c11 -O2 -Wall -Wextra -Werror -fPIC -I"$root/wine/ps5" \
+     -c "$work/obj/libvulkan_desc.c" -o "$work/obj/libvulkan_desc.o"
+ 
+diff --git a/wine/ps5/pw_vulkan_radv.c b/wine/ps5/pw_vulkan_radv.c
+index a4058f4..d341cc2 100644
+--- a/wine/ps5/pw_vulkan_radv.c
++++ b/wine/ps5/pw_vulkan_radv.c
+@@ -479,6 +479,18 @@ static int pc5_gpu_percent(uint64_t now, int restart)
+     return percent;
+ }
+ 
++/* The swapchain flips so far, for the title's log: the minutes a game drew in (PC5's
++ * session results, pc5_play.h). */
++uint64_t pw_pc5_flips(void);
++uint64_t pw_pc5_flips(void)
++{
++    uint64_t flips;
++    pc5_lock();
++    flips = pc5.flips;
++    pc5_unlock();
++    return flips;
++}
++
+ /* From the title's loop: the overlay, once a second, with the frames shown
+  * since and their average time, the GPU's share of the second, and a line
+  * in the log with them. */
