@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Wed, 16 Dec 2026 23:55:09 +0000
+Subject: [PATCH] PC5: log the game's exit code (Wine patch 1108), for game
+ results
+
+---
+ ...e-process-s-exit-code-for-PC5-s-game.patch | 25 +++++++++++++++++++
+ 1 file changed, 25 insertions(+)
+ create mode 100644 wine/patches/1108-ntdll-PS5-log-the-process-s-exit-code-for-PC5-s-game.patch
+
+diff --git a/wine/patches/1108-ntdll-PS5-log-the-process-s-exit-code-for-PC5-s-game.patch b/wine/patches/1108-ntdll-PS5-log-the-process-s-exit-code-for-PC5-s-game.patch
+new file mode 100644
+index 0000000..d21e9d7
+--- /dev/null
++++ b/wine/patches/1108-ntdll-PS5-log-the-process-s-exit-code-for-PC5-s-game.patch
+@@ -0,0 +1,25 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Wed, 16 Dec 2026 23:54:59 +0000
++Subject: [PATCH] ntdll: PS5: log the process's exit code for PC5's game
++ results.
++
++---
++ dlls/ntdll/unix/process.c | 4 ++++
++ 1 file changed, 4 insertions(+)
++
++diff --git a/dlls/ntdll/unix/process.c b/dlls/ntdll/unix/process.c
++index 460f50f..c612d3a 100644
++--- a/dlls/ntdll/unix/process.c
+++++ b/dlls/ntdll/unix/process.c
++@@ -1220,6 +1220,10 @@ NTSTATUS WINAPI NtTerminateProcess( HANDLE handle, LONG exit_code )
++ 
++ #ifdef __PROSPERO__
++     write_gather_flush();
+++    /* PC5's game results (title/pc5_play.c): how the program ended. An NTSTATUS error here
+++     * (0xc0000005 and the like) is a crash even when no exception was reported. */
+++    if (handle == GetCurrentProcess())
+++        fprintf( stderr, "wine-ps5: process exit code=0x%08x\n", (unsigned int)exit_code );
++ #endif
++ 
++     SERVER_START_REQ( terminate_process )

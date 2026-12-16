@@ -3,6 +3,7 @@
 #include "pc5_play.h"
 #include "pc5_identity.h"
 #include "pc5_library.h"
+#include "pc5_pe.h"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -66,6 +67,9 @@ int pc5_play_read(const char *text, size_t length, const Pc5LogIssue *issue, Pc5
             if (n >= sizeof(result->settings)) n = sizeof(result->settings) - 1;
             memcpy(result->settings, found, n);
             result->settings[n] = 0;
+        } else if ((found = after(line, end, "wine-ps5: process exit code="))) {
+            result->exited = 1;
+            result->exit_code = (uint32_t)strtoul(found, NULL, 16);
         } else if (after(line, end, "PW_WINE64 profile ")) {
             word_after(line, end, " mode=", result->mode, sizeof(result->mode));
         }
@@ -87,6 +91,11 @@ int pc5_play_read(const char *text, size_t length, const Pc5LogIssue *issue, Pc5
     case PC5_LOG_CLOSED_EARLY: result->end = PC5_PLAY_FAILED; break;
     default: result->end = PC5_PLAY_UNKNOWN; break;
     }
+    /* An NTSTATUS error as the program's exit code is a crash with no exception reported (but
+     * Ctrl+C's, 0xc000013a, which is a close). */
+    if (result->exited && result->exit_code >= 0xc0000000u && result->exit_code != 0xc000013au &&
+        (result->end == PC5_PLAY_CLOSED || result->end == PC5_PLAY_UNKNOWN) && issue->problem != PC5_LOG_FORCED)
+        result->end = PC5_PLAY_CRASHED;
     return 0;
 }
 
@@ -283,9 +292,11 @@ int pc5_play_report(Pc5Buf *out, const Pc5PlayResult *result, const Pc5LogIssue 
         pc5_buf_puts(out, ",\"title\":") || json_text(out, game->title) ||
         pc5_buf_printf(out, ",\"steam_appid\":%u,\"gog_id\":%llu,\"exe\":", (unsigned)game->steam_appid,
                        (unsigned long long)game->gog_id) ||
-        json_text(out, program_name(issue->exe)) ||
+        json_text(out, program_name(issue->exe)) || pc5_buf_puts(out, ",\"product\":") || json_text(out, game->product) ||
         pc5_buf_printf(out, "},\"build\":{\"exe_size\":%llu,\"exe_head_sha256\":", (unsigned long long)game->exe_size) ||
         json_text(out, game->exe_head) ||
+        pc5_buf_printf(out, ",\"folder_bytes\":%llu,\"folder_files\":%u", (unsigned long long)game->folder_bytes,
+                       (unsigned)game->folder_files) ||
         pc5_buf_puts(out, "},\"result\":{\"level\":") || json_text(out, pc5_play_level_key(result->level)) ||
         pc5_buf_puts(out, ",\"end\":") || json_text(out, pc5_play_end_key(result->end)) ||
         pc5_buf_printf(out, ",\"seconds\":%llu,\"input_minutes\":%llu,\"frame_minutes\":%llu,\"frames\":%llu,\"problem\":",
@@ -293,6 +304,7 @@ int pc5_play_report(Pc5Buf *out, const Pc5PlayResult *result, const Pc5LogIssue 
                        (unsigned long long)result->frame_minutes, (unsigned long long)result->frames) ||
         json_text(out, issue->problem ? pc5_log_problem_text(issue->problem) : "") ||
         pc5_buf_puts(out, ",\"cause\":") || json_text(out, cause) ||
+        (result->exited ? pc5_buf_printf(out, ",\"exit_code\":\"0x%08x\"", (unsigned)result->exit_code) : 0) ||
         pc5_buf_puts(out, ",\"detail\":") || json_text(out, issue->detail) ||
         pc5_buf_puts(out, "},\"mode\":") || json_text(out, result->mode) ||
         pc5_buf_puts(out, ",\"settings\":") || json_pairs(out, result->settings) ||
@@ -490,14 +502,21 @@ int pc5_play_note(const char *root, const char *text, size_t length, const Pc5Lo
     if (pc5_play_read(text, length, issue, &result) || !result.tracked) return 1;
     memset(&game, 0, sizeof(game));
     if (pc5_play_console_id(root, random, game.console)) return -1;
-    if (!pc5_info_read(root, issue->profile, &info)) pc5_copy(game.title, sizeof(game.title), info.title);
+    if (!pc5_info_read(root, issue->profile, &info)) {
+        pc5_copy(game.title, sizeof(game.title), info.title);
+        game.folder_bytes = info.bytes;
+        game.folder_files = info.files;
+    }
     prefix_name = strrchr(issue->prefix, '/');
     if (prefix_name && !pc5_identity_read(root, prefix_name + 1, &identity)) {
         game.steam_appid = identity.steam_appid;
         game.gog_id = identity.gog_id;
     }
-    if (!pc5_play_exe_path(issue->prefix, issue->exe, exe, sizeof(exe)))
+    if (!pc5_play_exe_path(issue->prefix, issue->exe, exe, sizeof(exe))) {
+        Pc5PeInfo pe;
         (void)pc5_play_exe_build(exe, &game.exe_size, game.exe_head);
+        if (!pc5_pe_read(exe, &pe)) pc5_copy(game.product, sizeof(game.product), pe.product);
+    }
     if (!(log = malloc(log_length + 1))) return -1;
     memcpy(log, text + (length - log_length), log_length);
     pc5_logs_scrub_ids((unsigned char *)log, log_length);

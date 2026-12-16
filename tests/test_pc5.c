@@ -5006,6 +5006,18 @@ static void test_play(void)
     pc5_log_classify(text, strlen(text), &issue);
     CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.end == PC5_PLAY_UNKNOWN, "unknown: %d",
           (int)result.end);
+    /* No exception, but the program ended with an access violation: a crash. */
+    snprintf(text, sizeof(text), "%sREC seq=5 t=400.000 PW_WINE64 play s=300 input_min=5 frame_min=5 frames=18000\n"
+             "REC seq=6 t=400.500 WINE wine-ps5: process exit code=0xc0000005\n"
+             "REC seq=7 t=401.000 PW_WINE64 session_end reason=wine-exit\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.exited && result.exit_code == 0xc0000005u &&
+          result.end == PC5_PLAY_CRASHED, "an error exit code: %d", (int)result.end);
+    snprintf(text, sizeof(text), "%sREC seq=5 t=400.000 PW_WINE64 play s=300 input_min=5 frame_min=5 frames=18000\n"
+             "REC seq=6 t=400.500 WINE wine-ps5: process exit code=0x00000000\n"
+             "REC seq=7 t=401.000 PW_WINE64 session_end reason=wine-exit\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.end == PC5_PLAY_CLOSED, "exit code 0: closed");
     /* No play lines: an older PC5's log, not reported. */
     snprintf(text, sizeof(text), "%sREC seq=6 t=401.000 PW_WINE64 session_end reason=wine-exit\n", head);
     pc5_log_classify(text, strlen(text), &issue);

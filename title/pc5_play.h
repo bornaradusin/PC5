@@ -10,7 +10,8 @@
  *          menu      it ran and drew for a while, with little or no input
  *          playable  input in at least 10 minutes, and it drew in at least 10
  *   end    closed    it closed, or was closed, normally
- *          crashed   Wine reported an unhandled exception
+ *          crashed   Wine reported an unhandled exception, or the program ended with an NTSTATUS
+ *                    error code (0xc0000005 and the like; Wine patch 1108 logs it)
  *          failed    it closed within a minute: no picture, or for a reason PC5 found
  *          unknown   it stopped without its end line and without a crash in the log (the PS
  *                    button, the console turned off): not counted as a failure
@@ -45,6 +46,8 @@ typedef struct Pc5PlayResult {
     Pc5PlayEnd end;
     uint64_t seconds, input_minutes, frame_minutes, frames;
     int tracked;                /* the log has play lines (a PC5 that writes them) */
+    int exited;                 /* the log has the program's exit code */
+    uint32_t exit_code;
     char version[32];           /* PC5's, from the log */
     char firmware[32];
     char mode[32];              /* the controller mode (xbox, dualsense...) */
@@ -69,6 +72,9 @@ typedef struct Pc5PlayGame {
     uint64_t gog_id;
     uint64_t exe_size;          /* 0: the program wasn't found */
     char exe_head[65];          /* SHA-256 of its first 4 MiB, hex; "" when not found */
+    char product[PC5_NAME];     /* the program's ProductName ("" none): the game's name when no store id says it */
+    uint64_t folder_bytes;      /* the game's folder as PC5 installed it: its size and files (0: not known) */
+    uint32_t folder_files;
     int reported;               /* the player asked for it to be looked at (Report) */
 } Pc5PlayGame;
 

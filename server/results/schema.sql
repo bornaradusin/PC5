@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS reports (
     detail TEXT NOT NULL,
     mode TEXT NOT NULL,
     settings TEXT NOT NULL,         -- JSON
-    log TEXT
+    log TEXT,
+    exit_code TEXT NOT NULL DEFAULT ''   -- the program's, when it ended with one ("0xc0000005")
 );
 CREATE INDEX IF NOT EXISTS reports_console ON reports (console, at);
 CREATE INDEX IF NOT EXISTS reports_ip ON reports (ip, at);
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS games (
     title TEXT NOT NULL,
     steam_appid INTEGER NOT NULL DEFAULT 0,
     gog_id INTEGER NOT NULL DEFAULT 0,
+    product TEXT NOT NULL DEFAULT '',   -- the program's ProductName
     issue INTEGER,                  -- its issue's number, or NULL
     issue_open INTEGER NOT NULL DEFAULT 0,
     updated INTEGER NOT NULL

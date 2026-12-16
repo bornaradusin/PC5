@@ -158,7 +158,8 @@ async function report(request, env, ctx, body) {
   const row = {
     console: consoleId,
     game: game.id,
-    build: `${text(build.exe_head_sha256, 64) || "unknown"}:${int(build.exe_size)}`,
+    // The build: the program's first 4 MiB's hash and size, and the game folder's size and files.
+    build: `${text(build.exe_head_sha256, 64) || "unknown"}:${int(build.exe_size)}:${int(build.folder_bytes)}:${int(build.folder_files)}`,
     exe: text(game.exe, 120),
     pc5: text(body.pc5, 32),
     firmware: text(body.firmware, 32),
@@ -167,6 +168,7 @@ async function report(request, env, ctx, body) {
     level: result.level,
     ending: result.end,
     problem: text(result.problem, 120),
+    exit_code: /^0x[0-9a-f]{8}$/.test(result.exit_code || "") ? result.exit_code : "",
     detail: text(result.detail, 400),
     mode: text(body.mode, 32),
     settings: JSON.stringify(typeof body.settings === "object" && body.settings ? body.settings : {}).slice(0, 4000),
@@ -174,17 +176,19 @@ async function report(request, env, ctx, body) {
   };
   const inserted = await env.DB.prepare(
     `INSERT OR IGNORE INTO reports (at, console, ip, game, build, exe, pc5, firmware, started, seconds, level, ending,
-       reported, problem, detail, mode, settings, log) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       reported, problem, detail, mode, settings, log, exit_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(now, row.console, ip, row.game, row.build, row.exe, row.pc5, row.firmware, row.started, row.seconds, row.level,
-         row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log).run();
+         row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log, row.exit_code).run();
   if (!inserted.meta.changes) return json({ ok: true, duplicate: true }, 200);
   const reportId = inserted.meta.last_row_id;
   await env.DB.prepare(
-    `INSERT INTO games (id, title, steam_appid, gog_id, updated) VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO games (id, title, steam_appid, gog_id, product, updated) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET title = CASE WHEN excluded.title != '' THEN excluded.title ELSE games.title END,
+       product = CASE WHEN excluded.product != '' THEN excluded.product ELSE games.product END,
        steam_appid = CASE WHEN excluded.steam_appid THEN excluded.steam_appid ELSE games.steam_appid END,
        gog_id = CASE WHEN excluded.gog_id THEN excluded.gog_id ELSE games.gog_id END, updated = excluded.updated`
-  ).bind(row.game, text(game.title, 120), int(game.steam_appid), int(game.gog_id), now).run();
+  ).bind(row.game, text(game.title, 120) || text(game.product, 120), int(game.steam_appid), int(game.gog_id),
+         text(game.product, 120), now).run();
   // GitHub, after the console has its answer.
   if (env.GITHUB_APP_ID && env.GITHUB_APP_KEY)
     ctx.waitUntil(follow(env, row, reportId, bad, reported).catch((e) => console.log("github", e && e.stack ? e.stack : String(e))));
@@ -303,6 +307,7 @@ function summary(row, reportId, login) {
       (login ? `. Reported by @${login}` : ""),
     `- How far it got: ${LEVEL_NAMES[row.level]}, after ${Math.round(row.seconds / 60)} min`,
     row.problem ? `- What PC5 saw: ${clean(row.problem, 120)}` : "",
+    row.exit_code ? `- Exit code: \`${row.exit_code}\`` : "",
     row.detail ? `- Its line: \`${clean(row.detail, 300).replace(/`/g, "'")}\`` : "",
     `- Program: ${clean(row.exe, 80)}, build \`${row.build.slice(0, 12)}\`, controller mode ${clean(row.mode, 20) || "-"}`,
     `- Log: report ${reportId} (kept privately for ${LOG_DAYS} days)`,
@@ -314,20 +319,22 @@ function summary(row, reportId, login) {
 function issueBody(game, row, reportId, login, failing) {
   const store = game.steam_appid ? `[Steam ${game.steam_appid}](https://store.steampowered.com/app/${game.steam_appid}/)` : "";
   return [
-    `### Game\n\n${clean(game.title || row.game, 120)}${store ? ` (${store})` : ""}`,
+    // The Game field alone, as the issue form writes it: the compatibility list reads it as the game's name.
+    `### Game\n\n${clean(game.title || row.game, 120)}`,
+    store ? `Store: ${store}` : "",
     `PC5's results from players who share them: ${failing ? `it failed on consoles counting ${failing}` : "a player asked for it to be looked at"}. ` +
       "Later failures are added here as comments.",
     summary(row, reportId, login),
     "<sub>Automatic report. Label it `fixed in <version>` once a fix is out: it's closed when enough consoles run it on that version.</sub>",
     `<!-- pc5-results: ${row.game} -->`,
-  ].join("\n\n");
+  ].filter(Boolean).join("\n\n");
 }
 
 // ---- the compatibility list ------------------------------------------------------------------
 
 async function games(env) {
   const { results } = await env.DB.prepare(
-    `SELECT g.id, g.title, g.steam_appid, g.gog_id, g.issue, g.issue_open,
+    `SELECT g.id, g.title, g.product, g.steam_appid, g.gog_id, g.issue, g.issue_open,
        COUNT(DISTINCT CASE WHEN r.level = 'playable' THEN r.console END) AS playable,
        COUNT(DISTINCT CASE WHEN r.level IN ('menu', 'playable') THEN r.console END) AS menu,
        COUNT(DISTINCT CASE WHEN r.level != 'none' THEN r.console END) AS boots,
