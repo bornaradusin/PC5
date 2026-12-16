@@ -1,0 +1,28 @@
+# PC5's results server: game results from consoles that share them (title/pc5_play.h).
+# Deploy from this folder: npx wrangler deploy. The database's tables: schema.sql
+# (npx wrangler d1 execute pc5-results --remote --file schema.sql). Secrets, set once with
+# `npx wrangler secret put <NAME>`:
+#   GITHUB_APP_ID      the GitHub App's id
+#   GITHUB_APP_KEY     its private key (PEM, as GitHub gives it)
+#   GITHUB_CLIENT_ID   its client id (GitHub account linking, the device flow)
+#   ADMIN_TOKEN        a long random text: reading a private log, banning a console
+#   IP_SALT            a long random text: addresses are kept only as salted hashes
+name = "pc5-results"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+REPO = "bornaradusin/PC5"
+# Failures from this many consoles (one with a linked GitHub account counts twice) open an issue.
+FAIL_CONSOLES = "3"
+# Good runs on the "fixed in" version from this many consoles (the same weights) close it.
+FIXED_CONSOLES = "3"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pc5-results"
+database_id = "ec0a8f03-8f21-4ad3-9b1f-978dac53a2f2"
+
+# Each night: logs older than 30 days deleted, unfinished account links dropped.
+[triggers]
+crons = ["17 3 * * *"]

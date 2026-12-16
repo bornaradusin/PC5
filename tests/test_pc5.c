@@ -4962,7 +4962,7 @@ static int play_post(void *context, const char *url, const void *body, size_t si
 
 static void test_play(void)
 {
-    char text[4096], root_dir[PC5_PATH], id[33], again[33], path[PC5_PATH];
+    char text[4096], root_dir[PC5_PATH], id[33], again[33], report_path[PC5_PATH];
     Pc5LogIssue issue;
     Pc5PlayResult result;
     Pc5Buf report = { 0 };
@@ -5026,7 +5026,7 @@ static void test_play(void)
     }
 
     /* The console's id, kept. */
-    snprintf(root_dir, sizeof(root_dir), "%s/play", work);
+    path(root_dir, sizeof(root_dir), "%s/play", work);
     CHECK(!pc5_mkdirs(root_dir), "its root");
     CHECK(!pc5_play_console_id(root_dir, play_random, id) && !strcmp(id, "abababababababababababababababab"), "an id: %s", id);
     CHECK(!pc5_play_console_id(root_dir, NULL, again) && !strcmp(id, again), "the same id");
@@ -5037,8 +5037,8 @@ static void test_play(void)
     pc5_log_classify(text, strlen(text), &issue);
     CHECK(!pc5_play_note(root_dir, text, strlen(text), &issue, play_random), "queued");
     CHECK(pc5_play_waiting(root_dir) == 1, "one waiting");
-    snprintf(path, sizeof(path), "%s/pc5/results/001792700000-dirt3.json", root_dir);
-    CHECK(!pc5_read_file(path, &report, 1u << 20) && report.data, "the report");
+    path(report_path, sizeof(report_path), "%s/pc5/results/001792700000-dirt3.json", root_dir);
+    CHECK(!pc5_read_file(report_path, &report, 1u << 20) && report.data, "the report");
     if (report.data && !pc5_json_parse(&json, (const char *)report.data, report.len, 4096)) {
         char value[256];
         uint32_t game = pc5_json_get(&json, 0, "game"), result_token = pc5_json_get(&json, 0, "result"),

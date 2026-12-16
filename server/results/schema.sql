@@ -1,0 +1,67 @@
+-- PC5's results server's tables (wrangler.toml).
+
+-- Every result a console sent. log: the end of the game's log, kept only for a crash, a failure or
+-- a session the player reported, and deleted after 30 days (the nightly job).
+CREATE TABLE IF NOT EXISTS reports (
+    id INTEGER PRIMARY KEY,
+    at INTEGER NOT NULL,            -- when it came (seconds since 1970)
+    console TEXT NOT NULL,          -- the console's random id
+    ip TEXT NOT NULL,               -- the sender's address, salted and hashed
+    game TEXT NOT NULL,             -- PC5's id for the game
+    build TEXT NOT NULL,            -- the program's first 4 MiB's SHA-256 and size
+    exe TEXT NOT NULL,
+    pc5 TEXT NOT NULL,
+    firmware TEXT NOT NULL,
+    started INTEGER NOT NULL,
+    seconds INTEGER NOT NULL,
+    level TEXT NOT NULL,            -- none, boots, menu, playable
+    ending TEXT NOT NULL,           -- closed, crashed, failed, unknown
+    reported INTEGER NOT NULL,      -- the player asked for it to be looked at
+    problem TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    settings TEXT NOT NULL,         -- JSON
+    log TEXT
+);
+CREATE INDEX IF NOT EXISTS reports_console ON reports (console, at);
+CREATE INDEX IF NOT EXISTS reports_ip ON reports (ip, at);
+CREATE INDEX IF NOT EXISTS reports_game ON reports (game, at);
+CREATE UNIQUE INDEX IF NOT EXISTS reports_once ON reports (console, game, started);
+
+-- A game, and its issue on GitHub (one per game).
+CREATE TABLE IF NOT EXISTS games (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    steam_appid INTEGER NOT NULL DEFAULT 0,
+    gog_id INTEGER NOT NULL DEFAULT 0,
+    issue INTEGER,                  -- its issue's number, or NULL
+    issue_open INTEGER NOT NULL DEFAULT 0,
+    updated INTEGER NOT NULL
+);
+
+-- A console linked to a GitHub account (the device flow): only the account's name is kept.
+CREATE TABLE IF NOT EXISTS accounts (
+    console TEXT PRIMARY KEY,
+    login TEXT NOT NULL,
+    at INTEGER NOT NULL
+);
+
+-- A link being made: GitHub's device code, until it expires.
+CREATE TABLE IF NOT EXISTS links (
+    console TEXT PRIMARY KEY,
+    device_code TEXT NOT NULL,
+    expires INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS bans (
+    console TEXT PRIMARY KEY,
+    at INTEGER NOT NULL
+);
+
+-- A console's comment on a game's issue, once per PC5 version.
+CREATE TABLE IF NOT EXISTS comments (
+    game TEXT NOT NULL,
+    console TEXT NOT NULL,
+    pc5 TEXT NOT NULL,
+    PRIMARY KEY (game, console, pc5)
+);

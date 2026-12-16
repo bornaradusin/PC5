@@ -27,7 +27,7 @@
 #include "pc5_logs.h"
 
 /* Where reports go: PC5's results server (server/results, a Cloudflare Worker). */
-#define PC5_PLAY_URL "https://pc5-results.invalid/v1/report"
+#define PC5_PLAY_URL "https://pc5-results.pc5-results.workers.dev/v1/report"
 
 enum {
     PC5_PLAY_PLAYABLE_MINUTES = 10,   /* input and drawing in at least this many minutes */
