@@ -1,0 +1,32 @@
+# A new issue or Game compatibility report about a game with a setup guide gets the guide as a
+# comment, once (.github/scripts/game_guides.py, the guides in .github/game-guides/).
+name: Game guides
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+  discussion:
+    types: [created, edited]
+
+permissions:
+  issues: write
+  discussions: write
+  contents: read
+
+concurrency:
+  group: game-guides-${{ github.event.issue.number || github.event.discussion.number }}
+  cancel-in-progress: false
+
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            .github/scripts
+            .github/game-guides
+      - name: Post a game's guide
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/game_guides.py
