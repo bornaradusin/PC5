@@ -10,6 +10,13 @@ When an issue, or a report in the "Game compatibility" discussions, names one of
 title or its Game field, the guide is posted on it as a comment, once: the comment carries
 <!-- pc5-guide: <file name> -->, and a post that has it already gets nothing more, however
 often it is edited. A name of 3 characters or fewer ("PBZ") must be a word of its own.
+
+A guide for a game that doesn't run has a second line
+
+    <!-- close: not planned -->
+
+and an issue it is posted on is closed then as not planned (the compatibility list shows the game
+as unresolved); a report in the discussions is answered only.
 """
 import json
 import os
@@ -48,8 +55,12 @@ def guides() -> list:
         text = path.read_text(encoding="utf-8")
         first, _, rest = text.partition("\n")
         names = re.match(r"<!--\s*names:\s*(.*?)\s*-->", first)
-        if names:
-            found.append((path.stem, [n.strip() for n in names.group(1).split("|") if n.strip()], rest.strip()))
+        if not names:
+            continue
+        close = re.match(r"\s*<!--\s*close:\s*not planned\s*-->\s*\n", rest)
+        if close:
+            rest = rest[close.end():]
+        found.append((path.stem, [n.strip() for n in names.group(1).split("|") if n.strip()], rest.strip(), bool(close)))
     return found
 
 
@@ -80,7 +91,7 @@ def main() -> int:
         comments = graphql("""query($id: ID!) { node(id: $id) { ... on Issue {
             comments(first: 100) { nodes { body } } } } }""", id=post["node_id"])["node"]["comments"]["nodes"]
     text = f"{post['title']}\n{game_field(post.get('body') or '')}"
-    for slug, names, guide in guides():
+    for slug, names, guide, close in guides():
         if not names_game(text, names):
             continue
         marker = f"<!-- pc5-guide: {slug} -->"
@@ -94,6 +105,10 @@ def main() -> int:
         else:
             graphql("""mutation($id: ID!, $body: String!) { addComment(input: {subjectId: $id, body: $body}) {
                 clientMutationId } }""", id=post["node_id"], body=body)
+            if close and post.get("state") == "open":
+                graphql("""mutation($id: ID!) { closeIssue(input: {issueId: $id, stateReason: NOT_PLANNED}) {
+                    clientMutationId } }""", id=post["node_id"])
+                print(f"#{post['number']}: closed as not planned")
         print(f"#{post['number']}: posted the {slug} guide")
     return 0
 
