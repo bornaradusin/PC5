@@ -1,7 +1,7 @@
 PC5 has a file manager for the console's own files, in two places:
 
 - **A game's own folder**: in the library, press **△** on the game, then **Manage › Game files**. It opens the folder PC5 installed the game in, and nothing above it. Use it to add a mod, delete a file a game doesn't need, or copy a save out. It is there for games PC5 installed.
-- **The whole console**: **Settings › File manager** (press **Options** in the library). It starts with the places there are: **Console storage** (`/data`), each **USB drive** and **Extended storage** drive plugged in, **PC5's app**, **PC5's INSTALL folder** and the **Whole console** (`/`).
+- **The whole console**: **Settings › File manager** (press **Options** in the library). It starts with the places there are: **Internal** (`/data`), the **M.2** drive and each **USB** drive there, **PC5's app**, **PC5's INSTALL folder** and the **Whole console** (`/`).
 
 ![A game's files](images/files-game.png)
 *Manage › Game files: the game's own folder.*

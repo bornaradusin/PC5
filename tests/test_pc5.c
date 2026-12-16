@@ -9562,7 +9562,7 @@ static void test_files_screens(const char *fonts)
     save_shot(&canvas, "files-places");
     CHECK(!cuts_after(ui, 0, &canvas), "the places: no text cut short");
 
-    /* USB drive 1: Mods and readme.txt, both ticked and copied */
+    /* USB 1: Mods and readme.txt, both ticked and copied */
     press(ui, PC5_KEY_ACCEPT, &canvas);
     press(ui, PC5_KEY_SQUARE, &canvas);
     press(ui, PC5_KEY_DOWN, &canvas);
@@ -9577,7 +9577,7 @@ static void test_files_screens(const char *fonts)
     CHECK(!strcmp(pc5_ui_screen(ui), "files"), "copied: %s", pc5_ui_screen(ui));
     press(ui, PC5_KEY_BACK, &canvas);        /* the places */
     press(ui, PC5_KEY_DOWN, &canvas);
-    press(ui, PC5_KEY_ACCEPT, &canvas);      /* Extended storage 1, empty */
+    press(ui, PC5_KEY_ACCEPT, &canvas);      /* M.2, empty */
     press(ui, PC5_KEY_TRIANGLE, &canvas);
     press(ui, PC5_KEY_ACCEPT, &canvas);      /* Paste, its first row */
     until_not(ui, "files-working", &canvas);
@@ -9686,7 +9686,7 @@ static void test_files_screens(const char *fonts)
     until_not(ui, "files-working", &canvas);
     CHECK(!pc5_exists(file) && !strcmp(pc5_ui_screen(ui), "files"), "deleted: %s", pc5_ui_screen(ui));
 
-    /* Cut notes.txt (Mods, Saves, notes.txt, readme (2).txt) and paste it on USB drive 1 */
+    /* Cut notes.txt (Mods, Saves, notes.txt, readme (2).txt) and paste it on USB 1 */
     press(ui, PC5_KEY_DOWN, &canvas);
     press(ui, PC5_KEY_DOWN, &canvas);
     press(ui, PC5_KEY_TRIANGLE, &canvas);
@@ -9694,7 +9694,7 @@ static void test_files_screens(const char *fonts)
     press(ui, PC5_KEY_ACCEPT, &canvas);
     press(ui, PC5_KEY_BACK, &canvas);
     press(ui, PC5_KEY_UP, &canvas);
-    press(ui, PC5_KEY_ACCEPT, &canvas);      /* USB drive 1 */
+    press(ui, PC5_KEY_ACCEPT, &canvas);      /* USB 1 */
     press(ui, PC5_KEY_TRIANGLE, &canvas);
     press(ui, PC5_KEY_DOWN, &canvas);
     press(ui, PC5_KEY_DOWN, &canvas);        /* Copy, Cut, Paste */
@@ -9713,14 +9713,14 @@ static void test_files_screens(const char *fonts)
         if (bytes) pc5_write_file(big, bytes, 256u << 20);
         pc5_free(bytes);
         press(ui, PC5_KEY_BACK, &canvas);
-        press(ui, PC5_KEY_ACCEPT, &canvas);  /* USB drive 1 again: big.bin is the first file */
+        press(ui, PC5_KEY_ACCEPT, &canvas);  /* USB 1 again: big.bin is the first file */
         for (int i = 0; i < 10; i++) press(ui, PC5_KEY_UP, &canvas);
         press(ui, PC5_KEY_DOWN, &canvas);    /* Mods, big.bin */
         press(ui, PC5_KEY_TRIANGLE, &canvas);
         press(ui, PC5_KEY_ACCEPT, &canvas);  /* Copy */
         press(ui, PC5_KEY_BACK, &canvas);
         press(ui, PC5_KEY_DOWN, &canvas);
-        press(ui, PC5_KEY_ACCEPT, &canvas);  /* Extended storage 1 */
+        press(ui, PC5_KEY_ACCEPT, &canvas);  /* M.2 */
         press(ui, PC5_KEY_TRIANGLE, &canvas);
         press(ui, PC5_KEY_DOWN, &canvas);
         press(ui, PC5_KEY_DOWN, &canvas);    /* Copy, Cut, Paste */
