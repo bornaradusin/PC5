@@ -1,0 +1,280 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 20:50:00 +0100
+Subject: [PATCH] PC5: demand-commit large VirtualAlloc pools and zero direct memory privately (Wine patch 1107)
+
+Heavy 64-bit games (such as Phantom Blade Zero #981 and Attack on Titan 3 #887)
+pre-commit multi-gigabyte PAGE_READWRITE heaps via VirtualAlloc(MEM_COMMIT).
+Backing every committed byte eagerly in PS5 direct memory exhausts the shared
+12.4 GiB pool and causes E_OUTOFMEMORY / vkAllocateMemory failures.
+
+1. Add Wine patch 1107 (VPROT_DEMAND) to commit fresh anonymous PAGE_READWRITE
+   allocations >= 1 MiB lazily in 256 KiB chunks on first fault.
+2. Zero newly allocated physical direct memory at a private temporary VA in
+   pw_wine_dmem_ps5.c before mapping it at the guest VA, preventing concurrent
+   threads on demand-committed ranges from racing with memset(0).
+---
+ wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch | 202 ++++++++++++++++++++
+ wine/ps5/pw_wine_dmem_ps5.c                                        |  29 +++++++++++++++++++++++--
+ 2 files changed, 227 insertions(+), 4 deletions(-)
+ create mode 100644 wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch
+
+diff --git a/wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch b/wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch
+@@ -0,0 +1,202 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 16 Dec 2026 20:50:00 +0100
++Subject: [PATCH] ntdll: PS5: demand-commit large anonymous PAGE_READWRITE allocations
++
++Heavy 64-bit engines (UE5, KTGL, etc.) routinely pre-commit multi-gigabyte
++PAGE_READWRITE heaps via VirtualAlloc(MEM_COMMIT) while only touching a
++fraction of the pages. On Windows/Linux, committed pages stay unbacked until
++first touch, whereas on PS5 pw_wine_dmem eagerly locks physical direct memory
++for every committed byte, exhausting the shared 12.4 GiB pool (#981, #887).
++
++Mark fresh anonymous PAGE_READWRITE commits >= 1 MiB with VPROT_DEMAND (0x80),
++leaving their host protection PROT_NONE until first fault in
++virtual_handle_fault(), which materializes contiguous 256 KiB chunks on demand.
++Keep a 16-entry ring buffer of recently materialized chunks to resolve
++concurrent multi-thread faults cleanly without affecting non-demand pages.
++---
++ dlls/ntdll/unix/virtual.c | 106 ++++++++++++++++++++++++++++++++++++++++++++--
++ 1 file changed, 100 insertions(+), 6 deletions(-)
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -378,6 +378,7 @@
++ #define VPROT_GUARD      0x10
++ #define VPROT_COMMITTED  0x20
++ #define VPROT_WRITEWATCH 0x40
+++#define VPROT_DEMAND     0x80  /* PS5: committed lazily in direct memory on first fault */
++ /* per-mapping protection flags */
++ #define VPROT_ARM64EC          0x0100  /* view may contain ARM64EC code */
++ #define VPROT_SYSTEM           0x0200  /* system view (underlying mmap not under our control) */
++@@ -1784,7 +1785,7 @@
++ static int get_unix_prot( BYTE vprot )
++ {
++     int prot = 0;
++-    if ((vprot & VPROT_COMMITTED) && !(vprot & VPROT_GUARD))
+++    if ((vprot & VPROT_COMMITTED) && !(vprot & (VPROT_GUARD | VPROT_DEMAND)))
++     {
++         if (vprot & VPROT_READ) prot |= PROT_READ;
++         if (vprot & VPROT_WRITE) prot |= PROT_WRITE | PROT_READ;
++@@ -2348,7 +2349,7 @@
++ 
++     view->base    = base;
++     view->size    = size;
++-    view->protect = vprot;
+++    view->protect = vprot & ~VPROT_DEMAND;
++     if (use_kernel_writewatch) vprot &= ~VPROT_WRITEWATCH;
++     set_page_vprot( base, size, vprot );
++ 
++@@ -3267,6 +3268,40 @@
++     }
++ 
++     errno = 0;
+++#ifdef __PROSPERO__
+++    if (is_view_valloc( view ) && size >= (1 << 20) && protect == PAGE_READWRITE &&
+++        !(view->protect & (VPROT_WRITEWATCH | VPROT_SYSTEM | SEC_RESERVE)))
+++    {
+++        /* Back large fresh PAGE_READWRITE commits lazily on first fault,
+++         * matching Windows demand-paging so pre-committed multi-GB engine
+++         * heaps do not lock unused PS5 direct memory. */
+++        status = STATUS_SUCCESS;
+++        for (i = 0; i < count; i++)
+++        {
+++            if (!(runs[i].vprot & VPROT_COMMITTED) && runs[i].size >= (1 << 20))
+++            {
+++                char *rstart = (char *)ROUND_SIZE( 0, runs[i].base, host_page_mask );
+++                char *rend = ROUND_ADDR( runs[i].base + runs[i].size, host_page_mask );
+++                if (rstart > runs[i].base &&
+++                    (status = set_protection( view, runs[i].base, rstart - runs[i].base, protect )))
+++                    break;
+++                if (rend > rstart)
+++                    set_page_vprot( rstart, rend - rstart,
+++                                    VPROT_READ | VPROT_WRITE | VPROT_COMMITTED | VPROT_DEMAND );
+++                if (runs[i].base + runs[i].size > rend &&
+++                    (status = set_protection( view, rend, runs[i].base + runs[i].size - rend, protect )))
+++                    break;
+++            }
+++            else if ((runs[i].vprot & (VPROT_READ | VPROT_WRITE | VPROT_COMMITTED | VPROT_GUARD | VPROT_EXEC)) !=
+++                     (VPROT_READ | VPROT_WRITE | VPROT_COMMITTED))
+++            {
+++                if ((status = set_protection( view, runs[i].base, runs[i].size, protect )))
+++                    break;
+++            }
+++        }
+++    }
+++    else
+++#endif
++     status = set_protection( view, base, size, protect );
++     if (status == STATUS_ACCESS_DENIED && errno == ENOMEM)
++     {
++@@ -3305,7 +3340,8 @@
++ 
++     for (page = start; page < end; page += page_size)
++     {
++-        if (!(get_page_vprot( page ) & VPROT_COMMITTED)) continue;
+++        BYTE p = get_page_vprot( page );
+++        if (!(p & VPROT_COMMITTED) || (p & VPROT_DEMAND)) continue;
++         /* A protected page beside this one keeps the host page closed whatever this page
++          * asks for (get_host_page_unix_prot), so open the host page itself. The caller
++          * gives it the protection its remaining pages need. */
++@@ -3343,7 +3379,7 @@
++     }
++ 
++     if (host_start < host_end) anon_mmap_fixed( host_start, host_end - host_start, PROT_NONE, 0 );
++-    set_page_vprot_bits( base, size, 0, VPROT_COMMITTED );
+++    set_page_vprot_bits( base, size, 0, VPROT_COMMITTED | VPROT_DEMAND );
++     if (host_start < host_end) kernel_writewatch_register_range( view, host_start, host_end - host_start );
++     /* the partial host pages get the protection their remaining pages need */
++     if (host_page_mask != page_mask && mprotect_range( base, size, 0, 0 )) return STATUS_ACCESS_DENIED;
++@@ -5883,6 +5919,10 @@
++     char *page = ROUND_ADDR( addr, host_page_mask );
++     struct thread_stack_info stack_info;
++     BYTE vprot;
+++#ifdef __PROSPERO__
+++    static char *demand_recent[16];
+++    static unsigned int demand_recent_idx;
+++#endif
++ 
++     mutex_lock( &virtual_mutex );  /* no need for signal masking inside signal handler */
++     vprot = get_host_page_vprot( page );
++@@ -5897,6 +5937,48 @@
++     }
++ #endif
++ 
+++#ifdef __PROSPERO__
+++    if (vprot & VPROT_DEMAND)
+++    {
+++        /* Materialize up to 256 KiB of contiguous demand-committed pages around page. */
+++        const SIZE_T chunk = 256 << 10;
+++        char *cstart = (char *)((ULONG_PTR)page & ~(chunk - 1));
+++        char *cend = cstart + chunk;
+++        char *p;
+++        for (p = page; p > cstart && (get_host_page_vprot( p - host_page_size ) & VPROT_DEMAND); p -= host_page_size) ;
+++        cstart = p;
+++        for (p = page + host_page_size; p < cend && (get_host_page_vprot( p ) & VPROT_DEMAND); p += host_page_size) ;
+++        cend = p;
+++        set_page_vprot_bits( cstart, cend - cstart, 0, VPROT_DEMAND );
+++        if (!mprotect_range( cstart, cend - cstart, 0, 0 ))
+++        {
+++            demand_recent[demand_recent_idx++ & 15] = (char *)((ULONG_PTR)page & ~(chunk - 1));
+++            ret = STATUS_SUCCESS;
+++        }
+++        else
+++        {
+++            set_page_vprot_bits( cstart, cend - cstart, VPROT_DEMAND, 0 );
+++        }
+++    }
+++    else if ((vprot & VPROT_COMMITTED) && !(vprot & (VPROT_GUARD | VPROT_WRITEWATCH | VPROT_DEMAND)) &&
+++             err != EXCEPTION_EXECUTE_FAULT)
+++    {
+++        const SIZE_T chunk = 256 << 10;
+++        char *key = (char *)((ULONG_PTR)page & ~(chunk - 1));
+++        unsigned int di;
+++        for (di = 0; di < 16; di++)
+++        {
+++            if (demand_recent[di] == key)
+++            {
+++                int need = err == EXCEPTION_WRITE_FAULT ? PROT_WRITE : PROT_READ;
+++                if ((get_host_page_unix_prot( page, NULL, NULL, 0, 0 ) & need) == need)
+++                    ret = STATUS_SUCCESS;
+++                break;
+++            }
+++        }
+++    }
+++    else
+++#endif
++     if (!is_inside_signal_stack( data, stack ) && (vprot & VPROT_GUARD))
++     {
++         if (!is_inside_thread_stack( data, page, &stack_info ))
++@@ -6698,6 +6780,13 @@
++             if (type & MEM_WRITE_WATCH) vprot |= VPROT_WRITEWATCH;
++             if (type & MEM_RESERVE_PLACEHOLDER) vprot |= VPROT_PLACEHOLDER | VPROT_FREE_PLACEHOLDER;
++             if (protect & PAGE_NOCACHE) vprot |= SEC_NOCACHE;
+++#ifdef __PROSPERO__
+++            if ((type & MEM_COMMIT) && size >= (1 << 20) &&
+++                vprot == (VPROT_READ | VPROT_WRITE | VPROT_COMMITTED) &&
+++                !(type & (MEM_WRITE_WATCH | MEM_PHYSICAL | MEM_RESERVE_PLACEHOLDER)) &&
+++                !(protect & PAGE_NOCACHE) && !is_dos_memory)
+++                vprot |= VPROT_DEMAND;
+++#endif
++ 
++             if (vprot & VPROT_WRITECOPY) status = STATUS_INVALID_PAGE_PROTECTION;
++             else if (is_dos_memory) status = allocate_dos_memory( &view, vprot );
++@@ -7295,7 +7384,7 @@
++         BYTE vprot;
++ 
++         info->AllocationBase = alloc_base;
++-        info->RegionSize = get_committed_size( view, base, ~(size_t)0, &vprot, ~VPROT_WRITEWATCH );
+++        info->RegionSize = get_committed_size( view, base, ~(size_t)0, &vprot, (BYTE)~(VPROT_WRITEWATCH | VPROT_DEMAND) );
++         info->State = (vprot & VPROT_COMMITTED) ? MEM_COMMIT : MEM_RESERVE;
++         info->Protect = (vprot & VPROT_COMMITTED) ? get_win32_prot( vprot, view->protect ) : 0;
++         info->AllocationProtect = get_win32_prot( view->protect, view->protect );
++@@ -7626,7 +7715,7 @@
++         while (start != (char *)view->base + view->size && r != ref + count
++                && r->addr < (char *)view->base + view->size)
++         {
++-            start += get_committed_size( view, start, end - start, &vprot, ~VPROT_WRITEWATCH );
+++            start += get_committed_size( view, start, end - start, &vprot, (BYTE)~(VPROT_WRITEWATCH | VPROT_DEMAND) );
++             i = 0;
++             while (r + i != ref + count && r[i].addr < start) ++i;
++             if (vprot & VPROT_COMMITTED) fill_working_set_info( &data, view, vprot, r, i, info );
++-- 
+diff --git a/wine/ps5/pw_wine_dmem_ps5.c b/wine/ps5/pw_wine_dmem_ps5.c
+index a362f43..0099a5d 100644
+--- a/wine/ps5/pw_wine_dmem_ps5.c
++++ b/wine/ps5/pw_wine_dmem_ps5.c
+@@ -148,12 +148,33 @@ static int reserve(void *context, uintptr_t address, size_t bytes)
+ static int allocate(void *context, size_t bytes, int64_t *offset)
+ {
+     uint64_t t0 = slow_start();
+-    int rc;
++    void *tmp = NULL;
++    int rc, protection = map_protection;
+     (void)context;
+     rc = sceKernelAllocateMainDirectMemory(bytes, PAGE, MEMORY_TYPE, offset);
+     slow_end(t0, "allocate", bytes);
+-    if (rc) log_refusal("allocate", 0, bytes, 0, rc);
+-    return rc != 0;
++    if (rc) {
++        log_refusal("allocate", 0, bytes, 0, rc);
++        return 1;
++    }
++    /* Zero the physical pages at a private temporary VA before mapping them
++     * at the guest VA so concurrent threads on demand-committed ranges can
++     * never observe unzeroed memory or have their writes wiped by memset. */
++    rc = sceKernelMapDirectMemory(&tmp, bytes, protection, 0, *offset, PAGE);
++    if (rc && protection == CPU_READ_WRITE) {
++        tmp = NULL;
++        protection = CPU_GPU_READ_WRITE;
++        rc = sceKernelMapDirectMemory(&tmp, bytes, protection, 0, *offset, PAGE);
++        if (!rc) map_protection = CPU_GPU_READ_WRITE;
++    }
++    if (rc || !tmp) {
++        log_refusal("zero_map", 0, bytes, (unsigned)protection, rc ? rc : -1);
++        (void)sceKernelReleaseDirectMemory(*offset, bytes);
++        return 1;
++    }
++    memset(tmp, 0, bytes);
++    (void)sceKernelMunmap(tmp, bytes);
++    return 0;
+ }
+ static int map(void *context, uintptr_t address, size_t bytes, int64_t offset)
+ {
+@@ -405,7 +426,7 @@ static void heap_use_direct_memory(void)
+  * Such a region is dropped again when it is unmapped. */
+ void __wine_ps5_dmem_region(void *base, size_t size)
+ {
+-    if (!state && pw_wine_dmem_init(&dmem, &ops, runs, RUNS, 1)) state = -1;
++    if (!state && pw_wine_dmem_init(&dmem, &ops, runs, RUNS, 0)) state = -1;
+     if (state < 0) return;
+     if (pw_wine_dmem_add_region(&dmem, (uintptr_t)base, size, 1)) {
+         fprintf(stderr, "wine-ps5: no direct memory region for %p, %zu bytes\n", base, size);
+-- 
