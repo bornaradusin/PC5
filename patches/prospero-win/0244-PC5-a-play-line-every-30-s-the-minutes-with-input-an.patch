@@ -17,7 +17,7 @@ posted; as frames when Windows' frames or the Vulkan swapchain's flips
  3 files changed, 64 insertions(+), 1 deletion(-)
 
 diff --git a/native/wine64_main.c b/native/wine64_main.c
-index 2735ae6..20e74bd 100644
+index 2735ae6..cceaff7 100644
 --- a/native/wine64_main.c
 +++ b/native/wine64_main.c
 @@ -1517,6 +1517,7 @@ static struct {
@@ -46,7 +46,7 @@ index 2735ae6..20e74bd 100644
 +static struct {
 +    uint64_t input_minutes, frame_minutes, input_minute, frame_minute, posted, frames;
 +    int input;
-+} pc5_play = { .input_minute = UINT64_MAX, .frame_minute = UINT64_MAX };
++} pc5_counts = { .input_minute = UINT64_MAX, .frame_minute = UINT64_MAX };
 +
 +static int pc5_stick_moved(PwPadPs5Stick stick)
 +{
@@ -57,7 +57,7 @@ index 2735ae6..20e74bd 100644
 +{
 +    if (pad->core.pressed_edges || pc5_stick_moved(pad->left_stick) || pc5_stick_moved(pad->right_stick) ||
 +        pad->l2 > 40 || pad->r2 > 40)
-+        pc5_play.input = 1;
++        pc5_counts.input = 1;
 +}
 +
 +/* Once a second, from the alive check. */
@@ -66,21 +66,21 @@ index 2735ae6..20e74bd 100644
 +    uint64_t minute = tick / (60u * PW_WINE64_TICKS_PER_S);
 +    uint64_t frames = windows_frames + (pc5_vulkan.flips ? pc5_vulkan.flips() : 0);
 +
-+    if ((pc5_play.input || posted != pc5_play.posted) && minute != pc5_play.input_minute) {
-+        pc5_play.input_minutes++;
-+        pc5_play.input_minute = minute;
++    if ((pc5_counts.input || posted != pc5_counts.posted) && minute != pc5_counts.input_minute) {
++        pc5_counts.input_minutes++;
++        pc5_counts.input_minute = minute;
 +    }
-+    if (frames != pc5_play.frames && minute != pc5_play.frame_minute) {
-+        pc5_play.frame_minutes++;
-+        pc5_play.frame_minute = minute;
++    if (frames != pc5_counts.frames && minute != pc5_counts.frame_minute) {
++        pc5_counts.frame_minutes++;
++        pc5_counts.frame_minute = minute;
 +    }
-+    pc5_play.input = 0;
-+    pc5_play.posted = posted;
-+    pc5_play.frames = frames;
++    pc5_counts.input = 0;
++    pc5_counts.posted = posted;
++    pc5_counts.frames = frames;
 +    if (tick % (30u * PW_WINE64_TICKS_PER_S) == 0)
 +        PS5LOG_LOG("PW_WINE64 play s=%llu input_min=%llu frame_min=%llu frames=%llu",
-+                   (unsigned long long)(tick / PW_WINE64_TICKS_PER_S), (unsigned long long)pc5_play.input_minutes,
-+                   (unsigned long long)pc5_play.frame_minutes, (unsigned long long)frames);
++                   (unsigned long long)(tick / PW_WINE64_TICKS_PER_S), (unsigned long long)pc5_counts.input_minutes,
++                   (unsigned long long)pc5_counts.frame_minutes, (unsigned long long)frames);
 +}
 +
  /* Every tick of the game's loop: the controller, and the overlay once the
