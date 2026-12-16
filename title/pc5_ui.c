@@ -15,6 +15,7 @@
 #include "pc5_logs.h"
 #include "pc5_net.h"
 #include "pc5_play.h"
+#include "pc5_json.h"
 #include "pc5_msi.h"
 #include "pc5_qr.h"
 #include "pc5_report.h"
@@ -88,7 +89,7 @@ typedef enum Screen {
     S_MUSIC_IMPORT, S_VIDEO_IMPORT, S_PHONE_QR, S_COMPAT_SEARCH, S_COMPAT_REPORT, S_MEDIA_OPTIONS, S_LOOK_CONFIRM, S_LOOK_WORK,
     S_MEDIA_DELETE, S_COMPAT_SHARE, S_SETTING_ABOUT, S_RESET_CONFIRM, S_KNOWN_CONFIRM, S_CLEANUP_CONFIRM, S_CLEANING,
     S_GOG, S_GOG_SIGNIN, S_GOG_GAME, S_GOG_WORK, S_GOG_SIGNOUT, S_STEAM, S_STEAM_SIGNIN, S_STEAM_TYPING, S_STEAM_GAME,
-    S_STEAM_WORK, S_STEAM_SIGNOUT, S_EPIC, S_EPIC_SIGNIN, S_EPIC_GAME, S_EPIC_WORK, S_EPIC_SIGNOUT, S_UNPACK_READ, S_UNPACK_ASK, S_UNPACK, S_SHARE_ASK
+    S_STEAM_WORK, S_STEAM_SIGNOUT, S_EPIC, S_EPIC_SIGNIN, S_EPIC_GAME, S_EPIC_WORK, S_EPIC_SIGNOUT, S_UNPACK_READ, S_UNPACK_ASK, S_UNPACK, S_SHARE_ASK, S_GITHUB_LINK
 } Screen;
 
 static const char *const screen_names[] = { "start", "covers", "library", "settings", "about", "scan", "sources",
@@ -106,7 +107,7 @@ static const char *const screen_names[] = { "start", "covers", "library", "setti
                                             "cleanup-confirm", "cleaning", "gog", "gog-signin", "gog-game", "gog-work",
                                             "gog-signout", "steam", "steam-signin", "steam-typing", "steam-game",
                                             "steam-work", "steam-signout", "epic", "epic-signin", "epic-game", "epic-work",
-                                            "epic-signout", "unpack-read", "unpack-ask", "unpack", "share-ask" };
+                                            "epic-signout", "unpack-read", "unpack-ask", "unpack", "share-ask", "github-link" };
 
 /* One game of several being installed in a row. */
 typedef enum QueueState { Q_WAITING, Q_INSTALLED, Q_FAILED, Q_STOPPED, Q_SKIPPED } QueueState;
@@ -134,7 +135,7 @@ typedef enum SettingRow {
     SR_INSTALL, SR_UNINSTALL, SR_COMPATIBILITY, SR_MAINTENANCE, SR_GAMES, SR_OVERLAY, SR_SYSTEM, SR_ABOUT,
     SR_FPS, SR_FRAME_TIME, SR_CPU_USAGE, SR_GPU_USAGE, SR_CPU_TEMPERATURE, SR_SOC_TEMPERATURE, SR_MEMORY, SR_FPS_CORNER,
     SR_OVERLAY_SIZE, SR_VIBRATION, SR_LIGHT, SR_TRIGGERS, SR_TRIGGER_RUMBLE, SR_TRIGGER_RESISTANCE,
-    SR_STARTUP_SOUND, SR_STARTUP_VOLUME, SR_KEEP_LOGS, SR_SHARE_RESULTS, SR_COMPAT_TAB, SR_PICTURES, SR_CHECK_ON_OPEN, SR_CHECK_NOW, SR_UPDATE_NOW,
+    SR_STARTUP_SOUND, SR_STARTUP_VOLUME, SR_KEEP_LOGS, SR_SHARE_RESULTS, SR_GITHUB, SR_COMPAT_TAB, SR_PICTURES, SR_CHECK_ON_OPEN, SR_CHECK_NOW, SR_UPDATE_NOW,
     SR_FILES, SR_FTP, SR_WEB, SR_PHONE_LIBRARY, SR_NETWORK, SR_REMOTE_USER, SR_REMOTE_PASSWORD, SR_LANGUAGE, SR_KEYBOARD,
     SR_HIGH_REFRESH, SR_CHECK_COPIES, SR_OTHER_PROGRAMS, SR_CLEANUP, SR_GOG, SR_STEAM, SR_EPIC,
     SR_SOURCE   /* a picture source: SR_SOURCE + its index (pc5_cover.h) */
@@ -204,6 +205,7 @@ static int page_rows(const Pc5Settings *set, int page, int offer_update, Setting
         rows[n++] = SR_REMOTE_PASSWORD;
         rows[n++] = SR_PHONE_LIBRARY;
         rows[n++] = SR_SHARE_RESULTS;
+        rows[n++] = SR_GITHUB;
     } else {
         rows[n++] = SR_MAINTENANCE;
         rows[n++] = SR_GAMES;
@@ -640,6 +642,14 @@ struct Pc5Ui {
     int issue_pending;
     int share_ask;                 /* a game was played and Share game results wasn't asked yet */
     atomic_int share_busy;         /* the results' sender is running */
+    /* Settings › Network › GitHub account: the link being made (the device flow, on a thread of
+     * its own): LINK_* in state, GitHub's code to enter, the account once linked. */
+    struct {
+        atomic_int state, stop, busy;
+        char code[16];
+        char login[64];
+        Pc5Qr qr;
+    } link;
     Pc5InstallPhase speed_phase;
     int program_for;               /* S_PROGRAMS for: 0 the review, 1 the game in launch_id */
     /* The game's programs offered at Play (pc5_programs_load), for S_PROGRAMS' marks, and
@@ -2765,6 +2775,19 @@ static void setting_text(Pc5Ui *ui, SettingRow row, const char **label, char *ab
                                         : T("Hidden: the list stays in Settings \xe2\x80\xba Game maintenance"));
         pc5_copy(value, value_size, set->compatibility_tab ? T("Shown") : T("Hidden"));
         break;
+    case SR_GITHUB: {
+        char login[64];
+        pc5_play_account(ui->root, login, sizeof(login));
+        *label = T("GitHub account");
+        if (login[0]) {
+            pc5_tf(about, about_size, "Linked: your results say @%s reported them. Press to unlink", login);
+            snprintf(value, value_size, "@%.40s", login);
+        } else {
+            pc5_copy(about, about_size, T("Link it and the issues your results open name you, so you hear when a game is fixed"));
+            pc5_copy(value, value_size, T("Link"));
+        }
+        break;
+    }
     case SR_SHARE_RESULTS:
         *label = T("Share game results");
         pc5_copy(about, about_size, set->share_results > 0
@@ -3685,6 +3708,9 @@ static void report_works(Pc5Ui *ui, const Pc5Game *game)
     go(ui, S_REPORT);
 }
 
+static void share_send(Pc5Ui *ui);
+static void share_flag(Pc5Ui *ui, const char *profile);
+
 /* Report on GitHub for ui->report: the form's link, as a QR code. */
 static void report_open(Pc5Ui *ui)
 {
@@ -3699,6 +3725,8 @@ static void report_open(Pc5Ui *ui)
         pc5_qr_make(ui->report_url, &ui->report_qr))
         ui->report_url[0] = 0;
     say(ui, "PC5 report log=%s link=%zu qr=%d", pc5_report_file(&ui->report), strlen(ui->report_url), ui->report_qr.size);
+    share_flag(ui, ui->report.profile);
+    share_send(ui);
     go(ui, S_REPORT);
 }
 
@@ -3788,6 +3816,138 @@ static void share_send(Pc5Ui *ui)
     say(ui, "PC5 results sending=%d", waiting);
 }
 
+/* POST body to the results server's path; its answer (JSON) parsed into json. 0, or -1. */
+static int results_call(const char *path, const char *body, Pc5Json *json, int *status)
+{
+    char url[256];
+    Pc5Buf answer = { 0 };
+    int rc;
+    *status = 0;
+    if (pc5_format(url, sizeof(url), "%s%s", PC5_PLAY_SERVER, path)) return -1;
+    rc = pc5_net_request(NULL, "POST", url, "application/json", body, strlen(body), &answer, 16384, status, NULL, NULL, 0);
+    if (!rc && json) rc = answer.data ? pc5_json_parse(json, (const char *)answer.data, answer.len, 64) : -1;
+    pc5_buf_free(&answer);
+    return rc;
+}
+
+static void json_field(const Pc5Json *json, const char *key, char *out, size_t size)
+{
+    uint32_t token = pc5_json_get(json, 0, key);
+    if (!token || pc5_json_text(json, token, out, size)) out[0] = 0;
+}
+
+enum { LINK_IDLE, LINK_ASKING, LINK_SHOWING, LINK_DONE, LINK_FAILED, LINK_UNLINKED };
+
+typedef struct LinkJob {
+    Pc5Ui *ui;
+    char root[PC5_PATH];
+    int forget;
+} LinkJob;
+
+static void *link_worker(void *arg)
+{
+    LinkJob *job = arg;
+    Pc5Ui *ui = job->ui;
+    char id[33], body[96], login[64] = "";
+    Pc5Json json;
+    int status = 0, result = LINK_FAILED;
+
+    if (pc5_play_console_id(job->root, pc5_net_random, id) || pc5_format(body, sizeof(body), "{\"console\":\"%s\"}", id))
+        goto done;
+    if (job->forget) {
+        if (!results_call("/v1/link/forget", body, NULL, &status) && status == 200 && !pc5_play_account_set(job->root, ""))
+            result = LINK_UNLINKED;
+        goto done;
+    }
+    if (results_call("/v1/link/start", body, &json, &status)) goto done;
+    {
+        char code[16], interval[16], expires[16];
+        json_field(&json, "user_code", code, sizeof(code));
+        json_field(&json, "interval", interval, sizeof(interval));
+        json_field(&json, "expires_in", expires, sizeof(expires));
+        pc5_json_free(&json);
+        if (status != 200 || !code[0]) goto done;
+        pc5_copy(ui->link.code, sizeof(ui->link.code), code);
+        atomic_store(&ui->link.state, LINK_SHOWING);
+        int wait = atoi(interval) > 0 ? atoi(interval) : 5, left = atoi(expires) > 0 ? atoi(expires) : 900;
+        /* Asked every interval seconds until the player entered the code, it expired or they left. */
+        while (left > 0 && !atomic_load(&ui->link.stop)) {
+            for (int i = 0; i < wait * 4 && !atomic_load(&ui->link.stop); i++) usleep(250000);
+            left -= wait;
+            if (atomic_load(&ui->link.stop) || results_call("/v1/link/poll", body, &json, &status)) continue;
+            char more[16];
+            json_field(&json, "login", login, sizeof(login));
+            json_field(&json, "interval", more, sizeof(more));
+            pc5_json_free(&json);
+            if (atoi(more) > wait) wait = atoi(more);
+            if (login[0]) {
+                if (!pc5_play_account_set(job->root, login)) {
+                    pc5_copy(ui->link.login, sizeof(ui->link.login), login);
+                    result = LINK_DONE;
+                }
+                break;
+            }
+            if (status != 200) break;   /* refused, or expired */
+        }
+    }
+done:
+    if (!atomic_load(&ui->link.stop)) atomic_store(&ui->link.state, result);
+    atomic_store(&ui->link.busy, 0);
+    free(job);
+    return NULL;
+}
+
+/* Settings › Network › GitHub account: linked, it's unlinked; not, the code to enter is asked
+ * for and shown with a QR code of GitHub's page for it. */
+static void github_link_open(Pc5Ui *ui)
+{
+    char login[64];
+    LinkJob *job;
+    pthread_t thread;
+
+    if (atomic_load(&ui->link.busy) || !(job = calloc(1, sizeof(*job)))) return;
+    pc5_play_account(ui->root, login, sizeof(login));
+    job->ui = ui;
+    job->forget = login[0] != 0;
+    pc5_copy(job->root, sizeof(job->root), ui->root);
+    ui->link.code[0] = ui->link.login[0] = 0;
+    if (!ui->link.qr.size) pc5_qr_make("https://github.com/login/device", &ui->link.qr);
+    atomic_store(&ui->link.stop, 0);
+    atomic_store(&ui->link.state, LINK_ASKING);
+    atomic_store(&ui->link.busy, 1);
+    if (pc5_thread_start(&thread, link_worker, job, 1)) {
+        atomic_store(&ui->link.busy, 0);
+        atomic_store(&ui->link.state, LINK_FAILED);
+        free(job);
+    }
+    say(ui, "PC5 github link %s", job->forget ? "forget" : "start");
+    go(ui, S_GITHUB_LINK);
+}
+
+/* Report (a game's problem): its newest result marked for a look, waiting here or on the server. */
+static void *flag_worker(void *arg)
+{
+    char *body = arg;
+    int status;
+    (void)results_call("/v1/flag", body, NULL, &status);
+    free(body);
+    return NULL;
+}
+
+static void share_flag(Pc5Ui *ui, const char *profile)
+{
+    char id[33], *body;
+    pthread_t thread;
+    int rc;
+    if (ui->settings.share_results <= 0 || !profile[0]) return;
+    rc = pc5_play_flag(ui->root, profile);
+    say(ui, "PC5 results flag game=%s rc=%d", profile, rc);
+    if (rc == 1 && !pc5_play_console_id(ui->root, pc5_net_random, id) && (body = malloc(160))) {
+        snprintf(body, 160, "{\"console\":\"%s\",\"game\":\"%.64s\"}", id, profile);
+        if (pc5_thread_start(&thread, flag_worker, body, 1)) free(body);
+    }
+}
+
 static void to_library(Pc5Ui *ui)
 {
     covers_clear(ui);
@@ -3820,6 +3980,7 @@ static int list_move(int *index, int count, uint32_t k)
 /* The tab to the left (-1) or right (1): Install and Settings open their pages over Home,
  * the others show in the library. */
 static void settings_open(Pc5Ui *ui, int page, int row);
+static void github_link_open(Pc5Ui *ui);
 static void lists_make(Pc5Ui *ui);
 static void hero_refresh(Pc5Ui *ui);
 
@@ -5340,6 +5501,24 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             to_library(ui);
         }
         break;
+    case S_GITHUB_LINK:
+        if (k & (back | accept)) {
+            int state = atomic_load(&ui->link.state);
+            SettingRow rows[PAGE_ROWS];
+            int count = page_rows(&ui->settings, PAGE_NETWORK, 0, rows), at = 0;
+            if ((k & accept) && state != LINK_DONE && state != LINK_FAILED && state != LINK_UNLINKED) break;
+            atomic_store(&ui->link.stop, 1);
+            for (int i = 0; i < count; i++)
+                if (rows[i] == SR_GITHUB) at = i;
+            say(ui, "PC5 github link closed state=%d", state);
+            settings_open(ui, PAGE_NETWORK, at);
+        } else {
+            /* The thread's progress: drawn again when it moved on. */
+            static int drawn_state = -1;
+            int state = atomic_load(&ui->link.state);
+            if (state != drawn_state) drawn_state = state, ui->dirty = 1;
+        }
+        break;
     case S_SHARE_ASK:
         if (k & (PC5_KEY_LEFT | PC5_KEY_RIGHT)) { ui->button = !ui->button; ui->dirty = 1; }
         if (k & (accept | back)) {
@@ -5551,6 +5730,7 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             case SR_COMPATIBILITY:
                 compatibility_open(ui);
                 break;
+            case SR_GITHUB: github_link_open(ui); break;
             case SR_PHONE_LIBRARY: {
                 const Pc5Game library = { .title = "Library appearance", .prefix = "library", .pc5 = 1 };
                 phone_open(ui, &library, PC5_PHONE_LIBRARY); break;
@@ -8905,6 +9085,38 @@ static void report_screen(Pc5Ui *ui, Pc5Canvas *c)
 
 /* Game maintenance › Game compatibility list: the wiki's list as a QR code, and what it holds. */
 /* Network › Web page, Triangle: the page's address as a QR code for a phone. */
+static void github_link_screen(Pc5Ui *ui, Pc5Canvas *c)
+{
+    float w = 1500, h = 700, x = (W - w) / 2, y = (H - h) / 2;
+    int state = atomic_load(&ui->link.state), tx = (int)x + 80, at = (int)y + 190;
+    char line[200];
+    settings_screen(ui, c);
+    dim(c, 170);
+    panel(c, x, y, w, h);
+    pc5_text(c, &ui->fonts, PC5_FACE_HEAD, tx, (int)y + 100, C_TEXT, T("GitHub account"), 0, 0);
+    if (state == LINK_SHOWING) {
+        int box = 500, qx = (int)(x + w) - box - 70, qy = (int)y + 90, tw = qx - tx - 60;
+        qr_draw(c, &ui->link.qr, qx, qy, box);
+        at += 42 * pc5_text_wrap(c, &ui->fonts, PC5_FACE_BODY, tx, at, tw, 4, 42, C_DIM,
+                                 T("Scan the code with your phone, or open github.com/login/device on a PC, sign in and enter:"), 0) + 40;
+        pc5_text(c, &ui->fonts, PC5_FACE_TITLE, tx, at + 50, C_ACCENT, ui->link.code, 0, 0);
+        pc5_text_wrap(c, &ui->fonts, PC5_FACE_BODY, tx, at + 140, tw, 4, 42, C_DIM,
+                      T("PC5 keeps only your account's name. Keep this window open until it says linked."), 0);
+    } else {
+        const char *text = state == LINK_ASKING ? T("Asking GitHub...")
+                         : state == LINK_UNLINKED ? T("Unlinked: your results no longer name you.")
+                         : state == LINK_FAILED ? T("That didn't work: check the console's network and try again.") : "";
+        if (state == LINK_DONE) {
+            pc5_tf(line, sizeof(line), "Linked as @%s. Issues your results open name you.", ui->link.login);
+            text = line;
+        }
+        pc5_text_wrap(c, &ui->fonts, PC5_FACE_BODY, tx, at, (int)w - 160, 4, 42, C_DIM, text, 0);
+    }
+    int finished = state == LINK_DONE || state == LINK_FAILED || state == LINK_UNLINKED;
+    Hint list[] = { { finished ? accept_glyph(ui) : back_glyph(ui), finished ? T("Done") : T("Cancel") } };
+    hints(ui, c, tx, (int)(y + h - 60), list, 1);
+}
+
 static void web_qr_screen(Pc5Ui *ui, Pc5Canvas *c)
 {
     float w = 1500, h = 700, x = (W - w) / 2, y = (H - h) / 2;
@@ -9563,6 +9775,7 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_LOOK_WORK:
         busy_dialog(ui, c, ui->look.restore ? T("Restoring appearance") : T("Exporting appearance"), T("Keep the drive connected. Back cancels."), 1); break;
     case S_WEB_QR: web_qr_screen(ui, c); break;
+    case S_GITHUB_LINK: github_link_screen(ui, c); break;
     case S_PHONE_QR: phone_screen(ui, c); break;
     case S_GOG:
     case S_GOG_SIGNIN:

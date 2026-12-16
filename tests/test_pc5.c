@@ -5060,6 +5060,25 @@ static void test_play(void)
     CHECK(report.data && !strstr((const char *)report.data, "prospero-win/prefixes") &&
           !strstr((const char *)report.data, "DiRT 3\\\\dirt3_game"), "no paths: %s", report.data ? (const char *)report.data : "");
     pc5_buf_free(&report);
+    /* Report: the waiting one marked, still JSON; none waiting for another game. */
+    CHECK(!pc5_play_flag(root_dir, "dirt3") && pc5_play_flag(root_dir, "other") == 1, "flagged");
+    CHECK(!pc5_read_file(report_path, &report, 1u << 20) && report.data &&
+          strstr((const char *)report.data, "\"reported\":true ,") && !pc5_json_parse(&json, (const char *)report.data, report.len, 4096),
+          "flagged JSON");
+    if (report.data) pc5_json_free(&json);
+    pc5_buf_free(&report);
+    /* The linked account. */
+    {
+        char login[64];
+        pc5_play_account(root_dir, login, sizeof(login));
+        CHECK(!login[0], "none linked");
+        CHECK(!pc5_play_account_set(root_dir, "octo-cat"), "linked");
+        pc5_play_account(root_dir, login, sizeof(login));
+        CHECK(!strcmp(login, "octo-cat"), "its name: %s", login);
+        CHECK(!pc5_play_account_set(root_dir, ""), "unlinked");
+        pc5_play_account(root_dir, login, sizeof(login));
+        CHECK(!login[0], "gone: %s", login);
+    }
 
     /* Sent: a busy server keeps it, one that took it deletes it. */
     play_answer = 503;

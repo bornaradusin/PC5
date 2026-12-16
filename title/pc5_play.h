@@ -27,7 +27,8 @@
 #include "pc5_logs.h"
 
 /* Where reports go: PC5's results server (server/results, a Cloudflare Worker). */
-#define PC5_PLAY_URL "https://pc5-results.pc5-results.workers.dev/v1/report"
+#define PC5_PLAY_SERVER "https://pc5-results.pc5-results.workers.dev"
+#define PC5_PLAY_URL PC5_PLAY_SERVER "/v1/report"
 
 enum {
     PC5_PLAY_PLAYABLE_MINUTES = 10,   /* input and drawing in at least this many minutes */
@@ -94,6 +95,15 @@ int pc5_play_note(const char *root, const char *text, size_t length, const Pc5Lo
  * else stops, for the next time. The reports sent. */
 typedef int (*Pc5PlayPost)(void *context, const char *url, const void *body, size_t size, int *status);
 int pc5_play_send(const char *root, const char *url, Pc5PlayPost post, void *context);
+/* Report (a game's problem, from PC5): the game's newest report waiting marked as one the player
+ * wants looked at. 0 marked, 1 none is waiting (the server marks the one it has: /v1/flag), -1. */
+int pc5_play_flag(const char *root, const char *profile);
+
+/* The GitHub account the console is linked to (Settings › Network), kept in
+ * <root>/pc5/github-account.txt: its name, or "" when there is none. */
+void pc5_play_account(const char *root, char *out, size_t size);
+int pc5_play_account_set(const char *root, const char *login);   /* "" forgets it */
+
 /* The reports waiting, deleted (the player said no to sharing). */
 void pc5_play_forget(const char *root);
 int pc5_play_waiting(const char *root);

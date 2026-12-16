@@ -4,6 +4,7 @@
 // games that fail, through the "PC5 Reports" GitHub App.
 //
 //   POST /v1/report        a console's result (JSON, pc5_play_report's)
+//   POST /v1/flag          {console, game}: Report on the console: its newest result there looked at
 //   GET  /v1/games         every game's counts: consoles that got it to boot, its menu, played it
 //   POST /v1/link/start    {console}: a GitHub account linked by the device flow (a code to enter)
 //   POST /v1/link/poll     {console}: {login} once the player entered it, {pending} before
@@ -54,6 +55,7 @@ async function route(request, env, ctx) {
   const body = await readJson(request);
   if (!body) return json({ error: "bad request" }, 400);
   if (path === "/v1/report") return report(request, env, ctx, body);
+  if (path === "/v1/flag") return flag(env, ctx, body);
   if (path === "/v1/link/start") return linkStart(env, body);
   if (path === "/v1/link/poll") return linkPoll(env, body);
   if (path === "/v1/link/forget") return linkForget(env, body);
@@ -187,6 +189,22 @@ async function report(request, env, ctx, body) {
   if (env.GITHUB_APP_ID && env.GITHUB_APP_KEY)
     ctx.waitUntil(follow(env, row, reportId, bad, reported).catch((e) => console.log("github", e && e.stack ? e.stack : String(e))));
   return json({ ok: true }, 201);
+}
+
+// Report (PC5's, for a game's problem) after its result was sent: the console's newest result for
+// the game marked, once, and its issue opened or commented on.
+async function flag(env, ctx, body) {
+  if (!isConsole(body.console) || !isGame(body.game)) return json({ error: "bad request" }, 400);
+  if (await env.DB.prepare("SELECT 1 FROM bans WHERE console = ?").bind(body.console).first()) return json({ ok: true }, 202);
+  const row = await env.DB.prepare("SELECT * FROM reports WHERE console = ? AND game = ? ORDER BY at DESC LIMIT 1")
+    .bind(body.console, body.game).first();
+  if (!row) return json({ error: "no result" }, 404);
+  if (row.reported) return json({ ok: true, already: true });
+  await env.DB.prepare("UPDATE reports SET reported = 1 WHERE id = ?").bind(row.id).run();
+  if (env.GITHUB_APP_ID && env.GITHUB_APP_KEY)
+    ctx.waitUntil(follow(env, row, row.id, row.ending === "crashed" || row.ending === "failed", true)
+      .catch((e) => console.log("github", e && e.stack ? e.stack : String(e))));
+  return json({ ok: true });
 }
 
 // Consoles, weighted (a linked account counts twice), among the reports matching where.

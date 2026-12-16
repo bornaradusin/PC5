@@ -520,6 +520,70 @@ int pc5_play_note(const char *root, const char *text, size_t length, const Pc5Lo
     return 0;
 }
 
+int pc5_play_flag(const char *root, const char *profile)
+{
+    char **names, dir[PC5_PATH], path[PC5_PATH], suffix[PC5_ID + 8];
+    int count = waiting(root, &names), rc = 1;
+
+    if (results_dir(root, dir, sizeof(dir)) || pc5_format(suffix, sizeof(suffix), "-%s.json", profile)) {
+        free_names(names, count);
+        return -1;
+    }
+    for (int i = count - 1; i >= 0 && rc == 1; i--) {
+        Pc5Buf body = { 0 };
+        char *at;
+        size_t n = strlen(names[i]), s = strlen(suffix);
+        if (n <= s || strcmp(names[i] + n - s, suffix) || pc5_join(path, sizeof(path), dir, names[i]) ||
+            pc5_read_file(path, &body, 4u << 20) || !body.data) {
+            pc5_buf_free(&body);
+            continue;
+        }
+        /* "reported":false is in the report's head, before anything a game wrote. */
+        at = strstr((char *)body.data, "\"reported\":false");
+        if (at) {
+            memcpy(at + 11, "true ", 5);   /* the same length: a space before the comma is still JSON */
+            rc = pc5_write_file(path, body.data, body.len) ? -1 : 0;
+        } else {
+            rc = 0;   /* marked already */
+        }
+        pc5_buf_free(&body);
+    }
+    free_names(names, count);
+    return rc;
+}
+
+void pc5_play_account(const char *root, char *out, size_t size)
+{
+    char path[PC5_PATH];
+    Pc5Buf text = { 0 };
+    size_t n = 0;
+
+    if (size) out[0] = 0;
+    if (!size || pc5_format(path, sizeof(path), "%s/pc5/github-account.txt", root) || pc5_read_file(path, &text, 256) ||
+        !text.data) {
+        pc5_buf_free(&text);
+        return;
+    }
+    while (n < text.len && n + 1 < size) {
+        char c = (char)text.data[n];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-')) break;
+        out[n++] = c;
+    }
+    out[n] = 0;
+    pc5_buf_free(&text);
+}
+
+int pc5_play_account_set(const char *root, const char *login)
+{
+    char path[PC5_PATH];
+    if (pc5_format(path, sizeof(path), "%s/pc5/github-account.txt", root)) return -1;
+    if (!login || !login[0]) return unlink(path) && pc5_exists(path) ? -1 : 0;
+    if (pc5_format(path, sizeof(path), "%s/pc5", root) || pc5_mkdirs(path) ||
+        pc5_format(path, sizeof(path), "%s/pc5/github-account.txt", root))
+        return -1;
+    return pc5_write_file(path, login, strlen(login));
+}
+
 int pc5_play_send(const char *root, const char *url, Pc5PlayPost post, void *context)
 {
     char **names, dir[PC5_PATH], path[PC5_PATH];
