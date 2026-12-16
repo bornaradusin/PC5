@@ -37,7 +37,7 @@ Good to know:
 1. Open the **Install** tab (L1 / R1), or press **Options** and choose **Game maintenance**, then choose **Install games from USB**.
 2. PC5 lists the game folders it found on every USB drive plugged in. Choose one and press **✕**.
 3. PC5 reads the folder, finds its program and looks for its cover. The review screen opens.
-4. Check the review screen, then press **✕** to install. With a USB drive plugged in, PC5 asks where the game goes: **Internal** (chosen first), **USB 1** or **Extended**. See [Installing a game on a USB drive or extended storage](#installing-a-game-on-a-usb-drive-or-extended-storage).
+4. Check the review screen, then press **✕** to install. With a USB drive plugged in, PC5 asks where the game goes: **Console** (chosen first) or **USB drive**. See [Installing a game on a USB drive](#installing-a-game-on-a-usb-drive).
 
 ![The list of game folders on the USB drive](images/install-usb-folders.png)
 *Install games from USB: the game folders PC5 found. Two are ticked for installing in a row.*
@@ -107,23 +107,19 @@ If you uninstalled the game before and kept its saves, PC5 asks whether to put t
 
 PC5 needs the game's size plus about 1.5 GB of free space before it starts copying.
 
-## Installing a game on a USB drive or extended storage
+## Installing a game on a USB drive
 
-From 2.6.3, PC5 names the drives **Internal** (the console's own), **Extended** (extended storage: the PS5's M.2 drive, or a USB drive the PS5 formatted as extended storage) and **USB 1**, **USB 2**... (before, **Console**, **Extended storage** and **USB drive**).
+With a USB drive plugged in, PC5 asks where each game goes when you install it (one game, or the ticked ones together):
 
-With a USB drive or extended storage there, PC5 asks where each game goes when you install it (one game, or the ticked ones together):
-
-- **Internal**: copied to the console, as always. The drive isn't needed to play.
-- **USB 1** or **Extended**: put in the drive's `PC5` folder (`PC5/<game>`) and played from there. A game that's already anywhere on that drive is moved there at once, without copying (from 2.0.8; before, only from the drive's `PC5/INSTALL` folder); from anywhere else it's copied and checked. Only the game's Windows (its saves, settings and shader cache) is on Internal.
-
-With more than one drive, **left** and **right** choose among them, and the second button names the one chosen.
+- **Console**: copied to the console, as always. The drive isn't needed to play.
+- **USB drive**: put in the drive's `PC5` folder (`PC5/<game>`) and played from there. A game that's already anywhere on that drive is moved there at once, without copying (from 2.0.8; before, only from the drive's `PC5/INSTALL` folder); from anywhere else it's copied and checked. Only the game's Windows (its saves, settings and shader cache) is on the console.
 
 ![Where the game goes: the console or the USB drive](images/install-where.png)
 
 Good to know:
 
 - PC5 offers the drive the game is on, or else the one with the most free space.
-- From 2.0.9, extended storage works the same way: an M.2 drive, or a USB drive the PS5 formatted as extended storage. PC5 offers it as **Extended**, and the game plays from the drive's `PC5` folder. Its `PC5/INSTALL` folder is looked in for games to install (the drive's own top isn't listed: the console's folders are there).
+- From 2.0.9, extended storage works the same way: an M.2 drive, or a USB drive the PS5 formatted as extended storage. PC5 then offers **Console** or **Extended storage**, and the game plays from the drive's `PC5` folder. Its `PC5/INSTALL` folder is looked in for games to install (the drive's own top isn't listed: the console's folders are there).
 - It needs a fast USB port. When the game is on that drive already, PC5 times a short read first: a drive in a USB 2.0 port (the front USB-A port on the original PS5) is too slow to play from, and PC5 says so. Plug it into a port on the back, or the front USB-C port. Installing to the console still works from any port.
 - Keep the drive plugged in to play. It can be in any USB port. With it unplugged, PC5 asks you to plug it in instead of starting the game.
 - Loading is as fast as the drive is: a USB hard drive is slower than the console.

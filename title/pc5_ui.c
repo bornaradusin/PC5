@@ -2065,18 +2065,16 @@ static void where_step(Pc5Ui *ui, int step)
     if (at) pc5_copy(ui->where_usb, sizeof(ui->where_usb), ui->usb_roots[ui->where_drive[at - 1]]);
 }
 
-/* A drive's name as PC5 shows it: Internal (the console's own), Extended (extended storage:
- * the M.2 drive, or a USB drive the PS5 formatted as such), USB 1, USB 2... */
+/* A drive's name as PC5 shows it: USB drive 1, Extended storage 1, the console's storage. */
 static void drive_name(const char *root, char *out, size_t size)
 {
     const char *slash = strrchr(root, '/'), *name = slash && slash[1] ? slash + 1 : root;
     if (!strncmp(name, "usb", 3) && name[3] >= '0' && name[3] <= '9')
-        pc5_tf(out, size, "USB %d", atoi(name + 3) + 1);
-    else if (!strncmp(name, "ext", 3) && name[3] >= '0' && name[3] <= '9') {
-        if (name[3] == '0' && !name[4]) pc5_copy(out, size, T("Extended"));
-        else pc5_tf(out, size, "Extended %d", atoi(name + 3) + 1);
-    } else if (!strcmp(root, "/data"))
-        pc5_copy(out, size, T("Internal"));
+        pc5_tf(out, size, "USB drive %d", atoi(name + 3) + 1);
+    else if (!strncmp(name, "ext", 3) && name[3] >= '0' && name[3] <= '9')
+        pc5_tf(out, size, "Extended storage %d", atoi(name + 3) + 1);
+    else if (!strcmp(root, "/data"))
+        pc5_copy(out, size, T("Console storage"));
     else
         pc5_copy(out, size, name);
 }
@@ -3912,7 +3910,7 @@ static void files_places(Pc5Ui *ui)
     int n = 0;
     if (ui->files_look) {
         FilesPlace *place = &ui->files_place[n++];
-        pc5_copy(place->name, sizeof(place->name), T("Internal"));
+        pc5_copy(place->name, sizeof(place->name), T("Internal storage"));
         pc5_copy(place->path, sizeof(place->path), !strncmp(ui->root, "/data/", 6) ? "/data" : ui->root);
         place->read_only = ui->files_look != 2;
     }
@@ -9491,38 +9489,35 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_INSTALL_WHERE: {
         char title[300], body[600], console_free[32] = "?", usb_free[32] = "?";
         uint64_t room = 0;
-        char where_name[64];
-        drive_name(ui->where_usb, where_name, sizeof(where_name));
+        const char *drive = strrchr(ui->where_usb, '/');
         if (!pc5_free_bytes(ui->root, &room)) pc5_size_text(room, console_free, sizeof(console_free));
         if (!pc5_free_bytes(ui->where_usb, &room)) pc5_size_text(room, usb_free, sizeof(usb_free));
         if (ui->where_for) pc5_tf(title, sizeof(title), "Where should the %d games go?", ticked_count(ui));
         else pc5_tf(title, sizeof(title), "Where should %s go?", ui->folder.name);
-        /* extended storage (/mnt/ext0, the M.2 drive) needs no word about its port */
+        /* extended storage (/mnt/ext0, the M.2 drive) is named as such */
         int extended = !strncmp(ui->where_usb, "/mnt/ext", 8);
         if (extended)
-            /* TRANSLATORS: Internal is the console's own drive; the second %s names the other drive (Extended, USB 1...). */
             pc5_tf(body, sizeof(body),
-                     "Internal has %s free and %s has %s free. A game there plays from its PC5 folder. Its saves stay on "
-                     "Internal either way.",
-                     console_free, where_name, usb_free);
+                     "The console has %s free. Extended storage (%.40s) has %s free: a game there plays from its PC5 "
+                     "folder. Its saves stay on the console either way.",
+                     console_free, drive ? drive + 1 : ui->where_usb, usb_free);
         else
-            /* TRANSLATORS: Internal is the console's own drive; the second %s names the other drive (Extended, USB 1...). */
             pc5_tf(body, sizeof(body),
-                     "Internal has %s free and %s has %s free. A game there plays from its PC5 folder, so keep the drive "
-                     "plugged into a fast port. Its saves stay on Internal either way.",
-                     console_free, where_name, usb_free);
+                     "The console has %s free. The USB drive (%.40s) has %s free: a game there plays from its PC5 folder, so "
+                     "keep the drive plugged into a fast port. Its saves stay on the console either way.",
+                     console_free, drive ? drive + 1 : ui->where_usb, usb_free);
         /* With more than one drive, the second button names the drive left and right go through. */
         char drive_label[64];
         if (ui->where_count > 1) {
             char more[200];
             size_t n = strlen(body);
-            pc5_copy(drive_label, sizeof(drive_label), where_name);
+            drive_name(ui->where_usb, drive_label, sizeof(drive_label));
             pc5_tf(more, sizeof(more), "Left and right choose among the %d drives a game can go on.", ui->where_count);
             snprintf(body + n, sizeof(body) - n, " %s", more);
-        } else pc5_copy(drive_label, sizeof(drive_label), where_name);
+        } else pc5_copy(drive_label, sizeof(drive_label), extended ? T("Extended storage") : T("USB drive"));
         if (ui->where_for) sources_screen(ui, c);
         else review_screen(ui, c);
-        confirm_dialog(ui, c, title, body, T("Internal"), drive_label, 0, NULL);
+        confirm_dialog(ui, c, title, body, T("Console"), drive_label, 0, NULL);
         break;
     }
     case S_SAVES_ASK: {
