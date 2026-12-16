@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: youss17x <youss17x@users.noreply.github.com>
-Date: Wed, 16 Dec 2026 20:50:00 +0100
+Date: Wed, 16 Dec 2026 21:45:00 +0100
 Subject: [PATCH] PC5: demand-commit large VirtualAlloc pools and zero direct memory privately (Wine patch 1107)
 
 Heavy 64-bit games (such as Phantom Blade Zero #981 and Attack on Titan 3 #887)
@@ -9,14 +9,17 @@ Backing every committed byte eagerly in PS5 direct memory exhausts the shared
 12.4 GiB pool and causes E_OUTOFMEMORY / vkAllocateMemory failures.
 
 1. Add Wine patch 1107 (VPROT_DEMAND) to commit fresh anonymous PAGE_READWRITE
-   allocations >= 1 MiB lazily in 256 KiB chunks on first fault.
+   allocations >= 1 MiB lazily in 256 KiB chunks on first fault, and materialize
+   demand-committed ranges via demand_commit_range() in check_write_access(),
+   virtual_check_buffer_for_read/write(), and virtual_uninterrupted_read_memory()
+   so host kernel I/O (read/pread/write/pwrite/recvmsg/server_call) never hits EFAULT.
 2. Zero newly allocated physical direct memory at a private temporary VA in
    pw_wine_dmem_ps5.c before mapping it at the guest VA, preventing concurrent
    threads on demand-committed ranges from racing with memset(0).
 ---
- wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch | 202 ++++++++++++++++++++
+ wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch | 309 ++++++++++++++++++++
  wine/ps5/pw_wine_dmem_ps5.c                                        |  29 +++++++++++++++++++++++--
- 2 files changed, 227 insertions(+), 4 deletions(-)
+ 2 files changed, 334 insertions(+), 4 deletions(-)
  create mode 100644 wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch
 
 diff --git a/wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch b/wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch
@@ -24,10 +27,10 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,309 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
-+Date: Wed, 16 Dec 2026 20:50:00 +0100
++Date: Wed, 16 Dec 2026 21:45:00 +0100
 +Subject: [PATCH] ntdll: PS5: demand-commit large anonymous PAGE_READWRITE allocations
 +
 +Heavy 64-bit engines (UE5, KTGL, etc.) routinely pre-commit multi-gigabyte
@@ -39,24 +42,31 @@ index 0000000..1111111
 +Mark fresh anonymous PAGE_READWRITE commits >= 1 MiB with VPROT_DEMAND (0x80),
 +leaving their host protection PROT_NONE until first fault in
 +virtual_handle_fault(), which materializes contiguous 256 KiB chunks on demand.
-+Keep a 16-entry ring buffer of recently materialized chunks to resolve
-+concurrent multi-thread faults cleanly without affecting non-demand pages.
++Before host kernel I/O touches an untouched demand-committed buffer (where the
++kernel returns EFAULT instead of faulting), demand_commit_range() materializes
++the range in check_write_access() (covering virtual_locked_read/pread/recvmsg/
++server_call and virtual_uninterrupted_write_memory), virtual_check_buffer_for_read()
++(covering NtWriteFile), virtual_check_buffer_for_write() (covering NtReadFile),
++and virtual_uninterrupted_read_memory().
 +---
-+ dlls/ntdll/unix/virtual.c | 106 ++++++++++++++++++++++++++++++++++++++++++++--
-+ 1 file changed, 100 insertions(+), 6 deletions(-)
++ dlls/ntdll/unix/virtual.c | 184 ++++++++++++++++++++++++++++++++++++++++++++--
++ 1 file changed, 178 insertions(+), 6 deletions(-)
 +
 +diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
 +--- a/dlls/ntdll/unix/virtual.c
 ++++ b/dlls/ntdll/unix/virtual.c
-+@@ -378,6 +378,7 @@
++@@ -378,6 +378,10 @@
 + #define VPROT_GUARD      0x10
 + #define VPROT_COMMITTED  0x20
 + #define VPROT_WRITEWATCH 0x40
 ++#define VPROT_DEMAND     0x80  /* PS5: committed lazily in direct memory on first fault */
+++#ifdef __PROSPERO__
+++static char *demand_range_lo, *demand_range_hi;
+++#endif
 + /* per-mapping protection flags */
 + #define VPROT_ARM64EC          0x0100  /* view may contain ARM64EC code */
 + #define VPROT_SYSTEM           0x0200  /* system view (underlying mmap not under our control) */
-+@@ -1784,7 +1785,7 @@
++@@ -1784,7 +1788,7 @@
 + static int get_unix_prot( BYTE vprot )
 + {
 +     int prot = 0;
@@ -65,7 +75,7 @@ index 0000000..1111111
 +     {
 +         if (vprot & VPROT_READ) prot |= PROT_READ;
 +         if (vprot & VPROT_WRITE) prot |= PROT_WRITE | PROT_READ;
-+@@ -2348,7 +2349,7 @@
++@@ -2348,7 +2352,7 @@
 + 
 +     view->base    = base;
 +     view->size    = size;
@@ -74,7 +84,7 @@ index 0000000..1111111
 +     if (use_kernel_writewatch) vprot &= ~VPROT_WRITEWATCH;
 +     set_page_vprot( base, size, vprot );
 + 
-+@@ -3267,6 +3268,40 @@
++@@ -3267,6 +3271,40 @@
 +     }
 + 
 +     errno = 0;
@@ -115,7 +125,7 @@ index 0000000..1111111
 +     status = set_protection( view, base, size, protect );
 +     if (status == STATUS_ACCESS_DENIED && errno == ENOMEM)
 +     {
-+@@ -3305,7 +3340,8 @@
++@@ -3305,7 +3343,8 @@
 + 
 +     for (page = start; page < end; page += page_size)
 +     {
@@ -125,7 +135,7 @@ index 0000000..1111111
 +         /* A protected page beside this one keeps the host page closed whatever this page
 +          * asks for (get_host_page_unix_prot), so open the host page itself. The caller
 +          * gives it the protection its remaining pages need. */
-+@@ -3343,7 +3379,7 @@
++@@ -3343,7 +3382,7 @@
 +     }
 + 
 +     if (host_start < host_end) anon_mmap_fixed( host_start, host_end - host_start, PROT_NONE, 0 );
@@ -134,7 +144,7 @@ index 0000000..1111111
 +     if (host_start < host_end) kernel_writewatch_register_range( view, host_start, host_end - host_start );
 +     /* the partial host pages get the protection their remaining pages need */
 +     if (host_page_mask != page_mask && mprotect_range( base, size, 0, 0 )) return STATUS_ACCESS_DENIED;
-+@@ -5883,6 +5919,10 @@
++@@ -5883,6 +5922,10 @@
 +     char *page = ROUND_ADDR( addr, host_page_mask );
 +     struct thread_stack_info stack_info;
 +     BYTE vprot;
@@ -145,7 +155,7 @@ index 0000000..1111111
 + 
 +     mutex_lock( &virtual_mutex );  /* no need for signal masking inside signal handler */
 +     vprot = get_host_page_vprot( page );
-+@@ -5897,6 +5937,48 @@
++@@ -5897,6 +5940,47 @@
 +     }
 + #endif
 + 
@@ -178,15 +188,14 @@ index 0000000..1111111
 ++        const SIZE_T chunk = 256 << 10;
 ++        char *key = (char *)((ULONG_PTR)page & ~(chunk - 1));
 ++        unsigned int di;
-++        for (di = 0; di < 16; di++)
+++        BOOL matched = (page >= demand_range_lo && page < demand_range_hi);
+++        for (di = 0; !matched && di < 16; di++)
+++            if (demand_recent[di] == key) matched = TRUE;
+++        if (matched)
 ++        {
-++            if (demand_recent[di] == key)
-++            {
-++                int need = err == EXCEPTION_WRITE_FAULT ? PROT_WRITE : PROT_READ;
-++                if ((get_host_page_unix_prot( page, NULL, NULL, 0, 0 ) & need) == need)
-++                    ret = STATUS_SUCCESS;
-++                break;
-++            }
+++            int need = err == EXCEPTION_WRITE_FAULT ? PROT_WRITE : PROT_READ;
+++            if ((get_host_page_unix_prot( page, NULL, NULL, 0, 0 ) & need) == need)
+++                ret = STATUS_SUCCESS;
 ++        }
 ++    }
 ++    else
@@ -194,7 +203,108 @@ index 0000000..1111111
 +     if (!is_inside_signal_stack( data, stack ) && (vprot & VPROT_GUARD))
 +     {
 +         if (!is_inside_thread_stack( data, page, &stack_info ))
-+@@ -6698,6 +6780,13 @@
++@@ -6083,6 +6167,46 @@
++ }
++ 
++ 
+++#ifdef __PROSPERO__
+++/* Materialize any VPROT_DEMAND pages in [base, base + size) before a host
+++ * kernel syscall (read/pread/write/pwrite/recvmsg/server_call) touches them,
+++ * since the kernel returns EFAULT instead of raising SIGSEGV.
+++ * virtual_mutex must be held by caller. */
+++static int demand_commit_range( const void *base, size_t size )
+++{
+++    char *addr;
+++    size_t len, i = 0;
+++
+++    if (!base || !size) return 0;
+++    addr = ROUND_ADDR( base, host_page_mask );
+++    len = ROUND_SIZE( base, size, host_page_mask );
+++    if ((ULONG_PTR)addr + len < (ULONG_PTR)addr) return -1;
+++
+++    while (i < len)
+++    {
+++        size_t run_start;
+++        if (!(get_host_page_vprot( addr + i ) & VPROT_DEMAND))
+++        {
+++            i += host_page_size;
+++            continue;
+++        }
+++        run_start = i;
+++        do i += host_page_size;
+++        while (i < len && (get_host_page_vprot( addr + i ) & VPROT_DEMAND));
+++        set_page_vprot_bits( addr + run_start, i - run_start, 0, VPROT_DEMAND );
+++        if (mprotect_range( addr + run_start, i - run_start, 0, 0 ))
+++        {
+++            set_page_vprot_bits( addr + run_start, i - run_start, VPROT_DEMAND, 0 );
+++            return -1;
+++        }
+++        demand_range_lo = addr + run_start;
+++        demand_range_hi = addr + i;
+++    }
+++    return 0;
+++}
+++#endif
+++
+++
++ /***********************************************************************
++  *           check_write_access
++  *
++@@ -6093,6 +6217,9 @@
++     size_t i;
++     char *addr = ROUND_ADDR( base, host_page_mask );
++ 
+++#ifdef __PROSPERO__
+++    if (demand_commit_range( base, size )) return STATUS_INVALID_USER_BUFFER;
+++#endif
++     size = ROUND_SIZE( base, size, host_page_mask );
++     for (i = 0; i < size; i += host_page_size)
++     {
++@@ -6240,6 +6367,16 @@
++ {
++     if (!size) return TRUE;
++     if (!ptr) return FALSE;
+++#ifdef __PROSPERO__
+++    {
+++        sigset_t sigset;
+++        int rc;
+++        server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+++        rc = demand_commit_range( ptr, size );
+++        server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+++        if (rc) return FALSE;
+++    }
+++#endif
++ 
++     __TRY
++     {
++@@ -6274,6 +6411,16 @@
++ {
++     if (!size) return TRUE;
++     if (!ptr) return FALSE;
+++#ifdef __PROSPERO__
+++    {
+++        sigset_t sigset;
+++        int rc;
+++        server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+++        rc = demand_commit_range( ptr, size );
+++        server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+++        if (rc) return FALSE;
+++    }
+++#endif
++ 
++     __TRY
++     {
++@@ -6318,6 +6465,9 @@
++     {
++         if (!(view->protect & VPROT_SYSTEM))
++         {
+++#ifdef __PROSPERO__
+++            if (!demand_commit_range( addr, size ))
+++#endif
++             while (bytes_read < size && (get_unix_prot( get_page_vprot( addr )) & PROT_READ))
++             {
++                 SIZE_T block_size = min( size - bytes_read, page_size - ((UINT_PTR)addr & page_mask) );
++@@ -6698,6 +6848,13 @@
 +             if (type & MEM_WRITE_WATCH) vprot |= VPROT_WRITEWATCH;
 +             if (type & MEM_RESERVE_PLACEHOLDER) vprot |= VPROT_PLACEHOLDER | VPROT_FREE_PLACEHOLDER;
 +             if (protect & PAGE_NOCACHE) vprot |= SEC_NOCACHE;
@@ -208,7 +318,7 @@ index 0000000..1111111
 + 
 +             if (vprot & VPROT_WRITECOPY) status = STATUS_INVALID_PAGE_PROTECTION;
 +             else if (is_dos_memory) status = allocate_dos_memory( &view, vprot );
-+@@ -7295,7 +7384,7 @@
++@@ -7295,7 +7452,7 @@
 +         BYTE vprot;
 + 
 +         info->AllocationBase = alloc_base;
@@ -217,7 +327,7 @@ index 0000000..1111111
 +         info->State = (vprot & VPROT_COMMITTED) ? MEM_COMMIT : MEM_RESERVE;
 +         info->Protect = (vprot & VPROT_COMMITTED) ? get_win32_prot( vprot, view->protect ) : 0;
 +         info->AllocationProtect = get_win32_prot( view->protect, view->protect );
-+@@ -7626,7 +7715,7 @@
++@@ -7626,7 +7783,7 @@
 +         while (start != (char *)view->base + view->size && r != ref + count
 +                && r->addr < (char *)view->base + view->size)
 +         {
