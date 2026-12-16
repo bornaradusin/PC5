@@ -1,0 +1,74 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@localhost>
+Date: Wed, 16 Dec 2026 01:45:00 +0000
+Subject: [PATCH] aco/ps5: Enable GFX10.1 hardware hazard workarounds on PS5 Oberon
+
+PS5 Oberon (GC 10.1.3 / CHIP_GFX1013) is modeled as GFX10_3 in the PS5
+winsys, which caused ACO to skip GFX10.1 shader-core hardware hazard
+mitigations (VMEMtoScalarWriteHazard, VcmpxPermlaneHazard,
+VcmpxExecWARHazard, SMEMtoVectorWriteHazard, LdsBranchVmemWARHazard,
+NSAToVMEMBug, NSAClauseBug, and Offset3fBug).
+
+Missing these mitigations caused data-dependent shader corruption such as
+flickering black polygonal patches on the ground in Witchfire (issue #474),
+which did not reproduce on Linux RADV where the chip is identified as
+CHIP_GFX1013 (GFX10).
+
+Enable the GFX10.1 ACO hazard mitigations for GFX10_3 in PS5 builds.
+---
+diff --git a/src/amd/compiler/aco_assembler.cpp b/src/amd/compiler/aco_assembler.cpp
+--- a/src/amd/compiler/aco_assembler.cpp
++++ b/src/amd/compiler/aco_assembler.cpp
+@@ -1654,7 +1654,7 @@
+       }
+ 
+       /* Since we insert a branch into existing code, mitigate LdsBranchVmemWARHazard on GFX10. */
+-      if (ctx.program->gfx_level == GFX10) {
++      if (ctx.program->gfx_level == GFX10 || ctx.program->gfx_level == GFX10_3) {
+          emit_sopk_instruction(
+             ctx, code, bld.sopk(aco_opcode::s_waitcnt_vscnt, Operand(sgpr_null, s1), 0).instr);
+       }
+@@ -1687,7 +1687,7 @@
+    do {
+       repeat = false;
+ 
+-      if (ctx.gfx_level == GFX10)
++      if (ctx.gfx_level == GFX10 || ctx.gfx_level == GFX10_3)
+          fix_branches_gfx10(ctx, out);
+ 
+       for (branch_info& branch : ctx.branches) {
+
+diff --git a/src/amd/compiler/aco_form_hard_clauses.cpp b/src/amd/compiler/aco_form_hard_clauses.cpp
+--- a/src/amd/compiler/aco_form_hard_clauses.cpp
++++ b/src/amd/compiler/aco_form_hard_clauses.cpp
+@@ -85,7 +85,7 @@
+          return clause_other;
+ 
+       if (instr->isVMEM() && !instr->operands.empty()) {
+-         if (program->gfx_level == GFX10 && instr->isMIMG() && get_mimg_nsa_dwords(instr.get()) > 0)
++         if ((program->gfx_level == GFX10 || program->gfx_level == GFX10_3) && instr->isMIMG() && get_mimg_nsa_dwords(instr.get()) > 0)
+             return clause_other;
+          else
+             return clause_vmem;
+
+diff --git a/src/amd/compiler/aco_insert_NOPs.cpp b/src/amd/compiler/aco_insert_NOPs.cpp
+--- a/src/amd/compiler/aco_insert_NOPs.cpp
++++ b/src/amd/compiler/aco_insert_NOPs.cpp
+@@ -922,7 +922,7 @@
+          bld.sopp(aco_opcode::s_nop, 0);
+    }
+ 
+-   if (state.program->gfx_level != GFX10)
++   if (state.program->gfx_level != GFX10 && state.program->gfx_level != GFX10_3)
+       return; /* no other hazards/bugs to mitigate */
+ 
+    /* VMEMtoScalarWriteHazard
+@@ -1095,7 +1095,7 @@
+    if (ctx.waits_since_fp_atomic < 3)
+       bld.sopp(aco_opcode::s_nop, 3 - ctx.waits_since_fp_atomic - 1);
+ 
+-   if (state.program->gfx_level != GFX10)
++   if (state.program->gfx_level != GFX10 && state.program->gfx_level != GFX10_3)
+       return; /* no other hazards/bugs to mitigate */
+ 
+    /* VcmpxPermlaneHazard */
