@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@localhost>
+Date: Wed, 16 Dec 2026 18:25:00 +0000
+Subject: [PATCH] radv/ps5: Avoid eager zero-block spray for large sparse VA reservations
+
+radv_ps5_vrange_reserve() called radv_ps5_vrange_unbind() across the entire
+reserved span in 2 MiB chunks. When a D3D12 game creates a large reserved
+buffer (e.g. Attack on Titan 3's 2 GiB R32_TYPELESS buffer, #887), that
+attempts to create 1024+ separate sceKernelMapDirectMemory() VM map entries
+at once and fails with ENOMEM, causing vkCreateBuffer() to return
+VK_ERROR_OUT_OF_DEVICE_MEMORY (-2).
+
+Keep eager zero-block mapping for small sparse buffers (<= 32 MiB) and leave
+larger reservations cleanly reserved in RADV_PS5_REGION_BASE until tiles are
+bound via radv_ps5_vrange_bind().
+---
+diff --git a/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c b/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c
+--- a/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c
++++ b/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c
+@@ -590,7 +590,11 @@
+    }
+    uint8_t *const va = (uint8_t *)(uintptr_t)(RADV_PS5_REGION_BASE + (uint64_t)granule * RADV_PS5_LARGE_BYTES);
+    const uint64_t span = (uint64_t)granules * RADV_PS5_LARGE_BYTES;
+-   if (!radv_ps5_vrange_unbind(va, span)) {
++   /* Eagerly mapping 2 MiB zero-blocks across huge sparse reservations (e.g. 2 GiB D3D12
++    * reserved buffers) creates 1024+ kernel vm_map entries and fails with ENOMEM.
++    * Keep zero-block pre-mapping for small sparse buffers (<= 32 MiB); large ranges
++    * stay reserved in RADV_PS5_REGION_BASE until radv_ps5_vrange_bind() maps tiles. */
++   if (span <= (UINT64_C(32) << 20) && !radv_ps5_vrange_unbind(va, span)) {
+       sceKernelMunmap(va, span);
+       radv_ps5_granules_give(&radv_ps5_region, granule, granules);
+       return false;
