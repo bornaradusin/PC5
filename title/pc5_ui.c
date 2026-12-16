@@ -2065,16 +2065,16 @@ static void where_step(Pc5Ui *ui, int step)
     if (at) pc5_copy(ui->where_usb, sizeof(ui->where_usb), ui->usb_roots[ui->where_drive[at - 1]]);
 }
 
-/* A drive's name as PC5 shows it: Internal (the console's own), M.2 (extended storage: the
- * second internal drive), USB 1, USB 2... */
+/* A drive's name as PC5 shows it: Internal (the console's own), Extended (extended storage:
+ * the M.2 drive, or a USB drive the PS5 formatted as such), USB 1, USB 2... */
 static void drive_name(const char *root, char *out, size_t size)
 {
     const char *slash = strrchr(root, '/'), *name = slash && slash[1] ? slash + 1 : root;
     if (!strncmp(name, "usb", 3) && name[3] >= '0' && name[3] <= '9')
         pc5_tf(out, size, "USB %d", atoi(name + 3) + 1);
     else if (!strncmp(name, "ext", 3) && name[3] >= '0' && name[3] <= '9') {
-        if (name[3] == '0' && !name[4]) pc5_copy(out, size, T("M.2"));
-        else pc5_tf(out, size, "M.2 %d", atoi(name + 3) + 1);
+        if (name[3] == '0' && !name[4]) pc5_copy(out, size, T("Extended"));
+        else pc5_tf(out, size, "Extended %d", atoi(name + 3) + 1);
     } else if (!strcmp(root, "/data"))
         pc5_copy(out, size, T("Internal"));
     else
@@ -9500,13 +9500,13 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
         /* extended storage (/mnt/ext0, the M.2 drive) needs no word about its port */
         int extended = !strncmp(ui->where_usb, "/mnt/ext", 8);
         if (extended)
-            /* TRANSLATORS: Internal is the console's own drive; the second %s names the other drive (M.2, USB 1...). */
+            /* TRANSLATORS: Internal is the console's own drive; the second %s names the other drive (Extended, USB 1...). */
             pc5_tf(body, sizeof(body),
                      "Internal has %s free and %s has %s free. A game there plays from its PC5 folder. Its saves stay on "
                      "Internal either way.",
                      console_free, where_name, usb_free);
         else
-            /* TRANSLATORS: Internal is the console's own drive; the second %s names the other drive (M.2, USB 1...). */
+            /* TRANSLATORS: Internal is the console's own drive; the second %s names the other drive (Extended, USB 1...). */
             pc5_tf(body, sizeof(body),
                      "Internal has %s free and %s has %s free. A game there plays from its PC5 folder, so keep the drive "
                      "plugged into a fast port. Its saves stay on Internal either way.",

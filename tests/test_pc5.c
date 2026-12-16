@@ -9577,7 +9577,7 @@ static void test_files_screens(const char *fonts)
     CHECK(!strcmp(pc5_ui_screen(ui), "files"), "copied: %s", pc5_ui_screen(ui));
     press(ui, PC5_KEY_BACK, &canvas);        /* the places */
     press(ui, PC5_KEY_DOWN, &canvas);
-    press(ui, PC5_KEY_ACCEPT, &canvas);      /* M.2, empty */
+    press(ui, PC5_KEY_ACCEPT, &canvas);      /* Extended, empty */
     press(ui, PC5_KEY_TRIANGLE, &canvas);
     press(ui, PC5_KEY_ACCEPT, &canvas);      /* Paste, its first row */
     until_not(ui, "files-working", &canvas);
@@ -9720,7 +9720,7 @@ static void test_files_screens(const char *fonts)
         press(ui, PC5_KEY_ACCEPT, &canvas);  /* Copy */
         press(ui, PC5_KEY_BACK, &canvas);
         press(ui, PC5_KEY_DOWN, &canvas);
-        press(ui, PC5_KEY_ACCEPT, &canvas);  /* M.2 */
+        press(ui, PC5_KEY_ACCEPT, &canvas);  /* Extended */
         press(ui, PC5_KEY_TRIANGLE, &canvas);
         press(ui, PC5_KEY_DOWN, &canvas);
         press(ui, PC5_KEY_DOWN, &canvas);    /* Copy, Cut, Paste */

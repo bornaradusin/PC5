@@ -755,4 +755,3 @@ controller's speaker.
 | 476 | DiRT 3 Complete Edition on 2.6.3-test6: start it until it crashes | the crash as before | `wine-ps5: heap watch` lines with frames, one of them freeing the address the crash jumps to |
 | 477 | DiRT 3 Complete Edition on 2.6.3-test7: start it until it crashes | the crash as before | `wine-ps5: heap N created at` lines, one of them at the start of the region the crash jumps into |
 | 478 | DiRT 3 Complete Edition on 2.6.3-test8, no environment variables | it starts past the crash at start, to its menus | no `Unhandled page fault on execute access` |  (passed 2026-12-14)
-| 479 | 2.6.3-test10 with an M.2 drive and a USB drive: install a game, then Settings › File manager | Where should it go? offers Internal and USB 1 / M.2 (left and right); the file manager lists Internal, M.2, USB 1 | the console, extended storage and USB drives under their new names |
