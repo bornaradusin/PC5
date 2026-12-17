@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 09:40:00 +0100
+Subject: [PATCH] PC5: provide a valid EDID 1.4 block for the PS5 monitor in win32u
+
+Adds Wine patch 1110-win32u-ps5-monitor-edid.patch so ps5_UpdateDisplayDevices()
+supplies a valid 128-byte EDID 1.4 block matching the active PS5 screen mode.
+Fixes UE5 FDisplayMetrics::MonitorInfo NULL dereference (Remothered: Red Nun's
+Legacy #888) and removes DXGI's readMonitorEdidFromKey error.
+---
+diff --git a/wine/patches/1110-win32u-ps5-monitor-edid.patch b/wine/patches/1110-win32u-ps5-monitor-edid.patch
+new file mode 100644
+index 0000000..94c6799
+--- /dev/null
++++ b/wine/patches/1110-win32u-ps5-monitor-edid.patch
+@@ -0,0 +1,97 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: youss17x <youss17x@users.noreply.github.com>
++Date: Thu, 17 Dec 2026 09:40:00 +0100
++Subject: [PATCH] win32u: provide a valid EDID 1.4 block for the PS5 monitor.
++
++ps5_UpdateDisplayDevices() previously registered the monitor with edid=NULL
++and edid_len=0, causing win32u to write BAD_EDID instead of EDID into the
++registry. Unreal Engine 5 titles (such as Remothered: Red Nun's Legacy)
++query the monitor's EDID via SetupDiOpenDevRegKey/RegQueryValueExW("EDID")
++in GetMonitorsInfo() and leave FDisplayMetrics::MonitorInfo empty when no
++EDID exists, crashing with EXCEPTION_ACCESS_VIOLATION reading 0x38.
++Providing a standards-compliant 128-byte EDID 1.4 block matching the active
++screen dimensions and refresh rate fixes MonitorInfo enumeration and also
++resolves DXGI's readMonitorEdidFromKey error.
++---
++diff --git a/dlls/win32u/ps5drv.c b/dlls/win32u/ps5drv.c
++--- a/dlls/win32u/ps5drv.c
+++++ b/dlls/win32u/ps5drv.c
++@@ -296,10 +296,66 @@
++ /***********************************************************************
++  *           display
++  */
+++static void ps5_build_edid( unsigned char edid[128], unsigned int width, unsigned int height, unsigned int hz )
+++{
+++    static const unsigned char header[8] = { 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00 };
+++    static const unsigned char srgb[10] = { 0xee, 0x91, 0xa3, 0x54, 0x4c, 0x99, 0x26, 0x0f, 0x50, 0x54 };
+++    static const char name_desc[18] = { 0, 0, 0, (char)0xfc, 0, 'P', 'S', '5', ' ', 'D', 'i', 's', 'p', 'l', 'a', 'y', '\n', ' ' };
+++    unsigned int w = width ? (width > 4095 ? 4095 : width) : 1920;
+++    unsigned int h = height ? (height > 4095 ? 4095 : height) : 1080;
+++    unsigned int hblank = 280, vblank = 45;
+++    unsigned int pclk = ((w + hblank) * (h + vblank) * (hz ? hz : 60)) / 10000;
+++    unsigned int sum = 0, i;
+++
+++    if (pclk == 0) pclk = 14850;
+++    if (pclk > 65535) pclk = 65535;
+++
+++    memset( edid, 0, 128 );
+++    memcpy( edid, header, sizeof(header) );
+++    /* Manufacturer "SCE", product 0x0005, serial 1, week 1 / 2020, EDID 1.4 */
+++    edid[8] = 0x4c; edid[9] = 0x65;
+++    edid[10] = 0x05; edid[11] = 0x00;
+++    edid[12] = 0x01;
+++    edid[16] = 1; edid[17] = 30;
+++    edid[18] = 1; edid[19] = 4;
+++    /* Digital 8-bit, 60 cm x 34 cm (~27" 16:9), gamma 2.2, RGB + preferred timing */
+++    edid[20] = 0xa5;
+++    edid[21] = 60; edid[22] = 34;
+++    edid[23] = 0x78;
+++    edid[24] = 0x0a;
+++    memcpy( edid + 25, srgb, sizeof(srgb) );
+++
+++    /* Detailed Timing Descriptor #1 (native screen_width x screen_height) */
+++    edid[54] = pclk & 0xff;
+++    edid[55] = (pclk >> 8) & 0xff;
+++    edid[56] = w & 0xff;
+++    edid[57] = hblank & 0xff;
+++    edid[58] = ((w >> 4) & 0xf0) | ((hblank >> 8) & 0x0f);
+++    edid[59] = h & 0xff;
+++    edid[60] = vblank & 0xff;
+++    edid[61] = ((h >> 4) & 0xf0) | ((vblank >> 8) & 0x0f);
+++    edid[62] = 88;  /* hsync offset */
+++    edid[63] = 44;  /* hsync width */
+++    edid[64] = (4 << 4) | 5; /* vsync offset 4, width 5 */
+++    edid[66] = 600 & 0xff;   /* 600 mm */
+++    edid[67] = 340 & 0xff;   /* 340 mm */
+++    edid[68] = ((600 >> 4) & 0xf0) | ((340 >> 8) & 0x0f);
+++    edid[71] = 0x1e;         /* digital separate sync +H +V */
+++
+++    /* Monitor Name Descriptor */
+++    memcpy( edid + 72, name_desc, sizeof(name_desc) );
+++    edid[93] = 0x10;
+++    edid[111] = 0x10;
+++
+++    for (i = 0; i < 127; i++) sum += edid[i];
+++    edid[127] = (unsigned char)((256 - (sum & 0xff)) & 0xff);
+++}
+++
++ static UINT ps5_UpdateDisplayDevices( const struct gdi_device_manager *manager, void *param )
++ {
++     struct pci_id pci_id = {0};
++     struct gdi_monitor monitor = {0};
+++    unsigned char edid[128];
++     DEVMODEW mode = {.dmSize = sizeof(mode)};
++     /* WINE_PS5_REFRESH: the rate the title asked of the display (120 for a game that opts in
++      * to 119.88 Hz output); a game reads it to pace itself and to show it */
++@@ -313,8 +369,11 @@
++     mode.dmPelsHeight = screen_height;
++     mode.dmDisplayFrequency = refresh && atoi( refresh ) > 0 ? atoi( refresh ) : 60;
++ 
+++    ps5_build_edid( edid, screen_width, screen_height, mode.dmDisplayFrequency );
++     SetRect( &monitor.rc_monitor, 0, 0, screen_width, screen_height );
++     monitor.rc_work = monitor.rc_monitor;
+++    monitor.edid = edid;
+++    monitor.edid_len = sizeof(edid);
++ 
++     manager->add_gpu( "PS5", &pci_id, NULL, param );
++     manager->add_source( "PS5", DISPLAY_DEVICE_ATTACHED_TO_DESKTOP | DISPLAY_DEVICE_PRIMARY_DEVICE,
