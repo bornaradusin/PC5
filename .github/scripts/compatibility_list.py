@@ -52,7 +52,9 @@ PC5's own results (title/pc5_play.h: consoles whose players share them, through 
 server, server/results) go beside that: a game's row says how many consoles got it to start, to its
 menu and played it ("Auto: ..."), and a game nobody reported by hand but consoles played gets a
 row of its own from them alone, as working, reaching its menu or starting (AUTO_*), after what
-players say. With the server unreachable the page is made without them.
+players say. With the server unreachable the page is made without them. An issue
+labelled "verified" or "verified in <version>" (only the repository's own people can label) marks
+its game as tested by them (VERIFIED).
 
 Run by .github/workflows/compatibility.yml with GITHUB_TOKEN and GITHUB_REPOSITORY.
 """
@@ -97,6 +99,8 @@ STORED = "<!-- pc5-compatibility: needs steam -->"   # its comment when it close
 AUTO_WORKS = "🤖 Works (automatic)"        # PC5's results: played on a console, no player's report
 AUTO_MENU = "🤖 Reaches its menu (automatic)"
 AUTO_STARTS = "🤖 Starts (automatic)"
+VERIFIED = "🏅 Verified"                   # the "verified" label on the game's issue: tested by hand
+VERIFIED_LABEL = re.compile(r"^verified(?: (?:in|on) v?(\S+))?$", re.I)
 RESULTS_URL = os.environ.get("PC5_RESULTS_URL", "https://pc5-results.pc5-results.workers.dev/v1/games")
 SHOWN = ["Works perfectly", "Playable with issues", FIX_READY, LOOKED_AT, NEEDS_TESTING, AUTO_WORKS, AUTO_MENU,
          AUTO_STARTS, NEEDS_STORE, ANTI_CHEAT, UNRESOLVED]
@@ -273,6 +277,7 @@ def main() -> int:
     reports = []
     for group in games.values():
         best = best_row(group)
+        best["verified"] = next((r["verified"] for r in group if r.get("verified")), "")
         for other in by_shown(group):
             if other is not best:
                 best.setdefault("earlier" if "votes" in other else "issues", []).append(other)
@@ -294,6 +299,8 @@ def main() -> int:
     ]
     for r in reports:
         how = label(r["shown"])
+        if r.get("verified"):
+            how += f"<br>{VERIFIED}" + (f" {cell(r['verified'], 20)}" if r["verified"] != "yes" else "")
         if r.get("auto") and r["shown"] not in (AUTO_WORKS, AUTO_MENU, AUTO_STARTS):
             how += f"<br><sub>{auto_text(r['auto'])}</sub>"
         source = (f"{auto_text(r['auto'])}, newest {r['date']}" if r.get("number") is None else
@@ -324,7 +331,8 @@ def main() -> int:
               "**Automatic results.** PC5 can share how each game ran on a console (Settings › Network › Share game "
               "results: no names, accounts or serials). A row's *Auto* line counts the consoles that got the game to start, "
               "to its menu, and played it (about 10 minutes of play); a 🤖 row is a game no player has reported yet, from "
-              "those results alone. A game that fails on several consoles gets an issue opened by itself."]
+              "those results alone. A game that fails on several consoles gets an issue opened by itself. "
+              f"{VERIFIED} means PC5's developers tested the game themselves."]
 
     page = "\n".join([
         "Which games run in PC5: the games players report running, from the [Game compatibility]"
@@ -476,6 +484,10 @@ def issue_reports(owner: str, name: str, named: dict) -> list:
                 rows.append(row)
                 if extra.get("notes"):
                     row["notes"] = extra["notes"]
+                for name_ in issue["labels"]:
+                    found = VERIFIED_LABEL.match(name_)
+                    if found:
+                        row["verified"] = found.group(1) or "yes"
                 if extra.get("version"):
                     row["pc5"] = extra["version"].lstrip("vV")
                 elif shown in (FIXED, "Playable with issues") and node["closedAt"]:
