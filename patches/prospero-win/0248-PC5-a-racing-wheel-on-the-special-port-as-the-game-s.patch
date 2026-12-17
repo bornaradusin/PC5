@@ -1,0 +1,351 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Thu, 17 Dec 2026 08:42:14 +0000
+Subject: [PATCH] PC5: a racing wheel on the special port as the game's
+ controller (test)
+
+The console gives a wheel (a Logitech G29 or G923 PlayStation edition) to a
+title on the special port: scePadOpen's port type 2, device class 6 from
+scePadGetControllerInformation, and scePadDeviceClassParseData for its angle
+and pedals (the PS4 SDK's, as homebrew uses them; weak, so a toolchain without
+them still links). Opened for the signed-in player, tried again every 3 s,
+and put over XInput controller 0: the wheel on the left stick, the
+accelerator on the right trigger, the brake on the left, its buttons as a
+pad's. Every answer and change of its values is logged (PW_WINE64 wheel), to
+measure what the PS5 says.
+---
+ native/pw_wheel_ps5.c | 185 ++++++++++++++++++++++++++++++++++++++++++
+ native/pw_wheel_ps5.h |  75 +++++++++++++++++
+ native/wine64_main.c  |  10 ++-
+ tools/build_native.sh |   2 +-
+ 4 files changed, 270 insertions(+), 2 deletions(-)
+ create mode 100644 native/pw_wheel_ps5.c
+ create mode 100644 native/pw_wheel_ps5.h
+
+diff --git a/native/pw_wheel_ps5.c b/native/pw_wheel_ps5.c
+new file mode 100644
+index 0000000..93042a2
+--- /dev/null
++++ b/native/pw_wheel_ps5.c
+@@ -0,0 +1,185 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++#include "pw_wheel_ps5.h"
++#include "pw_pad_ps5.h"
++#include "pw_diagnostics.h"
++
++#include <stddef.h>
++#include <stdio.h>
++#include <string.h>
++
++_Static_assert(sizeof(PwWheelPs5Info) == 28, "ScePadControllerInformation ABI");
++_Static_assert(offsetof(PwWheelPs5Info, device_class) == 16, "its device class");
++_Static_assert(sizeof(PwWheelPs5Data) == 24, "ScePadDeviceClassData ABI");
++_Static_assert(offsetof(PwWheelPs5Data, steering) == 12, "its wheel");
++_Static_assert(offsetof(PwWheelPs5Data, gear) == 22, "its gear");
++_Static_assert(sizeof(PwWheelPs5Extended) == 20, "ScePadDeviceClassExtendedInformation ABI");
++_Static_assert(offsetof(PwWheelPs5Extended, max_angle) == 10, "its turn");
++
++enum { RETRY_MS = 3000, LOG_MS = 250, LOG_TRIES = 3, LOG_READS = 400 };
++
++extern int scePadOpen(int32_t, int32_t, int32_t, const void *);
++extern int scePadRead(int32_t, PwPadPs5Data *, int32_t);
++extern int scePadClose(int32_t);
++/* Weak: a toolchain whose libScePad doesn't name them still links, and they read as missing. */
++extern int scePadGetControllerInformation(int32_t, PwWheelPs5Info *) __attribute__((weak));
++extern int scePadDeviceClassParseData(int32_t, const PwPadPs5Data *, PwWheelPs5Data *) __attribute__((weak));
++extern int scePadDeviceClassGetExtendedInformation(int32_t, PwWheelPs5Extended *) __attribute__((weak));
++enum { MISSING = (int)0x80020002 };   /* this file's answer for a call the system doesn't have */
++
++static int controller_information(int32_t handle, PwWheelPs5Info *info)
++{
++    return scePadGetControllerInformation ? scePadGetControllerInformation(handle, info) : MISSING;
++}
++
++static int parse_data(int32_t handle, const PwPadPs5Data *raw, PwWheelPs5Data *out)
++{
++    return scePadDeviceClassParseData ? scePadDeviceClassParseData(handle, raw, out) : MISSING;
++}
++
++static int extended_information(int32_t handle, PwWheelPs5Extended *out)
++{
++    return scePadDeviceClassGetExtendedInformation ? scePadDeviceClassGetExtendedInformation(handle, out) : MISSING;
++}
++
++/* The DualSense's buttons as XInput's (pw_wine_display.c's table): a wheel's face buttons,
++ * paddles (R1, L1), Options and Share come as a pad's. */
++static const struct { uint32_t ps; uint16_t xinput; } buttons[] = {
++    { 0x4000u, 0x1000u }, { 0x2000u, 0x2000u }, { 0x8000u, 0x4000u }, { 0x1000u, 0x8000u },
++    { 0x400u, 0x0100u }, { 0x800u, 0x0200u }, { 0x2u, 0x0040u }, { 0x4u, 0x0080u },
++    { 0x10u, 0x0001u }, { 0x40u, 0x0002u }, { 0x80u, 0x0004u }, { 0x20u, 0x0008u },
++    { 0x8u, 0x0010u }, { 0x1u, 0x0020u },
++};
++
++void pw_wheel_ps5_init(PwWheelPs5 *wheel)
++{
++    memset(wheel, 0, sizeof(*wheel));
++    wheel->handle = -1;
++    wheel->user_id = -1;
++}
++
++static void hex(const uint8_t *data, size_t size, char *out)
++{
++    for (size_t i = 0; i < size; i++) snprintf(out + 2 * i, 3, "%02x", data[i]);
++}
++
++static void try_open(PwWheelPs5 *wheel, int32_t user_id, uint64_t now_ms)
++{
++    PwWheelPs5Info info;
++    PwWheelPs5Extended extended;
++    int info_rc, extended_rc = 0;
++
++    wheel->next_try_ms = now_ms + RETRY_MS;
++    wheel->tries++;
++    int handle = scePadOpen(user_id, PW_WHEEL_PS5_PORT_SPECIAL, 0, NULL);
++    if (handle < 0) {
++        if (wheel->tries <= LOG_TRIES)
++            pw_diagnostics_log("PW_WINE64 wheel open user=%d port=2 rc=%#x (no wheel on the special port%s)", (int)user_id,
++                               (unsigned)handle, wheel->tries == LOG_TRIES ? "; tried again quietly" : "");
++        return;
++    }
++    memset(&info, 0, sizeof(info));
++    info_rc = controller_information(handle, &info);
++    memset(&extended, 0, sizeof(extended));
++    if (info_rc == 0 && info.device_class == PW_WHEEL_PS5_CLASS_STEERING_WHEEL)
++        extended_rc = extended_information(handle, &extended);
++    pw_diagnostics_log("PW_WINE64 wheel open user=%d port=2 handle=%d info_rc=%#x class=%d connected=%d connection=%u "
++                       "count=%u extended_rc=%#x max_angle=%u capability=%#x", (int)user_id, handle, (unsigned)info_rc,
++                       (int)info.device_class, (int)info.connected, (unsigned)info.connection_type,
++                       (unsigned)info.connected_count, (unsigned)extended_rc, (unsigned)extended.max_angle,
++                       (unsigned)extended.capability);
++    wheel->handle = handle;
++    wheel->user_id = user_id;
++    wheel->is_wheel = info_rc == 0 && info.device_class == PW_WHEEL_PS5_CLASS_STEERING_WHEEL;
++}
++
++static void log_values(PwWheelPs5 *wheel, const PwPadPs5Data *raw, uint64_t now_ms)
++{
++    char extension[33], unique[25];
++    const PwWheelPs5Data *d = &wheel->data;
++
++    if (now_ms - wheel->logged_ms < LOG_MS) return;
++    if (!memcmp(&wheel->logged, d, sizeof(*d)) && wheel->logged_buttons == wheel->buttons) return;
++    if (wheel->reads > LOG_READS && now_ms - wheel->logged_ms < 2000) return;   /* fewer once it has been seen */
++    wheel->logged_ms = now_ms;
++    wheel->logged = *d;
++    wheel->logged_buttons = wheel->buttons;
++    hex(raw->extension, sizeof(raw->extension), extension);
++    hex(raw->device_unique_data, sizeof(raw->device_unique_data), unique);
++    pw_diagnostics_log("PW_WINE64 wheel read parse_rc=%#x valid=%u class=%d steering=%u angle=%.1f accelerator=%u brake=%u "
++                       "clutch=%u hand_brake=%u gear=%u buttons=%#x raw_l=%u,%u raw_r=%u,%u raw_l2=%u raw_r2=%u ext=%s "
++                       "unique=%u:%s", (unsigned)wheel->parse_rc, (unsigned)d->data_valid, (int)d->device_class,
++                       (unsigned)d->steering, (double)d->angle, (unsigned)d->accelerator, (unsigned)d->brake,
++                       (unsigned)d->clutch, (unsigned)d->hand_brake, (unsigned)d->gear, (unsigned)wheel->buttons,
++                       (unsigned)raw->left_stick.x, (unsigned)raw->left_stick.y, (unsigned)raw->right_stick.x,
++                       (unsigned)raw->right_stick.y, (unsigned)raw->l2, (unsigned)raw->r2, extension,
++                       (unsigned)raw->device_unique_data_length, unique);
++}
++
++int pw_wheel_ps5_poll(PwWheelPs5 *wheel, int32_t user_id, uint64_t now_ms)
++{
++    PwPadPs5Data raw;
++
++    if (user_id < 0) return 0;
++    if (wheel->handle >= 0 && wheel->user_id != user_id) pw_wheel_ps5_close(wheel);
++    if (wheel->handle < 0) {
++        if (now_ms < wheel->next_try_ms) return 0;
++        try_open(wheel, user_id, now_ms);
++        if (wheel->handle < 0) return 0;
++    }
++    memset(&raw, 0, sizeof(raw));
++    int got = scePadRead(wheel->handle, &raw, 1);
++    if (got < 1) {
++        if (got < 0 && wheel->connected) pw_diagnostics_log("PW_WINE64 wheel read rc=%#x", (unsigned)got);
++        wheel->connected = 0;
++        return 0;
++    }
++    if (raw.connected != wheel->connected)
++        pw_diagnostics_log("PW_WINE64 wheel %s (handle=%d class_said=%d)", raw.connected ? "connected" : "disconnected",
++                           (int)wheel->handle, wheel->is_wheel ? PW_WHEEL_PS5_CLASS_STEERING_WHEEL : -1);
++    wheel->connected = raw.connected != 0;
++    if (!wheel->connected) return 0;
++    if (!wheel->is_wheel) {
++        /* Something else on the special port (or a wheel the first answer didn't name): asked
++         * once more, now that it reads as connected. */
++        PwWheelPs5Info info;
++        memset(&info, 0, sizeof(info));
++        if (controller_information(wheel->handle, &info) == 0 &&
++            info.device_class == PW_WHEEL_PS5_CLASS_STEERING_WHEEL) {
++            wheel->is_wheel = 1;
++            pw_diagnostics_log("PW_WINE64 wheel class=6 once connected");
++        }
++    }
++    wheel->reads++;
++    wheel->buttons = raw.buttons;
++    memset(&wheel->data, 0, sizeof(wheel->data));
++    wheel->parse_rc = parse_data(wheel->handle, &raw, &wheel->data);
++    log_values(wheel, &raw, now_ms);
++    return wheel->parse_rc == 0 && wheel->data.data_valid;
++}
++
++static uint8_t trigger(uint16_t pedal)
++{
++    return (uint8_t)(pedal >> 8);
++}
++
++void pw_wheel_ps5_xinput(const PwWheelPs5 *wheel, PwWinePad *pad)
++{
++    if (!wheel->connected || wheel->parse_rc != 0 || !wheel->data.data_valid) return;
++    if (!pad->connected) {
++        memset(pad, 0, sizeof(*pad));
++        pad->connected = 1;
++    }
++    for (size_t i = 0; i < sizeof(buttons) / sizeof(buttons[0]); i++)
++        if (wheel->buttons & buttons[i].ps) pad->buttons |= buttons[i].xinput;
++    pad->thumb_lx = (int16_t)((int32_t)wheel->data.steering - 32768);
++    pad->right_trigger = trigger(wheel->data.accelerator);
++    pad->left_trigger = trigger(wheel->data.brake);
++}
++
++void pw_wheel_ps5_close(PwWheelPs5 *wheel)
++{
++    if (wheel->handle >= 0) (void)scePadClose(wheel->handle);
++    wheel->handle = -1;
++    wheel->connected = 0;
++    wheel->is_wheel = 0;
++}
+diff --git a/native/pw_wheel_ps5.h b/native/pw_wheel_ps5.h
+new file mode 100644
+index 0000000..a9a7cb9
+--- /dev/null
++++ b/native/pw_wheel_ps5.h
+@@ -0,0 +1,75 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/* A racing wheel on the PS5 (a Logitech G29 or G923 PlayStation edition, a Thrustmaster T300...),
++ * given to the game as its XInput controller: the wheel on the left stick, the accelerator on the
++ * right trigger, the brake on the left trigger, and the wheel's buttons as a pad's.
++ *
++ * The console doesn't hand a wheel over as a standard pad: a title opens it on the special port
++ * (scePadOpen's port type 2) and the console says it is one with its device class (6, a steering
++ * wheel, from scePadGetControllerInformation); scePadDeviceClassParseData makes a read of it into
++ * the wheel's angle and pedals. Those are the PS4 SDK's names and numbers, as homebrew that
++ * reads wheels on the PS4 uses them (driveclub-recomp's wheel support); on the PS5 they are
++ * to be measured: this logs what the console answers, and every change of the wheel's values. */
++#ifndef PW_WHEEL_PS5_H
++#define PW_WHEEL_PS5_H
++
++#include <stdint.h>
++
++#include "pw_wine_sink.h"
++
++enum { PW_WHEEL_PS5_PORT_SPECIAL = 2, PW_WHEEL_PS5_CLASS_STEERING_WHEEL = 6 };
++
++/* scePadGetControllerInformation's answer, 28 bytes (OpenOrbis's OrbisPadInformation). */
++typedef struct PwWheelPs5Info {
++    float touch_density;
++    uint16_t touch_x, touch_y;
++    uint8_t dead_zone_left, dead_zone_right, connection_type, connected_count;
++    int32_t connected;
++    int32_t device_class;
++    uint8_t reserved[8];
++} PwWheelPs5Info;
++
++/* scePadDeviceClassParseData's answer for a steering wheel, 24 bytes. */
++typedef struct PwWheelPs5Data {
++    int32_t device_class;
++    uint8_t data_valid, reserved0[3];
++    float angle;                    /* degrees, as the wheel says it */
++    uint16_t steering;              /* 0..65535, 32768 centred */
++    uint16_t accelerator, brake, clutch, hand_brake;   /* 0 released .. 65535 pressed */
++    uint8_t gear, reserved1;
++} PwWheelPs5Data;
++
++/* scePadDeviceClassGetExtendedInformation's answer for one, 20 bytes. */
++typedef struct PwWheelPs5Extended {
++    int32_t device_class;
++    uint8_t reserved0[4];
++    uint8_t capability, reserved1;
++    uint16_t max_angle;             /* the wheel's turn, lock to lock, in degrees */
++    uint8_t reserved2[8];
++} PwWheelPs5Extended;
++
++typedef struct PwWheelPs5 {
++    int32_t handle;                 /* -1: not open */
++    int32_t user_id;
++    uint64_t next_try_ms;
++    uint32_t tries;
++    int is_wheel;                   /* the console said device class 6 */
++    int connected;
++    uint32_t buttons;               /* the read's buttons, as the DualSense's bits */
++    PwWheelPs5Data data;
++    int parse_rc;
++    uint64_t logged_ms;
++    PwWheelPs5Data logged;
++    uint32_t logged_buttons;
++    uint32_t reads;
++} PwWheelPs5;
++
++void pw_wheel_ps5_init(PwWheelPs5 *wheel);
++/* Once a tick: opens the special port for user (again every few seconds while nothing answers
++ * there) and reads it. 1 when a wheel is connected and read. */
++int pw_wheel_ps5_poll(PwWheelPs5 *wheel, int32_t user_id, uint64_t now_ms);
++/* The wheel put over the game's XInput controller (the DualSense's, when one is connected:
++ * its buttons stay, and the wheel's are added). */
++void pw_wheel_ps5_xinput(const PwWheelPs5 *wheel, PwWinePad *pad);
++void pw_wheel_ps5_close(PwWheelPs5 *wheel);
++
++#endif
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index 556137c..8f5a6f1 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -36,6 +36,7 @@
+ #include "pw_audio_ps5.h"
+ #include "pw_pad_ps5.h"
+ #include "pw_players_ps5.h"
++#include "pw_wheel_ps5.h"
+ #include "pw_hid_ps5.h"
+ #include "pw_videoout_ps5.h"
+ #include "pw_wine_library.h"
+@@ -1897,6 +1898,7 @@ int main(int argc, char **argv)
+     static PwWineStart start;
+     static PwVideoOutPs5 video;
+     static PwPadPs5 pad;
++    static PwWheelPs5 wheel = { .handle = -1, .user_id = -1 };
+     static PwPlayersPs5 players;
+     static PwHidPs5 hid;
+     static PwGameInput game_input;
+@@ -2432,14 +2434,20 @@ int main(int argc, char **argv)
+         /* XInput controller 0: the DualSense, and in a script build the
+          * macro's controller added to it, every frame, so a scripted press
+          * stays down until its release. */
++        /* A racing wheel on the special port, the signed-in player's: put over controller 0. */
++        int wheel_read = pad_status == PW_OK && set_pad && pw_wheel_ps5_poll(&wheel, pad.user_id, now / 1000000u);
+         if (set_pad) {
+             PwWinePad state;
+             int connected = pw_wine_game_pad(pad_read ? &pad : NULL, &state), scripted = 0;
++            if (wheel_read) {
++                pw_wheel_ps5_xinput(&wheel, &state);
++                connected = 1;
++            }
+ #if PW_WINE64_SCRIPT
+             scripted = script_input.pad_events != 0;
+             connected = pw_wine_script_pad(&state, connected, &script_pad, scripted);
+ #endif
+-            if (pad_read || scripted) set_pad(connected ? &state : NULL);
++            if (pad_read || scripted || wheel_read) set_pad(connected ? &state : NULL);
+         }
+         /* dualsense mode: the controller as the game's DualSense, and what
+          * the game sent it back. */
+diff --git a/tools/build_native.sh b/tools/build_native.sh
+index 96f0aa1..c977eb5 100755
+--- a/tools/build_native.sh
++++ b/tools/build_native.sh
+@@ -176,7 +176,7 @@ common=(-DPW_BUILD_ID=\""$build_id"\" -O2 -Wall -Wextra -Werror -ffunction-secti
+         -DPW_TITLE_ID=\""$title_id"\" ${extra_cflags[@]+"${extra_cflags[@]}"})
+ 
+ sources=(
+-    native/wine64_main.c native/pw_diagnostics.c native/pw_audio_ps5.c native/pw_pad_ps5.c native/pw_players_ps5.c native/pw_agc_ps5.c
++    native/wine64_main.c native/pw_diagnostics.c native/pw_audio_ps5.c native/pw_pad_ps5.c native/pw_wheel_ps5.c native/pw_players_ps5.c native/pw_agc_ps5.c
+     native/pw_agc_submit_lifecycle.c native/pw_videoout_ps5.c native/pw_data_mount.c
+     native/pw_lapy_elevation.c
+     native/pw_wine_display.c native/pw_wine_library.c native/pw_hid_ps5.c native/pw_wine_prefix.c
