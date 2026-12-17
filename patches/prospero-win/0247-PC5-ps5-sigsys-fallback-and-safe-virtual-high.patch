@@ -18,7 +18,7 @@ new file mode 100644
 index 0000000..b2ae00d
 --- /dev/null
 +++ b/wine/patches/1109-ntdll-ps5-sigsys-fallback-and-safe-virtual-hole.patch
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,113 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: youss17x <youss17x@users.noreply.github.com>
 +Date: Thu, 17 Dec 2026 07:59:00 +0100
@@ -44,7 +44,7 @@ index 0000000..b2ae00d
 + #undef PW_NATIVE_SIGNAL_ENTRY
 + #define PW_SIGNAL_HANDLER(name) (pw_native_kernel.syscall ? pw_native_##name##_handler : name##_handler)
 + #else
-+@@ -4795,9 +4796,43 @@ static void __attribute__((used)) usr1_handler( int signal, siginfo_t *siginfo,
++@@ -4795,9 +4796,47 @@ static void __attribute__((used)) usr1_handler( int signal, siginfo_t *siginfo,
 +         wait_suspend( &context.c );
 +         restore_context( data, &context, sigcontext );
 +     }
@@ -73,6 +73,10 @@ index 0000000..b2ae00d
 ++    frame->eflags = EFL_sig(sigcontext);
 ++    frame->restore_flags = 0;
 ++    if (instrumentation_callback) frame->restore_flags |= RESTORE_FLAGS_INSTRUMENTATION;
+++    /* PS5 fast_syscall moves userland R10 (1st Windows syscall arg) into tf_rcx
+++     * and writes 0x515ca11 into tf_r10; restore R10 before clobbering RCX. */
+++    if (R10_sig(sigcontext) == 0x515ca11UL)
+++        R10_sig(sigcontext) = RCX_sig(sigcontext);
 ++    RCX_sig(sigcontext) = (ULONG_PTR)frame;
 ++    R11_sig(sigcontext) = frame->eflags;
 ++    if (EFL_sig(sigcontext) & 0x100)
@@ -88,7 +92,7 @@ index 0000000..b2ae00d
 + #if defined(__APPLE__) || defined(__linux__)
 + /**********************************************************************
 +  *		sigsys_handler
-+@@ -5078,6 +5112,10 @@ void signal_init_process(void)
++@@ -5078,6 +5116,10 @@ void signal_init_process(void)
 +     if (pw_native_sigaction( SIGSEGV, &sig_act, NULL ) == -1) goto error;
 +     if (pw_native_sigaction( SIGILL, &sig_act, NULL ) == -1) goto error;
 +     if (pw_native_sigaction( SIGBUS, &sig_act, NULL ) == -1) goto error;
