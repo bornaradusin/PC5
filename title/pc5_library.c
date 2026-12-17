@@ -995,6 +995,17 @@ static void unreal_starter(const char *top, Pc5Info *program)
     pc5_copy(program->exe, sizeof(program->exe), found + strlen(top) + 1);
 }
 
+/* 1 when SDL (SDL2.dll or SDL3.dll) is beside the program in dir. SDL names every way it can
+ * draw (Direct3D 9, 11 and 12, OpenGL, Vulkan) and picks one while the program runs, so the
+ * names its program or SDL carries don't say Direct3D 12: ScummVM 2026 with SDL3, taken for
+ * Direct3D 12, got no OpenGL and closed with "Could not load any graphics mode" (#973). */
+static int sdl_beside(const char *dir)
+{
+    char file[PC5_PATH];
+    return dir[0] && ((!resolve_ci(dir, "SDL3.dll", file, sizeof(file)) && pc5_is_file(file)) ||
+                      (!resolve_ci(dir, "SDL2.dll", file, sizeof(file)) && pc5_is_file(file)));
+}
+
 int pc5_profile_refresh(const char *root, const char *id, char *error, size_t size)
 {
     Pc5Info info, program;
@@ -1037,6 +1048,15 @@ int pc5_profile_refresh(const char *root, const char *id, char *error, size_t si
             if ((slash = strrchr(dir, '/'))) *slash = 0;
             if (slash && !pc5_java_beside(dir) && !pc5_gl_framework_beside(dir))
                 named = pc5_pe_d3dx_drawing(pe.imports | pc5_dll_imports_in(dir));
+        }
+        /* ... but not a program that draws through SDL, which a plain Windows program's setup
+         * suits: OpenGL through Zink and Direct3D 9 to 11 through DXVK (#973). */
+        if (named && info.api == PC5_API_GDI) {
+            char dir[PC5_PATH];
+            char *slash;
+            pc5_copy(dir, sizeof(dir), path);
+            if ((slash = strrchr(dir, '/'))) *slash = 0;
+            if (slash && sdl_beside(dir)) named = 0;
         }
         if (named) {
             info.api = program.api = pc5_api_from_imports(named);
@@ -1106,6 +1126,23 @@ int pc5_profile_refresh(const char *root, const char *id, char *error, size_t si
             top[0] && !pc5_format(path, sizeof(path), "%s/%s", top, program.exe) &&
             !pc5_pe_read(path, &pe) && !(pe.imports & PC5_IMPORT_DRAWING) && !(pc5_dll_imports_in(dir) & PC5_IMPORT_DRAWING)) {
             info.api = program.api = PC5_API_OPENGL;
+            if (!pc5_info_text(&info, text, sizeof(text)) &&
+                !pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/info.txt", root, id))
+                pc5_write_file(path, text, strlen(text));
+        }
+    }
+    /* A program that draws through SDL, taken for Direct3D 12 for the names it or SDL carries
+     * (ScummVM 2026 with SDL3, #973): it imports nothing to draw with and has no Agility SDK,
+     * so it is a plain Windows program, which gets OpenGL through Zink and Direct3D 9 to 11
+     * through DXVK; kept in its notes. Without OpenGL it closes when it asks for it. */
+    if (info.api == PC5_API_D3D12 && !arguments_want_d3d12(arguments)) {
+        char dir[PC5_PATH], agility[PC5_PATH];
+        Pc5PeInfo pe;
+        program_folder(root, id, &program, dir, sizeof(dir));
+        if (sdl_beside(dir) && top[0] && !pc5_format(path, sizeof(path), "%s/%s", top, program.exe) &&
+            !pc5_pe_read(path, &pe) && !(pe.imports & PC5_IMPORT_DRAWING) &&
+            (resolve_ci(dir, "D3D12/D3D12Core.dll", agility, sizeof(agility)) || !pc5_is_file(agility))) {
+            info.api = program.api = PC5_API_GDI;
             if (!pc5_info_text(&info, text, sizeof(text)) &&
                 !pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/info.txt", root, id))
                 pc5_write_file(path, text, strlen(text));
