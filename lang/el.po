@@ -345,8 +345,8 @@ msgid "PC5 ran out of memory planning the work."
 msgstr "Το PC5 έμεινε χωρίς μνήμη κατά τον σχεδιασμό της εργασίας."
 
 #: title/pc5_files.c:385 title/pc5_files.c:406 title/pc5_files.c:419
-#: title/pc5_library.c:3163 title/pc5_library.c:3417 title/pc5_library.c:3427
-#: title/pc5_library.c:3440
+#: title/pc5_library.c:3200 title/pc5_library.c:3454 title/pc5_library.c:3464
+#: title/pc5_library.c:3477
 #, c-format
 msgid "PC5 can't write %s: %s."
 msgstr "Το PC5 δεν μπορεί να γράψει το %s: %s."
@@ -356,7 +356,7 @@ msgstr "Το PC5 δεν μπορεί να γράψει το %s: %s."
 msgid "PC5 ran out of memory copying %s."
 msgstr "Το PC5 έμεινε χωρίς μνήμη κατά την αντιγραφή του %s."
 
-#: title/pc5_files.c:427 title/pc5_library.c:2260
+#: title/pc5_files.c:427 title/pc5_library.c:2297
 #, c-format
 msgid "PC5 can't put %s in place: %s."
 msgstr "Το PC5 δεν μπορεί να τοποθετήσει το %s: %s."
@@ -580,7 +580,7 @@ msgid ""
 msgstr ""
 "Συνδέστε τη μονάδα USB με το %.100s: παίζει από τον φάκελο %.200s σε αυτήν."
 
-#: title/pc5_library.c:175 title/pc5_library.c:4045 title/pc5_library.c:4096
+#: title/pc5_library.c:175 title/pc5_library.c:4082 title/pc5_library.c:4133
 #, c-format
 msgid "PC5 can't make the game's folder: %s."
 msgstr "Το PC5 δεν μπορεί να δημιουργήσει τον φάκελο του παιχνιδιού: %s."
@@ -595,7 +595,7 @@ msgstr ""
 msgid "Choose one of the game's programs."
 msgstr "Επιλέξτε ένα από τα προγράμματα του παιχνιδιού."
 
-#: title/pc5_library.c:794 title/pc5_library.c:1009 title/pc5_library.c:1255
+#: title/pc5_library.c:794 title/pc5_library.c:1020 title/pc5_library.c:1292
 msgid "PC5's notes on this game are missing."
 msgstr "Οι σημειώσεις του PC5 για αυτό το παιχνίδι λείπουν."
 
@@ -605,9 +605,9 @@ msgstr ""
 "Αυτό το πρόγραμμα είναι πολύ βαθιά στον φάκελο του παιχνιδιού για τα "
 "Windows."
 
-#: title/pc5_library.c:811 title/pc5_library.c:2277 title/pc5_library.c:3604
-#: title/pc5_library.c:3607 title/pc5_library.c:3616 title/pc5_library.c:3690
-#: title/pc5_library.c:3842 title/pc5_library.c:4058
+#: title/pc5_library.c:811 title/pc5_library.c:2314 title/pc5_library.c:3641
+#: title/pc5_library.c:3644 title/pc5_library.c:3653 title/pc5_library.c:3727
+#: title/pc5_library.c:3879 title/pc5_library.c:4095
 #, c-format
 msgid "PC5 can't write its notes: %s."
 msgstr "Το PC5 δεν μπορεί να γράψει τις σημειώσεις του: %s."
@@ -621,186 +621,186 @@ msgstr "Το PC5 δεν έχει αρκετή μνήμη."
 msgid "%.200s doesn't start any of the game's programs."
 msgstr "Το %.200s δεν ξεκινά κανένα από τα προγράμματα του παιχνιδιού."
 
-#: title/pc5_library.c:1119
+#: title/pc5_library.c:1156
 msgid "The game's launch options are too long: 511 characters at most."
 msgstr ""
 "Οι επιλογές εκκίνησης του παιχνιδιού είναι πολύ μεγάλες: έως 511 "
 "χαρακτήρες."
 
-#: title/pc5_library.c:1136
+#: title/pc5_library.c:1173
 msgid "The game's path is too long for Windows."
 msgstr "Η διαδρομή του παιχνιδιού είναι πολύ μεγάλη για τα Windows."
 
-#: title/pc5_library.c:1152 title/pc5_library.c:1381
+#: title/pc5_library.c:1189 title/pc5_library.c:1418
 #, c-format
 msgid "PC5 can't write the game's profile: %s."
 msgstr "Το PC5 δεν μπορεί να γράψει το προφίλ του παιχνιδιού: %s."
 
-#: title/pc5_library.c:1290
+#: title/pc5_library.c:1327
 #, c-format
 msgid "The program its launcher started isn't one of the game's: %.200s"
 msgstr ""
 "Το πρόγραμμα που ξεκίνησε ο εκκινητής του δεν ανήκει στο παιχνίδι: %.200s"
 
-#: title/pc5_library.c:1304
+#: title/pc5_library.c:1341
 msgid "The arguments its launcher gave are too long."
 msgstr "Τα ορίσματα που έδωσε ο εκκινητής του είναι πολύ μεγάλα."
 
-#: title/pc5_library.c:1327
+#: title/pc5_library.c:1364
 #, c-format
 msgid "Its programs kept starting each other: %d hand-offs in a row."
 msgstr ""
 "Τα προγράμματά του ξεκινούσαν συνέχεια το ένα το άλλο: %d μεταβιβάσεις στη "
 "σειρά."
 
-#: title/pc5_library.c:1341
+#: title/pc5_library.c:1378
 msgid "The program's path is too long for Windows."
 msgstr "Η διαδρομή του προγράμματος είναι πολύ μεγάλη για τα Windows."
 
-#: title/pc5_library.c:1439
+#: title/pc5_library.c:1476
 #, c-format
 msgid "Its profile has a mistake (%s)."
 msgstr "Το προφίλ του έχει λάθος (%s)."
 
-#: title/pc5_library.c:1456
+#: title/pc5_library.c:1493
 msgid "Its Windows folder is missing."
 msgstr "Ο φάκελος Windows του λείπει."
 
-#: title/pc5_library.c:1460
+#: title/pc5_library.c:1497
 msgid "Resetting its Windows isn't finished: close PC5 and open it again."
 msgstr ""
 
-#: title/pc5_library.c:1602
+#: title/pc5_library.c:1639
 #, c-format
 msgid "PC5 can't delete %s: %s."
 msgstr "Το PC5 δεν μπορεί να διαγράψει το %s: %s."
 
-#: title/pc5_library.c:1702 title/pc5_library.c:2044 title/pc5_library.c:2102
-#: title/pc5_library.c:2573
+#: title/pc5_library.c:1739 title/pc5_library.c:2081 title/pc5_library.c:2139
+#: title/pc5_library.c:2610
 #, c-format
 msgid "PC5 can't move the game's folder: %s."
 msgstr "Το PC5 δεν μπορεί να μετακινήσει τον φάκελο του παιχνιδιού: %s."
 
-#: title/pc5_library.c:1711 title/pc5_library.c:2051
+#: title/pc5_library.c:1748 title/pc5_library.c:2088
 #, c-format
 msgid "PC5 can't delete the game's profile: %s."
 msgstr "Το PC5 δεν μπορεί να διαγράψει το προφίλ του παιχνιδιού: %s."
 
-#: title/pc5_library.c:1725 title/pc5_library.c:1984 title/pc5_library.c:2036
-#: title/pc5_library.c:2494 title/pc5_library.c:2520 title/pc5_library.c:2529
-#: title/pc5_library.c:2569 title/pc5_library.c:3755 title/pc5_library.c:3763
-#: title/pc5_library.c:3809 title/pc5_library.c:3845
+#: title/pc5_library.c:1762 title/pc5_library.c:2021 title/pc5_library.c:2073
+#: title/pc5_library.c:2531 title/pc5_library.c:2557 title/pc5_library.c:2566
+#: title/pc5_library.c:2606 title/pc5_library.c:3792 title/pc5_library.c:3800
+#: title/pc5_library.c:3846 title/pc5_library.c:3882
 msgid "A path is too long."
 msgstr "Μια διαδρομή είναι πολύ μεγάλη."
 
-#: title/pc5_library.c:1928
+#: title/pc5_library.c:1965
 msgid "PC5 can't read the game's folder."
 msgstr "Το PC5 δεν μπορεί να διαβάσει τον φάκελο του παιχνιδιού."
 
-#: title/pc5_library.c:1936 title/pc5_library.c:2257 title/pc5_library.c:3353
+#: title/pc5_library.c:1973 title/pc5_library.c:2294 title/pc5_library.c:3390
 #, c-format
 msgid "A path in the game is too long: %s."
 msgstr "Μια διαδρομή στο παιχνίδι είναι πολύ μεγάλη: %s."
 
-#: title/pc5_library.c:1945
+#: title/pc5_library.c:1982
 #, c-format
 msgid "PC5 can't keep %s: %s."
 msgstr "Το PC5 δεν μπορεί να κρατήσει το %s: %s."
 
-#: title/pc5_library.c:1976 title/pc5_library.c:1993 title/pc5_library.c:2363
-#: title/pc5_library.c:2394 title/pc5_library.c:2444 title/pc5_library.c:2452
-#: title/pc5_library.c:2483 title/pc5_library.c:2503 title/pc5_library.c:3100
-#: title/pc5_library.c:3190 title/pc5_library.c:3226 title/pc5_library.c:3503
-#: title/pc5_library.c:3771 title/pc5_library.c:3825 title/pc5_ui.c:3410
+#: title/pc5_library.c:2013 title/pc5_library.c:2030 title/pc5_library.c:2400
+#: title/pc5_library.c:2431 title/pc5_library.c:2481 title/pc5_library.c:2489
+#: title/pc5_library.c:2520 title/pc5_library.c:2540 title/pc5_library.c:3137
+#: title/pc5_library.c:3227 title/pc5_library.c:3263 title/pc5_library.c:3540
+#: title/pc5_library.c:3808 title/pc5_library.c:3862 title/pc5_ui.c:3410
 msgid "Out of memory."
 msgstr "Η μνήμη εξαντλήθηκε."
 
-#: title/pc5_library.c:2000 title/pc5_library.c:2010
+#: title/pc5_library.c:2037 title/pc5_library.c:2047
 #, c-format, fuzzy
 msgid "PC5 can't keep the saves apart: %s."
 msgstr "Το PC5 δεν μπορεί να μετακινήσει τις αποθηκεύσεις: %s."
 
-#: title/pc5_library.c:2070
+#: title/pc5_library.c:2107
 #, c-format
 msgid "PC5 can't put the saves in place: %s."
 msgstr "Το PC5 δεν μπορεί να τοποθετήσει τις αποθηκεύσεις: %s."
 
-#: title/pc5_library.c:2085
+#: title/pc5_library.c:2122
 msgid "This game's saves can't be kept apart from it."
 msgstr ""
 "Οι αποθηκεύσεις αυτού του παιχνιδιού δεν μπορούν να κρατηθούν χωριστά από "
 "αυτό."
 
-#: title/pc5_library.c:2091
+#: title/pc5_library.c:2128
 #, c-format
 msgid "PC5 can't make its saves folder: %s."
 msgstr "Το PC5 δεν μπορεί να δημιουργήσει τον φάκελο αποθηκεύσεων: %s."
 
-#: title/pc5_library.c:2095
+#: title/pc5_library.c:2132
 msgid "PC5 is still keeping this game's saves from before: start PC5 again."
 msgstr ""
 "Το PC5 κρατά ακόμα τις παλιότερες αποθηκεύσεις αυτού του παιχνιδιού: "
 "ξεκινήστε ξανά το PC5."
 
-#: title/pc5_library.c:2128
+#: title/pc5_library.c:2165
 #, c-format
 msgid "PC5 can't move the saves: %s."
 msgstr "Το PC5 δεν μπορεί να μετακινήσει τις αποθηκεύσεις: %s."
 
-#: title/pc5_library.c:2215
+#: title/pc5_library.c:2252
 #, c-format
 msgid "A path in the update is too long: %s."
 msgstr "Μια διαδρομή στην ενημέρωση είναι πολύ μεγάλη: %s."
 
-#: title/pc5_library.c:2297
+#: title/pc5_library.c:2334
 #, c-format
 msgid "PC5 can't write the game's list of files: %s."
 msgstr "Το PC5 δεν μπορεί να γράψει τη λίστα αρχείων του παιχνιδιού: %s."
 
-#: title/pc5_library.c:2422 title/pc5_library.c:2459
+#: title/pc5_library.c:2459 title/pc5_library.c:2496
 #, c-format
 msgid "PC5 can't move %.150s into the new Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:2539 title/pc5_library.c:2545 title/pc5_library.c:2551
+#: title/pc5_library.c:2576 title/pc5_library.c:2582 title/pc5_library.c:2588
 #, c-format
 msgid "PC5 can't keep the old registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:2577 title/pc5_library.c:3627
+#: title/pc5_library.c:2614 title/pc5_library.c:3664
 #, c-format
 msgid "PC5 can't put the game in place: %s."
 msgstr "Το PC5 δεν μπορεί να τοποθετήσει το παιχνίδι: %s."
 
-#: title/pc5_library.c:2916
+#: title/pc5_library.c:2953
 msgid ""
 "PC5's Windows template is missing from the app: copy the PC5 folder again."
 msgstr ""
 "Το πρότυπο Windows του PC5 λείπει από την εφαρμογή: αντιγράψτε ξανά τον "
 "φάκελο PC5."
 
-#: title/pc5_library.c:2940
+#: title/pc5_library.c:2977
 msgid "PC5's Windows template is damaged: copy the PC5 folder again."
 msgstr ""
 "Το πρότυπο Windows του PC5 είναι κατεστραμμένο: αντιγράψτε ξανά τον φάκελο "
 "PC5."
 
-#: title/pc5_library.c:3022 title/pc5_library.c:3082
+#: title/pc5_library.c:3059 title/pc5_library.c:3119
 #, c-format
 msgid "PC5 can't make its folders in %s: %s."
 msgstr "Το PC5 δεν μπορεί να δημιουργήσει τους φακέλους του στο %s: %s."
 
-#: title/pc5_library.c:3033
+#: title/pc5_library.c:3070
 #, c-format
 msgid "PC5 can't make its folder on the USB drive: %s."
 msgstr "Το PC5 δεν μπορεί να δημιουργήσει τον φάκελό του στη μονάδα USB: %s."
 
-#: title/pc5_library.c:3036
+#: title/pc5_library.c:3073
 msgid "PC5 can't name the game's folder on the USB drive."
 msgstr ""
 "Το PC5 δεν μπορεί να ονομάσει τον φάκελο του παιχνιδιού στη μονάδα USB."
 
-#: title/pc5_library.c:3054
+#: title/pc5_library.c:3091
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s here, too slow to play from (%.0f needed). "
@@ -811,7 +811,7 @@ msgstr ""
 "(χρειάζονται %.0f). Συνδέστε τη σε μια θύρα στο πίσω μέρος ή στη μπροστινή "
 "θύρα USB-C. Η εγκατάσταση στην κονσόλα λειτουργεί κανονικά."
 
-#: title/pc5_library.c:3062
+#: title/pc5_library.c:3099
 #, c-format
 msgid ""
 "Not enough space on the USB drive: the game needs %s and it has %s free."
@@ -819,20 +819,20 @@ msgstr ""
 "Δεν υπάρχει αρκετός χώρος στη μονάδα USB: το παιχνίδι χρειάζεται %s και η "
 "μονάδα έχει %s ελεύθερα."
 
-#: title/pc5_library.c:3066
+#: title/pc5_library.c:3103
 msgid ""
 "Only a game on a USB drive can play from it: this folder isn't on one."
 msgstr ""
 "Μόνο ένα παιχνίδι σε μονάδα USB μπορεί να παίξει από αυτήν: αυτός ο "
 "φάκελος δεν βρίσκεται σε μονάδα USB."
 
-#: title/pc5_library.c:3068
+#: title/pc5_library.c:3105
 msgid "A game in PC5's INSTALL folder is installed, not played from there."
 msgstr ""
 "Ένα παιχνίδι στον φάκελο INSTALL του PC5 εγκαθίσταται, δεν παίζεται από "
 "εκεί."
 
-#: title/pc5_library.c:3073
+#: title/pc5_library.c:3110
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s in this USB port, too slow to play from (at "
@@ -846,75 +846,75 @@ msgstr ""
 "μέρος ή στη μπροστινή θύρα USB-C. Η εγκατάσταση από αυτή τη θύρα "
 "λειτουργεί κανονικά."
 
-#: title/pc5_library.c:3079
+#: title/pc5_library.c:3116
 msgid "The game's program is too deep in its folder for Windows."
 msgstr ""
 "Το πρόγραμμα του παιχνιδιού είναι πολύ βαθιά στον φάκελό του για τα "
 "Windows."
 
-#: title/pc5_library.c:3087
+#: title/pc5_library.c:3124
 #, c-format
 msgid "Not enough space: the game needs %s and the console has %s free."
 msgstr ""
 "Δεν υπάρχει αρκετός χώρος: το παιχνίδι χρειάζεται %s και η κονσόλα έχει %s "
 "ελεύθερα."
 
-#: title/pc5_library.c:3090
+#: title/pc5_library.c:3127
 msgid "PC5 can't name the game."
 msgstr "Το PC5 δεν μπορεί να ονομάσει το παιχνίδι."
 
-#: title/pc5_library.c:3093 title/pc5_library.c:3519
+#: title/pc5_library.c:3130 title/pc5_library.c:3556
 #, c-format
 msgid "PC5 can't start the install: %s."
 msgstr "Το PC5 δεν μπορεί να ξεκινήσει την εγκατάσταση: %s."
 
-#: title/pc5_library.c:3136 title/pc5_library.c:3149
+#: title/pc5_library.c:3173 title/pc5_library.c:3186
 msgid "A path in the Windows template is too long."
 msgstr "Μια διαδρομή στο πρότυπο Windows είναι πολύ μεγάλη."
 
-#: title/pc5_library.c:3137
+#: title/pc5_library.c:3174
 #, c-format
 msgid "PC5 can't put back the game's registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:3152 title/pc5_library.c:3157 title/pc5_library.c:3361
+#: title/pc5_library.c:3189 title/pc5_library.c:3194 title/pc5_library.c:3398
 #: title/pc5_tile.c:522
 #, c-format
 msgid "PC5 can't make %s: %s."
 msgstr "Το PC5 δεν μπορεί να δημιουργήσει το %s: %s."
 
-#: title/pc5_library.c:3160
+#: title/pc5_library.c:3197
 #, c-format
 msgid "PC5's Windows template is missing %s."
 msgstr "Από το πρότυπο Windows του PC5 λείπει το %s."
 
-#: title/pc5_library.c:3179
+#: title/pc5_library.c:3216
 #, c-format
 msgid "PC5 can't copy %s: %s."
 msgstr "Το PC5 δεν μπορεί να αντιγράψει το %s: %s."
 
-#: title/pc5_library.c:3204
+#: title/pc5_library.c:3241
 #, c-format
 msgid "PC5 can't read %s on the USB drive: %s."
 msgstr "Το PC5 δεν μπορεί να διαβάσει το %s στη μονάδα USB: %s."
 
-#: title/pc5_library.c:3368 title/pc5_library.c:3380
+#: title/pc5_library.c:3405 title/pc5_library.c:3417
 #, c-format
 msgid "PC5 can't read back %s: %s."
 msgstr "Το PC5 δεν μπορεί να ξαναδιαβάσει το %s: %s."
 
-#: title/pc5_library.c:3368
+#: title/pc5_library.c:3405
 #, c-format
 msgid "PC5 can't open %s on the USB drive: %s."
 msgstr "Το PC5 δεν μπορεί να ανοίξει το %s στη μονάδα USB: %s."
 
-#: title/pc5_library.c:3381
+#: title/pc5_library.c:3418
 #, c-format
 msgid "The USB drive stopped answering while PC5 copied %s (%s)."
 msgstr ""
 "Η μονάδα USB σταμάτησε να αποκρίνεται ενώ το PC5 αντέγραφε το %s (%s)."
 
-#: title/pc5_library.c:3450
+#: title/pc5_library.c:3487
 #, c-format
 msgid ""
 "The copy of %s doesn't match the USB drive. The drive or its cable may be "
@@ -923,7 +923,7 @@ msgstr ""
 "Το αντίγραφο του %s δεν ταιριάζει με τη μονάδα USB. Η μονάδα ή το καλώδιό "
 "της μπορεί να χαλάει· δεν κρατήθηκε τίποτα."
 
-#: title/pc5_library.c:3569 title/pc5_library.c:3581
+#: title/pc5_library.c:3606 title/pc5_library.c:3618
 #, c-format
 msgid ""
 "The game couldn't be put back in the INSTALL folder: it is in %.180s."
@@ -931,17 +931,17 @@ msgstr ""
 "Το παιχνίδι δεν μπόρεσε να επιστρέψει στον φάκελο INSTALL: βρίσκεται στο "
 "%.180s."
 
-#: title/pc5_library.c:3620
+#: title/pc5_library.c:3657
 #, c-format
 msgid "PC5 can't save the cover: %s."
 msgstr "Το PC5 δεν μπορεί να αποθηκεύσει το εξώφυλλο: %s."
 
-#: title/pc5_library.c:3736
+#: title/pc5_library.c:3773
 msgid "PC5 didn't install this game, so it can't update it."
 msgstr ""
 "Το PC5 δεν εγκατέστησε αυτό το παιχνίδι, οπότε δεν μπορεί να το ενημερώσει."
 
-#: title/pc5_library.c:3738
+#: title/pc5_library.c:3775
 #, c-format
 msgid ""
 "%s plays from its USB drive: copy the newer version over its folder %s "
@@ -950,13 +950,13 @@ msgstr ""
 "Το %s παίζει από τη μονάδα USB του: αντιγράψτε τη νεότερη έκδοση πάνω στον "
 "φάκελό του %s εκεί."
 
-#: title/pc5_library.c:3743 title/pc5_library.c:3805
+#: title/pc5_library.c:3780 title/pc5_library.c:3842
 msgid "The game's folder is missing: uninstall it and install it again."
 msgstr ""
 "Ο φάκελος του παιχνιδιού λείπει: απεγκαταστήστε το και εγκαταστήστε το "
 "ξανά."
 
-#: title/pc5_library.c:3746
+#: title/pc5_library.c:3783
 #, c-format
 msgid ""
 "This folder doesn't have %s, the program %s starts. Choose the folder of a "
@@ -965,14 +965,14 @@ msgstr ""
 "Αυτός ο φάκελος δεν έχει το %s, το πρόγραμμα που ξεκινά το %s. Επιλέξτε "
 "τον φάκελο ενός νεότερου αντιγράφου του %s."
 
-#: title/pc5_library.c:3760
+#: title/pc5_library.c:3797
 #, c-format
 msgid "Not enough space: the update needs %s and the console has %s free."
 msgstr ""
 "Δεν υπάρχει αρκετός χώρος: η ενημέρωση χρειάζεται %s και η κονσόλα έχει %s "
 "ελεύθερα."
 
-#: title/pc5_library.c:3766
+#: title/pc5_library.c:3803
 msgid ""
 "An earlier update of this game isn't finished: close PC5 and open it again "
 "to finish it."
@@ -980,18 +980,18 @@ msgstr ""
 "Μια παλιότερη ενημέρωση αυτού του παιχνιδιού δεν ολοκληρώθηκε: κλείστε το "
 "PC5 και ανοίξτε το ξανά για να ολοκληρωθεί."
 
-#: title/pc5_library.c:3768
+#: title/pc5_library.c:3805
 #, c-format
 msgid "PC5 can't start the update: %s."
 msgstr "Το PC5 δεν μπορεί να ξεκινήσει την ενημέρωση: %s."
 
-#: title/pc5_library.c:3803
+#: title/pc5_library.c:3840
 msgid ""
 "PC5 didn't install this game in a Windows of its own, so its Windows can't "
 "be reset."
 msgstr ""
 
-#: title/pc5_library.c:3808
+#: title/pc5_library.c:3845
 #, fuzzy
 msgid ""
 "An update or a reset of this game isn't finished: close PC5 and open it "
@@ -1000,7 +1000,7 @@ msgstr ""
 "Μια παλιότερη ενημέρωση αυτού του παιχνιδιού δεν ολοκληρώθηκε: κλείστε το "
 "PC5 και ανοίξτε το ξανά για να ολοκληρωθεί."
 
-#: title/pc5_library.c:3814
+#: title/pc5_library.c:3851
 #, c-format, fuzzy
 msgid ""
 "Not enough space: a new Windows needs %s and the console has %s free."
@@ -1008,27 +1008,27 @@ msgstr ""
 "Δεν υπάρχει αρκετός χώρος: η ενημέρωση χρειάζεται %s και η κονσόλα έχει %s "
 "ελεύθερα."
 
-#: title/pc5_library.c:3818
+#: title/pc5_library.c:3855
 #, c-format
 msgid "PC5 can't start resetting its Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:3961
+#: title/pc5_library.c:3998
 msgid ""
 "Kept saves can't be put back for a game that plays from its USB drive."
 msgstr ""
 "Οι αποθηκεύσεις που κρατήθηκαν δεν μπορούν να επιστρέψουν σε παιχνίδι που "
 "παίζει από τη μονάδα USB του."
 
-#: title/pc5_library.c:3968
+#: title/pc5_library.c:4005
 msgid "The install has begun already."
 msgstr "Η εγκατάσταση έχει ήδη ξεκινήσει."
 
-#: title/pc5_library.c:3998
+#: title/pc5_library.c:4035
 msgid "PC5 can't read the kept saves."
 msgstr "Το PC5 δεν μπορεί να διαβάσει τις αποθηκεύσεις που κρατήθηκαν."
 
-#: title/pc5_library.c:4070
+#: title/pc5_library.c:4107
 #, c-format
 msgid "PC5 can't make the game's folder on the USB drive: %s."
 msgstr ""
