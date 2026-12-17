@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS reports (
     reported INTEGER NOT NULL,      -- the player asked for it to be looked at
     problem TEXT NOT NULL,
     cause TEXT NOT NULL DEFAULT '',  -- PC5's likely cause ("needs store app: ...")
+    log_key TEXT NOT NULL DEFAULT '',   -- the log's public link's key (/v1/log/<id>/<key>.log)
+    posted INTEGER NOT NULL DEFAULT 0,  -- on the game's issue: its log is kept while the issue is open
     detail TEXT NOT NULL,
     mode TEXT NOT NULL,
     settings TEXT NOT NULL,         -- JSON
