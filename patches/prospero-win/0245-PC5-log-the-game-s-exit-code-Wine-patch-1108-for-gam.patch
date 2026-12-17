@@ -7,13 +7,13 @@ Subject: [PATCH] PC5: log the game's exit code (Wine patch 1108), for game
 ---
  ...e-process-s-exit-code-for-PC5-s-game.patch | 25 +++++++++++++++++++
  1 file changed, 25 insertions(+)
- create mode 100644 wine/patches/1108-ntdll-PS5-log-the-process-s-exit-code-for-PC5-s-game.patch
+ create mode 100644 wine/patches/1108-ntdll-ps5-log-the-process-exit-code.patch
 
-diff --git a/wine/patches/1108-ntdll-PS5-log-the-process-s-exit-code-for-PC5-s-game.patch b/wine/patches/1108-ntdll-PS5-log-the-process-s-exit-code-for-PC5-s-game.patch
+diff --git a/wine/patches/1108-ntdll-ps5-log-the-process-exit-code.patch b/wine/patches/1108-ntdll-ps5-log-the-process-exit-code.patch
 new file mode 100644
 index 0000000..d21e9d7
 --- /dev/null
-+++ b/wine/patches/1108-ntdll-PS5-log-the-process-s-exit-code-for-PC5-s-game.patch
++++ b/wine/patches/1108-ntdll-ps5-log-the-process-exit-code.patch
 @@ -0,0 +1,25 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: PC5 <pc5@invalid>
