@@ -280,12 +280,12 @@ async function follow(env, row, reportId, bad, reported) {
      WHERE r.game = ? AND r.level IN ('menu', 'playable') AND r.ending = 'closed' AND r.console NOT IN (SELECT console FROM bans)`
   ).bind(row.game).all()).results.filter((r) => versionCompare(r.pc5, fixedIn) >= 0);
   const confirmedWeight = confirmed.reduce((sum, r) => sum + (r.login ? 2 : 1), 0);
-  if (confirmedWeight < Number(env.FIXED_CONSOLES || 3)) return;
+  if (confirmedWeight < Number(env.FIXED_CONSOLES || 1)) return;
   const fixer = await labeller(env, game.issue, fixed[0]);
   const players = [...new Set(confirmed.map((r) => r.login).filter(Boolean))].map((l) => `@${l}`);
   await github(env, "POST", `/repos/${env.REPO}/issues/${game.issue}/comments`, {
-    body: `${fixer ? `@${fixer} fixed it in ${clean(fixedIn, 32)}. ` : ""}It runs on ${confirmed.length} consoles with PC5 ${clean(fixedIn, 32)} or later` +
-      `${players.length ? ` (${players.join(", ")})` : ""}, so this is closed. It's opened again if it fails on one of them.`,
+    body: `${fixer ? `@${fixer} fixed it in ${clean(fixedIn, 32)}. ` : ""}It runs on ${confirmed.length} console${confirmed.length === 1 ? "" : "s"} with PC5 ${clean(fixedIn, 32)} or later` +
+      `${players.length ? ` (${players.join(", ")})` : ""}, so this is closed. It's opened again if it crashes on that version.`,
   });
   await github(env, "PATCH", `/repos/${env.REPO}/issues/${game.issue}`, { state: "closed", state_reason: "completed" });
   await env.DB.prepare("UPDATE games SET issue_open = 0 WHERE id = ?").bind(row.game).run();
