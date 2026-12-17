@@ -58,6 +58,8 @@ int pc5_play_read(const char *text, size_t length, const Pc5LogIssue *issue, Pc5
             result->input_minutes = number_after(line, end, " input_min=");
             result->frame_minutes = number_after(line, end, " frame_min=");
             result->frames = number_after(line, end, " frames=");
+            result->pictured = after(line, end, " picture_min=") != NULL;
+            result->picture_minutes = number_after(line, end, " picture_min=");
         } else if (after(line, end, "PC5 system ")) {
             word_after(line, end, " firmware=", result->firmware, sizeof(result->firmware));
             word_after(line, end, " version=", result->version, sizeof(result->version));
@@ -67,6 +69,8 @@ int pc5_play_read(const char *text, size_t length, const Pc5LogIssue *issue, Pc5
             if (n >= sizeof(result->settings)) n = sizeof(result->settings) - 1;
             memcpy(result->settings, found, n);
             result->settings[n] = 0;
+        } else if (after(line, end, "PW_WINE64 fault signal=")) {
+            result->faulted = 1;
         } else if ((found = after(line, end, "wine-ps5: process exit code="))) {
             result->exited = 1;
             result->exit_code = (uint32_t)strtoul(found, NULL, 16);
@@ -76,7 +80,8 @@ int pc5_play_read(const char *text, size_t length, const Pc5LogIssue *issue, Pc5
         line = end + 1;
     }
     if (!result->tracked || !result->frames || !result->frame_minutes) result->level = PC5_PLAY_NONE;
-    else if (result->input_minutes >= PC5_PLAY_PLAYABLE_MINUTES && result->frame_minutes >= PC5_PLAY_PLAYABLE_MINUTES)
+    else if (result->input_minutes >= PC5_PLAY_PLAYABLE_MINUTES &&
+             (result->pictured ? result->picture_minutes : result->frame_minutes) >= PC5_PLAY_PLAYABLE_MINUTES)
         result->level = PC5_PLAY_IS_PLAYABLE;
     else if (result->frame_minutes >= PC5_PLAY_MENU_MINUTES) result->level = PC5_PLAY_MENU;
     else result->level = PC5_PLAY_BOOTS;
@@ -93,6 +98,7 @@ int pc5_play_read(const char *text, size_t length, const Pc5LogIssue *issue, Pc5
     }
     /* An NTSTATUS error as the program's exit code is a crash with no exception reported (but
      * Ctrl+C's, 0xc000013a, which is a close). */
+    if (result->faulted && issue->problem != PC5_LOG_FORCED) result->end = PC5_PLAY_CRASHED;
     if (result->exited && result->exit_code >= 0xc0000000u && result->exit_code != 0xc000013au &&
         (result->end == PC5_PLAY_CLOSED || result->end == PC5_PLAY_UNKNOWN) && issue->problem != PC5_LOG_FORCED)
         result->end = PC5_PLAY_CRASHED;
@@ -299,9 +305,11 @@ int pc5_play_report(Pc5Buf *out, const Pc5PlayResult *result, const Pc5LogIssue 
                        (unsigned)game->folder_files) ||
         pc5_buf_puts(out, "},\"result\":{\"level\":") || json_text(out, pc5_play_level_key(result->level)) ||
         pc5_buf_puts(out, ",\"end\":") || json_text(out, pc5_play_end_key(result->end)) ||
-        pc5_buf_printf(out, ",\"seconds\":%llu,\"input_minutes\":%llu,\"frame_minutes\":%llu,\"frames\":%llu,\"problem\":",
+        pc5_buf_printf(out, ",\"seconds\":%llu,\"input_minutes\":%llu,\"frame_minutes\":%llu,\"frames\":%llu,"
+                       "\"picture_minutes\":%llu,\"problem\":",
                        (unsigned long long)result->seconds, (unsigned long long)result->input_minutes,
-                       (unsigned long long)result->frame_minutes, (unsigned long long)result->frames) ||
+                       (unsigned long long)result->frame_minutes, (unsigned long long)result->frames,
+                       (unsigned long long)result->picture_minutes) ||
         json_text(out, issue->problem ? pc5_log_problem_text(issue->problem) : "") ||
         pc5_buf_puts(out, ",\"cause\":") || json_text(out, cause) ||
         (result->exited ? pc5_buf_printf(out, ",\"exit_code\":\"0x%08x\"", (unsigned)result->exit_code) : 0) ||

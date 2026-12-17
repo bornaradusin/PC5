@@ -568,7 +568,7 @@ def auto_results() -> dict:
             continue
         known = found.get(game_key(title))
         if known:   # the same game under two of PC5's ids: counted together
-            for key in ("playable", "menu", "boots", "failing"):
+            for key in ("playable", "menu", "boots", "failing", "builds"):
                 known[key] = int(known.get(key) or 0) + int(game.get(key) or 0)
             known["last"] = max(int(known.get("last") or 0), int(game.get("last") or 0))
         else:
@@ -583,6 +583,9 @@ def auto_text(game: dict) -> str:
         n = int(game.get(key) or 0)
         if n and not (parts and n == int(game.get("playable" if key == "menu" else "menu") or 0)):
             parts.append(f"{words} {n} console{'s' * (n != 1)}")
+    builds = int(game.get("builds") or 0)
+    if parts and builds > 1:   # copies or versions of it, by the program's first 4 MiB and the folder's size
+        parts.append(f"{builds} builds")
     return "Auto: " + ", ".join(parts) if parts else "Auto"
 
 

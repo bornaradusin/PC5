@@ -5006,6 +5006,22 @@ static void test_play(void)
     pc5_log_classify(text, strlen(text), &issue);
     CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.end == PC5_PLAY_UNKNOWN, "unknown: %d",
           (int)result.end);
+    /* Played, but the picture stood still: not playable. */
+    snprintf(text, sizeof(text), "%sREC seq=5 t=900.000 PW_WINE64 play s=780 input_min=12 frame_min=13 frames=46000 picture_min=1\n"
+             "REC seq=6 t=901.000 PW_WINE64 session_end reason=wine-exit\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.pictured && result.level == PC5_PLAY_MENU,
+          "a still picture: %d", (int)result.level);
+    snprintf(text, sizeof(text), "%sREC seq=5 t=900.000 PW_WINE64 play s=780 input_min=12 frame_min=13 frames=46000 picture_min=11\n"
+             "REC seq=6 t=901.000 PW_WINE64 session_end reason=wine-exit\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.level == PC5_PLAY_IS_PLAYABLE, "a moving one");
+    /* The console stopped it for a fault: a crash, though the log has no end line. */
+    snprintf(text, sizeof(text), "%sREC seq=5 t=400.000 PW_WINE64 play s=300 input_min=5 frame_min=5 frames=18000\n"
+             "REC seq=6 t=400.500 PW_WINE64 fault signal=0xb addr=0x0\n", head);
+    pc5_log_classify(text, strlen(text), &issue);
+    CHECK(!pc5_play_read(text, strlen(text), &issue, &result) && result.faulted && result.end == PC5_PLAY_CRASHED,
+          "a fault: %d", (int)result.end);
     /* No exception, but the program ended with an access violation: a crash. */
     snprintf(text, sizeof(text), "%sREC seq=5 t=400.000 PW_WINE64 play s=300 input_min=5 frame_min=5 frames=18000\n"
              "REC seq=6 t=400.500 WINE wine-ps5: process exit code=0xc0000005\n"

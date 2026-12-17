@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS reports (
     at INTEGER NOT NULL,            -- when it came (seconds since 1970)
     console TEXT NOT NULL,          -- the console's random id
     ip TEXT NOT NULL,               -- the sender's address, salted and hashed
-    game TEXT NOT NULL,             -- PC5's id for the game
+    game TEXT NOT NULL,             -- the game (index.js's gameKey: its Steam or GOG id, else its program)
+    pc5_id TEXT NOT NULL DEFAULT '',  -- PC5's id for it on that console (Report names it so)
     build TEXT NOT NULL,            -- the program's first 4 MiB's SHA-256 and size
     exe TEXT NOT NULL,
     pc5 TEXT NOT NULL,
@@ -28,6 +29,7 @@ CREATE INDEX IF NOT EXISTS reports_console ON reports (console, at);
 CREATE INDEX IF NOT EXISTS reports_ip ON reports (ip, at);
 CREATE INDEX IF NOT EXISTS reports_game ON reports (game, at);
 CREATE UNIQUE INDEX IF NOT EXISTS reports_once ON reports (console, game, started);
+CREATE INDEX IF NOT EXISTS reports_pc5_id ON reports (console, pc5_id, at);
 
 -- A game, and its issue on GitHub (one per game).
 CREATE TABLE IF NOT EXISTS games (

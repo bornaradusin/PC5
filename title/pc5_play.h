@@ -8,9 +8,11 @@
  *
  *   level  boots     the game drew something
  *          menu      it ran and drew for a while, with little or no input
- *          playable  input in at least 10 minutes, and it drew in at least 10
+ *          playable  input in at least 10 minutes, and its picture changed in at least 10 (it drew
+ *                    in at least 10, from a PC5 whose play lines don't count the picture)
  *   end    closed    it closed, or was closed, normally
- *          crashed   Wine reported an unhandled exception, or the program ended with an NTSTATUS
+ *          crashed   Wine reported an unhandled exception, the console stopped the game for a fault
+ *                    ("PW_WINE64 fault signal="), or the program ended with an NTSTATUS
  *                    error code (0xc0000005 and the like; Wine patch 1108 logs it)
  *          failed    it closed within a minute: no picture, or for a reason PC5 found
  *          unknown   it stopped without its end line and without a crash in the log (the PS
@@ -44,7 +46,9 @@ typedef enum Pc5PlayEnd { PC5_PLAY_CLOSED, PC5_PLAY_CRASHED, PC5_PLAY_FAILED, PC
 typedef struct Pc5PlayResult {
     Pc5PlayLevel level;
     Pc5PlayEnd end;
-    uint64_t seconds, input_minutes, frame_minutes, frames;
+    uint64_t seconds, input_minutes, frame_minutes, frames, picture_minutes;
+    int pictured;               /* the play lines count picture_min */
+    int faulted;                /* the console stopped the game for a fault (a signal) */
     int tracked;                /* the log has play lines (a PC5 that writes them) */
     int exited;                 /* the log has the program's exit code */
     uint32_t exit_code;

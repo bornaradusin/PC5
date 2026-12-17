@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Thu, 17 Dec 2026 00:05:32 +0000
+Subject: [PATCH] PC5: the play line counts the minutes in which the picture
+ changed
+
+The screen's average colour (the light bar's sample: libvulkan.prx's
+pw_pc5_screen_color, or Windows' frames sampled once a second when the light
+bar doesn't want it more often) is compared each second; a minute it moved
+in counts as picture_min, so a game left on a still screen isn't taken for
+one being played.
+---
+ native/wine64_main.c | 28 +++++++++++++++++++++-------
+ 1 file changed, 21 insertions(+), 7 deletions(-)
+
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index cceaff7..556137c 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -1544,13 +1544,16 @@ static void pc5_vulkan_find(const PwPrxDescriptor *ntdll, uint64_t ms)
+ 
+ /* PC5's session results (PC5's title/pc5_play.c reads them from the log): every 30 s a
+  * "PW_WINE64 play" line with the seconds the game has run and the minutes in which the
+- * player gave input (a button, a stick or trigger pushed, a key or the mouse) and in which
+- * the game drew (Vulkan flips, or Windows' frames). Cumulative, so the newest line says it
++ * player gave input (a button, a stick or trigger pushed, a key or the mouse), in which
++ * the game drew (Vulkan flips, or Windows' frames) and in which its picture changed (the
++ * screen's average colour, sampled once a second as the light bar's is, moved). Cumulative, so the newest line says it
+  * all, whatever part of a long log is kept. */
+ static struct {
+     uint64_t input_minutes, frame_minutes, input_minute, frame_minute, posted, frames;
++    uint64_t picture_minutes, picture_minute;
++    uint32_t color;
+     int input;
+-} pc5_counts = { .input_minute = UINT64_MAX, .frame_minute = UINT64_MAX };
++} pc5_counts = { .input_minute = UINT64_MAX, .frame_minute = UINT64_MAX, .picture_minute = UINT64_MAX };
+ 
+ static int pc5_stick_moved(PwPadPs5Stick stick)
+ {
+@@ -1578,13 +1581,23 @@ static void pc5_play_second(uint64_t tick, uint64_t posted, uint64_t windows_fra
+         pc5_counts.frame_minutes++;
+         pc5_counts.frame_minute = minute;
+     }
++    {
++        int vulkan = __atomic_load_n(&display_closed, __ATOMIC_ACQUIRE);
++        uint32_t color = vulkan ? (pc5_vulkan.screen_color ? pc5_vulkan.screen_color() : 0) : pc5_gdi_color;
++        if (color != pc5_counts.color && minute != pc5_counts.picture_minute) {
++            pc5_counts.picture_minutes++;
++            pc5_counts.picture_minute = minute;
++        }
++        pc5_counts.color = color;
++    }
+     pc5_counts.input = 0;
+     pc5_counts.posted = posted;
+     pc5_counts.frames = frames;
+     if (tick % (30u * PW_WINE64_TICKS_PER_S) == 0)
+-        PS5LOG_LOG("PW_WINE64 play s=%llu input_min=%llu frame_min=%llu frames=%llu",
++        PS5LOG_LOG("PW_WINE64 play s=%llu input_min=%llu frame_min=%llu frames=%llu picture_min=%llu",
+                    (unsigned long long)(tick / PW_WINE64_TICKS_PER_S), (unsigned long long)pc5_counts.input_minutes,
+-                   (unsigned long long)pc5_counts.frame_minutes, (unsigned long long)frames);
++                   (unsigned long long)pc5_counts.frame_minutes, (unsigned long long)frames,
++                   (unsigned long long)pc5_counts.picture_minutes);
+ }
+ 
+ /* Every tick of the game's loop: the controller, and the overlay once the
+@@ -1632,8 +1645,9 @@ static void pc5_game_frame(const PwPresentView *view, uint64_t now)
+     uint64_t ms = now / 1000000u;
+     uint32_t samples[32 * 32];
+ 
+-    if (!pc5_game_on || pc5_game.settings.light_bar != PC5_LIGHT_SCREEN || ms - pc5_gdi_at < 100 || !view->width ||
+-        !view->height)
++    /* Ten times a second for the light bar; once a second otherwise, for the play line's picture. */
++    if (!pc5_game_on || ms - pc5_gdi_at < (pc5_game.settings.light_bar == PC5_LIGHT_SCREEN ? 100u : 1000u) ||
++        !view->width || !view->height)
+         return;
+     pc5_gdi_at = ms;
+     for (uint32_t y = 0; y < 32; y++)

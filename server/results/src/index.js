@@ -134,6 +134,18 @@ function clean(value, max = 300) {
 
 // ---- reports ---------------------------------------------------------------------------------
 
+// Which game a report is about, the same on every console: its Steam app id, else its GOG id, else
+// its program's name with the product name inside it ("exe-dirt3-game-dirt-3"). PC5's own id for it
+// (from the folder's name) can differ between consoles.
+export function gameKey(game) {
+  const steam = int(game.steam_appid), gog = int(game.gog_id);
+  if (steam) return `steam-${steam}`;
+  if (gog) return `gog-${gog}`;
+  const slug = (s) => text(s, 200).toLowerCase().replace(/\.exe$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const key = [slug(game.exe), slug(game.product)].filter(Boolean).join("-").slice(0, 58).replace(/-+$/, "");
+  return key ? `exe-${key}` : `pc5-${game.id}`;
+}
+
 async function report(request, env, ctx, body) {
   const now = nowS();
   const consoleId = body.console;
@@ -157,7 +169,8 @@ async function report(request, env, ctx, body) {
   const reported = body.reported === true;
   const row = {
     console: consoleId,
-    game: game.id,
+    game: gameKey(game),
+    pc5_id: game.id,
     // The build: the program's first 4 MiB's hash and size, and the game folder's size and files.
     build: `${text(build.exe_head_sha256, 64) || "unknown"}:${int(build.exe_size)}:${int(build.folder_bytes)}:${int(build.folder_files)}`,
     exe: text(game.exe, 120),
@@ -176,9 +189,9 @@ async function report(request, env, ctx, body) {
   };
   const inserted = await env.DB.prepare(
     `INSERT OR IGNORE INTO reports (at, console, ip, game, build, exe, pc5, firmware, started, seconds, level, ending,
-       reported, problem, detail, mode, settings, log, exit_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       reported, problem, detail, mode, settings, log, exit_code, pc5_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(now, row.console, ip, row.game, row.build, row.exe, row.pc5, row.firmware, row.started, row.seconds, row.level,
-         row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log, row.exit_code).run();
+         row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log, row.exit_code, row.pc5_id).run();
   if (!inserted.meta.changes) return json({ ok: true, duplicate: true }, 200);
   const reportId = inserted.meta.last_row_id;
   await env.DB.prepare(
@@ -200,7 +213,7 @@ async function report(request, env, ctx, body) {
 async function flag(env, ctx, body) {
   if (!isConsole(body.console) || !isGame(body.game)) return json({ error: "bad request" }, 400);
   if (await env.DB.prepare("SELECT 1 FROM bans WHERE console = ?").bind(body.console).first()) return json({ ok: true }, 202);
-  const row = await env.DB.prepare("SELECT * FROM reports WHERE console = ? AND game = ? ORDER BY at DESC LIMIT 1")
+  const row = await env.DB.prepare("SELECT * FROM reports WHERE console = ? AND pc5_id = ? ORDER BY at DESC LIMIT 1")
     .bind(body.console, body.game).first();
   if (!row) return json({ error: "no result" }, 404);
   if (row.reported) return json({ ok: true, already: true });
