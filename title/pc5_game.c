@@ -2732,6 +2732,11 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                  * unsupported locales like zh_CN, leaving all UI text and buttons blank (#805). */
                 setenv("PW_PC5_LOCALE", "en_US.UTF-8", 1);
                 say(game, "PC5 From Glory To Goo: PW_PC5_LOCALE=en_US.UTF-8");
+            } else if (pc5_ends_with_ci(prog, "aot3.exe")) {
+                /* Attack on Titan 3 checks TiledResourcesTier >= 2 under FL 12_1 and asserts
+                 * "can't create resource" if Tier 1 is reported; FL 12_0 uses the Tier 1 path (#887). */
+                setenv("VKD3D_FEATURE_LEVEL", "12_0", 1);
+                say(game, "PC5 Attack on Titan 3: VKD3D_FEATURE_LEVEL=12_0");
             }
         }
     }

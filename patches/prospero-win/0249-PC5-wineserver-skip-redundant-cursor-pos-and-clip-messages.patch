@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 19:23:00 +0100
+Subject: [PATCH] PC5: skip redundant no-op SetCursorPos/ClipCursor messages in wineserver
+
+Adds Wine patch 1111-wineserver-skip-redundant-cursor-pos-and-clip-messages.patch
+to prevent infinite WndProc -> SetCursorPos/ClipCursor -> WM_MOUSEMOVE loops
+in games that lock the cursor inside WndProc (fixes Attack on Titan 3 black
+screen / freeze after loading, #887).
+---
+diff --git a/wine/patches/1111-wineserver-skip-redundant-cursor-pos-and-clip-messages.patch b/wine/patches/1111-wineserver-skip-redundant-cursor-pos-and-clip-messages.patch
+new file mode 100644
+index 0000000..017205b
+--- /dev/null
++++ b/wine/patches/1111-wineserver-skip-redundant-cursor-pos-and-clip-messages.patch
+@@ -0,0 +1,52 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: youss17x <youss17x@users.noreply.github.com>
++Date: Thu, 17 Dec 2026 19:23:00 +0100
++Subject: [PATCH] server: skip redundant WM_MOUSEMOVE / WM_WINE_CLIPCURSOR messages on no-op SetCursorPos/ClipCursor.
++
++Games that lock the mouse cursor inside WndProc (calling ClipCursor() and
++SetCursorPos(centerX, centerY) on mouse messages, e.g. Attack on Titan 3)
++enter an infinite PeekMessage -> WndProc -> SetCursorPos -> WM_MOUSEMOVE loop
++when wineserver unconditionally queues WM_MOUSEMOVE even if the cursor is
++already at (req->x, req->y) or queues WM_WINE_CLIPCURSOR when the clip rect
++did not change. Skipping redundant no-op notifications matches Windows
++behavior and breaks the infinite message loop (#887).
++---
++diff --git a/server/queue.c b/server/queue.c
++--- a/server/queue.c
+++++ b/server/queue.c
++@@ -602,10 +602,11 @@
++ void set_clip_rectangle( struct desktop *desktop, const struct rectangle *rect, unsigned int flags, int reset )
++ {
++     desktop_shm_t *desktop_shm = desktop->shared;
++-    struct rectangle top_rect, new_rect;
+++    struct rectangle top_rect, new_rect, old_rect;
++     unsigned int old_flags;
++     int x, y;
++ 
+++    old_rect = desktop_shm->cursor.clip;
++     get_virtual_screen_rect( desktop, &top_rect, 1 );
++     if (rect)
++     {
++@@ -635,8 +636,9 @@
++     /* request clip cursor rectangle reset to the desktop thread */
++     if (reset) post_desktop_message( desktop, WM_WINE_CLIPCURSOR, flags, FALSE );
++ 
++-    /* notify foreground thread of reset, clipped, or released cursor rect */
++-    if (reset || flags != SET_CURSOR_NOCLIP || old_flags != SET_CURSOR_NOCLIP)
+++    /* notify foreground thread of reset, clipped, or released cursor rect,
+++     * skipping redundant no-op notifications that can re-enter WndProc loops */
+++    if (reset || flags != old_flags || memcmp( &old_rect, &new_rect, sizeof(new_rect) ))
++         queue_cursor_message( desktop, 0, WM_WINE_CLIPCURSOR, flags, reset );
++ }
++ 
++@@ -4069,7 +4071,9 @@
++     }
++     SHARED_WRITE_END;
++ 
++-    if (req->flags & SET_CURSOR_POS) set_cursor_pos( desktop, req->x, req->y );
+++    if ((req->flags & SET_CURSOR_POS) &&
+++        (req->x != desktop_shm->cursor.x || req->y != desktop_shm->cursor.y))
+++        set_cursor_pos( desktop, req->x, req->y );
++     if (req->flags & SET_CURSOR_CLIP) set_clip_rectangle( desktop, &req->clip, req->flags, 0 );
++     if (req->flags & SET_CURSOR_NOCLIP) set_clip_rectangle( desktop, NULL, SET_CURSOR_NOCLIP, 0 );
++ 
