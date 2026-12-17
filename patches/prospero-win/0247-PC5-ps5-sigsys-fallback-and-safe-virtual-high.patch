@@ -3,21 +3,21 @@ From: youss17x <youss17x@users.noreply.github.com>
 Date: Thu, 17 Dec 2026 07:59:00 +0100
 Subject: [PATCH] PC5: PS5 SIGSYS direct-syscall fallback and safe giant virtual-only reservations
 
-1. Wine patch 1108: install a PS5 SIGSYS handler (PW_SIGNAL_HANDLER(sys))
+1. Wine patch 1109: install a PS5 SIGSYS handler (PW_SIGNAL_HANDLER(sys))
    that dispatches direct Windows syscalls from guest code (>= 4 GiB) into
    __wine_syscall_dispatcher when kstuff SUD does not intercept a thread's
    trampoline (fixes Mafia III Steam/CODEX CE-108255-1 -> 60 FPS gameplay).
-2. Wine patch 1108: walk the full [addr, addr+length) range in
+2. Wine patch 1109: walk the full [addr, addr+length) range in
    ps5_probe_virtual_hole so virtual-only high areas never overlap live
    kernel/RADV mappings.
 3. pw_wine_dmem_replace: skip sceKernelMunmap/reserve on unbacked giant
    (> 16 GiB) PROT_NONE reservations that have zero active runs.
 ---
-diff --git a/wine/patches/1108-ntdll-ps5-sigsys-fallback-and-safe-virtual-hole.patch b/wine/patches/1108-ntdll-ps5-sigsys-fallback-and-safe-virtual-hole.patch
+diff --git a/wine/patches/1109-ntdll-ps5-sigsys-fallback-and-safe-virtual-hole.patch b/wine/patches/1109-ntdll-ps5-sigsys-fallback-and-safe-virtual-hole.patch
 new file mode 100644
 index 0000000..b2ae00d
 --- /dev/null
-+++ b/wine/patches/1108-ntdll-ps5-sigsys-fallback-and-safe-virtual-hole.patch
++++ b/wine/patches/1109-ntdll-ps5-sigsys-fallback-and-safe-virtual-hole.patch
 @@ -0,0 +1,109 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: youss17x <youss17x@users.noreply.github.com>
