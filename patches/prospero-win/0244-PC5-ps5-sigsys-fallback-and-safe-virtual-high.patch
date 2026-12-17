@@ -1,0 +1,156 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 07:59:00 +0100
+Subject: [PATCH] PC5: PS5 SIGSYS direct-syscall fallback and safe giant virtual-only reservations
+
+1. Wine patch 1108: install a PS5 SIGSYS handler (PW_SIGNAL_HANDLER(sys))
+   that dispatches direct Windows syscalls from guest code (>= 4 GiB) into
+   __wine_syscall_dispatcher when kstuff SUD does not intercept a thread's
+   trampoline (fixes Mafia III Steam/CODEX CE-108255-1 -> 60 FPS gameplay).
+2. Wine patch 1108: walk the full [addr, addr+length) range in
+   ps5_probe_virtual_hole so virtual-only high areas never overlap live
+   kernel/RADV mappings.
+3. pw_wine_dmem_replace: skip sceKernelMunmap/reserve on unbacked giant
+   (> 16 GiB) PROT_NONE reservations that have zero active runs.
+---
+diff --git a/wine/patches/1108-ntdll-ps5-sigsys-fallback-and-safe-virtual-hole.patch b/wine/patches/1108-ntdll-ps5-sigsys-fallback-and-safe-virtual-hole.patch
+new file mode 100644
+index 0000000..b2ae00d
+--- /dev/null
++++ b/wine/patches/1108-ntdll-ps5-sigsys-fallback-and-safe-virtual-hole.patch
+@@ -0,0 +1,109 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: youss17x <youss17x@users.noreply.github.com>
++Date: Thu, 17 Dec 2026 07:59:00 +0100
++Subject: [PATCH] ntdll: Add PS5 SIGSYS direct-syscall fallback and harden virtual-only high-area probe.
++
++1. Register a PS5 SIGSYS handler (PW_SIGNAL_HANDLER(sys)) that dispatches
++   direct Windows syscalls from guest code (>= 4 GiB) into Wine's
++   __wine_syscall_dispatcher when kstuff SUD does not intercept a thread's
++   trampoline (fixes CE-108255-1 in Mafia III Steam/CODEX and similar titles).
++2. Walk the entire [addr, addr+length) range with sceKernelVirtualQuery in
++   ps5_probe_virtual_hole and reject any unexpected error or overlapping
++   mapping so a giant virtual-only area never collides with live kernel/RADV
++   mappings.
++---
++diff --git a/dlls/ntdll/unix/signal_x86_64.c b/dlls/ntdll/unix/signal_x86_64.c
++--- a/dlls/ntdll/unix/signal_x86_64.c
+++++ b/dlls/ntdll/unix/signal_x86_64.c
++@@ -1054,6 +1054,7 @@ PW_NATIVE_SIGNAL_ENTRY( quit )
++ PW_NATIVE_SIGNAL_ENTRY( usr1 )
++ PW_NATIVE_SIGNAL_ENTRY( trap )
++ PW_NATIVE_SIGNAL_ENTRY( segv )
+++PW_NATIVE_SIGNAL_ENTRY( sys )
++ #undef PW_NATIVE_SIGNAL_ENTRY
++ #define PW_SIGNAL_HANDLER(name) (pw_native_kernel.syscall ? pw_native_##name##_handler : name##_handler)
++ #else
++@@ -4795,9 +4796,43 @@ static void __attribute__((used)) usr1_handler( int signal, siginfo_t *siginfo,
++         wait_suspend( &context.c );
++         restore_context( data, &context, sigcontext );
++     }
++ }
++ 
++ 
+++#ifdef __PROSPERO__
+++static void __attribute__((used)) sys_handler( int signal, siginfo_t *siginfo, void *_sigcontext )
+++{
+++    extern const void *__wine_syscall_dispatcher_prolog_end_ptr;
+++    ucontext_t *sigcontext = _sigcontext;
+++    static LONG logged = 0;
+++
+++    if ((unsigned long)RIP_sig(sigcontext) < 0x100000000UL) return;
+++
+++    struct thread_data *data = init_handler( sigcontext );
+++    struct syscall_frame *frame = get_syscall_frame( data );
+++
+++    amd64_thread_data( data )->syscall_dispatch = 0;
+++    if (InterlockedIncrement( &logged ) <= 8)
+++        MESSAGE( "wine-ps5: SIGSYS direct syscall fallback rax=%#lx rip=%#lx\n",
+++                 (unsigned long)RAX_sig(sigcontext), (unsigned long)RIP_sig(sigcontext) );
+++
+++    frame->rip = RIP_sig(sigcontext);
+++    frame->rcx = RIP_sig(sigcontext);
+++    frame->eflags = EFL_sig(sigcontext);
+++    frame->restore_flags = 0;
+++    if (instrumentation_callback) frame->restore_flags |= RESTORE_FLAGS_INSTRUMENTATION;
+++    RCX_sig(sigcontext) = (ULONG_PTR)frame;
+++    R11_sig(sigcontext) = frame->eflags;
+++    if (EFL_sig(sigcontext) & 0x100)
+++    {
+++        EFL_sig(sigcontext) &= ~0x100;
+++        frame->restore_flags |= CONTEXT_CONTROL;
+++    }
+++    RIP_sig(sigcontext) = (ULONG64)__wine_syscall_dispatcher_prolog_end_ptr;
+++    leave_handler( data, sigcontext );
+++}
+++#endif
+++
++ #if defined(__APPLE__) || defined(__linux__)
++ /**********************************************************************
++  *		sigsys_handler
++@@ -5078,6 +5112,10 @@ void signal_init_process(void)
++     if (pw_native_sigaction( SIGSEGV, &sig_act, NULL ) == -1) goto error;
++     if (pw_native_sigaction( SIGILL, &sig_act, NULL ) == -1) goto error;
++     if (pw_native_sigaction( SIGBUS, &sig_act, NULL ) == -1) goto error;
+++#ifdef __PROSPERO__
+++    sig_act.sa_sigaction = PW_SIGNAL_HANDLER(sys);
+++    (void)pw_native_sigaction( SIGSYS, &sig_act, NULL );
+++#endif
++ #if defined(__APPLE__) || defined(__linux__)
++     sig_act.sa_sigaction = sigsys_handler;
++     if (pw_native_sigaction( SIGSYS, &sig_act, NULL ) == -1) goto error;
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -2820,13 +2820,20 @@ static BOOL ps5_probe_virtual_hole( char *addr, size_t length )
++              uint8_t flags; char name[32]; } info;
++     const size_t probe_size = granularity_mask + 1;
++     void *probes[3] = { addr, addr + ((length / 2) & ~granularity_mask), addr + length - probe_size };
+++    char *cur = addr, *end = addr + length;
++     int query, i;
++ 
++-    memset( &info, 0, sizeof(info) );
++-    query = sceKernelVirtualQuery( addr, 1, &info, sizeof(info) );
++-    if (!query && !((!info.protection && !info.flags && (char *)info.end >= addr + length) ||
++-                    (char *)info.start >= addr + length))
++-        return FALSE;
+++    while (cur < end)
+++    {
+++        memset( &info, 0, sizeof(info) );
+++        query = sceKernelVirtualQuery( cur, 1, &info, sizeof(info) );
+++        if (query == (int)0x8002000d) break; /* SCE_KERNEL_ERROR_EACCES: no mapping at or above cur */
+++        if (query != 0) return FALSE;
+++        if ((char *)info.start >= end) break;
+++        if (info.protection || info.flags || info.name[0]) return FALSE;
+++        if ((char *)info.end <= cur) return FALSE;
+++        cur = info.end;
+++    }
++ 
++     for (i = 0; i < 3; i++)
++     {
+diff --git a/wine/ps5/pw_wine_dmem.c b/wine/ps5/pw_wine_dmem.c
+index 12882c2..d9a4aa7 100644
+--- a/wine/ps5/pw_wine_dmem.c
++++ b/wine/ps5/pw_wine_dmem.c
+@@ -344,8 +344,19 @@ int pw_wine_dmem_replace(PwWineDmem *d, uintptr_t address, size_t bytes, unsigne
+         d->run_count + replace_needs(d, address, bytes, protection) > d->run_capacity)
+         d->stats.table_full++;
+     if (!valid(d, address, bytes) ||
+-        d->run_count + replace_needs(d, address, bytes, protection) > d->run_capacity ||
+-        d->ops.unmap(d->ops.context, address, bytes)) {
++        d->run_count + replace_needs(d, address, bytes, protection) > d->run_capacity) {
++        d->stats.failures++;
++        unlock(d);
++        return -1;
++    }
++    if (!protection && bytes > (16ULL << 30)) {
++        uint32_t first = first_after(d, address);
++        if (first >= d->run_count || d->runs[first].address >= address + bytes) {
++            unlock(d);
++            return 0;
++        }
++    }
++    if (d->ops.unmap(d->ops.context, address, bytes)) {
+         d->stats.failures++;
+         unlock(d);
+         return -1;
