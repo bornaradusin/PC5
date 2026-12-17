@@ -181,6 +181,7 @@ async function report(request, env, ctx, body) {
     level: result.level,
     ending: result.end,
     problem: text(result.problem, 120),
+    cause: text(result.cause, 200),
     exit_code: /^0x[0-9a-f]{8}$/.test(result.exit_code || "") ? result.exit_code : "",
     detail: text(result.detail, 400),
     mode: text(body.mode, 32),
@@ -189,9 +190,9 @@ async function report(request, env, ctx, body) {
   };
   const inserted = await env.DB.prepare(
     `INSERT OR IGNORE INTO reports (at, console, ip, game, build, exe, pc5, firmware, started, seconds, level, ending,
-       reported, problem, detail, mode, settings, log, exit_code, pc5_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       reported, problem, detail, mode, settings, log, exit_code, pc5_id, cause) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(now, row.console, ip, row.game, row.build, row.exe, row.pc5, row.firmware, row.started, row.seconds, row.level,
-         row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log, row.exit_code, row.pc5_id).run();
+         row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log, row.exit_code, row.pc5_id, row.cause).run();
   if (!inserted.meta.changes) return json({ ok: true, duplicate: true }, 200);
   const reportId = inserted.meta.last_row_id;
   await env.DB.prepare(
@@ -318,8 +319,9 @@ function summary(row, reportId, login) {
   const lines = [
     `**${row.ending === "crashed" ? "Crashed" : row.ending === "failed" ? "Failed" : "Reported"}** on PC5 ${clean(row.pc5, 32)}, firmware ${clean(row.firmware, 32)}` +
       (login ? `. Reported by @${login}` : ""),
-    `- How far it got: ${LEVEL_NAMES[row.level]}, after ${Math.round(row.seconds / 60)} min`,
+    `- How far it got: ${LEVEL_NAMES[row.level]}, after ${howLong(row.seconds)}`,
     row.problem ? `- What PC5 saw: ${clean(row.problem, 120)}` : "",
+    row.cause ? `- Likely cause: ${clean(row.cause, 200)}` : "",
     row.exit_code ? `- Exit code: \`${row.exit_code}\`` : "",
     row.detail ? `- Its line: \`${clean(row.detail, 300).replace(/`/g, "'")}\`` : "",
     `- Program: ${clean(row.exe, 80)}, build \`${row.build.slice(0, 12)}\`, controller mode ${clean(row.mode, 20) || "-"}`,
@@ -329,16 +331,44 @@ function summary(row, reportId, login) {
   return lines.filter(Boolean).join("\n");
 }
 
+function howLong(seconds) {
+  return seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
+}
+
+// What goes wrong, as the issue form's answers put it.
+function goesWrong(row) {
+  if (row.level === "none") return "Closes before showing anything";
+  if (row.ending === "crashed") return "Stops with an error";
+  if (row.ending === "failed") return "Freezes, or has to be closed";
+  return "Starts, but isn't playable";
+}
+
+// The issue, laid out as the game issue form (.github/ISSUE_TEMPLATE/1-game.yml) writes one, so
+// the repository's other scripts (the compatibility list, the game guides) read it as they do those.
 function issueBody(game, row, reportId, login, failing) {
-  const store = game.steam_appid ? `[Steam ${game.steam_appid}](https://store.steampowered.com/app/${game.steam_appid}/)` : "";
+  const store = game.steam_appid ? `Steam (app ${game.steam_appid})` : game.gog_id ? `GOG (${game.gog_id})` : "Not known (automatic report)";
+  const why = failing ? `It failed on consoles counting ${failing} (a linked GitHub account counts twice).`
+    : `A player asked for it to be looked at${login ? `: @${login}` : ""}.`;
+  const saw = [
+    `${row.ending === "crashed" ? "crashed" : row.ending === "failed" ? "failed" : "reported"}: ${LEVEL_NAMES[row.level]}, after ${howLong(row.seconds)}` +
+      (row.problem ? `: ${clean(row.problem, 120)}` : ""),
+    row.cause ? `Likely cause: ${clean(row.cause, 200)}` : "",
+    row.exit_code ? `Exit code: ${row.exit_code}` : "",
+    row.detail ? `Its line: ${clean(row.detail, 300)}` : "",
+    `Build: ${row.build.slice(0, 12)}, controller mode ${clean(row.mode, 20) || "-"}`,
+  ].filter(Boolean).join("\n");
   return [
-    // The Game field alone, as the issue form writes it: the compatibility list reads it as the game's name.
     `### Game\n\n${clean(game.title || row.game, 120)}`,
-    store ? `Store: ${store}` : "",
-    `PC5's results from players who share them: ${failing ? `it failed on consoles counting ${failing}` : "a player asked for it to be looked at"}. ` +
-      "Later failures are added here as comments.",
-    summary(row, reportId, login),
-    "<sub>Automatic report. Label it `fixed in <version>` once a fix is out: it's closed when enough consoles run it on that version.</sub>",
+    `### Program\n\n${clean(row.exe, 80) || "_No response_"}`,
+    `### PC5 version\n\n${clean(row.pc5, 32)}`,
+    `### Firmware\n\n${clean(row.firmware, 32) || "_No response_"}`,
+    `### Where is your copy from?\n\n${store}`,
+    `### What goes wrong\n\n${goesWrong(row)}`,
+    `### What happened\n\nPC5's results from players who share them. ${why} Later failures are added here as comments.`,
+    `### Log\n\nReport ${reportId}, kept privately for ${LOG_DAYS} days.`,
+    `### What PC5 saw\n\n${saw}`,
+    settingsTable(row.settings),
+    "<sub>Automatic report. Label it `fixed in <version>` once a fix is out: it's closed once a console runs it well on that version.</sub>",
     `<!-- pc5-results: ${row.game} -->`,
   ].filter(Boolean).join("\n\n");
 }

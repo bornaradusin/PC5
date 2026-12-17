@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS reports (
     ending TEXT NOT NULL,           -- closed, crashed, failed, unknown
     reported INTEGER NOT NULL,      -- the player asked for it to be looked at
     problem TEXT NOT NULL,
+    cause TEXT NOT NULL DEFAULT '',  -- PC5's likely cause ("needs store app: ...")
     detail TEXT NOT NULL,
     mode TEXT NOT NULL,
     settings TEXT NOT NULL,         -- JSON
