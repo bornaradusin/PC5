@@ -1,0 +1,2467 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Thu, 17 Dec 2026 16:47:52 +0000
+Subject: [PATCH] PC5: a racing wheel as a Logitech G29, with force feedback
+ (test)
+
+A wheel on the special port as the game starts: the game finds a Logitech
+G29 Driving Force through HID and DirectInput (Wine patch 1110), with the
+wheel, the three pedals, its buttons, the D-pad and the shifter's gears,
+and force feedback. The effects a game makes there come back through the
+sink (pw_wheel.h) and play on the wheel with its own commands, as Linux's
+lg4ff plays them on a G29: spring and damper on the wheel itself (friction
+and inertia as damper), constant, ramp and periodic forces with their
+envelopes summed into its constant force (pw_wheel_ffb.c), sent as the
+console's Logitech library sends them (scePad output report 0x30). The
+wheel's own centring comes back when the game ends. The XInput overlay
+stays for games that read only XInput.
+---
+ native/pw_wheel_ffb.c                         |  270 +++
+ native/pw_wheel_ffb.h                         |   47 +
+ native/pw_wheel_ps5.c                         |  141 ++
+ native/pw_wheel_ps5.h                         |   25 +-
+ native/wine64_main.c                          |   47 +-
+ tools/build_host_wine.sh                      |    2 +
+ tools/build_native.sh                         |    2 +-
+ tools/build_wine_ps5.sh                       |   14 +-
+ ...1-3-ps5-racing-wheel-as-logitech-g29.patch | 1474 +++++++++++++++++
+ wine/ps5/input/pw_wheel.h                     |   86 +
+ wine/ps5/pw_wine_sink.c                       |   53 +
+ wine/ps5/pw_wine_sink.h                       |   10 +
+ 12 files changed, 2164 insertions(+), 7 deletions(-)
+ create mode 100644 native/pw_wheel_ffb.c
+ create mode 100644 native/pw_wheel_ffb.h
+ create mode 100644 wine/patches/1110-xinput1-3-ps5-racing-wheel-as-logitech-g29.patch
+ create mode 100644 wine/ps5/input/pw_wheel.h
+
+diff --git a/native/pw_wheel_ffb.c b/native/pw_wheel_ffb.c
+new file mode 100644
+index 0000000..3ce4cca
+--- /dev/null
++++ b/native/pw_wheel_ffb.c
+@@ -0,0 +1,270 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++#include "pw_wheel_ffb.h"
++
++#include <string.h>
++
++enum {
++    NO_END = 0xffff,
++    REFRESH_MS = 1000,          /* a held constant force is sent again this often, in case one was lost */
++    SLOT_CONSTANT = 0, SLOT_SPRING = 1, SLOT_DAMPER = 2,
++    OP_PLAY = 0x1, OP_STOP = 0x3, OP_UPDATE = 0xc,
++};
++
++static const double pi = 3.14159265358979323846;
++
++/* sin, without libm (the title links none): x folded into -pi/2..pi/2, then its Taylor series to
++ * x^11, within 1e-7 there, far finer than the wheel's 8-bit force. */
++static double sine(double x)
++{
++    double turns = x / (2.0 * pi);
++    x -= 2.0 * pi * (double)(long long)(turns + (turns >= 0 ? 0.5 : -0.5));   /* -pi..pi */
++    if (x > pi / 2) x = pi - x;
++    else if (x < -pi / 2) x = -pi - x;
++    double x2 = x * x;
++    return x * (1 - x2 / 6 * (1 - x2 / 20 * (1 - x2 / 42 * (1 - x2 / 72 * (1 - x2 / 110)))));
++}
++
++void pw_wheel_ffb_init(PwWheelFfb *ffb)
++{
++    memset(ffb, 0, sizeof(*ffb));
++    ffb->constant_level = 0x80;
++}
++
++static void send_command(PwWheelFfb *ffb, PwWheelFfbSend send, void *context, uint8_t b0, uint8_t b1, uint8_t b2,
++                         uint8_t b3, uint8_t b4, uint8_t b5, uint8_t b6)
++{
++    const uint8_t command[PW_WHEEL_FFB_COMMAND] = { b0, b1, b2, b3, b4, b5, b6 };
++    ffb->commands++;
++    send(context, command);
++}
++
++static int32_t clamp(int64_t value, int32_t low, int32_t high)
++{
++    return value < low ? low : value > high ? high : (int32_t)value;
++}
++
++/* The envelope over a magnitude (its size, the sign kept), at t ms into a play of duration ms. */
++static int32_t envelope(const PwWheelEffect *effect, int32_t magnitude, uint64_t t, uint32_t duration)
++{
++    int64_t size = magnitude < 0 ? -(int64_t)magnitude : magnitude, level = size;
++    if (effect->attack_time && t < effect->attack_time)
++        level = effect->attack_level + (size - effect->attack_level) * (int64_t)t / effect->attack_time;
++    else if (effect->fade_time && duration != NO_END && duration > effect->fade_time &&
++             t > duration - effect->fade_time)
++        level = effect->fade_level + (size - effect->fade_level) * (int64_t)(duration - t) / effect->fade_time;
++    if (level < 0) level = 0;
++    return (int32_t)(magnitude < 0 ? -level : level);
++}
++
++/* The force along the wheel (X) of a force in a direction: 9000 (east) all of it to the right,
++ * 27000 all of it to the left. A game that gave no direction meant the wheel's one axis. */
++static double along_wheel(const PwWheelEffect *effect)
++{
++    if (!effect->direction) return 1.0;
++    return sine(effect->direction * pi / 18000.0);
++}
++
++int32_t pw_wheel_ffb_effect_force(const PwWheelEffect *effect, uint64_t elapsed_ms, int *active)
++{
++    uint64_t t;
++    uint32_t duration = effect->duration;
++    double value;
++
++    *active = 0;
++    if (!effect->playing || elapsed_ms < effect->start_delay) return 0;
++    t = elapsed_ms - effect->start_delay;
++    if (duration != NO_END) {
++        if (!duration) return 0;
++        if (effect->loops != NO_END && t >= (uint64_t)duration * (effect->loops ? effect->loops : 1)) return 0;
++        t %= duration;
++    }
++    switch (effect->type) {
++    case PW_WHEEL_CONSTANT:
++        value = envelope(effect, effect->level, t, duration);
++        break;
++    case PW_WHEEL_RAMP: {
++        int64_t level = effect->level;
++        if (duration != NO_END) level += ((int64_t)effect->ramp_end - effect->level) * (int64_t)t / duration;
++        value = envelope(effect, (int32_t)level, t, duration);
++        break;
++    }
++    case PW_WHEEL_SINE: case PW_WHEEL_SQUARE_WAVE: case PW_WHEEL_TRIANGLE_WAVE:
++    case PW_WHEEL_SAW_UP: case PW_WHEEL_SAW_DOWN: {
++        uint32_t period = effect->period ? effect->period : 1;
++        double cycle = (double)(t % period) / period + effect->phase / 36000.0, wave;
++        if (cycle >= 1.0) cycle -= 1.0;
++        switch (effect->type) {
++        case PW_WHEEL_SINE: wave = sine(2.0 * pi * cycle); break;
++        case PW_WHEEL_SQUARE_WAVE: wave = cycle < 0.5 ? 1.0 : -1.0; break;
++        case PW_WHEEL_TRIANGLE_WAVE: wave = cycle < 0.25 ? 4.0 * cycle : cycle < 0.75 ? 2.0 - 4.0 * cycle : 4.0 * cycle - 4.0; break;
++        case PW_WHEEL_SAW_UP: wave = 2.0 * cycle - 1.0; break;
++        default: wave = 1.0 - 2.0 * cycle; break;
++        }
++        value = effect->offset + envelope(effect, effect->magnitude, t, duration) * wave;
++        break;
++    }
++    default:
++        return 0;
++    }
++    *active = 1;
++    return clamp((int64_t)(value * along_wheel(effect) * effect->gain_percent / 100.0), -32767, 32767);
++}
++
++/* new-lg4ff's SCALE_COEFF: a coefficient's size in so many bits. */
++static uint8_t scale_coefficient(int32_t value, int bits)
++{
++    int32_t size = value < 0 ? -value : value;
++    return (uint8_t)(clamp((int64_t)size * 2, 0, 0xffff) >> (16 - bits));
++}
++
++/* An 11-bit position on the wheel from a PID one (-32768..32767). */
++static int32_t position(int32_t value)
++{
++    return clamp(((int64_t)value + 0x8000) >> 5, 0, 0x7ff);
++}
++
++/* What the playing conditions of these types ask, scaled by their gains; 0 when none plays. */
++static int condition(const PwWheelForces *forces, const uint8_t *types, int type_count, PwWheelEffect *out)
++{
++    int found = 0;
++    int64_t positive = 0, negative = 0;
++    uint32_t positive_saturation = 0, negative_saturation = 0;
++
++    memset(out, 0, sizeof(*out));
++    for (int i = 1; i < PW_WHEEL_EFFECTS; i++) {
++        const PwWheelEffect *effect = forces->effects + i;
++        int match = 0;
++        for (int k = 0; k < type_count; k++) match |= effect->type == types[k];
++        if (!match || !effect->playing) continue;
++        if (!found) {
++            out->center = effect->center;
++            out->dead_band = effect->dead_band;
++        }
++        found = 1;
++        positive += (int64_t)effect->positive_coefficient * effect->gain_percent / 100;
++        negative += (int64_t)effect->negative_coefficient * effect->gain_percent / 100;
++        if (effect->positive_saturation > positive_saturation) positive_saturation = effect->positive_saturation;
++        if (effect->negative_saturation > negative_saturation) negative_saturation = effect->negative_saturation;
++    }
++    out->positive_coefficient = (int16_t)clamp(positive * forces->gain / 100, -32767, 32767);
++    out->negative_coefficient = (int16_t)clamp(negative * forces->gain / 100, -32767, 32767);
++    out->positive_saturation = (uint16_t)positive_saturation;
++    out->negative_saturation = (uint16_t)negative_saturation;
++    return found;
++}
++
++/* A slot's effect: played the first time, then updated when it changes, stopped when it ends. */
++static void slot(PwWheelFfb *ffb, PwWheelFfbSend send, void *context, int number, int want, const uint8_t *command,
++                 int *on, uint8_t *last)
++{
++    uint8_t base = (uint8_t)(0x10 << number);
++    if (!want) {
++        if (*on) send_command(ffb, send, context, base + OP_STOP, 0, 0, 0, 0, 0, 0);
++        *on = 0;
++        return;
++    }
++    if (*on && !memcmp(last, command + 1, PW_WHEEL_FFB_COMMAND - 1)) return;
++    send_command(ffb, send, context, (uint8_t)(base + (*on ? OP_UPDATE : OP_PLAY)), command[1], command[2], command[3],
++                 command[4], command[5], command[6]);
++    memcpy(last, command + 1, PW_WHEEL_FFB_COMMAND - 1);
++    *on = 1;
++}
++
++void pw_wheel_ffb_tick(PwWheelFfb *ffb, const PwWheelForces *forces, uint64_t now_ms, PwWheelFfbSend send,
++                       void *context)
++{
++    static const uint8_t springs[] = { PW_WHEEL_SPRING };
++    static const uint8_t dampers[] = { PW_WHEEL_DAMPER, PW_WHEEL_FRICTION, PW_WHEEL_INERTIA };
++    int64_t total = 0;
++    int any = 0;
++    PwWheelEffect c;
++    uint8_t command[PW_WHEEL_FFB_COMMAND];
++
++    if (!forces->used) return;
++    if (!ffb->taken) {
++        /* The game drives the wheel now: its own centring would fight the game's forces. */
++        send_command(ffb, send, context, 0xf5, 0, 0, 0, 0, 0, 0);
++        ffb->taken = 1;
++    }
++    for (int i = 1; i < PW_WHEEL_EFFECTS; i++) {
++        const PwWheelEffect *effect = forces->effects + i;
++        int active;
++        if (effect->plays != ffb->plays[i]) {
++            ffb->plays[i] = effect->plays;
++            ffb->started_ms[i] = now_ms;
++        }
++        if (!effect->playing || forces->paused) continue;
++        int32_t force = pw_wheel_ffb_effect_force(effect, now_ms - ffb->started_ms[i], &active);
++        if (active) {
++            total += force;
++            any = 1;
++        }
++    }
++    total = total * forces->gain / 100;
++    /* 0x80 is no force; above it the G29 turns left (Linux's lg4ff, DriveClub's), and a PID force
++     * to the right is positive: the level is 0x80 less the force. */
++    int32_t level = 0x80 - (int32_t)(clamp(total, -32767, 32767) * 127 / 32767);
++    if (!any || level == 0x80) {
++        if (ffb->constant_on) send_command(ffb, send, context, (0x10 << SLOT_CONSTANT) + OP_STOP, 0, 0, 0, 0, 0, 0);
++        ffb->constant_on = 0;
++        ffb->constant_level = 0x80;
++    } else if (!ffb->constant_on || level != ffb->constant_level || now_ms - ffb->constant_sent_ms >= REFRESH_MS) {
++        send_command(ffb, send, context, (uint8_t)((0x10 << SLOT_CONSTANT) + OP_PLAY), 0x08, (uint8_t)level, 0x80, 0, 0, 0);
++        ffb->constant_on = 1;
++        ffb->constant_level = (uint8_t)level;
++        ffb->constant_sent_ms = now_ms;
++    }
++
++    /* The spring: new-lg4ff's high-resolution spring, between d1 and d2 (the centre less and plus
++     * half the dead band), k1 to the left of them and k2 to the right. */
++    int want = !forces->paused && condition(forces, springs, 1, &c);
++    memset(command, 0, sizeof(command));
++    if (want) {
++        int32_t d1 = position(c.center - c.dead_band / 2), d2 = position(c.center + c.dead_band / 2);
++        int32_t k1 = c.negative_coefficient, k2 = c.positive_coefficient;
++        uint32_t clip = c.positive_saturation > c.negative_saturation ? c.positive_saturation : c.negative_saturation;
++        command[1] = 0x0b;
++        command[2] = (uint8_t)(d1 >> 3);
++        command[3] = (uint8_t)(d2 >> 3);
++        command[4] = (uint8_t)((scale_coefficient(k2, 4) << 4) + scale_coefficient(k1, 4));
++        command[5] = (uint8_t)(((d2 & 7) << 5) + ((d1 & 7) << 1) + ((k2 < 0) << 4) + (k1 < 0));
++        command[6] = (uint8_t)(clip >> 8);
++    }
++    slot(ffb, send, context, SLOT_SPRING, want, command, &ffb->spring_on, ffb->spring);
++
++    /* The damper, with friction and inertia: lg4ff's damper. */
++    want = !forces->paused && condition(forces, dampers, 3, &c);
++    memset(command, 0, sizeof(command));
++    if (want) {
++        int32_t k1 = c.negative_coefficient, k2 = c.positive_coefficient;
++        uint32_t clip = c.positive_saturation > c.negative_saturation ? c.positive_saturation : c.negative_saturation;
++        command[1] = 0x0c;
++        command[2] = scale_coefficient(k1, 4);
++        command[3] = k1 < 0;
++        command[4] = scale_coefficient(k2, 4);
++        command[5] = k2 < 0;
++        command[6] = (uint8_t)(clip >> 8);
++    }
++    slot(ffb, send, context, SLOT_DAMPER, want, command, &ffb->damper_on, ffb->damper);
++}
++
++void pw_wheel_ffb_range(uint16_t degrees, PwWheelFfbSend send, void *context)
++{
++    const uint8_t command[PW_WHEEL_FFB_COMMAND] = { 0xf8, 0x81, (uint8_t)degrees, (uint8_t)(degrees >> 8), 0, 0, 0 };
++    if (degrees < 40 || degrees > 900) return;
++    send(context, command);
++}
++
++void pw_wheel_ffb_release(PwWheelFfb *ffb, PwWheelFfbSend send, void *context)
++{
++    /* lg4ff's default centring at half strength: FE 0D a a b, then 14 to turn it on. */
++    const uint32_t magnitude = 0x8000;
++    uint32_t a = (0x0c * magnitude) >> 1, b = 0x80 * magnitude;
++
++    if (!ffb->taken && !ffb->constant_on && !ffb->spring_on && !ffb->damper_on) return;
++    send_command(ffb, send, context, 0xf3, 0, 0, 0, 0, 0, 0);
++    send_command(ffb, send, context, 0xfe, 0x0d, (uint8_t)(a / 0xaaaa), (uint8_t)(a / 0xaaaa), (uint8_t)(b / 0xaaaa), 0, 0);
++    send_command(ffb, send, context, 0x14, 0, 0, 0, 0, 0, 0);
++    ffb->taken = ffb->constant_on = ffb->spring_on = ffb->damper_on = 0;
++    ffb->constant_level = 0x80;
++}
+diff --git a/native/pw_wheel_ffb.h b/native/pw_wheel_ffb.h
+new file mode 100644
+index 0000000..0ac4905
+--- /dev/null
++++ b/native/pw_wheel_ffb.h
+@@ -0,0 +1,47 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/* A game's force feedback (the effects it made on Wine's G29, input/pw_wheel.h) played on a Logitech
++ * wheel with the wheel's own commands, as Linux's hid-lg4ff driver and its successor new-lg4ff play
++ * them on a G29: the wheel runs a spring and a damper itself (slots 1 and 2), and everything else
++ * (constant forces, ramps, periodic effects, with their envelopes) is summed here, every tick, into
++ * one constant force (slot 0). A G29 has no friction or inertia of its own: they join the damper.
++ *
++ * Each command is 7 bytes (lg4ff's); the caller sends them to the wheel (on the PS5, scePad's
++ * output report, as the console's own Logitech library does). No console headers: the host tests
++ * build it. */
++#ifndef PW_WHEEL_FFB_H
++#define PW_WHEEL_FFB_H
++
++#include <stdint.h>
++
++#include "../wine/ps5/input/pw_wheel.h"
++
++enum { PW_WHEEL_FFB_COMMAND = 7 };
++
++typedef void (*PwWheelFfbSend)(void *context, const uint8_t command[PW_WHEEL_FFB_COMMAND]);
++
++typedef struct PwWheelFfb {
++    uint32_t plays[PW_WHEEL_EFFECTS];       /* the plays counter last seen of each effect */
++    uint64_t started_ms[PW_WHEEL_EFFECTS];
++    int taken;                              /* the game made an effect: the wheel's centring is off */
++    int constant_on;
++    uint8_t constant_level;                 /* the last sent, 0x80 none */
++    uint64_t constant_sent_ms;
++    int spring_on, damper_on;
++    uint8_t spring[PW_WHEEL_FFB_COMMAND], damper[PW_WHEEL_FFB_COMMAND];
++    uint32_t commands;                      /* how many were sent */
++} PwWheelFfb;
++
++void pw_wheel_ffb_init(PwWheelFfb *ffb);
++/* Once a tick: what the game's effects ask for now, sent as the commands that changed. */
++void pw_wheel_ffb_tick(PwWheelFfb *ffb, const PwWheelForces *forces, uint64_t now_ms, PwWheelFfbSend send,
++                       void *context);
++/* The wheel's turn, lock to lock, in degrees (40..900): sent once the wheel opens. */
++void pw_wheel_ffb_range(uint16_t degrees, PwWheelFfbSend send, void *context);
++/* When the game ends: every force stops and the wheel centres itself again, as before. */
++void pw_wheel_ffb_release(PwWheelFfb *ffb, PwWheelFfbSend send, void *context);
++
++/* The parts, for the tests: one effect's force on the wheel at elapsed ms since it started
++ * (-32767..32767, + to the right), and 0 when it isn't playing then. */
++int32_t pw_wheel_ffb_effect_force(const PwWheelEffect *effect, uint64_t elapsed_ms, int *active);
++
++#endif
+diff --git a/native/pw_wheel_ps5.c b/native/pw_wheel_ps5.c
+index 93042a2..3d16b81 100644
+--- a/native/pw_wheel_ps5.c
++++ b/native/pw_wheel_ps5.c
+@@ -1,4 +1,5 @@
+ /* SPDX-License-Identifier: LGPL-2.1-or-later */
++#define _POSIX_C_SOURCE 200809L
+ #include "pw_wheel_ps5.h"
+ #include "pw_pad_ps5.h"
+ #include "pw_diagnostics.h"
+@@ -6,6 +7,7 @@
+ #include <stddef.h>
+ #include <stdio.h>
+ #include <string.h>
++#include <time.h>
+ 
+ _Static_assert(sizeof(PwWheelPs5Info) == 28, "ScePadControllerInformation ABI");
+ _Static_assert(offsetof(PwWheelPs5Info, device_class) == 16, "its device class");
+@@ -24,6 +26,12 @@ extern int scePadClose(int32_t);
+ extern int scePadGetControllerInformation(int32_t, PwWheelPs5Info *) __attribute__((weak));
+ extern int scePadDeviceClassParseData(int32_t, const PwPadPs5Data *, PwWheelPs5Data *) __attribute__((weak));
+ extern int scePadDeviceClassGetExtendedInformation(int32_t, PwWheelPs5Extended *) __attribute__((weak));
++/* The report a title sends a wheel: the console's Logitech library (GT Sport's logiWheel) sends
++ * the wheel's own 7-byte commands this way, as report 0x30 with the report id first. */
++extern int scePadOutputReport(int32_t, int32_t, const uint8_t *, int32_t) __attribute__((weak));
++extern int scePadInit(void);
++extern int sceUserServiceInitialize(const void *);
++extern int sceUserServiceGetForegroundUser(int32_t *);
+ enum { MISSING = (int)0x80020002 };   /* this file's answer for a call the system doesn't have */
+ 
+ static int controller_information(int32_t handle, PwWheelPs5Info *info)
+@@ -55,8 +63,19 @@ void pw_wheel_ps5_init(PwWheelPs5 *wheel)
+     memset(wheel, 0, sizeof(*wheel));
+     wheel->handle = -1;
+     wheel->user_id = -1;
++    pw_wheel_ffb_init(&wheel->ffb);
+ }
+ 
++/* The DualSense's buttons as the G29's (the wheel's face buttons, paddles, R2/L2, Share, Options,
++ * R3/L3 and PS come as a DualSense's from the console). */
++static const struct { uint32_t ps, g29; } g29_buttons[] = {
++    { 0x4000u, PW_WHEEL_CROSS }, { 0x8000u, PW_WHEEL_SQUARE }, { 0x2000u, PW_WHEEL_CIRCLE },
++    { 0x1000u, PW_WHEEL_TRIANGLE }, { 0x800u, PW_WHEEL_RIGHT_PADDLE }, { 0x400u, PW_WHEEL_LEFT_PADDLE },
++    { 0x200u, PW_WHEEL_R2 }, { 0x100u, PW_WHEEL_L2 }, { 0x1u, PW_WHEEL_SHARE }, { 0x8u, PW_WHEEL_OPTIONS },
++    { 0x4u, PW_WHEEL_R3 }, { 0x2u, PW_WHEEL_L3 }, { 0x10000u, PW_WHEEL_PS },
++};
++enum { DPAD = 0xf0u, TOUCH_PAD = 0x100000u };
++
+ static void hex(const uint8_t *data, size_t size, char *out)
+ {
+     for (size_t i = 0; i < size; i++) snprintf(out + 2 * i, 3, "%02x", data[i]);
+@@ -90,6 +109,7 @@ static void try_open(PwWheelPs5 *wheel, int32_t user_id, uint64_t now_ms)
+     wheel->handle = handle;
+     wheel->user_id = user_id;
+     wheel->is_wheel = info_rc == 0 && info.device_class == PW_WHEEL_PS5_CLASS_STEERING_WHEEL;
++    if (extended_rc == 0) wheel->max_angle = extended.max_angle;
+ }
+ 
+ static void log_values(PwWheelPs5 *wheel, const PwPadPs5Data *raw, uint64_t now_ms)
+@@ -151,6 +171,16 @@ int pw_wheel_ps5_poll(PwWheelPs5 *wheel, int32_t user_id, uint64_t now_ms)
+     }
+     wheel->reads++;
+     wheel->buttons = raw.buttons;
++    {
++        uint32_t known = DPAD | TOUCH_PAD;
++        for (size_t i = 0; i < sizeof(g29_buttons) / sizeof(g29_buttons[0]); i++) known |= g29_buttons[i].ps;
++        uint32_t unknown = raw.buttons & ~known & ~wheel->unknown_logged;
++        if (unknown) {
++            wheel->unknown_logged |= unknown;
++            pw_diagnostics_log("PW_WINE64 wheel button %#x has no G29 button yet (ext=%02x%02x%02x%02x)", (unsigned)unknown,
++                               raw.extension[0], raw.extension[1], raw.extension[2], raw.extension[3]);
++        }
++    }
+     memset(&wheel->data, 0, sizeof(wheel->data));
+     wheel->parse_rc = parse_data(wheel->handle, &raw, &wheel->data);
+     log_values(wheel, &raw, now_ms);
+@@ -176,8 +206,119 @@ void pw_wheel_ps5_xinput(const PwWheelPs5 *wheel, PwWinePad *pad)
+     pad->left_trigger = trigger(wheel->data.brake);
+ }
+ 
++int pw_wheel_ps5_probe(PwWheelPs5 *wheel)
++{
++    int32_t user = -1;
++
++    (void)sceUserServiceInitialize(NULL);   /* already done is fine */
++    if (sceUserServiceGetForegroundUser(&user) || user < 0) {
++        pw_diagnostics_log("PW_WINE64 wheel probe: no foreground user");
++        return 0;
++    }
++    (void)scePadInit();
++    try_open(wheel, user, 0);
++    wheel->next_try_ms = 0;
++    if (wheel->handle < 0) return 0;
++    /* A wheel just opened may read as connected only after a few reads. */
++    for (int i = 0; i < 10 && !(wheel->connected && wheel->parse_rc == 0 && wheel->data.data_valid); i++) {
++        if (pw_wheel_ps5_poll(wheel, user, 0)) break;
++        struct timespec pause = { 0, 50 * 1000 * 1000 };
++        (void)nanosleep(&pause, NULL);
++    }
++    int found = wheel->connected && (wheel->is_wheel || (wheel->parse_rc == 0 && wheel->data.data_valid));
++    pw_diagnostics_log("PW_WINE64 wheel probe user=%d handle=%d connected=%d class6=%d parse_rc=%#x valid=%u: %s",
++                       (int)user, (int)wheel->handle, wheel->connected, wheel->is_wheel, (unsigned)wheel->parse_rc,
++                       (unsigned)wheel->data.data_valid, found ? "the game finds a Logitech G29" : "no wheel");
++    if (!found) {
++        (void)scePadClose(wheel->handle);
++        wheel->handle = -1;
++        wheel->connected = wheel->is_wheel = 0;
++        wheel->tries = 0;
++    }
++    return found;
++}
++
++int pw_wheel_ps5_state(const PwWheelPs5 *wheel, PwWheelState *state)
++{
++    static const uint8_t hats[16] = {
++        /* the D-pad's bits (up 1, right 2, down 4, left 8) as a hat */
++        PW_WHEEL_HAT_NONE, 0, 2, 1, 4, PW_WHEEL_HAT_NONE, 3, 2, 6, 7, PW_WHEEL_HAT_NONE, 0, 5, 6, 4, PW_WHEEL_HAT_NONE,
++    };
++    const PwWheelPs5Data *d = &wheel->data;
++
++    memset(state, 0, sizeof(*state));
++    state->steering = 32768;
++    state->hat = PW_WHEEL_HAT_NONE;
++    if (!wheel->connected || wheel->parse_rc != 0 || !d->data_valid) return 0;
++    state->connected = 1;
++    state->steering = d->steering;
++    state->accelerator = d->accelerator;
++    state->brake = d->brake;
++    state->clutch = d->clutch;
++    for (size_t i = 0; i < sizeof(g29_buttons) / sizeof(g29_buttons[0]); i++)
++        if (wheel->buttons & g29_buttons[i].ps) state->buttons |= g29_buttons[i].g29;
++    /* The shifter (Driving Force Shifter): gears 1 to 6 one bit each, reverse 0x80 (DriveClub's). */
++    for (int gear = 0; gear < 6; gear++)
++        if (d->gear & (1u << gear)) state->buttons |= PW_WHEEL_GEAR_1 << gear;
++    if (d->gear & 0x80) state->buttons |= PW_WHEEL_REVERSE;
++    state->hat = hats[(wheel->buttons & DPAD) >> 4];
++    state->range = wheel->max_angle;
++    return 1;
++}
++
++static void send_command(void *context, const uint8_t command[PW_WHEEL_FFB_COMMAND])
++{
++    PwWheelPs5 *wheel = context;
++    uint8_t report[9] = { 0x30 };
++    int rc;
++
++    if (wheel->handle < 0 || !scePadOutputReport) return;
++    if (wheel->output_failures >= 20) return;   /* the console takes none: stop asking */
++    memcpy(report + 1, command, PW_WHEEL_FFB_COMMAND);
++    int length = wheel->output_length ? wheel->output_length : 9;
++    rc = scePadOutputReport(wheel->handle, 0x30, report, length);
++    if (rc < 0 && !wheel->output_length) {
++        int retry = scePadOutputReport(wheel->handle, 0x30, report, 8);
++        pw_diagnostics_log("PW_WINE64 wheel output report length=9 rc=%#x, length=8 rc=%#x", (unsigned)rc, (unsigned)retry);
++        if (retry >= 0) {
++            wheel->output_length = 8;
++            rc = retry;
++        }
++    }
++    if (rc >= 0) {
++        if (!wheel->output_length) {
++            wheel->output_length = length;
++            pw_diagnostics_log("PW_WINE64 wheel force feedback: output report length=%d rc=%#x first=%02x%02x%02x%02x",
++                               length, (unsigned)rc, command[0], command[1], command[2], command[3]);
++        }
++        wheel->output_sent++;
++        return;
++    }
++    if (++wheel->output_failures <= 5)
++        pw_diagnostics_log("PW_WINE64 wheel output report rc=%#x command=%02x%02x%02x%02x%02x%02x%02x%s", (unsigned)rc,
++                           command[0], command[1], command[2], command[3], command[4], command[5], command[6],
++                           wheel->output_failures == 5 ? " (more not logged)" : "");
++}
++
++void pw_wheel_ps5_forces(PwWheelPs5 *wheel, const PwWheelForces *forces, uint64_t now_ms)
++{
++    if (wheel->handle < 0 || !wheel->connected) return;
++    if (!scePadOutputReport) {
++        if (!wheel->output_failures++)
++            pw_diagnostics_log("PW_WINE64 wheel force feedback: the system has no scePadOutputReport");
++        return;
++    }
++    if (!wheel->range_sent) {
++        /* The wheel turns as far as the console says it does (900 degrees for a G29). */
++        pw_wheel_ffb_range(wheel->max_angle >= 40 && wheel->max_angle <= 900 ? wheel->max_angle : 900, send_command, wheel);
++        wheel->range_sent = 1;
++    }
++    if (forces) pw_wheel_ffb_tick(&wheel->ffb, forces, now_ms, send_command, wheel);
++}
++
+ void pw_wheel_ps5_close(PwWheelPs5 *wheel)
+ {
++    if (wheel->handle >= 0 && scePadOutputReport) pw_wheel_ffb_release(&wheel->ffb, send_command, wheel);
+     if (wheel->handle >= 0) (void)scePadClose(wheel->handle);
+     wheel->handle = -1;
+     wheel->connected = 0;
+diff --git a/native/pw_wheel_ps5.h b/native/pw_wheel_ps5.h
+index a9a7cb9..1cea0fa 100644
+--- a/native/pw_wheel_ps5.h
++++ b/native/pw_wheel_ps5.h
+@@ -1,7 +1,10 @@
+ /* SPDX-License-Identifier: LGPL-2.1-or-later */
+ /* A racing wheel on the PS5 (a Logitech G29 or G923 PlayStation edition, a Thrustmaster T300...),
+- * given to the game as its XInput controller: the wheel on the left stick, the accelerator on the
+- * right trigger, the brake on the left trigger, and the wheel's buttons as a pad's.
++ * given to the game two ways: as the Logitech G29 a PC finds (Wine's xinput makes it, patch 1110,
++ * when the wheel is connected as the game starts: PW_WHEEL=1), with its axes, buttons, shifter and
++ * force feedback, which the game's effects come back from and play on the wheel (pw_wheel_ffb.c);
++ * and over the game's XInput controller, for a game that reads only XInput: the wheel on the left
++ * stick, the accelerator on the right trigger, the brake on the left one, its buttons as a pad's.
+  *
+  * The console doesn't hand a wheel over as a standard pad: a title opens it on the special port
+  * (scePadOpen's port type 2) and the console says it is one with its device class (6, a steering
+@@ -14,7 +17,8 @@
+ 
+ #include <stdint.h>
+ 
+-#include "pw_wine_sink.h"
++#include "../wine/ps5/pw_wine_sink.h"
++#include "pw_wheel_ffb.h"
+ 
+ enum { PW_WHEEL_PS5_PORT_SPECIAL = 2, PW_WHEEL_PS5_CLASS_STEERING_WHEEL = 6 };
+ 
+@@ -61,15 +65,30 @@ typedef struct PwWheelPs5 {
+     PwWheelPs5Data logged;
+     uint32_t logged_buttons;
+     uint32_t reads;
++    uint16_t max_angle;             /* the console's answer, 0 if none */
++    uint32_t unknown_logged;        /* buttons with no G29 button, logged once each */
++    PwWheelFfb ffb;
++    int range_sent;
++    int output_length;              /* the output report's length that works (9, else 8); 0 not known */
++    int output_failures;
++    uint32_t output_sent;
+ } PwWheelPs5;
+ 
+ void pw_wheel_ps5_init(PwWheelPs5 *wheel);
++/* Before Wine starts: 1 when a wheel answers on the foreground user's special port now (it stays
++ * open), so the game finds a G29. */
++int pw_wheel_ps5_probe(PwWheelPs5 *wheel);
++/* The wheel as the G29's state for Wine (the sink's pw_wine_set_wheel); 0 when it isn't read. */
++int pw_wheel_ps5_state(const PwWheelPs5 *wheel, PwWheelState *state);
++/* Once a tick: the game's force feedback (the sink's newest PwWheelForces) on the wheel. */
++void pw_wheel_ps5_forces(PwWheelPs5 *wheel, const PwWheelForces *forces, uint64_t now_ms);
+ /* Once a tick: opens the special port for user (again every few seconds while nothing answers
+  * there) and reads it. 1 when a wheel is connected and read. */
+ int pw_wheel_ps5_poll(PwWheelPs5 *wheel, int32_t user_id, uint64_t now_ms);
+ /* The wheel put over the game's XInput controller (the DualSense's, when one is connected:
+  * its buttons stay, and the wheel's are added). */
+ void pw_wheel_ps5_xinput(const PwWheelPs5 *wheel, PwWinePad *pad);
++/* The wheel's own centring back, and the port closed. */
+ void pw_wheel_ps5_close(PwWheelPs5 *wheel);
+ 
+ #endif
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index 8f5a6f1..19165b0 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -986,11 +986,20 @@ static void close_title_to_home(const char *reason)
+  * screen (close_title_to_home: the console ends the process). */
+ static void load_catalog(void);
+ 
++/* The racing wheel, so the game's forces stop and its own centring comes back as the title ends. */
++static PwWheelPs5 *exit_wheel;
++
+ static void on_exit_report(void)
+ {
+ #ifdef PW_PC5
+     pc5_children_stop("wine-exit");
+ #endif
++    if (exit_wheel) {
++        if (exit_wheel->output_sent)
++            PS5LOG_LOG("PW_WINE64 wheel force feedback: %u reports sent", (unsigned)exit_wheel->output_sent);
++        pw_wheel_ps5_close(exit_wheel);
++        exit_wheel = NULL;
++    }
+     if (held_input) {
+         char held[256];
+         pw_wine_held_names(held_input, held_buttons, held_touch, held, sizeof(held));
+@@ -1847,7 +1856,7 @@ int main(int argc, char **argv)
+     enum { PC5_FIXED_ENV = 0 };
+ #endif
+     enum { WINE64_FIXED_ENV_COUNT = 7 + PC5_FIXED_ENV,
+-           WINE64_PROFILE_ENV_CAPACITY = 5 + PW_GAME_GRAPHICS_ENV_MAX + PW_GAME_RUNTIME_ENV_MAX + PW_GAME_CPU_ENV_MAX +
++           WINE64_PROFILE_ENV_CAPACITY = 6 + PW_GAME_GRAPHICS_ENV_MAX + PW_GAME_RUNTIME_ENV_MAX + PW_GAME_CPU_ENV_MAX +
+                                          PW_GAME_CLOCK_ENV_MAX + PW_GAME_DEBUG_ENV_MAX };
+     static PwWineStartEnv extra[WINE64_FIXED_ENV_COUNT + WINE64_PROFILE_ENV_CAPACITY] = {
+         { "WINEDEBUG", PW_WINE64_DEBUG },
+@@ -1873,7 +1882,7 @@ int main(int argc, char **argv)
+          * every game (Intel's article on the OpenSSL SHA crash). */
+         { "OPENSSL_ia32cap", ":~0x20000000" },
+ #endif
+-        { NULL, NULL }, { NULL, NULL }, { NULL, NULL }, { NULL, NULL }, /* profile-specific environment */
++        { NULL, NULL }, { NULL, NULL }, { NULL, NULL }, { NULL, NULL }, { NULL, NULL }, /* profile-specific environment */
+     };
+     _Static_assert(sizeof(extra) / sizeof(extra[0]) ==
+                    WINE64_FIXED_ENV_COUNT + WINE64_PROFILE_ENV_CAPACITY,
+@@ -1914,6 +1923,11 @@ int main(int argc, char **argv)
+     uint64_t vibrations = 0;
+     void (*set_dualsense)(const PwDualSenseState *) = NULL;
+     int (*dualsense_output)(PwDualSenseOutput *) = NULL;
++    /* A racing wheel connected as the game starts: the G29 Wine makes, and its force feedback. */
++    void (*set_wheel)(const PwWheelState *) = NULL;
++    int (*wheel_forces)(PwWheelForces *) = NULL;
++    static PwWheelForces forces;
++    int wheel_probed = 0;
+     uint64_t dualsense_outputs = 0;
+     void (*set_pad_at)(uint32_t, const PwWinePad *) = NULL;
+     int (*rumble_at)(uint32_t, uint32_t *, uint32_t *) = NULL;
+@@ -2059,6 +2073,13 @@ int main(int argc, char **argv)
+          * (patch 0475), which ntdll loads it for at the start (0476). */
+         else if (game_input.mode == PW_GAME_INPUT_DUALSENSE)
+             extra[config.extra_env_count++] = (PwWineStartEnv){ "PW_DUALSENSE", "1" };
++        /* A racing wheel on the special port now: the game finds a Logitech G29 too, with force
++         * feedback (Wine patch 1110). A keyboard game has no controller. */
++        if (game_input.mode != PW_GAME_INPUT_KEYBOARD && pw_wheel_ps5_probe(&wheel)) {
++            extra[config.extra_env_count++] = (PwWineStartEnv){ "PW_WHEEL", "1" };
++            wheel_probed = 1;
++            exit_wheel = &wheel;
++        }
+         /* [runtime]: opt-in runtime settings for this game. */
+         {
+             PwGameEnv runtime_env[PW_GAME_RUNTIME_ENV_MAX];
+@@ -2215,6 +2236,15 @@ int main(int argc, char **argv)
+             dualsense_output = (int (*)(PwDualSenseOutput *))
+                 (uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_dualsense_output");
+         }
++        if (wheel_probed) {
++            set_wheel = (void (*)(const PwWheelState *))(uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_set_wheel");
++            wheel_forces = (int (*)(PwWheelForces *))(uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_wheel_forces");
++            PS5LOG_LOG("PW_WINE64 wheel set_wheel=%d forces=%d", set_wheel != NULL, wheel_forces != NULL);
++            if (set_wheel) {
++                PwWheelState state;
++                set_wheel(pw_wheel_ps5_state(&wheel, &state) ? &state : NULL);
++            }
++        }
+         /* Players 2 to 4, in xinput and dualsense modes: other signed-in
+          * users' controllers, as XInput controllers 1 to 3 (patch 0926). A
+          * keyboard game stays one player, so it doesn't take player 2's
+@@ -2449,6 +2479,19 @@ int main(int argc, char **argv)
+ #endif
+             if (pad_read || scripted || wheel_read) set_pad(connected ? &state : NULL);
+         }
++        /* The G29 Wine shows the game: the wheel's state, and the game's forces played on it. */
++        if (set_wheel) {
++            PwWheelState state;
++            int read_now = wheel_read;
++            if (!set_pad && pad_status == PW_OK) read_now = pw_wheel_ps5_poll(&wheel, pad.user_id, now / 1000000u);
++            /* a tick with no new read keeps the state: the game sees it go only when it does */
++            if (read_now && pw_wheel_ps5_state(&wheel, &state)) set_wheel(&state);
++            else if (!wheel.connected) set_wheel(NULL);
++        }
++        if (wheel_forces) {
++            (void)wheel_forces(&forces);   /* the newest; the effects run on the wheel's time every tick */
++            pw_wheel_ps5_forces(&wheel, &forces, now / 1000000u);
++        }
+         /* dualsense mode: the controller as the game's DualSense, and what
+          * the game sent it back. */
+         if (set_dualsense && pad_read) {
+diff --git a/tools/build_host_wine.sh b/tools/build_host_wine.sh
+index cb168fc..d3f796b 100755
+--- a/tools/build_host_wine.sh
++++ b/tools/build_host_wine.sh
+@@ -77,6 +77,8 @@ cp "$root/wine/ps5/time/pw_qpc_clock.h" "$prepared/dlls/ntdll/pw_qpc_clock.h" ||
+     fail "cannot stage shared-clock ABI"
+ cp "$root/wine/ps5/input/pw_key_shared.h" "$prepared/dlls/win32u/pw_key_shared.h" ||
+     fail "cannot stage shared-input ABI"
++cp "$root/wine/ps5/input/pw_wheel.h" "$prepared/dlls/xinput1_3/pw_wheel.h" ||
++    fail "cannot stage the wheel's ABI"
+ cp "$root/wine/ps5/input/pw_dualsense.h" "$prepared/dlls/xinput1_3/pw_dualsense.h" ||
+     fail "cannot stage the DualSense's reports"
+ mkdir -p "$tree"
+diff --git a/tools/build_native.sh b/tools/build_native.sh
+index c977eb5..f27c168 100755
+--- a/tools/build_native.sh
++++ b/tools/build_native.sh
+@@ -176,7 +176,7 @@ common=(-DPW_BUILD_ID=\""$build_id"\" -O2 -Wall -Wextra -Werror -ffunction-secti
+         -DPW_TITLE_ID=\""$title_id"\" ${extra_cflags[@]+"${extra_cflags[@]}"})
+ 
+ sources=(
+-    native/wine64_main.c native/pw_diagnostics.c native/pw_audio_ps5.c native/pw_pad_ps5.c native/pw_wheel_ps5.c native/pw_players_ps5.c native/pw_agc_ps5.c
++    native/wine64_main.c native/pw_diagnostics.c native/pw_audio_ps5.c native/pw_pad_ps5.c native/pw_wheel_ps5.c native/pw_wheel_ffb.c native/pw_players_ps5.c native/pw_agc_ps5.c
+     native/pw_agc_submit_lifecycle.c native/pw_videoout_ps5.c native/pw_data_mount.c
+     native/pw_lapy_elevation.c
+     native/pw_wine_display.c native/pw_wine_library.c native/pw_hid_ps5.c native/pw_wine_prefix.c
+diff --git a/tools/build_wine_ps5.sh b/tools/build_wine_ps5.sh
+index 652173e..65937af 100755
+--- a/tools/build_wine_ps5.sh
++++ b/tools/build_wine_ps5.sh
+@@ -294,6 +294,9 @@ cp "$root/wine/ps5/input/pw_key_shared.h" "$prepared/dlls/win32u/pw_key_shared.h
+ # The DualSense's reports, which xinput's Unix library makes (patch 0475).
+ cp "$root/wine/ps5/input/pw_dualsense.h" "$prepared/dlls/xinput1_3/pw_dualsense.h" ||
+     fail "cannot stage the DualSense's reports"
++# A racing wheel's state and force feedback, which xinput's G29 reads and writes (patch 1110).
++cp "$root/wine/ps5/input/pw_wheel.h" "$prepared/dlls/xinput1_3/pw_wheel.h" ||
++    fail "cannot stage the wheel's ABI"
+ mkdir -p "$tree"
+ rsync -rlc --delete --exclude=/.git "$prepared/" "$tree/" || fail "cannot update $tree"
+ rm -rf "$prepared"
+@@ -459,6 +462,7 @@ if [ "$prx_status" = 0 ]; then
+         pw_wine_set_pad pw_wine_rumble pw_wine_pad pw_wine_set_rumble \
+         pw_wine_set_pad_at pw_wine_rumble_at pw_wine_pad_at pw_wine_set_rumble_at \
+         pw_wine_set_dualsense pw_wine_dualsense_output pw_wine_dualsense pw_wine_dualsense_report pw_wine_pad_changes \
++        pw_wine_set_wheel pw_wine_wheel_forces pw_wine_wheel pw_wine_set_wheel_forces \
+         pw_wine_set_audio_sink pw_wine_audio_available pw_wine_audio_output \
+         __wine_virtual_stats __wine_virtual_fault_top __wine_ps5_set_output_sink __wine_ps5_memory_stats pw_cwd_set \
+         __wine_ps5_set_segv_hook __wine_ps5_set_segv_unresolved_hook pw_wine_set_display_release pw_wine_release_display \
+@@ -562,7 +566,15 @@ if [ "$prx_status" = 0 ]; then
+         -D_REENTRANT -I"$tree/dlls/xinput1_3" -I"$build/include" -I"$tree/include" \
+         -c "$tree/dlls/xinput1_3/unixlib.c" -o "$prx/obj/xinput_unixlib.o" ||
+         fail "cannot compile xinput's unixlib.c"
+-    link_prx xinput1_3 - "$prx/obj/xinput_unixlib.o $prx/obj/xinput_desc.o" "$prx/ntdll.shared.elf"
++    # The racing wheel's G29 (patch 1110): its HID side, and winebus.sys's hid.c it builds on.
++    for wheel_source in wheel_unix wheel_hid; do
++        "$sdk/bin/prospero-clang" -std=gnu11 -O2 -Wall -Werror -fPIC -D__WINESRC__ -DWINE_UNIX_LIB \
++            -D_REENTRANT -I"$tree/dlls/xinput1_3" -I"$build/include" -I"$tree/include" \
++            -c "$tree/dlls/xinput1_3/$wheel_source.c" -o "$prx/obj/xinput_$wheel_source.o" ||
++            fail "cannot compile xinput's $wheel_source.c"
++    done
++    link_prx xinput1_3 - "$prx/obj/xinput_unixlib.o $prx/obj/xinput_wheel_unix.o $prx/obj/xinput_wheel_hid.o $prx/obj/xinput_desc.o" \
++        "$prx/ntdll.shared.elf"
+     # Wine's Vulkan Unix side: it calls into ntdll and into win32u's Vulkan
+     # driver (__wine_get_vulkan_driver).
+     link_prx winevulkan dlls/winevulkan/winevulkan.so "$prx/obj/winevulkan_desc.o" \
+diff --git a/wine/patches/1110-xinput1-3-ps5-racing-wheel-as-logitech-g29.patch b/wine/patches/1110-xinput1-3-ps5-racing-wheel-as-logitech-g29.patch
+new file mode 100644
+index 0000000..b094f2b
+--- /dev/null
++++ b/wine/patches/1110-xinput1-3-ps5-racing-wheel-as-logitech-g29.patch
+@@ -0,0 +1,1474 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Thu, 17 Dec 2026 16:41:47 +0000
++Subject: [PATCH] xinput1_3: PS5: a racing wheel as a Logitech G29, with force
++ feedback.
++
++PW_WHEEL=1, which the title sets when a wheel is connected as the game
++starts: ntdll loads xinput1_3 at the start, and xinput makes the wheel a game
++finds through SetupAPI, HID, DirectInput and raw input as a Logitech G29
++Driving Force (046d:c24f), answering its I/O as dualsense.c does. Its HID side
++is winebus.sys's hid.c (built here as wheel_hid.c), as for a wheel on Linux:
++the wheel on X, the pedals on Y, Z and Rz, a hat, 25 buttons and the HID PID
++force feedback interface DirectInput drives. The effects a game makes are
++kept as the title's PwWheelForces (pw_wheel.h), which the title plays on the
++PS5's wheel.
++---
++ dlls/ntdll/loader.c            |   8 +-
++ dlls/xinput1_3/Makefile.in     |   5 +-
++ dlls/xinput1_3/dualsense.h     |   3 +
++ dlls/xinput1_3/main.c          |   2 +
++ dlls/xinput1_3/unixlib.c       |   8 +
++ dlls/xinput1_3/unixlib.h       |   5 +
++ dlls/xinput1_3/wheel.c         | 858 +++++++++++++++++++++++++++++++++
++ dlls/xinput1_3/wheel_hid.c     |  28 ++
++ dlls/xinput1_3/wheel_unix.c    | 349 ++++++++++++++
++ dlls/xinput1_3/wheel_unixlib.h |  64 +++
++ 10 files changed, 1327 insertions(+), 3 deletions(-)
++ create mode 100644 dlls/xinput1_3/wheel.c
++ create mode 100644 dlls/xinput1_3/wheel_hid.c
++ create mode 100644 dlls/xinput1_3/wheel_unix.c
++ create mode 100644 dlls/xinput1_3/wheel_unixlib.h
++
++diff --git a/dlls/ntdll/loader.c b/dlls/ntdll/loader.c
++index fdcaaa6..a926475 100644
++--- a/dlls/ntdll/loader.c
+++++ b/dlls/ntdll/loader.c
++@@ -4503,7 +4503,7 @@ static void init_wow64( CONTEXT *context )
++  * directory: a game's own xinput1_3.dll has no DualSense. */
++ static void load_dualsense(void)
++ {
++-    static const WCHAR variable[] = L"PW_DUALSENSE", pad[] = L"PW_RAWINPUT_PAD";
+++    static const WCHAR variable[] = L"PW_DUALSENSE", pad[] = L"PW_RAWINPUT_PAD", wheel[] = L"PW_WHEEL";
++     WCHAR value[2], path[MAX_PATH];
++     UNICODE_STRING name;
++     HMODULE module;
++@@ -4519,7 +4519,11 @@ static void load_dualsense(void)
++     if ((RtlQueryEnvironmentVariable( NULL, variable, wcslen( variable ), value, ARRAY_SIZE(value), &len ) ||
++          len != 1 || (value[0] != '1' && value[0] != '2')) &&
++         (RtlQueryEnvironmentVariable( NULL, pad, wcslen( pad ), value, ARRAY_SIZE(value), &len ) ||
++-         len != 1 || value[0] != '2'))
+++         len != 1 || value[0] != '2') &&
+++        /* PW_WHEEL=1: a racing wheel was connected as the game started, which xinput makes a
+++         * Logitech G29 for (its wheel.c), before the game looks for controllers. */
+++        (RtlQueryEnvironmentVariable( NULL, wheel, wcslen( wheel ), value, ARRAY_SIZE(value), &len ) ||
+++         len != 1 || value[0] != '1'))
++         return;
++     wcscpy( path, system_dir );
++     wcscat( path, L"xinput1_3.dll" );
++diff --git a/dlls/xinput1_3/Makefile.in b/dlls/xinput1_3/Makefile.in
++index 17bec9c..9897989 100644
++--- a/dlls/xinput1_3/Makefile.in
+++++ b/dlls/xinput1_3/Makefile.in
++@@ -11,4 +11,7 @@ SOURCES = \
++ 	dualsense.c \
++ 	dualsense_hid.c \
++ 	main.c \
++-	unixlib.c
+++	unixlib.c \
+++	wheel.c \
+++	wheel_hid.c \
+++	wheel_unix.c
++diff --git a/dlls/xinput1_3/dualsense.h b/dlls/xinput1_3/dualsense.h
++index 861ca40..2fc95bb 100644
++--- a/dlls/xinput1_3/dualsense.h
+++++ b/dlls/xinput1_3/dualsense.h
++@@ -27,5 +27,8 @@
++ extern void dualsense_start(void);
++ /* At process detach: the DualSense's registry keys go. */
++ extern void dualsense_stop(void);
+++/* The same for a racing wheel (PW_WHEEL=1): a Logitech G29 (wheel.c). */
+++extern void wheel_start(void);
+++extern void wheel_stop(void);
++ 
++ #endif /* __WINE_XINPUT_DUALSENSE_H */
++diff --git a/dlls/xinput1_3/main.c b/dlls/xinput1_3/main.c
++index 33ff04f..669dfe9 100644
++--- a/dlls/xinput1_3/main.c
+++++ b/dlls/xinput1_3/main.c
++@@ -885,11 +885,13 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
++         /* dualsense mode in a PS5 title: the controller is a DualSense,
++          * which this xinput makes for the game (dualsense.c) */
++         dualsense_start();
+++        wheel_start();
++ #endif
++         break;
++ #ifdef PW_DUALSENSE_HOST
++     case DLL_PROCESS_DETACH:
++         dualsense_stop();
+++        wheel_stop();
++         break;
++ #endif
++     }
++diff --git a/dlls/xinput1_3/unixlib.c b/dlls/xinput1_3/unixlib.c
++index c362495..bdfa4c4 100644
++--- a/dlls/xinput1_3/unixlib.c
+++++ b/dlls/xinput1_3/unixlib.c
++@@ -164,6 +164,10 @@ const unixlib_entry_t __wine_unix_call_funcs[] =
++     dualsense_output,
++     pad_state_at,
++     pad_rumble_at,
+++    wheel_init,
+++    wheel_descriptor,
+++    wheel_input,
+++    wheel_report,
++ };
++ 
++ C_ASSERT( ARRAYSIZE(__wine_unix_call_funcs) == unix_funcs_count );
++@@ -182,6 +186,10 @@ const unixlib_entry_t __wine_unix_call_wow64_funcs[] =
++     dualsense_output,
++     pad_state_at,
++     pad_rumble_at,
+++    wheel_init,
+++    wheel_descriptor,
+++    wheel_input,
+++    wheel_report,
++ };
++ 
++ C_ASSERT( ARRAYSIZE(__wine_unix_call_wow64_funcs) == unix_funcs_count );
++diff --git a/dlls/xinput1_3/unixlib.h b/dlls/xinput1_3/unixlib.h
++index 9499e21..bcfc2ea 100644
++--- a/dlls/xinput1_3/unixlib.h
+++++ b/dlls/xinput1_3/unixlib.h
++@@ -22,6 +22,7 @@
++ #define __WINE_XINPUT_UNIXLIB_H
++ 
++ #include "wine/unixlib.h"
+++#include "wheel_unixlib.h"
++ 
++ /* The layout of PwWinePad in the title's sink. It holds no pointers, so
++  * both sides of WoW64 read it alike and the 32-bit calls need no thunks. */
++@@ -102,6 +103,10 @@ enum xinput_unix_funcs
++     unix_dualsense_output,
++     unix_pad_state_at,
++     unix_pad_rumble_at,
+++    unix_wheel_init,
+++    unix_wheel_descriptor,
+++    unix_wheel_input,
+++    unix_wheel_report,
++     unix_funcs_count,
++ };
++ 
++diff --git a/dlls/xinput1_3/wheel.c b/dlls/xinput1_3/wheel.c
++new file mode 100644
++index 0000000..831eeca
++--- /dev/null
+++++ b/dlls/xinput1_3/wheel.c
++@@ -0,0 +1,858 @@
+++/*
+++ * The PS5 title's racing wheel as a Logitech G29
+++ *
+++ * Copyright 2026 prospero-win
+++ *
+++ * This library is free software; you can redistribute it and/or
+++ * modify it under the terms of the GNU Lesser General Public
+++ * License as published by the Free Software Foundation; either
+++ * version 2.1 of the License, or (at your option) any later version.
+++ *
+++ * This library is distributed in the hope that it will be useful,
+++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+++ * Lesser General Public License for more details.
+++ *
+++ * You should have received a copy of the GNU Lesser General Public
+++ * License along with this library; if not, write to the Free Software
+++ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
+++ */
+++
+++/* A racing wheel connected as the game started (PW_WHEEL=1, which the title sets): the game finds
+++ * it as the Logitech G29 Driving Force a PC finds plugged in by USB (046d:c24f), through SetupAPI
+++ * and HID, DirectInput or raw input, with force feedback (HID PID). The device is made and its I/O
+++ * answered as dualsense.c does for the DualSense (see there); its reports are wheel_unix.c's,
+++ * which makes them as winebus.sys makes a wheel's, and the effects a game makes go to the title,
+++ * which plays them on the PS5's wheel. The preparsed data is dualsense_hid.c's hidparse.sys. */
+++
+++#include <stdarg.h>
+++#include <stdlib.h>
+++#include <string.h>
+++
+++#include "ntstatus.h"
+++#define WIN32_NO_STATUS
+++#include "windef.h"
+++#include "winbase.h"
+++#include "winternl.h"
+++#include "winioctl.h"
+++#include "winreg.h"
+++#include "ddk/wdm.h"
+++#include "hidusage.h"
+++#include "ddk/hidclass.h"
+++#include "ddk/hidpi.h"
+++#include "ddk/hidpddi.h"
+++#include "ntuser.h"
+++
+++#include "wine/hid.h"
+++#include "wine/list.h"
+++#include "wine/server.h"
+++#include "wine/debug.h"
+++
+++#include "unixlib.h"
+++#include "dualsense.h"
+++#include "wheel_unixlib.h"
+++
+++WINE_DEFAULT_DEBUG_CHANNEL(xinput);
+++
+++#define DS_HID_GUID     L"{4d1e55b2-f16f-11cf-88cb-001111000030}"
+++#define DS_HIDCLASS     L"{745a17a0-74d3-11d0-b6fe-00a0c90f57da}"
+++
+++struct ds_profile
+++{
+++    const WCHAR *hardware;      /* VID_xxxx&PID_xxxx&... */
+++    const WCHAR *serial;
+++    const WCHAR *device;
+++    const WCHAR *hardware_ids;  /* REG_MULTI_SZ */
+++    DWORD hardware_ids_size;
+++    const WCHAR *product, *manufacturer;
+++    USHORT vendor, product_id, version;
+++    ULONG rawinput;             /* any but 1 and 2 (the mouse's and the keyboard's) and the DualSense's */
+++    BOOL reports;
+++    const char *name;
+++};
+++
+++static const WCHAR g29_ids[] =
+++    L"HID\\VID_046D&PID_C24F&REV_8900\0HID\\VID_046D&PID_C24F\0"
+++    L"HID\\VID_046D&UP:0001_U:0004\0HID_DEVICE_SYSTEM_GAME\0HID_DEVICE_UP:0001_U:0004\0HID_DEVICE\0";
+++
+++static const struct ds_profile g29_profile =
+++{
+++    L"VID_046D&PID_C24F", L"1&3a1f5c2&0&0000", L"\\Device\\PwWheel", g29_ids,
+++    sizeof(g29_ids), L"G29 Driving Force Racing Wheel", L"Logitech",
+++    0x046d, 0xc24f, 0x8900, 0x5c0e8, TRUE, "a Logitech G29",
+++};
+++
+++/* The profile's names, made at the start. */
+++static const struct ds_profile *profile;
+++static const BOOL beside_xinput = FALSE;
+++static WCHAR ds_instance[96], ds_link[160], ds_enum_key[160], ds_class_key[288];
+++
+++enum
+++{
+++    DS_INPUT_SIZE = WHEEL_REPORT_SIZE,   /* the queue's room for a report; it is input_size long */
+++    DS_QUEUE_DEFAULT = 32,      /* hidclass's, and Windows' */
+++    DS_QUEUE_MIN = 2,
+++    DS_QUEUE_MAX = 512,
+++    DS_TICK_US = 4000,          /* a DualSense on USB sends 250 reports a second */
+++};
+++
+++struct ds_read
+++{
+++    struct list entry;
+++    HANDLE irp;                 /* until it is answered */
+++    UINT64 id;                  /* the server's name for it, which a cancel gives: never reused */
+++};
+++
+++struct ds_file
+++{
+++    struct list entry;
+++    struct list reads;          /* ds_read: waiting for a report */
+++    BOOL closed;
+++    ULONG length;               /* the input reports kept, as IOCTL_SET_NUM_DEVICE_INPUT_BUFFERS sets */
+++    ULONG first, count;
+++    BYTE (*reports)[DS_INPUT_SIZE];
+++};
+++
+++/* What the next get_next_device_request answers the current call with. */
+++struct ds_result
+++{
+++    HANDLE handle;              /* the call's, which the server then closes; 0 when it is pending */
+++    client_ptr_t user_ptr;
+++    NTSTATUS status;
+++    int pending;
+++    ULONG_PTR info;
+++    BYTE *data;
+++    ULONG size;
+++};
+++
+++static struct
+++{
+++    unixlib_handle_t unix;
+++    HANDLE manager, link;
+++    HIDP_DEVICE_DESC desc;
+++    const HIDP_COLLECTION_DESC *collection;
+++    HID_COLLECTION_INFORMATION information;
+++    struct list files;
+++    BYTE report[DS_INPUT_SIZE]; /* the newest input report */
+++    BYTE counter;
+++    BYTE *in;
+++    ULONG in_capacity;
+++    UINT64 next_read;
+++    BOOL keys;
+++    ULONG input_size;           /* the input report's length, with its id */
+++} ds = { .files = LIST_INIT( ds.files ) };
+++
+++static NTSTATUS ds_call( unsigned int code, void *params )
+++{
+++    return __wine_unix_call( ds.unix, code, params );
+++}
+++
+++/* The registry, as plug and play leaves it for a HID collection: the
+++ * device's instance, and its interface, enabled. */
+++static BOOL set_value( HKEY key, const WCHAR *name, DWORD type, const void *data, DWORD size )
+++{
+++    return !RegSetValueExW( key, name, 0, type, data, size );
+++}
+++
+++static BOOL set_string( HKEY key, const WCHAR *name, const WCHAR *value )
+++{
+++    return set_value( key, name, REG_SZ, value, (wcslen( value ) + 1) * sizeof(WCHAR) );
+++}
+++
+++static HKEY create_key( HKEY root, const WCHAR *path )
+++{
+++    HKEY key;
+++
+++    if (RegCreateKeyExW( root, path, 0, NULL, REG_OPTION_VOLATILE, KEY_ALL_ACCESS, NULL, &key, NULL )) return NULL;
+++    return key;
+++}
+++
+++static BOOL create_keys(void)
+++{
+++    static const WCHAR compatible_ids[] = L"HID_DEVICE_SYSTEM_GAME\0HID_DEVICE_UP:0001_U:0004\0HID_DEVICE\0";
+++    WCHAR link[ARRAY_SIZE(ds_link) + 4];
+++    const DWORD one = 1;
+++    HKEY key, refstr, control;
+++    BOOL ok;
+++
+++    swprintf( link, ARRAY_SIZE(link), L"\\\\?\\%s", ds_link );
+++    if (!(key = create_key( HKEY_LOCAL_MACHINE, ds_enum_key ))) return FALSE;
+++    ok = set_string( key, L"ClassGUID", DS_HIDCLASS ) && set_string( key, L"Class", L"HIDClass" ) &&
+++         set_string( key, L"DeviceDesc", L"HID-compliant game controller" ) &&
+++         set_string( key, L"Mfg", L"(Standard system devices)" ) &&
+++         set_value( key, L"HardwareID", REG_MULTI_SZ, profile->hardware_ids, profile->hardware_ids_size ) &&
+++         set_value( key, L"CompatibleIDs", REG_MULTI_SZ, compatible_ids, sizeof(compatible_ids) );
+++    RegCloseKey( key );
+++    if (!ok) return FALSE;
+++
+++    if (!(key = create_key( HKEY_LOCAL_MACHINE, ds_class_key ))) return FALSE;
+++    ok = set_string( key, L"DeviceInstance", ds_instance );
+++    if (ok && (ok = (refstr = create_key( key, L"#" )) != NULL))
+++    {
+++        ok = set_string( refstr, L"SymbolicLink", link );
+++        if (ok && (ok = (control = create_key( refstr, L"Control" )) != NULL))
+++        {
+++            ok = set_value( control, L"Linked", REG_DWORD, &one, sizeof(one) );
+++            RegCloseKey( control );
+++        }
+++        RegCloseKey( refstr );
+++    }
+++    RegCloseKey( key );
+++    return ok;
+++}
+++
+++static void delete_keys(void)
+++{
+++    RegDeleteTreeW( HKEY_LOCAL_MACHINE, ds_class_key );
+++    RegDeleteTreeW( HKEY_LOCAL_MACHINE, ds_enum_key );
+++}
+++
+++/* The device in the server, and the link the interface's path opens. */
+++static NTSTATUS create_device(void)
+++{
+++    const WCHAR *device = profile->device;
+++    WCHAR link[ARRAY_SIZE(ds_link) + 8];
+++    UNICODE_STRING name, target;
+++    OBJECT_ATTRIBUTES attr;
+++    NTSTATUS status;
+++
+++    swprintf( link, ARRAY_SIZE(link), L"\\??\\%s", ds_link );
+++    RtlInitUnicodeString( &name, link );
+++    RtlInitUnicodeString( &target, device );
+++
+++    SERVER_START_REQ( create_device_manager )
+++    {
+++        req->access     = SYNCHRONIZE;
+++        req->attributes = 0;
+++        if (!(status = wine_server_call( req ))) ds.manager = wine_server_ptr_handle( reply->handle );
+++    }
+++    SERVER_END_REQ;
+++    if (status) return status;
+++
+++    SERVER_START_REQ( create_device )
+++    {
+++        req->rootdir  = 0;
+++        req->manager  = wine_server_obj_handle( ds.manager );
+++        req->user_ptr = wine_server_client_ptr( &ds );
+++        wine_server_add_data( req, device, wcslen( device ) * sizeof(WCHAR) );
+++        status = wine_server_call( req );
+++    }
+++    SERVER_END_REQ;
+++    if (status) return status;
+++
+++    InitializeObjectAttributes( &attr, &name, OBJ_CASE_INSENSITIVE, NULL, NULL );
+++    return NtCreateSymbolicLinkObject( &ds.link, SYMBOLIC_LINK_ALL_ACCESS, &attr, &target );
+++}
+++
+++/* Each open file's queue of input reports: the oldest goes first, and a
+++ * full queue drops it, as hidclass's does. */
+++static BOOL queue_resize( struct ds_file *file, ULONG length )
+++{
+++    BYTE (*reports)[DS_INPUT_SIZE];
+++
+++    if (!(reports = calloc( length, DS_INPUT_SIZE ))) return FALSE;
+++    free( file->reports );
+++    file->reports = reports;
+++    file->length = length;
+++    file->first = file->count = 0;
+++    return TRUE;
+++}
+++
+++static void queue_push( struct ds_file *file, const BYTE *report )
+++{
+++    if (file->count == file->length)
+++    {
+++        file->first = (file->first + 1) % file->length;
+++        file->count--;
+++    }
+++    memcpy( file->reports[(file->first + file->count++) % file->length], report, DS_INPUT_SIZE );
+++}
+++
+++static BOOL queue_pop( struct ds_file *file, BYTE *report )
+++{
+++    if (!file->count) return FALSE;
+++    memcpy( report, file->reports[file->first], DS_INPUT_SIZE );
+++    file->first = (file->first + 1) % file->length;
+++    file->count--;
+++    return TRUE;
+++}
+++
+++static void complete_irp( HANDLE irp, NTSTATUS status, const void *data, ULONG size )
+++{
+++    SERVER_START_REQ( set_irp_result )
+++    {
+++        req->handle = wine_server_obj_handle( irp );
+++        req->status = status;
+++        req->size   = size;
+++        if (size) wine_server_add_data( req, data, size );
+++        wine_server_call( req );
+++    }
+++    SERVER_END_REQ;
+++}
+++
+++static void complete_reads( struct ds_file *file, NTSTATUS status )
+++{
+++    struct ds_read *read, *next;
+++
+++    LIST_FOR_EACH_ENTRY_SAFE( read, next, &file->reads, struct ds_read, entry )
+++    {
+++        complete_irp( read->irp, status, NULL, 0 );
+++        list_remove( &read->entry );
+++        free( read );
+++    }
+++}
+++
+++static struct ds_file *find_file( client_ptr_t ptr )
+++{
+++    struct ds_file *file;
+++
+++    LIST_FOR_EACH_ENTRY( file, &ds.files, struct ds_file, entry )
+++        if (wine_server_client_ptr( file ) == ptr) return file;
+++    return NULL;
+++}
+++
+++/* A report the thread makes: it goes to each open file, to the oldest read
+++ * waiting there or else into the queue, and to raw input. */
+++static void send_report(void)
+++{
+++    struct xinput_wheel_input params = {0};
+++    UINT buffer[(sizeof(struct hid_packet) + DS_INPUT_SIZE + sizeof(UINT) - 1) / sizeof(UINT)];
+++    struct hid_packet *hid = (struct hid_packet *)buffer;
+++    INPUT input = {.type = INPUT_HARDWARE};
+++    struct ds_file *file;
+++
+++    if (ds_call( unix_wheel_input, &params )) return;
+++    memcpy( ds.report, params.data, DS_INPUT_SIZE );
+++    ds.counter++;
+++
+++    LIST_FOR_EACH_ENTRY( file, &ds.files, struct ds_file, entry )
+++    {
+++        struct list *head;
+++
+++        if (file->closed) continue;
+++        if ((head = list_head( &file->reads )))
+++        {
+++            struct ds_read *read = LIST_ENTRY( head, struct ds_read, entry );
+++            complete_irp( read->irp, STATUS_SUCCESS, ds.report, ds.input_size );
+++            list_remove( &read->entry );
+++            free( read );
+++        }
+++        else queue_push( file, ds.report );
+++    }
+++
+++    if (beside_xinput) return;
+++    input.hi.uMsg = WM_INPUT;
+++    input.hi.wParamH = HIWORD(RIM_INPUT);
+++    input.hi.wParamL = LOWORD(RIM_INPUT);
+++    hid->head.device = profile->rawinput;
+++    hid->head.usage = MAKELONG(ds.collection->Usage, ds.collection->UsagePage);
+++    hid->head.count = 1;
+++    hid->head.length = ds.input_size;
+++    memcpy( hid->data, ds.report, ds.input_size );
+++    NtUserSendHardwareInput( 0, 0, &input, (LPARAM)hid );
+++}
+++
+++static NTSTATUS dispatch_create( obj_handle_t handle )
+++{
+++    struct ds_file *file;
+++    NTSTATUS status;
+++
+++    if (!(file = calloc( 1, sizeof(*file) ))) return STATUS_NO_MEMORY;
+++    list_init( &file->reads );
+++    if (!queue_resize( file, DS_QUEUE_DEFAULT ))
+++    {
+++        free( file );
+++        return STATUS_NO_MEMORY;
+++    }
+++    SERVER_START_REQ( set_kernel_object_ptr )
+++    {
+++        req->manager  = wine_server_obj_handle( ds.manager );
+++        req->handle   = handle;
+++        req->user_ptr = wine_server_client_ptr( file );
+++        status = wine_server_call( req );
+++    }
+++    SERVER_END_REQ;
+++    if (status)
+++    {
+++        free( file->reports );
+++        free( file );
+++        return status;
+++    }
+++    list_add_tail( &ds.files, &file->entry );
+++    TRACE( "file %p opened\n", file );
+++    return STATUS_SUCCESS;
+++}
+++
+++static void dispatch_close( struct ds_file *file )
+++{
+++    if (!file) return;
+++    TRACE( "file %p closed\n", file );
+++    file->closed = TRUE;
+++    complete_reads( file, STATUS_DEVICE_NOT_CONNECTED );
+++    free( file->reports );
+++    file->reports = NULL;
+++    file->count = 0;
+++}
+++
+++static void dispatch_free( client_ptr_t ptr )
+++{
+++    struct ds_file *file;
+++
+++    if (!(file = find_file( ptr ))) return;  /* the device's, or unknown */
+++    complete_reads( file, STATUS_DEVICE_NOT_CONNECTED );
+++    list_remove( &file->entry );
+++    free( file->reports );
+++    free( file );
+++}
+++
+++static void dispatch_cancel( client_ptr_t ptr )
+++{
+++    struct ds_file *file;
+++    struct ds_read *read;
+++
+++    LIST_FOR_EACH_ENTRY( file, &ds.files, struct ds_file, entry )
+++    {
+++        LIST_FOR_EACH_ENTRY( read, &file->reads, struct ds_read, entry )
+++        {
+++            if (read->id != ptr) continue;
+++            complete_irp( read->irp, STATUS_CANCELLED, NULL, 0 );
+++            list_remove( &read->entry );
+++            free( read );
+++            return;
+++        }
+++    }
+++}
+++
+++static BYTE *result_data( struct ds_result *result, const void *data, ULONG size )
+++{
+++    if (!(result->data = malloc( size ? size : 1 ))) return NULL;
+++    if (data) memcpy( result->data, data, size );
+++    else memset( result->data, 0, size );
+++    result->size = size;
+++    return result->data;
+++}
+++
+++static void dispatch_read( struct ds_file *file, ULONG size, HANDLE irp, struct ds_result *result )
+++{
+++    struct ds_read *read;
+++    BYTE report[DS_INPUT_SIZE];
+++
+++    if (!file || file->closed) result->status = STATUS_INVALID_HANDLE;
+++    else if (size < ds.collection->InputLength) result->status = STATUS_INVALID_BUFFER_SIZE;
+++    else if (queue_pop( file, report ))
+++    {
+++        if (!result_data( result, report, ds.input_size )) result->status = STATUS_NO_MEMORY;
+++        else result->info = ds.input_size;
+++    }
+++    else if (!(read = malloc( sizeof(*read) ))) result->status = STATUS_NO_MEMORY;
+++    else
+++    {
+++        read->irp = irp;
+++        read->id = ++ds.next_read;
+++        list_add_tail( &file->reads, &read->entry );
+++        result->handle = 0;     /* kept until a report answers it */
+++        result->user_ptr = read->id;
+++        result->status = STATUS_PENDING;
+++        result->pending = 1;
+++    }
+++}
+++
+++/* A report from the game to the device: force feedback's output reports (PID), or a feature
+++ * report to get (feature 1) or set (2), which wheel_unix.c's hid.c answers. */
+++static NTSTATUS device_report( UINT32 feature, BYTE *report, ULONG size, ULONG out_size, ULONG_PTR *info )
+++{
+++    struct xinput_wheel_report params = {.feature = feature};
+++
+++    if (!size) return STATUS_INVALID_USER_BUFFER;
+++    if (size > sizeof(params.data)) size = sizeof(params.data);
+++    params.size = size;
+++    memcpy( params.data, report, size );
+++    if (ds_call( unix_wheel_report, &params )) return STATUS_NOT_SUPPORTED;
+++    TRACE( "%s report %#x: status %#x, %u bytes\n", feature ? "feature" : "output", report[0],
+++           (unsigned)params.status, (unsigned)params.size );
+++    if (NT_ERROR(params.status)) return params.status;
+++    if (feature == 1)
+++    {
+++        if (params.size > out_size) return STATUS_BUFFER_TOO_SMALL;
+++        memcpy( report, params.data, params.size );
+++    }
+++    *info = params.size;
+++    return params.status;
+++}
+++
+++static NTSTATUS write_report( const BYTE *report, ULONG size, ULONG_PTR *info )
+++{
+++    BYTE copy[WHEEL_REPORT_SIZE];
+++
+++    if (!size) return STATUS_INVALID_USER_BUFFER;
+++    if (size > sizeof(copy)) size = sizeof(copy);
+++    memcpy( copy, report, size );
+++    return device_report( 0, copy, size, 0, info );
+++}
+++
+++static NTSTATUS get_string( ULONG code, BYTE *out, ULONG out_size, ULONG_PTR *info )
+++{
+++    const WCHAR *string = code == IOCTL_HID_GET_PRODUCT_STRING ? profile->product :
+++                          code == IOCTL_HID_GET_MANUFACTURER_STRING ? profile->manufacturer : L"";
+++
+++    *info = (wcslen( string ) + 1) * sizeof(WCHAR);
+++    if (*info > out_size) return STATUS_BUFFER_TOO_SMALL;
+++    memcpy( out, string, *info );
+++    return STATUS_SUCCESS;
+++}
+++
+++static NTSTATUS hid_ioctl( struct ds_file *file, ULONG code, const BYTE *in, ULONG in_size, BYTE *out,
+++                           ULONG out_size, ULONG_PTR *info )
+++{
+++    switch (code)
+++    {
+++    case IOCTL_HID_GET_POLL_FREQUENCY_MSEC:
+++        if (out_size < sizeof(ULONG)) return STATUS_BUFFER_OVERFLOW;
+++        *(ULONG *)out = 0;      /* not polled: it sends reports itself */
+++        *info = sizeof(ULONG);
+++        return STATUS_SUCCESS;
+++    case IOCTL_HID_SET_POLL_FREQUENCY_MSEC:
+++        if (in_size < sizeof(ULONG)) return STATUS_BUFFER_TOO_SMALL;
+++        return STATUS_SUCCESS;
+++    case IOCTL_HID_GET_PRODUCT_STRING:
+++    case IOCTL_HID_GET_MANUFACTURER_STRING:
+++    case IOCTL_HID_GET_SERIALNUMBER_STRING:
+++        return get_string( code, out, out_size, info );
+++    case IOCTL_HID_GET_COLLECTION_INFORMATION:
+++        *info = sizeof(ds.information);
+++        if (out_size < sizeof(ds.information)) return STATUS_BUFFER_OVERFLOW;
+++        memcpy( out, &ds.information, sizeof(ds.information) );
+++        return STATUS_SUCCESS;
+++    case IOCTL_HID_GET_COLLECTION_DESCRIPTOR:
+++        *info = ds.collection->PreparsedDataLength;
+++        if (out_size < ds.collection->PreparsedDataLength) return STATUS_INVALID_BUFFER_SIZE;
+++        memcpy( out, ds.collection->PreparsedData, ds.collection->PreparsedDataLength );
+++        return STATUS_SUCCESS;
+++    case IOCTL_SET_NUM_DEVICE_INPUT_BUFFERS:
+++    {
+++        ULONG length;
+++
+++        if (in_size != sizeof(ULONG)) return STATUS_BUFFER_OVERFLOW;
+++        length = *(const ULONG *)in;
+++        if (length < DS_QUEUE_MIN || length > DS_QUEUE_MAX) return STATUS_INVALID_PARAMETER;
+++        if (length == file->length) return STATUS_SUCCESS;
+++        return queue_resize( file, length ) ? STATUS_SUCCESS : STATUS_NO_MEMORY;
+++    }
+++    case IOCTL_GET_NUM_DEVICE_INPUT_BUFFERS:
+++        if (out_size < sizeof(ULONG)) return STATUS_BUFFER_TOO_SMALL;
+++        *(ULONG *)out = file->length;
+++        *info = sizeof(ULONG);
+++        return STATUS_SUCCESS;
+++    case IOCTL_HID_FLUSH_QUEUE:
+++        file->first = file->count = 0;
+++        return STATUS_SUCCESS;
+++    case IOCTL_HID_GET_INPUT_REPORT:
+++        if (!out_size) return STATUS_INVALID_USER_BUFFER;
+++        if (out[0] != ds.report[0] || out_size < ds.input_size) return STATUS_INVALID_PARAMETER;
+++        memcpy( out, ds.report, ds.input_size );
+++        *info = ds.input_size;
+++        return STATUS_SUCCESS;
+++    case IOCTL_HID_GET_FEATURE:
+++        if (!out_size) return STATUS_INVALID_USER_BUFFER;
+++        return device_report( 1, out, out_size, out_size, info );
+++    case IOCTL_HID_SET_FEATURE:
+++    {
+++        BYTE copy[WHEEL_REPORT_SIZE];
+++        ULONG size = min( in_size, sizeof(copy) );
+++
+++        if (!in_size) return STATUS_INVALID_USER_BUFFER;
+++        memcpy( copy, in, size );
+++        return device_report( 2, copy, size, 0, info );
+++    }
+++    case IOCTL_HID_SET_OUTPUT_REPORT:
+++        return write_report( in, in_size, info );
+++    case IOCTL_HID_GET_WINE_RAWINPUT_HANDLE:
+++        if (out_size < sizeof(ULONG)) return STATUS_BUFFER_OVERFLOW;
+++        *(ULONG *)out = profile->rawinput;
+++        *info = sizeof(ULONG);
+++        return STATUS_SUCCESS;
+++    default:
+++        FIXME( "unsupported ioctl %#lx\n", code );
+++        return STATUS_NOT_SUPPORTED;
+++    }
+++}
+++
+++/* As ntoskrnl hands an ioctl to a driver, and returns what it wrote: a
+++ * buffered ioctl's output is what it reports writing, a direct one's is
+++ * the whole buffer, which arrives after the input. */
+++static void dispatch_ioctl( struct ds_file *file, ULONG code, ULONG in_size, ULONG out_size,
+++                            struct ds_result *result )
+++{
+++    BOOL direct = (code & 3) != METHOD_BUFFERED;
+++    BYTE *out;
+++
+++    if (!file || file->closed)
+++    {
+++        result->status = STATUS_INVALID_HANDLE;
+++        return;
+++    }
+++    if (direct && out_size)
+++    {
+++        if (in_size < out_size)
+++        {
+++            result->status = STATUS_INVALID_DEVICE_REQUEST;
+++            return;
+++        }
+++        in_size -= out_size;
+++    }
+++    if (!(out = result_data( result, direct && out_size ? ds.in + in_size : NULL, out_size )))
+++    {
+++        result->status = STATUS_NO_MEMORY;
+++        return;
+++    }
+++    result->status = hid_ioctl( file, code, ds.in, in_size, out, out_size, &result->info );
+++    if (!direct) result->size = NT_ERROR(result->status) ? 0 : min( result->info, out_size );
+++}
+++
+++static void dispatch_volume( ULONG info_class, ULONG out_size, struct ds_result *result )
+++{
+++    FILE_FS_DEVICE_INFORMATION info = {.DeviceType = FILE_DEVICE_UNKNOWN};
+++
+++    if (info_class != FileFsDeviceInformation) result->status = STATUS_NOT_SUPPORTED;
+++    else if (out_size < sizeof(info)) result->status = STATUS_INFO_LENGTH_MISMATCH;
+++    else if (!result_data( result, &info, sizeof(info) )) result->status = STATUS_NO_MEMORY;
+++    else result->info = sizeof(info);
+++}
+++
+++static void dispatch( const union irp_params *params, HANDLE irp, ULONG in_size, struct ds_result *result )
+++{
+++    result->handle = irp;
+++    result->status = STATUS_SUCCESS;
+++
+++    switch (params->type)
+++    {
+++    case IRP_CALL_CREATE:
+++        result->status = dispatch_create( params->create.file );
+++        break;
+++    case IRP_CALL_CLOSE:
+++        dispatch_close( find_file( params->close.file ) );
+++        break;
+++    case IRP_CALL_READ:
+++        dispatch_read( find_file( params->read.file ), params->read.out_size, irp, result );
+++        break;
+++    case IRP_CALL_WRITE:
+++    {
+++        struct ds_file *file = find_file( params->write.file );
+++        if (!file || file->closed) result->status = STATUS_INVALID_HANDLE;
+++        else result->status = write_report( ds.in, in_size, &result->info );
+++        break;
+++    }
+++    case IRP_CALL_FLUSH:
+++        break;
+++    case IRP_CALL_IOCTL:
+++        dispatch_ioctl( find_file( params->ioctl.file ), params->ioctl.code, in_size, params->ioctl.out_size, result );
+++        break;
+++    case IRP_CALL_VOLUME:
+++        dispatch_volume( params->volume.info_class, params->volume.out_size, result );
+++        break;
+++    case IRP_CALL_FREE:
+++        dispatch_free( params->free.obj );
+++        break;
+++    case IRP_CALL_CANCEL:
+++        dispatch_cancel( params->cancel.irp );
+++        break;
+++    default:
+++        result->status = STATUS_NOT_SUPPORTED;
+++        break;
+++    }
+++}
+++
+++/* Answers the current call and takes the next one, as ntoskrnl's loop does. */
+++static NTSTATUS next_request( struct ds_result *result, union irp_params *params, HANDLE *irp, ULONG *in_size )
+++{
+++    NTSTATUS status;
+++
+++    SERVER_START_REQ( get_next_device_request )
+++    {
+++        req->manager     = wine_server_obj_handle( ds.manager );
+++        req->prev        = wine_server_obj_handle( result->handle );
+++        req->user_ptr    = result->user_ptr;
+++        req->status      = result->status;
+++        req->pending     = result->pending;
+++        req->iosb_status = result->status;
+++        req->result      = result->info;
+++        if (result->size) wine_server_add_data( req, result->data, result->size );
+++        wine_server_set_reply( req, ds.in, ds.in_capacity );
+++        if (!(status = wine_server_call( req )))
+++        {
+++            *irp     = wine_server_ptr_handle( reply->next );
+++            *params  = reply->params;
+++            *in_size = reply->in_size;
+++        }
+++        else if (status == STATUS_BUFFER_OVERFLOW) *in_size = reply->in_size;
+++    }
+++    SERVER_END_REQ;
+++
+++    free( result->data );
+++    memset( result, 0, sizeof(*result) );
+++    return status;
+++}
+++
+++/* The device goes: the server deletes it with the manager, and fails what
+++ * waits on it, so a game is not left waiting for good. */
+++static void stop_device(void)
+++{
+++    delete_keys();
+++    ds.keys = FALSE;
+++    if (ds.link) NtClose( ds.link );
+++    NtClose( ds.manager );
+++    ds.link = ds.manager = 0;
+++}
+++
+++static DWORD WINAPI wheel_thread( void *arg )
+++{
+++    struct ds_result result = {0};
+++    LARGE_INTEGER frequency, now, next;
+++    unsigned int failures = 0;
+++    LONGLONG tick;
+++
+++    SetThreadDescription( GetCurrentThread(), L"wine_xinput_wheel" );
+++    QueryPerformanceFrequency( &frequency );
+++    tick = frequency.QuadPart * DS_TICK_US / 1000000;
+++    if (tick < 1) tick = 1;
+++    QueryPerformanceCounter( &next );
+++
+++    for (;;)
+++    {
+++        union irp_params params;
+++        HANDLE irp = 0;
+++        ULONG in_size = 0;
+++        NTSTATUS status = next_request( &result, &params, &irp, &in_size );
+++
+++        if (status == STATUS_BUFFER_OVERFLOW)
+++        {
+++            BYTE *in = realloc( ds.in, in_size );
+++
+++            if (in)
+++            {
+++                ds.in = in;
+++                ds.in_capacity = in_size;
+++                continue;
+++            }
+++            status = STATUS_NO_MEMORY;
+++        }
+++        if (status == STATUS_SUCCESS)
+++        {
+++            failures = 0;
+++            dispatch( &params, irp, in_size, &result );
+++        }
+++        else if (status != STATUS_PENDING)
+++        {
+++            /* as ntoskrnl's loop, go on; but not forever */
+++            LARGE_INTEGER pause = {.QuadPart = -10 * 10000};
+++
+++            if (!failures++) ERR( "the server refused the next request: status %#lx\n", status );
+++            if (failures == 500)
+++            {
+++                ERR( "the wheel stops: status %#lx\n", status );
+++                stop_device();
+++                return 1;
+++            }
+++            NtDelayExecution( FALSE, &pause );
+++        }
+++
+++        QueryPerformanceCounter( &now );
+++        if (now.QuadPart >= next.QuadPart)
+++        {
+++            send_report();
+++            next.QuadPart += tick;
+++            if (next.QuadPart <= now.QuadPart) next.QuadPart = now.QuadPart + tick;  /* late: no burst */
+++        }
+++        if (status == STATUS_PENDING)
+++        {
+++            LARGE_INTEGER timeout;
+++
+++            QueryPerformanceCounter( &now );
+++            if (next.QuadPart > now.QuadPart)
+++            {
+++                timeout.QuadPart = -((next.QuadPart - now.QuadPart) * 10000000 / frequency.QuadPart) - 1;
+++                NtWaitForSingleObject( ds.manager, FALSE, &timeout );
+++            }
+++        }
+++    }
+++}
+++
+++void wheel_start(void)
+++{
+++    UNICODE_STRING name = RTL_CONSTANT_STRING( L"xinput1_3" );
+++    struct xinput_wheel_descriptor *descriptor;
+++    struct xinput_wheel_input input = {0};
+++    unixlib_module_t module;
+++    WCHAR value[4];
+++    NTSTATUS status;
+++    HANDLE thread;
+++
+++    if (GetEnvironmentVariableW( L"PW_WHEEL", value, ARRAY_SIZE(value) ) != 1 || value[0] != '1') return;
+++    profile = &g29_profile;
+++    swprintf( ds_instance, ARRAY_SIZE(ds_instance), L"HID\\%s\\%s", profile->hardware, profile->serial );
+++    swprintf( ds_link, ARRAY_SIZE(ds_link), L"HID#%s#%s#%s", profile->hardware, profile->serial, DS_HID_GUID );
+++    swprintf( ds_enum_key, ARRAY_SIZE(ds_enum_key), L"System\\CurrentControlSet\\Enum\\%s", ds_instance );
+++    swprintf( ds_class_key, ARRAY_SIZE(ds_class_key),
+++              L"System\\CurrentControlSet\\Control\\DeviceClasses\\%s\\##?#%s", DS_HID_GUID, ds_link );
+++
+++    if ((status = __wine_load_unix_lib( &name, &module, &ds.unix )))
+++    {
+++        ERR( "no Unix library, status %#lx: no wheel\n", status );
+++        return;
+++    }
+++    if ((status = ds_call( unix_wheel_init, NULL )))
+++    {
+++        ERR( "no title, status %#lx: no wheel\n", status );
+++        return;
+++    }
+++    if (!(descriptor = calloc( 1, sizeof(*descriptor) ))) return;
+++    if (ds_call( unix_wheel_descriptor, descriptor )) descriptor->size = 0;
+++    if (!descriptor->size || !descriptor->input_size || descriptor->input_size > DS_INPUT_SIZE ||
+++        (status = HidP_GetCollectionDescription( descriptor->data, descriptor->size, PagedPool, &ds.desc )) !=
+++        HIDP_STATUS_SUCCESS || ds.desc.CollectionDescLength != 1)
+++    {
+++        ERR( "the report descriptor does not parse, status %#lx: no wheel\n", status );
+++        free( descriptor );
+++        return;
+++    }
+++    ds.input_size = descriptor->input_size;
+++    free( descriptor );
+++    ds.collection = ds.desc.CollectionDesc;
+++    ds.information.DescriptorSize = ds.collection->PreparsedDataLength;
+++    ds.information.Polled = FALSE;
+++    ds.information.VendorID = profile->vendor;
+++    ds.information.ProductID = profile->product_id;
+++    ds.information.VersionNumber = profile->version;
+++    if (!ds_call( unix_wheel_input, &input )) memcpy( ds.report, input.data, DS_INPUT_SIZE );
+++    if (!(ds.in = malloc( 4096 ))) return;
+++    ds.in_capacity = 4096;
+++
+++    if ((status = create_device()))
+++    {
+++        ERR( "cannot make the device, status %#lx: no wheel\n", status );
+++        return;
+++    }
+++    if (!(ds.keys = create_keys()))
+++    {
+++        ERR( "cannot register the device: no wheel\n" );
+++        delete_keys();
+++        return;
+++    }
+++    if (!(thread = CreateThread( NULL, 0, wheel_thread, NULL, 0, NULL )))
+++    {
+++        ERR( "cannot start the device's thread, error %lu: no wheel\n", GetLastError() );
+++        delete_keys();
+++        ds.keys = FALSE;
+++        return;
+++    }
+++    CloseHandle( thread );
+++    MESSAGE( "xinput: the racing wheel is %s (%04x:%04x, %lu-byte reports, %u bytes of preparsed data)\n",
+++             profile->name, profile->vendor, profile->product_id, ds.input_size,
+++             ds.collection->PreparsedDataLength );
+++}
+++
+++void wheel_stop(void)
+++{
+++    if (ds.keys) delete_keys();
+++    ds.keys = FALSE;
+++}
++diff --git a/dlls/xinput1_3/wheel_hid.c b/dlls/xinput1_3/wheel_hid.c
++new file mode 100644
++index 0000000..4d5c3be
++--- /dev/null
+++++ b/dlls/xinput1_3/wheel_hid.c
++@@ -0,0 +1,28 @@
+++/*
+++ * winebus.sys's HID device helpers, for the G29 wheel_unix.c makes
+++ *
+++ * Copyright 2026 prospero-win
+++ *
+++ * This library is free software; you can redistribute it and/or
+++ * modify it under the terms of the GNU Lesser General Public
+++ * License as published by the Free Software Foundation; either
+++ * version 2.1 of the License, or (at your option) any later version.
+++ *
+++ * This library is distributed in the hope that it will be useful,
+++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+++ * Lesser General Public License for more details.
+++ *
+++ * You should have received a copy of the GNU Lesser General Public
+++ * License along with this library; if not, write to the Free Software
+++ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
+++ */
+++
+++#if 0
+++#pragma makedep unix
+++#endif
+++
+++/* The report descriptor, the input report and the HID PID force feedback reports, as winebus.sys
+++ * makes and reads them for a wheel it finds on Linux: the same code, so DirectInput finds the
+++ * same device. Its own includes resolve beside it, in winebus.sys. */
+++#include "../winebus.sys/hid.c"
++diff --git a/dlls/xinput1_3/wheel_unix.c b/dlls/xinput1_3/wheel_unix.c
++new file mode 100644
++index 0000000..7e3de8c
++--- /dev/null
+++++ b/dlls/xinput1_3/wheel_unix.c
++@@ -0,0 +1,349 @@
+++/*
+++ * The PS5 title's racing wheel as a Logitech G29: its HID side
+++ *
+++ * Copyright 2026 prospero-win
+++ *
+++ * This library is free software; you can redistribute it and/or
+++ * modify it under the terms of the GNU Lesser General Public
+++ * License as published by the Free Software Foundation; either
+++ * version 2.1 of the License, or (at your option) any later version.
+++ *
+++ * This library is distributed in the hope that it will be useful,
+++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+++ * Lesser General Public License for more details.
+++ *
+++ * You should have received a copy of the GNU Lesser General Public
+++ * License along with this library; if not, write to the Free Software
+++ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
+++ */
+++
+++#if 0
+++#pragma makedep unix
+++#endif
+++
+++/* The G29 a game finds (wheel.c answers its I/O) is made as winebus.sys makes a wheel it finds on
+++ * Linux: a HID joystick with the wheel on X, the pedals on Y, Z and Rz, a hat and 25 buttons,
+++ * and the HID PID force feedback interface (winebus.sys's hid.c, built here as wheel_hid.c),
+++ * which DirectInput drives as on Windows. The effects a game makes there are kept as the
+++ * title's PwWheelForces (pw_wheel.h, staged beside this file), which the title plays on the
+++ * PS5's wheel; its state comes from the title's sink (pw_wine_wheel, found with dlsym). */
+++
+++#include <dlfcn.h>
+++#include <stdarg.h>
+++#include <stdlib.h>
+++#include <string.h>
+++
+++#include "ntstatus.h"
+++#define WIN32_NO_STATUS
+++#include "windef.h"
+++#include "winternl.h"
+++#include "winioctl.h"
+++#include "hidusage.h"
+++#include "ddk/wdm.h"
+++#include "ddk/hidsdi.h"
+++
+++#include "wine/hid.h"
+++#include "../winebus.sys/unix_private.h"
+++#include "wheel_unixlib.h"
+++#include "pw_wheel.h"
+++
+++static int (*title_wheel)( PwWheelState *state );
+++static void (*title_set_forces)( const PwWheelForces *forces );
+++static struct unix_device *device;
+++static PwWheelForces forces;
+++
+++/* winebus.sys's, which hid.c calls to make the device. */
+++void *raw_device_create( const struct raw_device_vtbl *vtbl, SIZE_T size )
+++{
+++    struct unix_device *impl;
+++
+++    if (!(impl = calloc( 1, size ))) return NULL;
+++    impl->vtbl = vtbl;
+++    impl->ref = 1;
+++    return impl;
+++}
+++
+++static void publish(void)
+++{
+++    if (title_set_forces) title_set_forces( &forces );
+++}
+++
+++static void wheel_destroy( struct unix_device *iface )
+++{
+++}
+++
+++static NTSTATUS wheel_start( struct unix_device *iface )
+++{
+++    return STATUS_SUCCESS;
+++}
+++
+++static void wheel_stop( struct unix_device *iface )
+++{
+++}
+++
+++static NTSTATUS wheel_haptics_start( struct unix_device *iface, UINT duration_ms, USHORT rumble_intensity,
+++                                     USHORT buzz_intensity, USHORT left_intensity, USHORT right_intensity )
+++{
+++    return STATUS_NOT_SUPPORTED;
+++}
+++
+++static NTSTATUS wheel_haptics_stop( struct unix_device *iface )
+++{
+++    return STATUS_NOT_SUPPORTED;
+++}
+++
+++static void stop_all(void)
+++{
+++    unsigned int i;
+++
+++    for (i = 0; i < PW_WHEEL_EFFECTS; i++) forces.effects[i].playing = 0;
+++    forces.stops++;
+++}
+++
+++static NTSTATUS wheel_device_control( struct unix_device *iface, USAGE control )
+++{
+++    switch (control)
+++    {
+++    case PID_USAGE_DC_ENABLE_ACTUATORS: forces.actuators = 1; break;
+++    case PID_USAGE_DC_DISABLE_ACTUATORS: forces.actuators = 0; break;
+++    case PID_USAGE_DC_STOP_ALL_EFFECTS: stop_all(); break;
+++    case PID_USAGE_DC_DEVICE_RESET:
+++        stop_all();
+++        memset( forces.effects, 0, sizeof(forces.effects) );
+++        forces.paused = 0;
+++        break;
+++    case PID_USAGE_DC_DEVICE_PAUSE: forces.paused = 1; break;
+++    case PID_USAGE_DC_DEVICE_CONTINUE: forces.paused = 0; break;
+++    default: return STATUS_NOT_SUPPORTED;
+++    }
+++    publish();
+++    return STATUS_SUCCESS;
+++}
+++
+++static NTSTATUS wheel_device_set_gain( struct unix_device *iface, BYTE percent )
+++{
+++    forces.gain = percent > 100 ? 100 : percent;
+++    publish();
+++    return STATUS_SUCCESS;
+++}
+++
+++static NTSTATUS wheel_effect_control( struct unix_device *iface, BYTE index, USAGE control, BYTE iterations )
+++{
+++    PwWheelEffect *effect;
+++    unsigned int i;
+++
+++    if (index >= PW_WHEEL_EFFECTS) return STATUS_INVALID_PARAMETER;
+++    effect = forces.effects + index;
+++    switch (control)
+++    {
+++    case PID_USAGE_OP_EFFECT_START_SOLO:
+++        for (i = 0; i < PW_WHEEL_EFFECTS; i++) if (i != index) forces.effects[i].playing = 0;
+++        /* fall through */
+++    case PID_USAGE_OP_EFFECT_START:
+++        effect->playing = 1;
+++        effect->loops = iterations == 0xff ? 0xffff : iterations ? iterations : 1;
+++        effect->plays++;
+++        forces.used = 1;
+++        break;
+++    case PID_USAGE_OP_EFFECT_STOP:
+++        effect->playing = 0;
+++        break;
+++    default:
+++        return STATUS_NOT_SUPPORTED;
+++    }
+++    publish();
+++    return STATUS_SUCCESS;
+++}
+++
+++static BYTE effect_type( USAGE usage )
+++{
+++    switch (usage)
+++    {
+++    case PID_USAGE_ET_CONSTANT_FORCE: return PW_WHEEL_CONSTANT;
+++    case PID_USAGE_ET_RAMP: return PW_WHEEL_RAMP;
+++    case PID_USAGE_ET_SINE: return PW_WHEEL_SINE;
+++    case PID_USAGE_ET_SQUARE: return PW_WHEEL_SQUARE_WAVE;
+++    case PID_USAGE_ET_TRIANGLE: return PW_WHEEL_TRIANGLE_WAVE;
+++    case PID_USAGE_ET_SAWTOOTH_UP: return PW_WHEEL_SAW_UP;
+++    case PID_USAGE_ET_SAWTOOTH_DOWN: return PW_WHEEL_SAW_DOWN;
+++    case PID_USAGE_ET_SPRING: return PW_WHEEL_SPRING;
+++    case PID_USAGE_ET_DAMPER: return PW_WHEEL_DAMPER;
+++    case PID_USAGE_ET_INERTIA: return PW_WHEEL_INERTIA;
+++    case PID_USAGE_ET_FRICTION: return PW_WHEEL_FRICTION;
+++    default: return PW_WHEEL_NONE;
+++    }
+++}
+++
+++static NTSTATUS wheel_effect_update( struct unix_device *iface, BYTE index, struct effect_params *params )
+++{
+++    PwWheelEffect *effect;
+++    const struct effect_condition *condition = params->condition;
+++
+++    if (index >= PW_WHEEL_EFFECTS) return STATUS_INVALID_PARAMETER;
+++    if (params->effect_type == PID_USAGE_UNDEFINED) return STATUS_SUCCESS;
+++    effect = forces.effects + index;
+++    effect->type = effect_type( params->effect_type );
+++    effect->gain_percent = params->gain_percent > 100 ? 100 : params->gain_percent;
+++    effect->direction_enabled = params->direction_enabled;
+++    effect->duration = params->duration;
+++    effect->start_delay = params->start_delay;
+++    effect->direction = params->direction[0];
+++    effect->attack_level = params->envelope.attack_level;
+++    effect->fade_level = params->envelope.fade_level;
+++    effect->attack_time = params->envelope.attack_time;
+++    effect->fade_time = params->envelope.fade_time;
+++    switch (effect->type)
+++    {
+++    case PW_WHEEL_CONSTANT:
+++        effect->level = params->constant_force.magnitude;
+++        break;
+++    case PW_WHEEL_RAMP:
+++        effect->level = params->ramp_force.ramp_start;
+++        effect->ramp_end = params->ramp_force.ramp_end;
+++        break;
+++    case PW_WHEEL_SPRING:
+++    case PW_WHEEL_DAMPER:
+++    case PW_WHEEL_INERTIA:
+++    case PW_WHEEL_FRICTION:
+++        /* A condition the game didn't set is at full strength, as Windows' (bus_sdl.c's note). */
+++        if (params->condition_count)
+++        {
+++            effect->center = condition->center_point_offset;
+++            effect->positive_coefficient = condition->positive_coefficient;
+++            effect->negative_coefficient = condition->negative_coefficient;
+++            effect->positive_saturation = condition->positive_saturation;
+++            effect->negative_saturation = condition->negative_saturation;
+++            effect->dead_band = condition->dead_band;
+++        }
+++        else
+++        {
+++            effect->center = 0;
+++            effect->positive_coefficient = effect->negative_coefficient = 32767;
+++            effect->positive_saturation = effect->negative_saturation = 65535;
+++            effect->dead_band = 0;
+++        }
+++        break;
+++    case PW_WHEEL_NONE:
+++        break;
+++    default:   /* the periodic ones */
+++        effect->magnitude = params->periodic.magnitude;
+++        effect->offset = params->periodic.offset;
+++        effect->period = params->periodic.period;
+++        effect->phase = params->periodic.phase;
+++        break;
+++    }
+++    forces.used = 1;
+++    publish();
+++    return STATUS_SUCCESS;
+++}
+++
+++static const struct hid_device_vtbl wheel_vtbl =
+++{
+++    wheel_destroy,
+++    wheel_start,
+++    wheel_stop,
+++    wheel_haptics_start,
+++    wheel_haptics_stop,
+++    wheel_device_control,
+++    wheel_device_set_gain,
+++    wheel_effect_control,
+++    wheel_effect_update,
+++};
+++
+++NTSTATUS wheel_init( void *args )
+++{
+++    static const USAGE_AND_PAGE joystick = {.UsagePage = HID_USAGE_PAGE_GENERIC, .Usage = HID_USAGE_GENERIC_JOYSTICK};
+++    static const USAGE steering[] = {HID_USAGE_GENERIC_X};
+++    static const USAGE pedals[] = {HID_USAGE_GENERIC_Y, HID_USAGE_GENERIC_Z, HID_USAGE_GENERIC_RZ};
+++    USAGE effects[] =
+++    {
+++        PID_USAGE_ET_CONSTANT_FORCE, PID_USAGE_ET_RAMP, PID_USAGE_ET_SQUARE, PID_USAGE_ET_SINE,
+++        PID_USAGE_ET_TRIANGLE, PID_USAGE_ET_SAWTOOTH_UP, PID_USAGE_ET_SAWTOOTH_DOWN, PID_USAGE_ET_SPRING,
+++        PID_USAGE_ET_DAMPER, PID_USAGE_ET_INERTIA, PID_USAGE_ET_FRICTION,
+++    };
+++
+++    if (device) return STATUS_SUCCESS;
+++    title_wheel = dlsym( RTLD_DEFAULT, "pw_wine_wheel" );
+++    title_set_forces = dlsym( RTLD_DEFAULT, "pw_wine_set_wheel_forces" );
+++    if (!title_wheel) return STATUS_NOT_SUPPORTED;
+++    if (!(device = hid_device_create( &wheel_vtbl, sizeof(struct unix_device) ))) return STATUS_NO_MEMORY;
+++    if (!hid_device_begin_report_descriptor( device, &joystick ) ||
+++        !hid_device_begin_input_report( device, &joystick ) ||
+++        !hid_device_add_axes( device, 1, HID_USAGE_PAGE_GENERIC, steering, FALSE, 0, 65535 ) ||
+++        !hid_device_add_axes( device, 3, HID_USAGE_PAGE_GENERIC, pedals, FALSE, 0, 255 ) ||
+++        !hid_device_add_hatswitch( device, 1 ) ||
+++        !hid_device_add_buttons( device, HID_USAGE_PAGE_BUTTON, 1, PW_WHEEL_BUTTONS ) ||
+++        !hid_device_end_input_report( device ) ||
+++        !hid_device_add_physical( device, effects, ARRAY_SIZE(effects), 1 ) ||
+++        !hid_device_end_report_descriptor( device ))
+++    {
+++        device->vtbl->destroy( device );
+++        free( device );
+++        device = NULL;
+++        return STATUS_NO_MEMORY;
+++    }
+++    forces.gain = 100;
+++    publish();
+++    return STATUS_SUCCESS;
+++}
+++
+++NTSTATUS wheel_descriptor( void *args )
+++{
+++    struct xinput_wheel_descriptor *params = args;
+++    UINT size = 0;
+++
+++    if (!device) return STATUS_NOT_SUPPORTED;
+++    if (device->vtbl->get_report_descriptor( device, params->data, sizeof(params->data), &size )) return STATUS_BUFFER_TOO_SMALL;
+++    params->size = size;
+++    params->input_size = device->hid_device_state.report_len;
+++    return STATUS_SUCCESS;
+++}
+++
+++/* The G29's pedals read 255 released and 0 pressed, as it sends them. */
+++static LONG pedal( UINT16 value )
+++{
+++    return 255 - (value >> 8);
+++}
+++
+++NTSTATUS wheel_input( void *args )
+++{
+++    struct xinput_wheel_input *params = args;
+++    PwWheelState state;
+++    static const signed char hat_x[] = {0, 1, 1, 1, 0, -1, -1, -1}, hat_y[] = {-1, -1, 0, 1, 1, 1, 0, -1};
+++    unsigned int i;
+++
+++    if (!device || !title_wheel) return STATUS_NOT_SUPPORTED;
+++    params->connected = title_wheel( &state ) != 0;
+++    params->packet = state.packet;
+++    hid_device_set_abs_axis( device, 0, state.steering );
+++    hid_device_set_abs_axis( device, 1, pedal( state.accelerator ) );
+++    hid_device_set_abs_axis( device, 2, pedal( state.brake ) );
+++    hid_device_set_abs_axis( device, 3, pedal( state.clutch ) );
+++    hid_device_set_hatswitch_x( device, 0, state.hat < 8 ? hat_x[state.hat] : 0 );
+++    hid_device_set_hatswitch_y( device, 0, state.hat < 8 ? hat_y[state.hat] : 0 );
+++    for (i = 0; i < PW_WHEEL_BUTTONS; i++) hid_device_set_button( device, i, (state.buttons >> i) & 1 );
+++    hid_device_sync_report( device );
+++    params->size = min( device->hid_device_state.report_len, sizeof(params->data) );
+++    memcpy( params->data, device->hid_device_state.report_buf, params->size );
+++    return STATUS_SUCCESS;
+++}
+++
+++NTSTATUS wheel_report( void *args )
+++{
+++    struct xinput_wheel_report *params = args;
+++    IO_STATUS_BLOCK io = {0};
+++    HID_XFER_PACKET packet;
+++
+++    if (!device) return STATUS_NOT_SUPPORTED;
+++    if (!params->size || params->size > sizeof(params->data)) return STATUS_INVALID_PARAMETER;
+++    packet.reportBuffer = params->data;
+++    packet.reportBufferLen = params->size;
+++    packet.reportId = params->data[0];
+++    if (params->feature == 1) device->vtbl->get_feature_report( device, &packet, &io );
+++    else if (params->feature == 2) device->vtbl->set_feature_report( device, &packet, &io );
+++    else device->vtbl->set_output_report( device, &packet, &io );
+++    params->status = io.Status;
+++    params->size = io.Information;
+++    return STATUS_SUCCESS;
+++}
++diff --git a/dlls/xinput1_3/wheel_unixlib.h b/dlls/xinput1_3/wheel_unixlib.h
++new file mode 100644
++index 0000000..fd316f6
++--- /dev/null
+++++ b/dlls/xinput1_3/wheel_unixlib.h
++@@ -0,0 +1,64 @@
+++/*
+++ * The PS5 title's racing wheel as a Logitech G29: the calls between wheel.c and its Unix side
+++ *
+++ * Copyright 2026 prospero-win
+++ *
+++ * This library is free software; you can redistribute it and/or
+++ * modify it under the terms of the GNU Lesser General Public
+++ * License as published by the Free Software Foundation; either
+++ * version 2.1 of the License, or (at your option) any later version.
+++ *
+++ * This library is distributed in the hope that it will be useful,
+++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+++ * Lesser General Public License for more details.
+++ *
+++ * You should have received a copy of the GNU Lesser General Public
+++ * License along with this library; if not, write to the Free Software
+++ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
+++ */
+++
+++#ifndef __WINE_XINPUT_WHEEL_UNIXLIB_H
+++#define __WINE_XINPUT_WHEEL_UNIXLIB_H
+++
+++/* Kept apart from unixlib.h: wheel_unix.c includes winebus.sys's private header, whose own
+++ * unixlib.h names its calls as xinput's does. No pointers, so WoW64 needs no thunks. */
+++
+++enum
+++{
+++    WHEEL_REPORT_SIZE = 64,     /* the longest input, output or feature report, with its id */
+++    WHEEL_DESCRIPTOR_SIZE = 4096,
+++};
+++
+++struct xinput_wheel_descriptor
+++{
+++    UINT32 size;
+++    UINT32 input_size;          /* the input report's length, with its id */
+++    BYTE data[WHEEL_DESCRIPTOR_SIZE];
+++};
+++
+++struct xinput_wheel_input
+++{
+++    UINT32 connected;           /* out */
+++    UINT32 packet;              /* out: changes whenever the wheel's state does */
+++    UINT32 size;                /* out */
+++    BYTE data[WHEEL_REPORT_SIZE];
+++};
+++
+++/* An output or feature report, as hidclass hands it to the device. */
+++struct xinput_wheel_report
+++{
+++    UINT32 size;                /* in: its length, with its id; out: what the device took */
+++    UINT32 status;              /* out: an NTSTATUS */
+++    UINT32 feature;             /* in: 1 to get a feature report, 2 to set one, 0 for output */
+++    BYTE data[WHEEL_REPORT_SIZE];
+++};
+++
+++#ifdef WINE_UNIX_LIB
+++extern NTSTATUS wheel_init( void *args );
+++extern NTSTATUS wheel_descriptor( void *args );
+++extern NTSTATUS wheel_input( void *args );
+++extern NTSTATUS wheel_report( void *args );
+++#endif
+++
+++#endif /* __WINE_XINPUT_WHEEL_UNIXLIB_H */
+diff --git a/wine/ps5/input/pw_wheel.h b/wine/ps5/input/pw_wheel.h
+new file mode 100644
+index 0000000..8ca4613
+--- /dev/null
++++ b/wine/ps5/input/pw_wheel.h
+@@ -0,0 +1,86 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++#ifndef PW_WHEEL_H
++#define PW_WHEEL_H
++/*
++ * A racing wheel as a PC sees a Logitech G29 Driving Force (046d:c24f) plugged in by USB: the
++ * title reads the PS5's wheel (native/pw_wheel_ps5.c) and gives its state here (PwWheelState);
++ * Wine's xinput makes the G29 a game finds through HID and DirectInput (xinput1_3's wheel.c,
++ * Wine patch 1110), with a force feedback interface (HID PID, the descriptor and its reports
++ * Wine's winebus.sys/hid.c makes and reads, as for any wheel on Linux). The effects a game
++ * makes and plays there come back as PwWheelForces, which the title plays on the wheel with the
++ * G29's own commands (native/pw_wheel_ffb.c).
++ *
++ * Header only, with no Windows or console headers: Wine's xinput Unix library includes it
++ * (staged beside it by the Wine build), and so do the sink, the title and the host tests.
++ * Values are in the units of Wine's PID reports (winebus.sys/hid.c): magnitudes and
++ * coefficients -32767..32767 (10000 physical), saturations 0..65535, times in milliseconds
++ * (duration 0xffff: no end), directions in hundredths of a degree, 0 north and 9000 east
++ * (+X: the wheel turned right).
++ */
++#include <stdint.h>
++
++enum {
++    PW_WHEEL_VENDOR = 0x046d, PW_WHEEL_PRODUCT = 0xc24f, PW_WHEEL_VERSION = 0x8900,
++    PW_WHEEL_BUTTONS = 25,      /* the G29's, as Windows numbers them from 1 (bits 0..24 here) */
++    PW_WHEEL_EFFECTS = 128,     /* PID's effect block indexes, 1..127 (0 unused) */
++    PW_WHEEL_HAT_NONE = 8,
++};
++
++/* The G29's buttons, as its HID report and Windows number them (bit n is button n+1). */
++enum {
++    PW_WHEEL_CROSS = 1u << 0, PW_WHEEL_SQUARE = 1u << 1, PW_WHEEL_CIRCLE = 1u << 2, PW_WHEEL_TRIANGLE = 1u << 3,
++    PW_WHEEL_RIGHT_PADDLE = 1u << 4, PW_WHEEL_LEFT_PADDLE = 1u << 5, PW_WHEEL_R2 = 1u << 6, PW_WHEEL_L2 = 1u << 7,
++    PW_WHEEL_SHARE = 1u << 8, PW_WHEEL_OPTIONS = 1u << 9, PW_WHEEL_R3 = 1u << 10, PW_WHEEL_L3 = 1u << 11,
++    PW_WHEEL_GEAR_1 = 1u << 12,    /* to gear 6 at bit 17; reverse at bit 18 (the shifter's) */
++    PW_WHEEL_REVERSE = 1u << 18,
++    PW_WHEEL_PLUS = 1u << 19, PW_WHEEL_MINUS = 1u << 20, PW_WHEEL_DIAL_RIGHT = 1u << 21, PW_WHEEL_DIAL_LEFT = 1u << 22,
++    PW_WHEEL_ENTER = 1u << 23, PW_WHEEL_PS = 1u << 24,
++};
++
++typedef struct PwWheelState {
++    uint32_t connected;
++    uint32_t packet;            /* the sink's: changes whenever the state does */
++    uint16_t steering;          /* 0 full left .. 65535 full right, 32768 centred */
++    uint16_t accelerator, brake, clutch;   /* 0 released .. 65535 pressed */
++    uint32_t buttons;           /* PW_WHEEL_* */
++    uint8_t hat;                /* 0 up, clockwise to 7 up-left; PW_WHEEL_HAT_NONE */
++    uint8_t reserved[3];
++    uint16_t range;             /* the wheel's turn, lock to lock, in degrees (0: not known) */
++    uint16_t reserved2;
++} PwWheelState;
++
++enum PwWheelEffectType {
++    PW_WHEEL_NONE, PW_WHEEL_CONSTANT, PW_WHEEL_RAMP, PW_WHEEL_SINE, PW_WHEEL_SQUARE_WAVE, PW_WHEEL_TRIANGLE_WAVE,
++    PW_WHEEL_SAW_UP, PW_WHEEL_SAW_DOWN, PW_WHEEL_SPRING, PW_WHEEL_DAMPER, PW_WHEEL_INERTIA, PW_WHEEL_FRICTION,
++};
++
++typedef struct PwWheelEffect {
++    uint8_t type;               /* PwWheelEffectType */
++    uint8_t playing;
++    uint8_t gain_percent;       /* the effect's own, 0..100 (PID's 0..255 scaled) */
++    uint8_t direction_enabled;
++    uint16_t duration, start_delay;
++    uint16_t direction;         /* hundredths of a degree */
++    uint16_t loops;             /* how many times it plays (0xffff: for good) */
++    uint32_t plays;             /* one more each time it is started: the title starts its clock then */
++    /* constant: level; ramp: level to ramp_end; periodic: magnitude, offset, period, phase */
++    int16_t level, ramp_end;
++    uint16_t magnitude, period, phase;
++    int16_t offset;
++    uint16_t attack_level, fade_level, attack_time, fade_time;
++    /* spring, damper, inertia, friction: the first axis' (the wheel's) */
++    int16_t center, positive_coefficient, negative_coefficient;
++    uint16_t positive_saturation, negative_saturation, dead_band;
++} PwWheelEffect;
++
++typedef struct PwWheelForces {
++    uint32_t sequence;          /* the sink's: one more for every change */
++    uint8_t actuators;          /* the game enabled them (PID's device control) */
++    uint8_t paused;
++    uint8_t gain;               /* the device's, 0..100 */
++    uint8_t used;               /* the game made an effect: the wheel's own centring goes */
++    uint32_t stops;             /* one more for each stop all / reset */
++    PwWheelEffect effects[PW_WHEEL_EFFECTS];
++} PwWheelForces;
++
++#endif
+diff --git a/wine/ps5/pw_wine_sink.c b/wine/ps5/pw_wine_sink.c
+index 6371d0b..a43bf44 100644
+--- a/wine/ps5/pw_wine_sink.c
++++ b/wine/ps5/pw_wine_sink.c
+@@ -28,6 +28,11 @@ static pthread_mutex_t dualsense_lock=PTHREAD_MUTEX_INITIALIZER;
+ static PwDualSenseState dualsense_state;
+ static PwDualSenseOutput dualsense_out;
+ static uint32_t dualsense_out_seen;
++/* The racing wheel: its own lock, as the DualSense's, for Wine's G29 thread. */
++static pthread_mutex_t wheel_lock=PTHREAD_MUTEX_INITIALIZER;
++static PwWheelState wheel_state;
++static PwWheelForces wheel_forces;
++static uint32_t wheel_forces_seen;
+ /* How many times a controller connected or disconnected (pw_wine_pad_changes). */
+ static uint32_t pad_changes;
+ /* Audio has its own lock: its sink blocks for a grain, which must not hold
+@@ -286,6 +291,54 @@ int pw_wine_dualsense_report(const uint8_t *report,uint32_t size)
+     pthread_mutex_unlock(&dualsense_lock);
+     return asked;
+ }
++void pw_wine_set_wheel(const PwWheelState *state)
++{
++    pthread_mutex_lock(&wheel_lock);
++    int changed=(state!=NULL)!=(wheel_state.connected!=0);
++    if(!state)wheel_state.connected=0;
++    else {
++        uint32_t packet=wheel_state.packet;
++        PwWheelState next=*state;next.connected=1;next.packet=packet;
++        if(!wheel_state.connected || memcmp(&next,&wheel_state,sizeof(next)))
++            packet=packet+1?packet+1:1;   /* 0 is never a packet */
++        wheel_state=next;wheel_state.packet=packet;
++    }
++    pthread_mutex_unlock(&wheel_lock);
++    if(changed)pad_changed();
++}
++int pw_wine_wheel(PwWheelState *state)
++{
++    int connected;
++    if(!state)return 0;
++    pthread_mutex_lock(&wheel_lock);
++    connected=wheel_state.connected!=0;
++    if(connected)*state=wheel_state;
++    else {
++        uint32_t packet=wheel_state.packet;
++        memset(state,0,sizeof(*state));
++        state->steering=32768;state->hat=PW_WHEEL_HAT_NONE;state->packet=packet;
++    }
++    pthread_mutex_unlock(&wheel_lock);
++    return connected;
++}
++void pw_wine_set_wheel_forces(const PwWheelForces *forces)
++{
++    if(!forces)return;
++    pthread_mutex_lock(&wheel_lock);
++    uint32_t sequence=wheel_forces.sequence+1;
++    wheel_forces=*forces;wheel_forces.sequence=sequence?sequence:1;
++    pthread_mutex_unlock(&wheel_lock);
++}
++int pw_wine_wheel_forces(PwWheelForces *forces)
++{
++    int changed;
++    pthread_mutex_lock(&wheel_lock);
++    changed=wheel_forces.sequence!=wheel_forces_seen;
++    wheel_forces_seen=wheel_forces.sequence;
++    if(forces)*forces=wheel_forces;
++    pthread_mutex_unlock(&wheel_lock);
++    return changed;
++}
+ int pw_wine_dualsense_output(PwDualSenseOutput *output)
+ {
+     int changed;
+diff --git a/wine/ps5/pw_wine_sink.h b/wine/ps5/pw_wine_sink.h
+index 38e4bfa..4f8f7a9 100644
+--- a/wine/ps5/pw_wine_sink.h
++++ b/wine/ps5/pw_wine_sink.h
+@@ -3,6 +3,7 @@
+ #define PW_WINE_SINK_H
+ #include <stdint.h>
+ #include "input/pw_dualsense.h"
++#include "input/pw_wheel.h"
+ 
+ /* The meeting point between the title and Wine's PS5 user driver. ntdll
+  * links it: the title reaches the set/post calls through ntdll.prx's
+@@ -102,6 +103,11 @@ void pw_wine_set_dualsense(const PwDualSenseState *state);
+ /* 1 and what the game's output reports asked (motors, light bar, the
+  * triggers' effects) when it changed since the last call, else 0. */
+ int pw_wine_dualsense_output(PwDualSenseOutput *output);
++/* A racing wheel (input/pw_wheel.h): its newest state, or NULL when it is disconnected; the sink
++ * numbers the states. And 1 with the effects a game made on the G29 Wine shows it, when they
++ * changed since the last call, else 0. */
++void pw_wine_set_wheel(const PwWheelState *state);
++int pw_wine_wheel_forces(PwWheelForces *forces);
+ 
+ /* Driver side. -1 when no sink is set or the arguments are invalid. */
+ int pw_wine_present(const void *bgra,uint32_t width,uint32_t height,uint32_t stride);
+@@ -134,6 +140,10 @@ int pw_wine_dualsense(PwDualSenseState *state);
+ /* An output report a game sent the DualSense (report 2): 1 when it asked
+  * anything, which the title then reads. */
+ int pw_wine_dualsense_report(const uint8_t *report,uint32_t size);
++/* The wheel, for Wine's G29: 1 and its state while it is connected, else 0 and a centred one.
++ * And the effects a game made there, every time they change. */
++int pw_wine_wheel(PwWheelState *state);
++void pw_wine_set_wheel_forces(const PwWheelForces *forces);
+ /* 1 when the title set an audio sink: the audio driver offers its device
+  * only then. */
+ int pw_wine_audio_available(void);
