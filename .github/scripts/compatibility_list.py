@@ -52,8 +52,7 @@ PC5's own results (title/pc5_play.h: consoles whose players share them, through 
 server, server/results) go beside that: a game's row says how many consoles got it to start, to its
 menu and played it ("Auto: ..."), and a game nobody reported by hand but consoles played gets a
 row of its own from them alone, as working, reaching its menu or starting (AUTO_*), after what
-players say. With the server unreachable the page is made without them. The owner's "List
-verified: <version>" line on an issue or a report marks its game as tested by hand (VERIFIED).
+players say. With the server unreachable the page is made without them.
 
 Run by .github/workflows/compatibility.yml with GITHUB_TOKEN and GITHUB_REPOSITORY.
 """
@@ -98,7 +97,6 @@ STORED = "<!-- pc5-compatibility: needs steam -->"   # its comment when it close
 AUTO_WORKS = "🤖 Works (automatic)"        # PC5's results: played on a console, no player's report
 AUTO_MENU = "🤖 Reaches its menu (automatic)"
 AUTO_STARTS = "🤖 Starts (automatic)"
-VERIFIED = "🏅 Verified"                   # the owner's "List verified:" line: tested by hand
 RESULTS_URL = os.environ.get("PC5_RESULTS_URL", "https://pc5-results.pc5-results.workers.dev/v1/games")
 SHOWN = ["Works perfectly", "Playable with issues", FIX_READY, LOOKED_AT, NEEDS_TESTING, AUTO_WORKS, AUTO_MENU,
          AUTO_STARTS, NEEDS_STORE, ANTI_CHEAT, UNRESOLVED]
@@ -109,7 +107,7 @@ MARK = "<!-- pc5-compatibility: needs an issue -->"   # the Action's comment, so
 UNKNOWN = {}   # an issue that couldn't be looked up: the report waits for the next run
 LISTED = "<!-- pc5-compatibility: listed -->"   # the Action's comment once a report is in the list
 LISTED_ALREADY = "<!-- pc5-compatibility: listed already -->"   # its comment on an issue whose game a report lists
-OWNER_LINE = re.compile(r"^\s*(?:\*\*)?List (notes|settings|version|verified):(?:\*\*)?\s*(.+?)\s*$", re.I | re.M)
+OWNER_LINE = re.compile(r"^\s*(?:\*\*)?List (notes|settings|version):(?:\*\*)?\s*(.+?)\s*$", re.I | re.M)
 NUMERALS = {"ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9"}
 ISSUE_STATE = {FIXED: "fixed", "Playable with issues": "playable with issues", "🔍 Being looked at": "open", FIX_READY: "fix out, needs testing", "🧪 Needs testing": "needs testing", "❌ Unresolved: doesn't run": "doesn't run",
                NEEDS_STORE: "this copy needs its store's app", ANTI_CHEAT: "anti-cheat: can't run"}
@@ -236,12 +234,6 @@ def main() -> int:
                 continue
             shown, issue = result, None
             told = any(LISTED in (c["body"] or "") for c in discussion["comments"]["nodes"])
-            verified = ""
-            for comment in discussion["comments"]["nodes"]:
-                if (comment["author"] or {}).get("login", "").casefold() == owner.casefold():
-                    for kind, text in OWNER_LINE.findall(comment["body"] or ""):
-                        if kind.casefold() == "verified":
-                            verified = text
             reports.append({
                 "id": discussion["id"], "told": told, "locked": discussion["locked"],
                 "game": game, "result": result, "shown": shown, "issue": issue, "pc5": pc5_version(fields.get("PC5 version", "")),
@@ -250,7 +242,7 @@ def main() -> int:
                 "url": discussion["url"], "number": discussion["number"],
                 "author": (discussion["author"] or {}).get("login", "someone"),
                 "date": discussion["createdAt"][:10], "created": discussion["createdAt"], "votes": discussion["upvoteCount"],
-                "closed": discussion["closed"], "verified": verified,
+                "closed": discussion["closed"],
             })
         if not discussions["pageInfo"]["hasNextPage"]:
             break
@@ -281,7 +273,6 @@ def main() -> int:
     reports = []
     for group in games.values():
         best = best_row(group)
-        best["verified"] = next((r["verified"] for r in group if r.get("verified")), "")
         for other in by_shown(group):
             if other is not best:
                 best.setdefault("earlier" if "votes" in other else "issues", []).append(other)
@@ -303,8 +294,6 @@ def main() -> int:
     ]
     for r in reports:
         how = label(r["shown"])
-        if r.get("verified"):
-            how += f"<br>{VERIFIED} {cell(r['verified'], 20)}"
         if r.get("auto") and r["shown"] not in (AUTO_WORKS, AUTO_MENU, AUTO_STARTS):
             how += f"<br><sub>{auto_text(r['auto'])}</sub>"
         source = (f"{auto_text(r['auto'])}, newest {r['date']}" if r.get("number") is None else
@@ -335,8 +324,7 @@ def main() -> int:
               "**Automatic results.** PC5 can share how each game ran on a console (Settings › Network › Share game "
               "results: no names, accounts or serials). A row's *Auto* line counts the consoles that got the game to start, "
               "to its menu, and played it (about 10 minutes of play); a 🤖 row is a game no player has reported yet, from "
-              "those results alone. A game that fails on several consoles gets an issue opened by itself. "
-              f"{VERIFIED} means the game was tested by hand."]
+              "those results alone. A game that fails on several consoles gets an issue opened by itself."]
 
     page = "\n".join([
         "Which games run in PC5: the games players report running, from the [Game compatibility]"
@@ -488,8 +476,6 @@ def issue_reports(owner: str, name: str, named: dict) -> list:
                 rows.append(row)
                 if extra.get("notes"):
                     row["notes"] = extra["notes"]
-                if extra.get("verified"):
-                    row["verified"] = extra["verified"]
                 if extra.get("version"):
                     row["pc5"] = extra["version"].lstrip("vV")
                 elif shown in (FIXED, "Playable with issues") and node["closedAt"]:
@@ -614,7 +600,7 @@ def auto_rows(rows: list, results: dict) -> list:
         made.append({
             "told": True, "locked": True, "game": game["title"], "shown": shown, "pc5": game.get("playable_on") or "",
             "edition": "", "controller": "", "settings": "", "notes": "", "url": "", "number": None, "author": "",
-            "date": time.strftime("%Y-%m-%d", time.gmtime(int(game.get("last") or 0))), "auto": game, "verified": "",
+            "date": time.strftime("%Y-%m-%d", time.gmtime(int(game.get("last") or 0))), "auto": game,
         })
     return made
 
