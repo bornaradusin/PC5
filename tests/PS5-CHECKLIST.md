@@ -770,3 +770,4 @@ controller's speaker.
 | 491 | test13: a game that closes before showing anything (#1000, #998) | as before | `wine: first-chance access violation 1: read of … at … (module+offset), thread …` lines, at most 16 |
 | 492 | test13: METAL GEAR SOLID V: THE PHANTOM PAIN (Steam copy) | it starts, no "Failed to load SteamAPI" | none from wintrust: no `CERT_E_UNTRUSTEDROOT` |
 | 493 | test13: Wolfenstein: Youngblood (Vulkan); any other Vulkan game | Youngblood reaches its loading screen, no "getSwapchainImagesKHR failed"; others as before | `PC5 process name=Youngblood_x64vk.exe` |
+| 494 | test13: DirectX 12 games that ran on test12 (an Unreal Engine 5 game; Attack on Titan 3, #887) | they still start and draw as before | none new; a shader that asks for residency: `requires sparse tier 2 and shaderResourceResidency` |
