@@ -37,6 +37,7 @@ typedef enum Pc5LogCause {
     PC5_CAUSE_ANTI_CHEAT,     /* it loaded or started an anti-cheat (Easy Anti-Cheat), which needs Windows' kernel */
     PC5_CAUSE_STORE_APP,      /* it needs its store's app running (Ubisoft Connect's uplay_r1_loader64.dll) */
     PC5_CAUSE_OUT_OF_MEMORY,  /* the console ran out of memory ("Internal Memory is running out", then bad_alloc) */
+    PC5_CAUSE_NO_SUD,         /* Direct system calls on, but the kstuff running can't handle them (#903) */
 } Pc5LogCause;
 
 typedef struct Pc5LogIssue {

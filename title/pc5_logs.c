@@ -121,7 +121,7 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
     const char *end_of_text = text + length, *line = text;
     double first_t = -1, last_t = -1;
     int ended = 0, launch_failed = 0, unhandled = 0, forced = 0, pc5_problem = 0, picture = 0, asked = 0, handed_off = 0;
-    int out_of_memory = 0;
+    int out_of_memory = 0, no_sud = 0;
     char crash[200] = "", problem[200] = "", installer[160] = "", copy_file[160] = "", missing_dll[64] = "",
          wrong_dll[64] = "";
     int no_opengl = 0, imports_failed = 0;
@@ -188,6 +188,10 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
                 }
         }
         if (after(line, end, "called without a rendering context")) no_opengl = 1;
+        /* Direct system calls on, but the kstuff running doesn't take PC5's request for it
+         * ("wine-ps5: kstuff SUD enable rc=52": 0 when it does): the game's direct calls then go
+         * to the console, which closes it (SYSTEM_ILLEGAL_FUNCTION_CALL, #903). */
+        if ((found = after(line, end, "kstuff SUD enable rc=")) && strtol(found, NULL, 10) != 0) no_sud = 1;
         /* The console out of memory (#773): its system says so, then a part of Wine that can't
          * get memory stops everything ("libc++abi: terminating due to uncaught exception of type
          * std::bad_alloc"), with no Windows crash, so the game is just gone. */
@@ -239,6 +243,8 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
     } else if (protection) {
         issue->cause = protection_kind == PROTECTION_ANTI_CHEAT ? PC5_CAUSE_ANTI_CHEAT : PC5_CAUSE_STORE_APP;
         pc5_copy(issue->cause_what, sizeof(issue->cause_what), protection);
+    } else if (no_sud) {
+        issue->cause = PC5_CAUSE_NO_SUD;
     } else if (installer[0]) {
         issue->cause = PC5_CAUSE_INSTALLER;
         pc5_copy(issue->cause_what, sizeof(issue->cause_what), installer);
@@ -286,7 +292,8 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
         issue->problem = PC5_LOG_CRASHED;
     if (!strcmp(issue->profile, "launcher")) issue->cause = PC5_CAUSE_NONE;
     /* Copy protection is the cause only of a game that failed: one that ran is fine as it is. */
-    if (issue->problem == PC5_LOG_FINE && (issue->cause == PC5_CAUSE_ANTI_CHEAT || issue->cause == PC5_CAUSE_STORE_APP))
+    if (issue->problem == PC5_LOG_FINE && (issue->cause == PC5_CAUSE_ANTI_CHEAT || issue->cause == PC5_CAUSE_STORE_APP ||
+                                           issue->cause == PC5_CAUSE_NO_SUD))
         issue->cause = PC5_CAUSE_NONE;
     return issue->problem;
 }
@@ -353,6 +360,10 @@ void pc5_log_cause_text(const Pc5LogIssue *issue, char *out, size_t size)
         break;
     case PC5_CAUSE_OUT_OF_MEMORY:
         snprintf(out, size, "out of memory: the console ran out of memory, and the game ended with it");
+        break;
+    case PC5_CAUSE_NO_SUD:
+        snprintf(out, size, "no SUD: Direct system calls is on, but the kstuff running can't handle them (it needs "
+                 "kstuff-ng with SUD)");
         break;
     default:
         if (size) out[0] = 0;

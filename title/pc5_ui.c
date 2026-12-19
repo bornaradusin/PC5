@@ -3595,6 +3595,11 @@ static void issue_message(Pc5Ui *ui)
         pc5_tf(why, sizeof(why), "The console ran out of memory. Close other games and apps first, and try lower "
                  "graphics settings in the game (textures, resolution, shadows).");
         break;
+    case PC5_CAUSE_NO_SUD:
+        pc5_tf(why, sizeof(why), "Direct system calls is on for this game, but the kstuff running on the console "
+                 "can't handle them, so the console may close the game. Load youss17x's kstuff-ng with SUD in place of "
+                 "your usual kstuff, then start the game again.");
+        break;
     default:
         break;
     }

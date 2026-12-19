@@ -5293,6 +5293,16 @@ static void test_logs(void)
                                "REC seq=4 t=600.2 PW_WINE64 restart to=launcher cycle=7 reason=wine-exit\n") == PC5_LOG_CRASHED &&
                   issue.cause == PC5_CAUSE_OUT_OF_MEMORY,
               "the console out of memory (#773): %d %d", (int)issue.problem, (int)issue.cause);
+        CHECK(CLASSIFY("ffrs", "REC seq=1 t=1.0 WINE wine-ps5: kstuff SUD enable rc=52 caps=0 allow=800000000+0x48000\n"
+                               "REC seq=2 t=3.0 WINE 0024:err:wgl:internal_context_create Failed\n") == PC5_LOG_NO_PICTURE &&
+                  issue.cause == PC5_CAUSE_NO_SUD,
+              "Direct system calls with a kstuff that can't (#903): %d %d", (int)issue.problem, (int)issue.cause);
+        pc5_log_cause_text(&issue, cause, sizeof(cause));
+        CHECK(!strncmp(cause, "no SUD: Direct system calls is on", 33), "in words: %s", cause);
+        CHECK(CLASSIFY("ffrs", "REC seq=1 t=1.0 WINE wine-ps5: kstuff SUD enable rc=0 caps=0x3 allow=800000000+0x48000\n"
+                               "REC seq=2 t=3.0 WINE 0024:err:wgl:internal_context_create Failed\n") == PC5_LOG_NO_PICTURE &&
+                  issue.cause == PC5_CAUSE_NONE,
+              "and none with one that can: %d", (int)issue.cause);
         CHECK(CLASSIFY("acu", more_text) == PC5_LOG_NO_PICTURE && issue.cause == PC5_CAUSE_STORE_APP &&
                   !strcmp(issue.cause_what, "Ubisoft Connect"),
               "a store's app it needs (#767): %d %d %s", (int)issue.problem, (int)issue.cause, issue.cause_what);
