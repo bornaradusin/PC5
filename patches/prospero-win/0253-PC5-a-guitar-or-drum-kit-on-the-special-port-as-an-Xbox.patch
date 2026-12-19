@@ -1,0 +1,743 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 11:07:00 +0000
+Subject: [PATCH] PC5: a guitar or drum kit on the special port as an Xbox 360
+ Rock Band instrument (test)
+
+The console gives a guitar or drum kit (Rock Band 4's PS4 and PS5 guitars
+and drums with their dongles, the PDP Riffmaster) to a title on the special
+port: scePadOpen's port type 2, device class 1 (guitar) or 2 (drums) from
+scePadGetControllerInformation, and scePadDeviceClassParseData for its
+values (the PS4 SDK's; weak, so a toolchain without them still links).
+Opened for the signed-in player, tried again every 3 s, and put over
+XInput controller 0 as an Xbox 360 Rock Band guitar or drum kit:
+
+- guitar: the frets A, B, Y, X, LB (green to orange), a solo fret as its
+  fret with the left stick's button, the whammy bar on the right stick's X,
+  the tilt on its Y, the pickup selector's five places on the left
+  trigger; strum, Options and Share come as the pad's buttons;
+- drums: red B, yellow Y, blue X, green A, with the right stick's button
+  for a pad; a cymbal as its colour with RB (yellow also D-pad up, blue
+  D-pad down); the kick pedal as its button.
+
+The sink keeps what each controller is (pw_wine_set_pad_kind_at), which
+Wine's xinput reports as XInput's SubType (patch 1115), with Harmonix's
+ids. Every answer of the console and every change of the values is logged
+(PW_WINE64 instrument), with the read's own bytes, to measure what the PS5
+says: the fret bits' order and the values' places are the PS4 SDK's.
+---
+ native/pw_instrument_ps5.c                    | 261 ++++++++++++++++++
+ native/pw_instrument_ps5.h                    |  94 +++++++
+ native/wine64_main.c                          |  27 +-
+ tests/test_pw_wine_sink.c                     |   5 +
+ tools/build_native.sh                         |   2 +-
+ tools/build_wine_ps5.sh                       |   1 +
+ ...trument-as-rock-band-guitar-or-drums.patch | 166 +++++++++++
+ wine/ps5/pw_wine_sink.c                       |  17 ++
+ wine/ps5/pw_wine_sink.h                       |   6 +
+ 9 files changed, 577 insertions(+), 2 deletions(-)
+ create mode 100644 native/pw_instrument_ps5.c
+ create mode 100644 native/pw_instrument_ps5.h
+ create mode 100644 wine/patches/1115-xinput1-3-ps5-instrument-as-rock-band-guitar-or-drums.patch
+
+diff --git a/native/pw_instrument_ps5.c b/native/pw_instrument_ps5.c
+new file mode 100644
+index 0000000..8f077fe
+--- /dev/null
++++ b/native/pw_instrument_ps5.c
+@@ -0,0 +1,261 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++#include "pw_instrument_ps5.h"
++#include "pw_diagnostics.h"
++
++#include <stddef.h>
++#include <stdio.h>
++#include <string.h>
++
++_Static_assert(sizeof(PwInstrumentPs5Info) == 28, "ScePadControllerInformation ABI");
++_Static_assert(offsetof(PwInstrumentPs5Info, device_class) == 16, "its device class");
++_Static_assert(sizeof(PwInstrumentPs5Data) == 24, "ScePadDeviceClassData ABI");
++_Static_assert(offsetof(PwInstrumentPs5Data, values) == 8, "its class's values");
++
++enum { RETRY_MS = 3000, LOG_MS = 100, LOG_TRIES = 3, LOG_READS = 2000 };
++
++extern int scePadOpen(int32_t, int32_t, int32_t, const void *);
++extern int scePadRead(int32_t, PwPadPs5Data *, int32_t);
++extern int scePadClose(int32_t);
++/* Weak: a toolchain whose libScePad doesn't name them still links, and they read as missing. */
++extern int scePadGetControllerInformation(int32_t, PwInstrumentPs5Info *) __attribute__((weak));
++extern int scePadDeviceClassParseData(int32_t, const PwPadPs5Data *, PwInstrumentPs5Data *) __attribute__((weak));
++enum { MISSING = (int)0x80020002 };   /* this file's answer for a call the system doesn't have */
++
++/* XInput's buttons (XINPUT_GAMEPAD_*). */
++enum {
++    X_UP = 0x0001, X_DOWN = 0x0002, X_LEFT_THUMB = 0x0040, X_RIGHT_THUMB = 0x0080,
++    X_LB = 0x0100, X_RB = 0x0200, X_A = 0x1000, X_B = 0x2000, X_X = 0x4000, X_Y = 0x8000,
++};
++
++static int controller_information(int32_t handle, PwInstrumentPs5Info *info)
++{
++    return scePadGetControllerInformation ? scePadGetControllerInformation(handle, info) : MISSING;
++}
++
++static int parse_data(int32_t handle, const PwPadPs5Data *raw, PwInstrumentPs5Data *out)
++{
++    return scePadDeviceClassParseData ? scePadDeviceClassParseData(handle, raw, out) : MISSING;
++}
++
++/* The DualSense's buttons as XInput's (pw_wine_display.c's table). A Rock Band 4 guitar sends its
++ * frets as these too (green cross, red circle, yellow triangle, blue square, orange L1: an Xbox
++ * guitar's A, B, Y, X, LB), its strum bar as the D-pad, and Options and Share. */
++static const struct { uint32_t ps; uint16_t xinput; } buttons[] = {
++    { 0x4000u, 0x1000u }, { 0x2000u, 0x2000u }, { 0x8000u, 0x4000u }, { 0x1000u, 0x8000u },
++    { 0x400u, 0x0100u }, { 0x800u, 0x0200u }, { 0x2u, 0x0040u }, { 0x4u, 0x0080u },
++    { 0x10u, 0x0001u }, { 0x40u, 0x0002u }, { 0x80u, 0x0004u }, { 0x20u, 0x0008u },
++    { 0x8u, 0x0010u }, { 0x1u, 0x0020u },
++};
++
++/* A guitar's frets, a bit each in the console's fret and fret_solo bytes (green first, as the
++ * five sit on the neck), as an Xbox guitar's: A, B, Y, X, LB. */
++static const uint16_t frets[5] = { X_A, X_B, X_Y, X_X, X_LB };
++
++void pw_instrument_ps5_init(PwInstrumentPs5 *instrument)
++{
++    memset(instrument, 0, sizeof(*instrument));
++    instrument->handle = -1;
++    instrument->user_id = -1;
++    instrument->device_class = -1;
++}
++
++static void hex(const uint8_t *data, size_t size, char *out)
++{
++    for (size_t i = 0; i < size; i++) snprintf(out + 2 * i, 3, "%02x", data[i]);
++}
++
++static const char *class_name(int32_t device_class)
++{
++    switch (device_class) {
++    case 0: return "standard pad";
++    case PW_INSTRUMENT_PS5_CLASS_GUITAR: return "guitar";
++    case PW_INSTRUMENT_PS5_CLASS_DRUM: return "drum kit";
++    case 3: return "DJ turntable";
++    case 4: return "dance mat";
++    case 5: return "navigation";
++    case 6: return "steering wheel";
++    case 7: return "stick";
++    case 8: return "flight stick";
++    case 9: return "gun";
++    default: return "unknown";
++    }
++}
++
++static int is_instrument(int32_t device_class)
++{
++    return device_class == PW_INSTRUMENT_PS5_CLASS_GUITAR || device_class == PW_INSTRUMENT_PS5_CLASS_DRUM;
++}
++
++static void try_open(PwInstrumentPs5 *instrument, int32_t user_id, uint64_t now_ms)
++{
++    PwInstrumentPs5Info info;
++    int info_rc;
++
++    instrument->next_try_ms = now_ms + RETRY_MS;
++    instrument->tries++;
++    int handle = scePadOpen(user_id, PW_INSTRUMENT_PS5_PORT_SPECIAL, 0, NULL);
++    if (handle < 0) {
++        if (instrument->tries <= LOG_TRIES)
++            pw_diagnostics_log("PW_WINE64 instrument open user=%d port=2 rc=%#x (nothing on the special port%s)",
++                               (int)user_id, (unsigned)handle, instrument->tries == LOG_TRIES ? "; tried again quietly" : "");
++        return;
++    }
++    memset(&info, 0, sizeof(info));
++    info_rc = controller_information(handle, &info);
++    pw_diagnostics_log("PW_WINE64 instrument open user=%d port=2 handle=%d info_rc=%#x class=%d (%s) connected=%d "
++                       "connection=%u count=%u parse=%s", (int)user_id, handle, (unsigned)info_rc, (int)info.device_class,
++                       info_rc == 0 ? class_name(info.device_class) : "not said", (int)info.connected,
++                       (unsigned)info.connection_type, (unsigned)info.connected_count,
++                       scePadDeviceClassParseData ? "yes" : "missing");
++    instrument->handle = handle;
++    instrument->user_id = user_id;
++    instrument->device_class = info_rc == 0 ? info.device_class : -1;
++}
++
++static void log_values(PwInstrumentPs5 *instrument, const PwPadPs5Data *raw, uint64_t now_ms)
++{
++    char parsed[49], extension[33], unique[25];
++    const PwInstrumentPs5Data *d = &instrument->data;
++
++    if (now_ms - instrument->logged_ms < LOG_MS) return;
++    if (!memcmp(&instrument->logged, d, sizeof(*d)) && instrument->logged_buttons == instrument->buttons &&
++        !memcmp(instrument->logged_extension, raw->extension, sizeof(raw->extension)))
++        return;
++    if (instrument->reads > LOG_READS && now_ms - instrument->logged_ms < 1000) return;   /* fewer once it has been seen */
++    instrument->logged_ms = now_ms;
++    instrument->logged = *d;
++    instrument->logged_buttons = instrument->buttons;
++    memcpy(instrument->logged_extension, raw->extension, sizeof(raw->extension));
++    hex((const uint8_t *)d, sizeof(*d), parsed);
++    hex(raw->extension, sizeof(raw->extension), extension);
++    hex(raw->device_unique_data, sizeof(raw->device_unique_data), unique);
++    if (d->device_class == PW_INSTRUMENT_PS5_CLASS_DRUM)
++        pw_diagnostics_log("PW_WINE64 instrument read parse_rc=%#x valid=%u class=%d snare=%u tom1=%u tom2=%u floor_tom=%u "
++                           "hihat=%u ride=%u crash=%u buttons=%#x raw_l=%u,%u raw_r=%u,%u raw_l2=%u raw_r2=%u parsed=%s "
++                           "ext=%s unique=%u:%s", (unsigned)instrument->parse_rc, (unsigned)d->data_valid,
++                           (int)d->device_class, (unsigned)d->values.drum.snare, (unsigned)d->values.drum.tom1, (unsigned)d->values.drum.tom2,
++                           (unsigned)d->values.drum.floor_tom, (unsigned)d->values.drum.hihat_cymbal, (unsigned)d->values.drum.ride_cymbal,
++                           (unsigned)d->values.drum.crash_cymbal, (unsigned)instrument->buttons, (unsigned)raw->left_stick.x,
++                           (unsigned)raw->left_stick.y, (unsigned)raw->right_stick.x, (unsigned)raw->right_stick.y,
++                           (unsigned)raw->l2, (unsigned)raw->r2, parsed, extension,
++                           (unsigned)raw->device_unique_data_length, unique);
++    else
++        pw_diagnostics_log("PW_WINE64 instrument read parse_rc=%#x valid=%u class=%d frets=%#x solo=%#x whammy=%u tilt=%u "
++                           "pickup=%u buttons=%#x raw_l=%u,%u raw_r=%u,%u raw_l2=%u raw_r2=%u parsed=%s ext=%s unique=%u:%s",
++                           (unsigned)instrument->parse_rc, (unsigned)d->data_valid, (int)d->device_class,
++                           (unsigned)d->values.guitar.fret, (unsigned)d->values.guitar.fret_solo, (unsigned)d->values.guitar.whammy_bar,
++                           (unsigned)d->values.guitar.tilt, (unsigned)d->values.guitar.tone_number, (unsigned)instrument->buttons,
++                           (unsigned)raw->left_stick.x, (unsigned)raw->left_stick.y, (unsigned)raw->right_stick.x,
++                           (unsigned)raw->right_stick.y, (unsigned)raw->l2, (unsigned)raw->r2, parsed, extension,
++                           (unsigned)raw->device_unique_data_length, unique);
++}
++
++int pw_instrument_ps5_poll(PwInstrumentPs5 *instrument, int32_t user_id, uint64_t now_ms)
++{
++    PwPadPs5Data raw;
++
++    if (user_id < 0) return 0;
++    if (instrument->handle >= 0 && instrument->user_id != user_id) pw_instrument_ps5_close(instrument);
++    if (instrument->handle < 0) {
++        if (now_ms < instrument->next_try_ms) return 0;
++        try_open(instrument, user_id, now_ms);
++        if (instrument->handle < 0) return 0;
++    }
++    memset(&raw, 0, sizeof(raw));
++    int got = scePadRead(instrument->handle, &raw, 1);
++    if (got < 1) {
++        if (got < 0 && instrument->connected) pw_diagnostics_log("PW_WINE64 instrument read rc=%#x", (unsigned)got);
++        instrument->connected = 0;
++        return 0;
++    }
++    if ((raw.connected != 0) != instrument->connected)
++        pw_diagnostics_log("PW_WINE64 instrument %s (handle=%d class=%d %s)", raw.connected ? "connected" : "disconnected",
++                           (int)instrument->handle, (int)instrument->device_class, class_name(instrument->device_class));
++    instrument->connected = raw.connected != 0;
++    if (!instrument->connected) return 0;
++    if (!is_instrument(instrument->device_class)) {
++        /* Something else on the special port, or one the first answer didn't name: asked once more
++         * now that it reads as connected, and its reads logged either way. */
++        PwInstrumentPs5Info info;
++        memset(&info, 0, sizeof(info));
++        if (controller_information(instrument->handle, &info) == 0 && info.device_class != instrument->device_class) {
++            pw_diagnostics_log("PW_WINE64 instrument class=%d (%s) once connected", (int)info.device_class,
++                               class_name(info.device_class));
++            instrument->device_class = info.device_class;
++        }
++    }
++    instrument->reads++;
++    instrument->buttons = raw.buttons;
++    memset(&instrument->data, 0, sizeof(instrument->data));
++    instrument->parse_rc = parse_data(instrument->handle, &raw, &instrument->data);
++    log_values(instrument, &raw, now_ms);
++    return is_instrument(instrument->device_class) && instrument->parse_rc == 0 && instrument->data.data_valid;
++}
++
++uint32_t pw_instrument_ps5_kind(const PwInstrumentPs5 *instrument)
++{
++    if (!instrument->connected || instrument->parse_rc != 0 || !instrument->data.data_valid) return 0;
++    if (instrument->device_class == PW_INSTRUMENT_PS5_CLASS_GUITAR) return PW_INSTRUMENT_XINPUT_GUITAR;
++    if (instrument->device_class == PW_INSTRUMENT_PS5_CLASS_DRUM) return PW_INSTRUMENT_XINPUT_DRUM_KIT;
++    return 0;
++}
++
++static int16_t axis(uint8_t value)
++{
++    return (int16_t)((int32_t)value * 257 - 32768);
++}
++
++static void guitar(const PwInstrumentPs5Data *d, PwWinePad *pad)
++{
++    for (int i = 0; i < 5; i++) {
++        if (d->values.guitar.fret & (1u << i)) pad->buttons |= frets[i];
++        /* A solo fret is its fret with the left stick's button, as an Xbox 360 Rock Band guitar
++         * sends the lower frets. */
++        if (d->values.guitar.fret_solo & (1u << i)) pad->buttons |= frets[i] | X_LEFT_THUMB;
++    }
++    /* The whammy bar on the right stick's X, the tilt on its Y, the pickup selector's five places
++     * on the left trigger, as an Xbox 360 guitar. */
++    pad->thumb_rx = axis(d->values.guitar.whammy_bar);
++    pad->thumb_ry = axis(d->values.guitar.tilt);
++    pad->left_trigger = d->values.guitar.tone_number < 5 ? (uint8_t)(51 * (d->values.guitar.tone_number + 1) - 25) : 0;
++    pad->right_trigger = 0;
++}
++
++static void drums(const PwInstrumentPs5Data *d, PwWinePad *pad)
++{
++    /* The pads as an Xbox 360 Rock Band kit's: red B, yellow Y, blue X, green A, with the right
++     * stick's button for "a pad"; the cymbals as their colour with RB, yellow also D-pad up and
++     * blue D-pad down, as Rock Band's pro drums tell them from the pads. The kick pedal comes as
++     * a button (L1: LB). */
++    if (d->values.drum.snare) pad->buttons |= X_B | X_RIGHT_THUMB;
++    if (d->values.drum.tom1) pad->buttons |= X_Y | X_RIGHT_THUMB;
++    if (d->values.drum.tom2) pad->buttons |= X_X | X_RIGHT_THUMB;
++    if (d->values.drum.floor_tom) pad->buttons |= X_A | X_RIGHT_THUMB;
++    if (d->values.drum.hihat_cymbal) pad->buttons |= X_Y | X_RB | X_UP;
++    if (d->values.drum.ride_cymbal) pad->buttons |= X_X | X_RB | X_DOWN;
++    if (d->values.drum.crash_cymbal) pad->buttons |= X_A | X_RB;
++    pad->thumb_lx = pad->thumb_ly = pad->thumb_rx = pad->thumb_ry = 0;
++    pad->left_trigger = pad->right_trigger = 0;
++}
++
++void pw_instrument_ps5_xinput(const PwInstrumentPs5 *instrument, PwWinePad *pad)
++{
++    uint32_t kind = pw_instrument_ps5_kind(instrument);
++    if (!kind) return;
++    if (!pad->connected) {
++        memset(pad, 0, sizeof(*pad));
++        pad->connected = 1;
++    }
++    for (size_t i = 0; i < sizeof(buttons) / sizeof(buttons[0]); i++)
++        if (instrument->buttons & buttons[i].ps) pad->buttons |= buttons[i].xinput;
++    if (kind == PW_INSTRUMENT_XINPUT_GUITAR) guitar(&instrument->data, pad);
++    else drums(&instrument->data, pad);
++}
++
++void pw_instrument_ps5_close(PwInstrumentPs5 *instrument)
++{
++    if (instrument->handle >= 0) (void)scePadClose(instrument->handle);
++    instrument->handle = -1;
++    instrument->connected = 0;
++    instrument->device_class = -1;
++}
+diff --git a/native/pw_instrument_ps5.h b/native/pw_instrument_ps5.h
+new file mode 100644
+index 0000000..27cd6b9
+--- /dev/null
++++ b/native/pw_instrument_ps5.h
+@@ -0,0 +1,94 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/* A guitar or drum kit on the PS5 (Rock Band 4's PS4 and PS5 guitars and drums with their
++ * wireless dongles, the PDP Riffmaster, Guitar Hero Live's PS4 dongle: what the console itself
++ * takes), given to the game as the Xbox 360 instrument a PC finds: XInput controller 0 with
++ * XInput's guitar or drum kit SubType (Wine patch 1115), laid out as an Xbox 360 Rock Band
++ * guitar or drum kit.
++ *
++ * The console doesn't hand an instrument over as a standard pad: a title opens it on the special
++ * port (scePadOpen's port type 2) and the console says what it is with its device class (1 a
++ * guitar, 2 a drum kit, from scePadGetControllerInformation); scePadDeviceClassParseData makes a
++ * read of it into the instrument's values (a guitar's frets, whammy bar, tilt and pickup
++ * selector; a drum kit's pads and cymbals). Those are the PS4 SDK's names and numbers; on the PS5
++ * they are to be measured: this logs what the console answers, and every change of the values,
++ * the read's own bytes with them. */
++#ifndef PW_INSTRUMENT_PS5_H
++#define PW_INSTRUMENT_PS5_H
++
++#include <stdint.h>
++
++#include "pw_pad_ps5.h"
++#include "pw_wine_sink.h"
++
++enum {
++    PW_INSTRUMENT_PS5_PORT_SPECIAL = 2,
++    PW_INSTRUMENT_PS5_CLASS_GUITAR = 1,
++    PW_INSTRUMENT_PS5_CLASS_DRUM = 2,
++};
++
++/* XInput's SubTypes for them (xinput.h), what the sink's pad kind holds. */
++enum { PW_INSTRUMENT_XINPUT_GUITAR = 0x06, PW_INSTRUMENT_XINPUT_DRUM_KIT = 0x08 };
++
++/* scePadGetControllerInformation's answer, 28 bytes (OpenOrbis's OrbisPadInformation). */
++typedef struct PwInstrumentPs5Info {
++    float touch_density;
++    uint16_t touch_x, touch_y;
++    uint8_t dead_zone_left, dead_zone_right, connection_type, connected_count;
++    int32_t connected;
++    int32_t device_class;
++    uint8_t reserved[8];
++} PwInstrumentPs5Info;
++
++/* scePadDeviceClassParseData's answer, 24 bytes: the class, whether the values are valid, and
++ * the class's values (16 bytes). */
++typedef struct PwInstrumentPs5Data {
++    int32_t device_class;
++    uint8_t data_valid, reserved0[3];
++    union {
++        struct {
++            uint8_t tone_number;    /* the pickup selector, 0 to 4 */
++            uint8_t whammy_bar;     /* 0 released .. 255 */
++            uint8_t tilt;           /* 0 .. 255, up when the neck is raised */
++            uint8_t fret;           /* the five frets, a bit each */
++            uint8_t fret_solo;      /* the solo frets (a Rock Band guitar's lower five) */
++            uint8_t reserved[11];
++        } guitar;
++        struct {
++            uint8_t snare, tom1, tom2, floor_tom;   /* red, yellow, blue, green pads: how hard */
++            uint8_t hihat_cymbal, ride_cymbal, crash_cymbal;   /* yellow, blue, green cymbals */
++            uint8_t reserved[9];
++        } drum;
++        uint8_t bytes[16];
++    } values;
++} PwInstrumentPs5Data;
++
++typedef struct PwInstrumentPs5 {
++    int32_t handle;                 /* -1: not open */
++    int32_t user_id;
++    uint64_t next_try_ms;
++    uint32_t tries;
++    int32_t device_class;           /* what the console said, -1 before it said */
++    int connected;
++    uint32_t buttons;               /* the read's buttons, as the DualSense's bits */
++    PwInstrumentPs5Data data;
++    int parse_rc;
++    uint64_t logged_ms;
++    PwInstrumentPs5Data logged;
++    uint32_t logged_buttons;
++    uint8_t logged_extension[16];
++    uint32_t reads;
++} PwInstrumentPs5;
++
++void pw_instrument_ps5_init(PwInstrumentPs5 *instrument);
++/* Once a tick: opens the special port for user (again every few seconds while nothing answers
++ * there) and reads it. 1 when a guitar or drum kit is connected and read. */
++int pw_instrument_ps5_poll(PwInstrumentPs5 *instrument, int32_t user_id, uint64_t now_ms);
++/* XInput's SubType for what is connected: PW_INSTRUMENT_XINPUT_GUITAR or _DRUM_KIT, 0 for none. */
++uint32_t pw_instrument_ps5_kind(const PwInstrumentPs5 *instrument);
++/* The instrument as an Xbox 360 Rock Band guitar or drum kit, over the game's XInput controller
++ * (the DualSense's, when one is connected: its buttons stay, and the instrument's are added; the
++ * axes are the instrument's). */
++void pw_instrument_ps5_xinput(const PwInstrumentPs5 *instrument, PwWinePad *pad);
++void pw_instrument_ps5_close(PwInstrumentPs5 *instrument);
++
++#endif
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index 556137c..1c65216 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -36,6 +36,7 @@
+ #include "pw_audio_ps5.h"
+ #include "pw_pad_ps5.h"
+ #include "pw_players_ps5.h"
++#include "pw_instrument_ps5.h"
+ #include "pw_hid_ps5.h"
+ #include "pw_videoout_ps5.h"
+ #include "pw_wine_library.h"
+@@ -1914,6 +1915,10 @@ int main(int argc, char **argv)
+     int (*dualsense_output)(PwDualSenseOutput *) = NULL;
+     uint64_t dualsense_outputs = 0;
+     void (*set_pad_at)(uint32_t, const PwWinePad *) = NULL;
++    /* A guitar or drum kit on the special port, put over controller 0 with its kind (patch 1115). */
++    static PwInstrumentPs5 instrument = { .handle = -1, .user_id = -1, .device_class = -1 };
++    void (*set_pad_kind_at)(uint32_t, uint32_t) = NULL;
++    uint32_t pad_kind = 0;
+     int (*rumble_at)(uint32_t, uint32_t *, uint32_t *) = NULL;
+     uint64_t player_vibrations[PW_PLAYERS_PS5_MAX] = { 0 };
+     int players_on = 0;
+@@ -2200,6 +2205,8 @@ int main(int argc, char **argv)
+         if (game_input.mode == PW_GAME_INPUT_XINPUT || game_input.mode == PW_GAME_INPUT_XINPUT_DUALSENSE) {
+             set_pad = (void (*)(const PwWinePad *))
+                 (uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_set_pad");
++            set_pad_kind_at = (void (*)(uint32_t, uint32_t))
++                (uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_set_pad_kind_at");
+             rumble = (int (*)(uint32_t *, uint32_t *))
+                 (uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_rumble");
+         }
+@@ -2432,14 +2439,32 @@ int main(int argc, char **argv)
+         /* XInput controller 0: the DualSense, and in a script build the
+          * macro's controller added to it, every frame, so a scripted press
+          * stays down until its release. */
++        /* A guitar or drum kit on the special port, the signed-in player's: put over controller 0,
++         * which the game then finds as an Xbox 360 Rock Band guitar or drum kit. */
++        int instrument_read = pad_status == PW_OK && set_pad &&
++                              pw_instrument_ps5_poll(&instrument, pad.user_id, now / 1000000u);
++        if (set_pad_kind_at) {
++            uint32_t kind = instrument_read ? pw_instrument_ps5_kind(&instrument) : 0;
++            if (kind != pad_kind) {
++                set_pad_kind_at(0, kind);
++                PS5LOG_LOG("PW_WINE64 instrument controller 0 is %s",
++                           kind == PW_INSTRUMENT_XINPUT_GUITAR ? "a guitar"
++                           : kind == PW_INSTRUMENT_XINPUT_DRUM_KIT ? "a drum kit" : "a gamepad again");
++                pad_kind = kind;
++            }
++        }
+         if (set_pad) {
+             PwWinePad state;
+             int connected = pw_wine_game_pad(pad_read ? &pad : NULL, &state), scripted = 0;
++            if (instrument_read) {
++                pw_instrument_ps5_xinput(&instrument, &state);
++                connected = 1;
++            }
+ #if PW_WINE64_SCRIPT
+             scripted = script_input.pad_events != 0;
+             connected = pw_wine_script_pad(&state, connected, &script_pad, scripted);
+ #endif
+-            if (pad_read || scripted) set_pad(connected ? &state : NULL);
++            if (pad_read || scripted || instrument_read || pad_kind) set_pad(connected ? &state : NULL);
+         }
+         /* dualsense mode: the controller as the game's DualSense, and what
+          * the game sent it back. */
+diff --git a/tests/test_pw_wine_sink.c b/tests/test_pw_wine_sink.c
+index d08f7fc..7137485 100644
+--- a/tests/test_pw_wine_sink.c
++++ b/tests/test_pw_wine_sink.c
+@@ -220,6 +220,11 @@ static void test_players(void)
+     /* out of range: nothing there, nothing kept */
+     pw_wine_set_pad_at(PW_WINE_PADS,&pad);assert(!pw_wine_pad_at(PW_WINE_PADS,&got) && !got.connected);
+     assert(!pw_wine_pad_at(1,NULL));
++    /* an instrument in a player's place: its kind, kept apart from the pad's state */
++    assert(pw_wine_pad_kind_at(0)==0);
++    pw_wine_set_pad_kind_at(0,6);pw_wine_set_pad_kind_at(PW_WINE_PADS,8);
++    assert(pw_wine_pad_kind_at(0)==6 && pw_wine_pad_kind_at(1)==0 && pw_wine_pad_kind_at(PW_WINE_PADS)==0);
++    pw_wine_set_pad_kind_at(0,0);assert(pw_wine_pad_kind_at(0)==0);
+     pw_wine_set_rumble_at(3,500,600);
+     assert(!pw_wine_rumble_at(1,&left,&right) && left==0 && right==0);
+     assert(pw_wine_rumble_at(3,&left,&right)==1 && left==500 && right==600);
+diff --git a/tools/build_native.sh b/tools/build_native.sh
+index 96f0aa1..80af226 100755
+--- a/tools/build_native.sh
++++ b/tools/build_native.sh
+@@ -176,7 +176,7 @@ common=(-DPW_BUILD_ID=\""$build_id"\" -O2 -Wall -Wextra -Werror -ffunction-secti
+         -DPW_TITLE_ID=\""$title_id"\" ${extra_cflags[@]+"${extra_cflags[@]}"})
+ 
+ sources=(
+-    native/wine64_main.c native/pw_diagnostics.c native/pw_audio_ps5.c native/pw_pad_ps5.c native/pw_players_ps5.c native/pw_agc_ps5.c
++    native/wine64_main.c native/pw_diagnostics.c native/pw_audio_ps5.c native/pw_pad_ps5.c native/pw_instrument_ps5.c native/pw_players_ps5.c native/pw_agc_ps5.c
+     native/pw_agc_submit_lifecycle.c native/pw_videoout_ps5.c native/pw_data_mount.c
+     native/pw_lapy_elevation.c
+     native/pw_wine_display.c native/pw_wine_library.c native/pw_hid_ps5.c native/pw_wine_prefix.c
+diff --git a/tools/build_wine_ps5.sh b/tools/build_wine_ps5.sh
+index 652173e..a3741a3 100755
+--- a/tools/build_wine_ps5.sh
++++ b/tools/build_wine_ps5.sh
+@@ -458,6 +458,7 @@ if [ "$prx_status" = 0 ]; then
+         pw_wine_present pw_wine_next_input pw_wine_input_fd \
+         pw_wine_set_pad pw_wine_rumble pw_wine_pad pw_wine_set_rumble \
+         pw_wine_set_pad_at pw_wine_rumble_at pw_wine_pad_at pw_wine_set_rumble_at \
++        pw_wine_set_pad_kind_at pw_wine_pad_kind_at \
+         pw_wine_set_dualsense pw_wine_dualsense_output pw_wine_dualsense pw_wine_dualsense_report pw_wine_pad_changes \
+         pw_wine_set_audio_sink pw_wine_audio_available pw_wine_audio_output \
+         __wine_virtual_stats __wine_virtual_fault_top __wine_ps5_set_output_sink __wine_ps5_memory_stats pw_cwd_set \
+diff --git a/wine/patches/1115-xinput1-3-ps5-instrument-as-rock-band-guitar-or-drums.patch b/wine/patches/1115-xinput1-3-ps5-instrument-as-rock-band-guitar-or-drums.patch
+new file mode 100644
+index 0000000..5491325
+--- /dev/null
++++ b/wine/patches/1115-xinput1-3-ps5-instrument-as-rock-band-guitar-or-drums.patch
+@@ -0,0 +1,166 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Sat, 19 Dec 2026 11:00:12 +0000
++Subject: [PATCH] xinput1_3: PS5: an instrument on the console's special port
++ as an Xbox 360 Rock Band guitar or drum kit.
++
++The title says what controller N is (pw_wine_pad_kind_at: XInput's SubType
++for a guitar or drum kit, 0 for a gamepad). XInputGetCapabilities(Ex) then
++reports that SubType with Harmonix's ids (1bad:0002 guitar, 1bad:0003
++drums), as games that take instruments look for, and a query for gamepads
++only (XINPUT_FLAG_GAMEPAD) doesn't find it, as on Windows.
++---
++ dlls/xinput1_3/main.c    | 43 ++++++++++++++++++++++++++++++++++++++++
++ dlls/xinput1_3/unixlib.c | 15 ++++++++++++++
++ dlls/xinput1_3/unixlib.h | 10 ++++++++++
++ 3 files changed, 68 insertions(+)
++
++diff --git a/dlls/xinput1_3/main.c b/dlls/xinput1_3/main.c
++index 33ff04f..f7b93f1 100644
++--- a/dlls/xinput1_3/main.c
+++++ b/dlls/xinput1_3/main.c
++@@ -166,6 +166,25 @@ static BOOL title_pad_state(DWORD index, XINPUT_STATE *state)
++     return TRUE;
++ }
++ 
+++/* XInput's SubType for controller index: an instrument the title put in its
+++ * place (a Rock Band or Guitar Hero guitar or drum kit), or a gamepad. */
+++static BYTE title_pad_sub_type(DWORD index)
+++{
+++    struct xinput_pad_kind_params params = {.index = index};
+++
+++    if (__wine_unix_call(title_pad, unix_pad_kind_at, &params)) return XINPUT_DEVSUBTYPE_GAMEPAD;
+++    switch (params.sub_type)
+++    {
+++    case XINPUT_DEVSUBTYPE_GUITAR:
+++    case XINPUT_DEVSUBTYPE_GUITAR_ALTERNATE:
+++    case XINPUT_DEVSUBTYPE_GUITAR_BASS:
+++    case XINPUT_DEVSUBTYPE_DRUM_KIT:
+++        return params.sub_type;
+++    default:
+++        return XINPUT_DEVSUBTYPE_GAMEPAD;
+++    }
+++}
+++
++ /* xinput_cs must be held */
++ static void title_pad_rumble(DWORD index)
++ {
++@@ -1287,9 +1306,33 @@ DWORD WINAPI DECLSPEC_HOTPATCH XInputGetCapabilitiesEx(DWORD unk, DWORD index, D
++     if (has_title_pad())
++     {
++         XINPUT_STATE state;
+++        BYTE sub_type;
++ 
++         if (index >= XUSER_MAX_COUNT) return ERROR_BAD_ARGUMENTS;
++         if (!title_pad_state(index, &state)) return ERROR_DEVICE_NOT_CONNECTED;
+++        sub_type = title_pad_sub_type(index);
+++        /* An instrument isn't a gamepad: a query for gamepads only doesn't find it, as on Windows. */
+++        if (flags & XINPUT_FLAG_GAMEPAD && sub_type != XINPUT_DEVSUBTYPE_GAMEPAD) return ERROR_DEVICE_NOT_CONNECTED;
+++        if (sub_type != XINPUT_DEVSUBTYPE_GAMEPAD)
+++        {
+++            /* What an Xbox 360 Rock Band guitar or drum kit reports (Harmonix's ids), which
+++             * games that take instruments look for. */
+++            memset(caps, 0, sizeof(*caps));
+++            caps->Capabilities.Type = XINPUT_DEVTYPE_GAMEPAD;
+++            caps->Capabilities.SubType = sub_type;
+++            caps->Capabilities.Gamepad.wButtons = 0xf3ff;
+++            caps->Capabilities.Gamepad.bLeftTrigger = 0xff;
+++            caps->Capabilities.Gamepad.bRightTrigger = 0xff;
+++            caps->Capabilities.Gamepad.sThumbLX = (SHORT)0xffc0;
+++            caps->Capabilities.Gamepad.sThumbLY = (SHORT)0xffc0;
+++            caps->Capabilities.Gamepad.sThumbRX = (SHORT)0xffc0;
+++            caps->Capabilities.Gamepad.sThumbRY = (SHORT)0xffc0;
+++            caps->VendorId = 0x1bad;
+++            caps->ProductId = sub_type == XINPUT_DEVSUBTYPE_DRUM_KIT ? 0x0003 : 0x0002;
+++            caps->VersionNumber = 0x0100;
+++            TRACE("controller %lu is an instrument, sub type %#x\n", index, sub_type);
+++            return ERROR_SUCCESS;
+++        }
++         /* What a wired Xbox 360 controller reports, which games look for. */
++         memset(caps, 0, sizeof(*caps));
++         caps->Capabilities.Type = XINPUT_DEVTYPE_GAMEPAD;
++diff --git a/dlls/xinput1_3/unixlib.c b/dlls/xinput1_3/unixlib.c
++index c362495..7219519 100644
++--- a/dlls/xinput1_3/unixlib.c
+++++ b/dlls/xinput1_3/unixlib.c
++@@ -44,6 +44,10 @@ static void (*title_rumble)( UINT32 left, UINT32 right );
++  * beside its own; a title without them has only controller 0. */
++ static int (*title_pad_at)( UINT32 index, struct xinput_pad_state *state );
++ static void (*title_rumble_at)( UINT32 index, UINT32 left, UINT32 right );
+++/* An instrument (a guitar or drum kit on the console's special port) in a
+++ * controller's place: XInput's SubType for it, 0 for a gamepad. A title
+++ * without it has gamepads only. */
+++static UINT32 (*title_pad_kind_at)( UINT32 index );
++ 
++ static NTSTATUS pad_init( void *args )
++ {
++@@ -51,6 +55,7 @@ static NTSTATUS pad_init( void *args )
++     title_rumble = dlsym( RTLD_DEFAULT, "pw_wine_set_rumble" );
++     title_pad_at = dlsym( RTLD_DEFAULT, "pw_wine_pad_at" );
++     title_rumble_at = dlsym( RTLD_DEFAULT, "pw_wine_set_rumble_at" );
+++    title_pad_kind_at = dlsym( RTLD_DEFAULT, "pw_wine_pad_kind_at" );
++     return title_pad ? STATUS_SUCCESS : STATUS_NOT_SUPPORTED;
++ }
++ 
++@@ -100,6 +105,14 @@ static NTSTATUS pad_rumble_at( void *args )
++     return STATUS_SUCCESS;
++ }
++ 
+++static NTSTATUS pad_kind_at( void *args )
+++{
+++    struct xinput_pad_kind_params *params = args;
+++
+++    params->sub_type = title_pad_kind_at ? title_pad_kind_at( params->index ) : 0;
+++    return STATUS_SUCCESS;
+++}
+++
++ /* dualsense mode: the title's whole controller, touchpad and motion too
++  * (pw_wine_dualsense), and the output reports a game sends it, which the
++  * title reads back (pw_wine_dualsense_report). */
++@@ -164,6 +177,7 @@ const unixlib_entry_t __wine_unix_call_funcs[] =
++     dualsense_output,
++     pad_state_at,
++     pad_rumble_at,
+++    pad_kind_at,
++ };
++ 
++ C_ASSERT( ARRAYSIZE(__wine_unix_call_funcs) == unix_funcs_count );
++@@ -182,6 +196,7 @@ const unixlib_entry_t __wine_unix_call_wow64_funcs[] =
++     dualsense_output,
++     pad_state_at,
++     pad_rumble_at,
+++    pad_kind_at,
++ };
++ 
++ C_ASSERT( ARRAYSIZE(__wine_unix_call_wow64_funcs) == unix_funcs_count );
++diff --git a/dlls/xinput1_3/unixlib.h b/dlls/xinput1_3/unixlib.h
++index 9499e21..bf47718 100644
++--- a/dlls/xinput1_3/unixlib.h
+++++ b/dlls/xinput1_3/unixlib.h
++@@ -51,6 +51,15 @@ struct xinput_pad_state_params
++     struct xinput_pad_state state;
++ };
++ 
+++/* What controller index is (PS5: an instrument on the console's special
+++ * port, PW_WINE_PAD_KIND_*): 0 a gamepad, else XInput's SubType for it
+++ * (XINPUT_DEVSUBTYPE_GUITAR, _DRUM_KIT). */
+++struct xinput_pad_kind_params
+++{
+++    UINT32 index;
+++    UINT32 sub_type;
+++};
+++
++ struct xinput_rumble_at_params
++ {
++     UINT32 index;
++@@ -102,6 +111,7 @@ enum xinput_unix_funcs
++     unix_dualsense_output,
++     unix_pad_state_at,
++     unix_pad_rumble_at,
+++    unix_pad_kind_at,
++     unix_funcs_count,
++ };
++ 
++-- 
++2.56.1.windows.1
++
+diff --git a/wine/ps5/pw_wine_sink.c b/wine/ps5/pw_wine_sink.c
+index 6371d0b..b71ba46 100644
+--- a/wine/ps5/pw_wine_sink.c
++++ b/wine/ps5/pw_wine_sink.c
+@@ -20,6 +20,7 @@ static int wake[2]={-1,-1};
+ /* A player's controller: its newest state, and the rumble asked of it. */
+ static struct {
+     PwWinePad state;
++    uint32_t kind;        /* XInput's SubType for an instrument in its place, 0 a gamepad */
+     uint32_t rumble_left,rumble_right,rumble_changed;
+ } players[PW_WINE_PADS];
+ /* The DualSense has its own lock too: Wine's thread for it reads the state
+@@ -227,6 +228,22 @@ int pw_wine_pad_at(uint32_t index,PwWinePad *pad)
+     return connected;
+ }
+ int pw_wine_pad(PwWinePad *pad){return pw_wine_pad_at(0,pad);}
++void pw_wine_set_pad_kind_at(uint32_t index,uint32_t kind)
++{
++    if(index>=PW_WINE_PADS)return;
++    pthread_mutex_lock(&lock);
++    players[index].kind=kind;
++    pthread_mutex_unlock(&lock);
++}
++uint32_t pw_wine_pad_kind_at(uint32_t index)
++{
++    uint32_t kind=0;
++    if(index>=PW_WINE_PADS)return 0;
++    pthread_mutex_lock(&lock);
++    kind=players[index].kind;
++    pthread_mutex_unlock(&lock);
++    return kind;
++}
+ void pw_wine_set_rumble_at(uint32_t index,uint32_t left,uint32_t right)
+ {
+     if(index>=PW_WINE_PADS)return;
+diff --git a/wine/ps5/pw_wine_sink.h b/wine/ps5/pw_wine_sink.h
+index 38e4bfa..3509f80 100644
+--- a/wine/ps5/pw_wine_sink.h
++++ b/wine/ps5/pw_wine_sink.h
+@@ -94,6 +94,12 @@ int pw_wine_rumble(uint32_t *left,uint32_t *right);
+  * player 0's. An index out of range is ignored (set) or never changed. */
+ void pw_wine_set_pad_at(uint32_t index,const PwWinePad *pad);
+ int pw_wine_rumble_at(uint32_t index,uint32_t *left,uint32_t *right);
++/* What player index's controller is: an instrument the title put in its
++ * place (a guitar or drum kit on the console's special port), as XInput's
++ * SubType for it (6 a guitar, 8 a drum kit), or 0 for a gamepad. Wine's
++ * xinput reads it (patch 1115) for XInputGetCapabilities. */
++void pw_wine_set_pad_kind_at(uint32_t index,uint32_t kind);
++uint32_t pw_wine_pad_kind_at(uint32_t index);
+ /* dualsense mode: the controller in full (touchpad and motion too), for
+  * the DualSense a game finds as on a PC (patch 0475), or NULL when it is
+  * disconnected. The sink numbers the states; the state's own packet field
+-- 
+2.43.0
+
