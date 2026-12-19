@@ -605,12 +605,7 @@ def tidy_title(title: str, edition: str = "") -> tuple:
     "Aliens Fireteam Elite 2" and ("BioGun", "Build 16983839"); a name with spaces stays as it is, and
     so does one dot before a lowercase word ("BeamNG.drive"). ".exe" and a tag after the name go."""
     name = re.sub(r"\.exe$", "", title.strip(), flags=re.I)
-    name = re.sub(r"^xPC\d*[ _]+", "", name)   # a pack's "xPC4_Game_v1.2"
-    before = None
-    while before != name:   # a copy's tags after the name: "[FitGirl Repack]", "on Steam", "-win-x64"
-        before = name
-        name = re.sub(r"\s*\[[^\]]*\]$|\s+on Steam$|\s+ALL DLCs?$|\s+(?:\w+\s+)?Repack$|-win(?:32|64)?(?:-x(?:64|86))?$",
-                      "", name, flags=re.I).strip()
+    name = untagged(re.sub(r"^xPC\d*[ _]+", "", name))   # a pack's "xPC4_Game_v1.2"
     seps = re.findall(r"[._](.)", name)
     dotted = " " not in name and re.search(r"[A-Za-z0-9][._][A-Za-z0-9]", name) and not (len(seps) == 1 and seps[0].islower())
     if dotted:   # a release's tag after the name ("Game.v1.2-GROUP"): not the game's
@@ -618,7 +613,7 @@ def tidy_title(title: str, edition: str = "") -> tuple:
     if dotted:
         name = re.sub(r"(?<=[A-Za-z])\.(?=\d+\.\d)", " ", name)   # "Game.1.2.3": the version keeps its dots
         name = re.sub(r"[._](?!\d+(?:\.\d+)*$)|(?<=[A-Za-z])[._](?=\d+$)", " ", name)
-        name = re.sub(r"\s+", " ", name).strip()
+        name = untagged(re.sub(r"\s+", " ", name).strip())   # "over.the.hill.v2026.11.24.ALL.DLC"
     found = (re.search(r"\s*\((build[\s._-]*\d+)[^()]*\)\s*$", name, re.I)   # "(Build 3670, Release)"
              or re.search(r"\s+(build[\s._-]*\d+|\d{6,})\s*$", name, re.I))
     if found and name[:found.start()].strip():
@@ -630,6 +625,16 @@ def tidy_title(title: str, edition: str = "") -> tuple:
     name = re.sub(r"\s+", " ", name).strip() or title.strip()
     name = " ".join(capitalised(word, first=not i) for i, word in enumerate(name.split(" ")))
     return game_names().get(game_key(name)) or game_names().get(game_key(title)) or name, edition
+
+
+def untagged(name: str) -> str:
+    """A name without a copy's tags after it: "[FitGirl Repack]", "on Steam", "ALL DLC", "-win-x64"."""
+    before = None
+    while before != name:
+        before = name
+        name = re.sub(r"\s*\[[^\]]*\]$|\s+on Steam$|\s+ALL DLCs?$|\s+(?:\w+\s+)?Repack$|-win(?:32|64)?(?:-x(?:64|86))?$",
+                      "", name, flags=re.I).strip()
+    return name
 
 
 SMALL_WORDS = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to",

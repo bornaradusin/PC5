@@ -86,6 +86,7 @@ def names_are_cleaned() -> None:
     # A copy's tags and a pack's prefix go, a version or build to its own column.
     assert tidy("The Berlin Apartment [FitGirl Repack]") == ("The Berlin Apartment", "")
     assert tidy("Well Dweller on Steam") == ("Well Dweller", "")
+    assert tidy("over.the.hill.v2026.11.24.ALL.DLC") == ("Over the Hill", "v2026 11 24")
     assert tidy("Riverfront Rumble-win32-x64") == ("Riverfront Rumble", "")
     assert tidy("BaWang HD-2D-0.3.5-win-x64") == ("BaWang HD-2D", "0.3.5")
     assert tidy("xPC4_Minecraft Dungeons_v1.17") == ("Minecraft Dungeons", "v1.17")
