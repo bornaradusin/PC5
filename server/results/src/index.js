@@ -18,8 +18,14 @@
 //   GET  /v1/wanted        the games whose full log is wanted, and the logging to run them with once
 //                          more: {wanted: [{game, build, issue, debug}]} (public). debug: WINEDEBUG
 //                          channels from DEBUG_CHANNELS only, comma-separated ("+seh,+tid,+loaddll")
-//   POST /v1/issue-for     {game} (as a report has it): {game: its key, issue: the open issue PC5's
-//                          Report joins, 0 when none} (public; set by the Action)
+//   POST /v1/issue-for     {game | key, build?, console?} (as a report has it, or /v1/status's game): {game: its key, issue: the open
+//                          issue PC5's Report joins, 0 when none (set by the Action), playing: other
+//                          consoles the same build played on, playable_on: the newest PC5 it did} (public)
+//   POST /v1/ping          {console, pc5}: PC5 is open (every 5 minutes); only the random id, its version and
+//                          when it was last seen are kept (90 days), one write a minute a console at most
+//   GET  /v1/stats         {online: consoles seen in the last 10 minutes, consoles: that ever sent a report,
+//                          reports, games, updated} (public, not cached)
+//   GET  /v1/badge/{online,consoles,reports,games}.svg   the same as badges (not cached, for GitHub's proxy)
 //   POST /v1/status        {console}: the confirmed failures this console is one of (auto_issues.py):
 //                          {items: [{key, game, sig, words, debug, issue, title, body, comment}]}.
 //                          issue 0: none yet: a console linked to GitHub opens it with title and body,
@@ -104,10 +110,75 @@ export default {
     ).bind(now - LOG_DAYS * DAY).run();
     await env.DB.prepare("DELETE FROM links WHERE expires < ?").bind(now).run();
     await env.DB.prepare("DELETE FROM full_logs WHERE at < ?").bind(now - LOG_DAYS * DAY).run();
+    await env.DB.prepare("DELETE FROM pings WHERE last_seen < ?").bind(now - LOG_DAYS * DAY).run();
     // The sender's hashed address is only for the hourly limit: forgotten after the logs' time.
     await env.DB.prepare("UPDATE reports SET ip = '' WHERE ip != '' AND at < ?").bind(now - LOG_DAYS * DAY).run();
   },
 };
+
+// ---- PC5 open now, and the counts (badges for the summary issue) --------------------------------
+
+const ONLINE_S = 600;        // a console seen this recently has PC5 open (it pings every 5 minutes)
+const PING_EVERY_S = 60;     // pings closer together than this aren't written
+const NO_CACHE = { "cache-control": "no-cache, max-age=0", "access-control-allow-origin": "*" };
+const BADGE_LABELS = { online: "online now", consoles: "consoles", reports: "reports", games: "games" };
+
+// The heartbeat: {console, pc5} only. Kept: the console's random id, its PC5 version, when it was seen.
+async function ping(env, body) {
+  if (!body || !isConsole(body.console)) return json({ error: "bad request" }, 400);
+  const now = nowS();
+  await env.DB.prepare(
+    `INSERT INTO pings (console, pc5, first_seen, last_seen) VALUES (?, ?, ?, ?)
+     ON CONFLICT(console) DO UPDATE SET last_seen = excluded.last_seen, pc5 = excluded.pc5
+     WHERE pings.last_seen <= excluded.last_seen - ?`
+  ).bind(body.console, text(body.pc5, 32), now, now, PING_EVERY_S).run();
+  return new Response(null, { status: 204 });
+}
+
+let statsCache = { at: 0, value: null };
+
+async function stats(env) {
+  const now = nowS();
+  if (statsCache.value && now - statsCache.at < 30) return statsCache.value;
+  const [online, counts] = await env.DB.batch([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM pings WHERE last_seen >= ? AND console NOT IN (SELECT console FROM bans)")
+      .bind(now - ONLINE_S),
+    env.DB.prepare(
+      `SELECT COUNT(DISTINCT console) AS consoles, COUNT(*) AS reports, COUNT(DISTINCT game) AS games FROM reports
+       WHERE console NOT IN (SELECT console FROM bans)`
+    ),
+  ]);
+  const c = (counts.results && counts.results[0]) || {};
+  const value = {
+    online: int((online.results && online.results[0] && online.results[0].n) || 0),
+    consoles: int(c.consoles || 0),
+    reports: int(c.reports || 0),
+    games: int(c.games || 0),
+    updated: now,
+  };
+  statsCache = { at: now, value };
+  return value;
+}
+
+export function formatNumber(n) {
+  return String(Math.max(0, Math.floor(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+const escapeXml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// A shields-like badge: the label on grey, the value on green.
+export function badge(label, value) {
+  const width = (s) => Math.round(String(s).length * 6.5 + 12);
+  const a = width(label), b = width(value), w = a + b;
+  const l = escapeXml(label), v = escapeXml(value);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="20" role="img" aria-label="${l}: ${v}">` +
+    `<title>${l}: ${v}</title><linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/>` +
+    `<stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="r"><rect width="${w}" height="20" rx="3" fill="#fff"/></clipPath>` +
+    `<g clip-path="url(#r)"><rect width="${a}" height="20" fill="#555"/><rect x="${a}" width="${b}" height="20" fill="#4c1"/>` +
+    `<rect width="${w}" height="20" fill="url(#s)"/></g><g fill="#fff" text-anchor="middle" ` +
+    `font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11"><text x="${a / 2}" y="14">${l}</text>` +
+    `<text x="${a + b / 2}" y="14">${v}</text></g></svg>`;
+}
 
 async function route(request, env, ctx) {
   const url = new URL(request.url);
@@ -119,14 +190,37 @@ async function route(request, env, ctx) {
   if (request.method === "GET" && path === "/v1/check") return check(request, env);
   if (request.method === "GET" && path === "/v1/wanted") return wantedList(env);
   if (request.method === "GET" && path === "/v1/link/client") return json({ client_id: env.GITHUB_CLIENT_ID || "" });
+  if (request.method === "GET" && path === "/v1/stats") return json(await stats(env), 200, NO_CACHE);
+  const badgeName = /^\/v1\/badge\/(online|consoles|reports|games)\.svg$/.exec(path);
+  if (request.method === "GET" && badgeName) {
+    const all = await stats(env);
+    return new Response(badge(BADGE_LABELS[badgeName[1]], formatNumber(all[badgeName[1]])), {
+      headers: { "content-type": "image/svg+xml; charset=utf-8", ...NO_CACHE },
+    });
+  }
+  if (request.method === "POST" && path === "/v1/ping") return ping(env, await readJson(request));
   if (request.method === "POST" && path === "/v1/status") return status(env, await readJson(request));
   if (request.method === "POST" && path === "/v1/opened") return opened(env, await readJson(request));
   if (request.method === "POST" && path === "/v1/issue-for") {
     const body = await readJson(request);
-    if (!body || !body.game || !isGame(body.game.id)) return json({ error: "bad request" }, 400);
-    const key = gameKey(body.game);
+    // The game as a report has it, or its key as /v1/status gave it.
+    const given = body && typeof body.key === "string" && /^(steam|gog|exe|pc5)-[a-z0-9._-]{1,62}$/.test(body.key);
+    if (!body || (!given && (!body.game || !isGame(body.game.id)))) return json({ error: "bad request" }, 400);
+    const key = given ? body.key : gameKey(body.game);
     const row = await env.DB.prepare("SELECT issue FROM games WHERE id = ? AND issue_open = 1").bind(key).first();
-    return json({ game: key, issue: row && row.issue ? row.issue : 0 });
+    // The same build played on other consoles (Report says so), and the newest PC5 it played on.
+    let playing = 0, playable_on = "";
+    const build = body.build || {};
+    const sha = text(build.exe_head_sha256, 64);
+    if (/^[0-9a-f]{64}$/.test(sha)) {
+      const { results } = await env.DB.prepare(
+        `SELECT console, pc5 FROM reports WHERE game = ? AND level = 'playable' AND build LIKE ? AND console != ?
+           AND console NOT IN (SELECT console FROM bans) GROUP BY console, pc5`
+      ).bind(key, `${sha}:${int(build.exe_size)}:%`, isConsole(body.console) ? body.console : "").all();
+      playing = new Set(results.map((r) => r.console)).size;
+      for (const r of results) if (!playable_on || versionCompare(r.pc5, playable_on) > 0) playable_on = r.pc5;
+    }
+    return json({ game: key, issue: row && row.issue ? row.issue : 0, playing, playable_on });
   }
   if (path.startsWith("/v1/admin/")) {
     if (!admin(request, env)) return json({ error: "not allowed" }, 403);

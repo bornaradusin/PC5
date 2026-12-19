@@ -40,3 +40,17 @@ test("this server never opens, comments on or changes an issue, and keeps no Git
   assert.doesNotMatch(source, /INSERT[^"`]*INTO accounts/);
   assert.doesNotMatch(source, /oauth\/access_token|login\/device/);
 });
+
+test("the counts' badges: thousands separated, text escaped", async () => {
+  const { badge, formatNumber } = await import("../src/index.js");
+  assert.equal(formatNumber(0), "0");
+  assert.equal(formatNumber(999), "999");
+  assert.equal(formatNumber(1234), "1,234");
+  assert.equal(formatNumber(12345678), "12,345,678");
+  assert.equal(formatNumber("x"), "0");
+  const svg = badge("online now", "1,234");
+  assert.match(svg, /^<svg [^>]*width="\d+" height="20"/);
+  assert.match(svg, />online now</);
+  assert.match(svg, />1,234</);
+  assert.doesNotMatch(badge("a<b", "1"), /a<b/);
+});

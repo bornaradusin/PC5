@@ -142,3 +142,8 @@ CREATE TABLE IF NOT EXISTS opened_issues (
     issue INTEGER NOT NULL,
     at INTEGER NOT NULL
 );
+
+-- PC5 open now (/v1/ping): a console's random id, its version, when it was last seen (90 days).
+CREATE TABLE IF NOT EXISTS pings (console TEXT PRIMARY KEY, pc5 TEXT NOT NULL, first_seen INTEGER NOT NULL,
+    last_seen INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS pings_last_seen ON pings (last_seen);
