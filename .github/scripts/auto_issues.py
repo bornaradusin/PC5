@@ -833,56 +833,54 @@ def main() -> int:
     return 0
 
 def write_summary(run: Run, issues: list, rows: list, mode: str, now: int) -> None:
-    """The pinned summary issue: what this run did (on) or would do (dry), and the days before."""
-    summary = next((i for i in issues if i["title"] == SUMMARY_TITLE and i["state"] == "open"), None)
+    """The pinned summary issue: only what was done on GitHub, by day, for 14 days, with no other text.
+    With nothing to show (or not on), it's closed and unpinned; it opens and is pinned again once there is."""
+    found = [i for i in issues if i["title"] == SUMMARY_TITLE]
+    summary = max(found, key=lambda i: i["number"], default=None)
     history = []
     if summary:
-        found = re.search(r"<!-- pc5-auto-history: (\[.*?\]) -->", summary.get("body") or "", re.S)
-        history = json.loads(found.group(1)) if found else []
+        kept = re.search(r"<!-- pc5-auto-history: (\[.*?\]) -->", summary.get("body") or "", re.S)
+        history = json.loads(kept.group(1)) if kept else []
     today = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
-    if run.live:
+    if run.live and mode == "on":
         history += [[today, what, where, why] for what, where, why in run.done]
     history = [h for h in history if h[0] >= datetime.fromtimestamp(now - 14 * 86400, timezone.utc).strftime("%Y-%m-%d")][-300:]
-    consoles = len({r["console"] for r in rows})
-    games = len({r["game"] for r in rows})
-    failing = sum(1 for r in rows if r.get("ending") in BAD)
-    lines = [
-        SUMMARY_MARK,
-        f"What PC5's automatic reports do on GitHub (.github/scripts/auto_issues.py). Mode: **{mode}**"
-        + (" (nothing is done on GitHub: this says what would be)" if mode == "dry" else "") + ".",
-        "",
-        f"Reports: {len(rows)} from {consoles} consoles about {games} games, {failing} of them failures.",
-        f"A failure is confirmed once {FAIL_CONSOLES} consoles fail with one build and signature, or one console fails "
-        f"{IN_A_ROW} sessions running; its issue is opened by a linked player's console among them, as that player, "
-        "never by this script. A player's Report from PC5 is an issue of its own. Sessions run again with more logging "
-        "never count. \"Waiting for a linked player\": confirmed, but no console it fails on is linked to GitHub yet.",
-        "",
-        "### " + ("Now" if run.live else "What it would do now"),
-        "",
-    ]
-    lines += [f"- {what}: {listing.cell(where, 200)}" + (f" ({listing.cell(why, 300)})" if why else "")
-              for what, where, why in run.done] or ["- Nothing."]
-    if history:
-        lines += ["", "### The last 14 days", ""]
-        lines += [f"- {day}: {what}: {listing.cell(where, 200)}" + (f" ({listing.cell(why, 300)})" if why else "")
-                  for day, what, where, why in reversed(history)]
+    repo = run.repo
+
+    def pin(node_id: str, on: bool) -> None:
+        verb = "pinIssue" if on else "unpinIssue"
+        try:
+            listing.graphql(f"mutation($id: ID!) {{ {verb}(input: {{issueId: $id}}) {{ issue {{ id }} }} }}",
+                            fatal=False, id=node_id)
+        except Exception as error:   # noqa: BLE001: pinned or unpinned by hand then
+            print(f"::warning::auto issues: the summary issue wasn't {'pinned' if on else 'unpinned'} ({error})")
+
+    if mode != "on" or not history:
+        if summary and summary["state"] == "open":
+            pin(summary["node_id"], False)
+            gh("PATCH", f"repos/{repo}/issues/{summary['number']}", {"state": "closed", "state_reason": "completed"})
+            print("auto issues: nothing to show: the summary issue is closed")
+        return
+    lines = [SUMMARY_MARK]
+    day = None
+    for when, what, where, why in reversed(history):
+        if when != day:
+            lines += ["", f"### {when}", ""]
+            day = when
+        lines.append(f"- {what}: {listing.cell(where, 200)}" + (f" ({listing.cell(why, 300)})" if why else ""))
     lines += ["", f"<!-- pc5-auto-history: {json.dumps(history, separators=(',', ':'))} -->"]
     body = "\n".join(lines)
-    if summary and (summary.get("body") or "").strip() == body.strip():
-        return
-    repo = run.repo
     if summary:
-        gh("PATCH", f"repos/{repo}/issues/{summary['number']}", {"body": body})
+        if summary["state"] != "open":
+            gh("PATCH", f"repos/{repo}/issues/{summary['number']}", {"state": "open"})
+            pin(summary["node_id"], True)
+        if (summary.get("body") or "").strip() != body.strip():
+            gh("PATCH", f"repos/{repo}/issues/{summary['number']}", {"body": body})
     else:
         listing.make_label(*repo.split("/"), LABEL, "5319e7", LABEL_ABOUT)
         made = gh("POST", f"repos/{repo}/issues", {"title": SUMMARY_TITLE, "body": body, "labels": [LABEL]})
-        try:
-            listing.graphql("mutation($id: ID!) { pinIssue(input: {issueId: $id}) { issue { id } } }",
-                            fatal=False, id=made["node_id"])
-        except Exception as error:   # noqa: BLE001: pinned by hand then
-            print(f"::warning::auto issues: the summary issue wasn't pinned ({error})")
+        pin(made["node_id"], True)
     print("auto issues: the summary issue is updated")
-
 
 if __name__ == "__main__":
     sys.exit(main())
