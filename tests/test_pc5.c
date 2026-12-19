@@ -11186,7 +11186,8 @@ static void test_launch_extras(const char *fonts)
     until_screen(ui, "message", &canvas);
     press(ui, PC5_KEY_ACCEPT, &canvas);
 
-    /* Its menu: Manage has the Steam emulator, after Change program; Off puts Valve's back. */
+    /* Its menu: Manage has the Steam emulator, after Change program: Auto, PC5's, Off; Off puts
+     * Valve's back. */
     press(ui, PC5_KEY_TRIANGLE, &canvas);
     for (int i = 0; i < 40; i++) press(ui, PC5_KEY_DOWN, &canvas);   /* Manage, the last row */
     press(ui, PC5_KEY_ACCEPT, &canvas);
@@ -11194,6 +11195,8 @@ static void test_launch_extras(const char *fonts)
     pc5_ui_draw(ui, &canvas);
     save_shot(&canvas, "game-menu-steam");
     CHECK(!cuts_after(ui, 0, &canvas), "its row: no text cut short");
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    CHECK(controls_has("neondrift", "steam_emulator = pc5\n"), "PC5's");
     press(ui, PC5_KEY_ACCEPT, &canvas);
     CHECK(controls_has("neondrift", "steam_emulator = off\n"), "Off");
     press(ui, PC5_KEY_TRIANGLE, &canvas);
