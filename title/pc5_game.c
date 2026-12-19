@@ -2734,9 +2734,21 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     /* DirectX 12 Ultimate feature level 12_2 for Forza Horizon 6 (bypasses FH204
      * "Your graphics card is not supported"); env.txt, applied after, can still override. */
     unsetenv("VKD3D_FEATURE_LEVEL");
+    /* The game's program by name for Mesa, which matches its per-game options by it and has
+     * none from the console (Wolfenstein: Youngblood's exact swapchain image count, patches/radv
+     * 0019); env.txt, applied after, can still name another. After Playden's prospero-win
+     * 460564d (https://github.com/leolobato/prospero-win). */
+    unsetenv("MESA_PROCESS_NAME");
     if (prefix && prefix[0]) {
         char prog[PC5_PATH];
         if (!pc5_game_program(root, prefix, prog, sizeof(prog))) {
+            const char *base = strrchr(prog, '/'), *back = strrchr(prog, '\\');
+            if (back && (!base || back > base)) base = back;
+            base = base ? base + 1 : prog;
+            if (base[0]) {
+                setenv("MESA_PROCESS_NAME", base, 1);
+                say(game, "PC5 process name=%s", base);
+            }
             if (pc5_ends_with_ci(prog, "forzahorizon6.exe")) {
                 setenv("VKD3D_FEATURE_LEVEL", "12_2", 1);
                 say(game, "PC5 Forza Horizon 6: VKD3D_FEATURE_LEVEL=12_2");

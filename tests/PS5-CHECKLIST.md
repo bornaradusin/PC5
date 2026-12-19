@@ -769,3 +769,4 @@ controller's speaker.
 | 490 | test13: a game that saves often with many threads (a Unity or .NET game with its garbage collector) | no hang on a save or a load | none: no thread stuck in a small write, read or close |
 | 491 | test13: a game that closes before showing anything (#1000, #998) | as before | `wine: first-chance access violation 1: read of … at … (module+offset), thread …` lines, at most 16 |
 | 492 | test13: METAL GEAR SOLID V: THE PHANTOM PAIN (Steam copy) | it starts, no "Failed to load SteamAPI" | none from wintrust: no `CERT_E_UNTRUSTEDROOT` |
+| 493 | test13: Wolfenstein: Youngblood (Vulkan); any other Vulkan game | Youngblood reaches its loading screen, no "getSwapchainImagesKHR failed"; others as before | `PC5 process name=Youngblood_x64vk.exe` |

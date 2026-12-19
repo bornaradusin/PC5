@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Leonardo Lobato <leo@lobato.org>
+Date: Sat, 19 Dec 2026 14:42:02 +0000
+Subject: [PATCH] wsi/videoout: Give strict image count apps what they asked
+ for
+
+A VideoOut swapchain always had three images at least. Wolfenstein:
+Youngblood (id Tech 6) asks for two whatever the surface's minimum, and
+stopped before its first frame with "getSwapchainImagesKHR failed with
+error (VK_SUCCESS)" when it got three. Mesa's drirc already gives it
+vk_x11_strict_image_count, which only the X11 WSI read.
+
+The VideoOut WSI now reads that option too and makes exactly the count
+asked for (two at least, the surface's minimum). Every other application
+keeps three at least. The drirc entry matches the game's executable,
+which PC5 names to Mesa with MESA_PROCESS_NAME (title/pc5_game.c).
+
+From Leo Lobato's PS5_Mesa 5364120152 (https://github.com/leolobato/PS5_Mesa,
+MIT as Mesa), as Playden uses it, unchanged but for its context.
+---
+ src/vulkan/wsi/wsi_common.c          | 9 +++++++++
+ src/vulkan/wsi/wsi_common_videoout.c | 7 ++++++-
+ 2 files changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/src/vulkan/wsi/wsi_common.c b/src/vulkan/wsi/wsi_common.c
+index 4327455..fcf4d12 100644
+--- a/src/vulkan/wsi/wsi_common.c
++++ b/src/vulkan/wsi/wsi_common.c
+@@ -316,6 +316,15 @@ wsi_device_init(struct wsi_device *wsi,
+             driQueryOptionb(dri_options, "vk_wsi_disable_unordered_submits");
+       }
+ 
++#if defined(MESA_WSI_VIDEOOUT) && !defined(VK_USE_PLATFORM_XCB_KHR)
++      /* The PS5's display (wsi_common_videoout.c) honours the X11 option
++       * the entries of games that refuse extra images already set. */
++      if (driCheckOption(dri_options, "vk_x11_strict_image_count", DRI_BOOL)) {
++         wsi->x11.strict_imageCount =
++            driQueryOptionb(dri_options, "vk_x11_strict_image_count");
++      }
++#endif
++
+    }
+ 
+    /* can_present_on_device is a function pointer used to determine if images
+diff --git a/src/vulkan/wsi/wsi_common_videoout.c b/src/vulkan/wsi/wsi_common_videoout.c
+index 04aa506..588342e 100644
+--- a/src/vulkan/wsi/wsi_common_videoout.c
++++ b/src/vulkan/wsi/wsi_common_videoout.c
+@@ -1724,7 +1724,12 @@ videoout_surface_create_swapchain(VkIcdSurfaceBase *icd_surface, VkDevice device
+    if (result != VK_SUCCESS)
+       return result;
+ 
+-   const uint32_t num_images = MAX2(pCreateInfo->minImageCount, 3);
++   /* Three at least, so one can be drawn while one is shown and one waits
++    * for its flip; exactly the count asked for (the surface's minimum at
++    * least) for an application with vk_x11_strict_image_count, which refuses
++    * a swapchain with more images than it asked for. */
++   const uint32_t num_images = wsi_device->x11.strict_imageCount ? MAX2(pCreateInfo->minImageCount, 2)
++                                                                 : MAX2(pCreateInfo->minImageCount, 3);
+    const size_t size = sizeof(struct wsi_videoout_swapchain) + num_images * sizeof(struct wsi_image);
+    struct wsi_videoout_swapchain *chain = vk_zalloc(pAllocator, size, 8, VK_SYSTEM_ALLOCATION_SCOPE_OBJECT);
+    if (chain == NULL)
+-- 
+2.56.1.windows.1
+
