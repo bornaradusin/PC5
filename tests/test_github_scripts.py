@@ -10,6 +10,7 @@ sys.dont_write_bytecode = True   # no __pycache__ beside the scripts
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / ".github" / "scripts"))
 import compatibility_list   # noqa: E402
 import no_reply     # noqa: E402
+import auto_issues  # noqa: E402
 
 def issue(number, shown, created, closed="", game="BeamNG.drive", notes=""):
     return {"number": number, "game": game, "shown": shown, "created": created, "closed_at": closed,
@@ -170,6 +171,98 @@ def fix_ready_closes_once_played() -> None:
                                 {"login": "player", "type": "User"}, owner) == ["needs testing"]
 
 
+def auto_signatures() -> None:
+    # A crash's signature from real-looking lines: what and where, never an address.
+    a = auto_issues
+    crash = {"ending": "crashed", "level": "menu"}
+    log = ("REC seq=3 t=60.0 WINE wine: Unhandled page fault on read access to 0000000000000000 at address "
+           "000000014001D11A (thread 0024), starting debugger...\n"
+           "REC seq=4 t=60.1 WINE =>0 0x000000014001d11a in game (+0x1d11a) (0x000000000021fe40)\n")
+    assert a.signature(crash, log) == "page-fault:read-null@game", a.signature(crash, log)
+    other = log.replace("0000000000000000 at", "00000000DEADBEEF at").replace("14001D11A", "14002AAAA")
+    assert a.signature(crash, other) == "page-fault:read@game"
+    modules = ("REC seq=2 t=2.0 WINE wine: Unhandled exception 0xc0000094 in thread 24 at address 0000000180001234 (thread 0024)\n"
+               "REC seq=3 t=2.0 WINE PE\t0000000180000000-0000000180100000\tDeferred        physx3_x64\n"
+               "REC seq=3 t=2.0 WINE ELF\t7b000000-7b0d5000\tDeferred        kernel32<elf>\n")
+    assert a.signature(crash, modules) == "exception:c0000094@physx3_x64", a.signature(crash, modules)
+    assert a.signature(crash, "REC seq=6 t=400.5 PW_WINE64 fault signal=0xb addr=0x0\n") == "signal:SIGSEGV-null"
+    assert a.signature(dict(crash, exit_code="0xc0000409"), "nothing") == "exit:c0000409"
+    assert a.signature({"ending": "failed", "level": "none"}, "") == "failed:no-picture"
+    assert a.signature({"ending": "failed", "level": "boots"}, "") == "failed:early"
+    assert a.signature(dict(crash, cause="its program couldn't load: it needs d3dx9_43.dll, which isn't there"), log) \
+        == "cause:missing-dll:d3dx9_43.dll"
+    assert a.signature(dict(crash, cause="anti-cheat: it runs EasyAntiCheat.exe, which needs")).startswith("cause:anti-cheat")
+    assert a.signature({"ending": "closed", "reported": 1, "report_kind": "sound"}) == "report:sound"
+    assert a.signature({"ending": "closed"}) == ""
+    assert "null pointer in game" in a.signature_words("page-fault:read-null@game")
+    assert "integer divide" in a.signature_words("exception:c0000094@physx3_x64")
+
+
+def auto_thresholds() -> None:
+    # Two consoles failing now, or one three times running (unknown ends don't count), or a player's
+    # report: an issue. A console playing that build on that PC5 or newer: none.
+    a = auto_issues
+    def r(id_, console, ending="crashed", sig="exit:c0000005", pc5="2.6.3-test13", build="h:1", level="menu", **extra):
+        return dict(id=id_, at=id_, started=id_, console=console, game="steam-1", build=build + ":9:9", ending=ending,
+                    signature=sig if ending in a.BAD else "", pc5=pc5, level=level, **extra)
+    assert not a.confirmed([r(1, "a")])
+    assert a.confirmed([r(1, "a"), r(2, "b")])
+    assert not a.confirmed([r(1, "a"), r(2, "b", pc5="2.6.3-test12")]), "only the newest PC5's failures count"
+    assert not a.confirmed([r(1, "a"), r(2, "b"), r(3, "c", ending="closed", level="playable")]), "played: suppressed"
+    assert a.confirmed([r(1, "a"), r(2, "b"), r(3, "c", ending="closed", level="playable", build="other")]), "another build"
+    assert a.confirmed([r(1, "a"), r(2, "b"), r(3, "c", ending="closed", level="playable", pc5="2.6.3-test12")]), \
+        "played on an older PC5 doesn't suppress"
+    assert not a.confirmed([r(1, "a"), r(2, "b"), r(3, "b", ending="closed", level="playable")]), \
+        "a console whose last session played isn't failing now"
+    assert not a.confirmed([r(1, "a"), r(2, "a"), r(3, "a", ending="closed")]), "a good session breaks the run"
+    run = [r(1, "a"), r(2, "a", ending="unknown"), r(3, "a"), r(4, "a")]
+    assert a.confirmed(run), "unknown ends neither count nor break"
+    assert not a.confirmed([r(1, "a"), r(2, "a", ending="unknown"), r(3, "a")])
+    reported = [dict(r(1, "a", ending="closed", level="playable"), reported=1, signature="report:sound")]
+    assert a.confirmed(reported), "a player's report: at once"
+    found = a.confirmed([r(1, "a"), r(2, "b"), r(3, "c", sig="exit:c0000409"), r(4, "d", sig="exit:c0000409")])
+    assert set(found) == {("steam-1", "exit:c0000005"), ("steam-1", "exit:c0000409")}, "one key a game and signature"
+    state = {"game": "steam-1", "sig": "exit:c0000005", "builds": ["h:1"], "newest": "2.6.3-test13"}
+    assert not a.fixed_now(state, [r(5, "x", ending="closed", level="playable")]), "the same PC5 doesn't close it"
+    assert a.fixed_now(state, [r(5, "x", ending="closed", level="playable", pc5="2.6.3-test14")])
+    assert not a.fixed_now(state, [r(5, "x", ending="closed", level="playable", pc5="2.6.3-test14", build="z")])
+    assert a.fails_again(state, [r(9, "x", pc5="2.6.3")], closed_at=5) and not a.fails_again(state, [r(9, "x")], closed_at=5)
+
+
+def auto_fix_ready_and_scrub() -> None:
+    a = auto_issues
+    rows = [dict(id=1, at=10, game="g", ending="crashed", signature="s", pc5="2.6.3-test12"),
+            dict(id=2, at=30, game="g", ending="crashed", signature="s", pc5="2.6.3-test12"),
+            dict(id=3, at=40, game="g", ending="crashed", signature="s", pc5="2.6.3-test13"),
+            dict(id=4, at=50, game="g", ending="crashed", signature="t", pc5="2.6.3-test13")]
+    assert [r["id"] for r in a.fix_failures("g", {"s"}, rows, labelled_at=20)] == [3], "newer PC5, after the label"
+    assert [r["id"] for r in a.fix_failures("g", set(), rows, labelled_at=20)] == [3, 4]
+    assert a.fix_failures("g", set(), rows + [dict(id=5, at=5, game="o", ending="closed", pc5="2.6.3-test13")],
+                          labelled_at=20) == [], "no PC5 newer than those out before the label"
+    loaded = ('REC seq=65 t=1 WINE 0024:trace:loaddll:build_module Loaded L"<GAME_DIR>\\\\BioGun.exe" at 0000000140000000: native\n'
+              'REC seq=66 t=1 WINE 0024:trace:loaddll:build_module Loaded L"C:\\\\windows\\\\system32\\\\kernelbase.dll" at 00000013FE860000: builtin\n'
+              "REC seq=99 t=2 WINE wine: Unhandled exception 0x80000003 in thread 24 at address 00000013FE8800FC (thread 0024)\n")
+    assert a.signature({"ending": "crashed"}, loaded) == "exception:80000003@kernelbase.dll", a.signature({"ending": "crashed"}, loaded)
+    assert a.fix_log_due([], "abc", 100000)
+    assert not a.fix_log_due(["<!-- pc5-auto-fix-log: abc 1 -->"], "abc", 999999), "the same log once"
+    assert not a.fix_log_due(["<!-- pc5-auto-fix-log: zzz 99000 -->"], "abc", 100000), "one a day"
+    assert a.fix_log_due(["<!-- pc5-auto-fix-log: zzz 1 -->"], "abc", 100000)
+    text = ("connect 8.8.8.8:443 and 192.168.1.5 and 2a00:1450:4009:81f::200e and ::1\n"
+            "SteamID 76561198012345678 mail someone@example.com\nAccountName=bob PersonaName = \"Bobby\"\n"
+            "C:\\users\\alice\\AppData and C:\\users\\steamuser\\Saved\nmac 00:1A:2B:3C:4D:5E time 12:30:45\n"
+            "console 0123456789abcdef0123456789abcdef")
+    clean = a.scrub(text, {"0123456789abcdef0123456789abcdef"})
+    for gone in ("8.8.8.8", "2a00:1450", "76561198012345678", "someone@example.com", "bob", "Bobby", "alice",
+                 "00:1A:2B", "0123456789abcdef0123456789abcdef"):
+        assert gone not in clean, (gone, clean)
+    for kept in ("192.168.1.5", "::1", "steamuser", "12:30:45"):
+        assert kept in clean, (kept, clean)
+    big = "\n".join(f"line {i} " + "x" * 200 for i in range(2000))
+    cut = a.full_log_text(big)
+    assert len(cut) <= a.FULL_CHARS and cut.startswith("line 0 ") and cut.endswith("line 1999 " + "x" * 200) and "left out" in cut
+    assert "automatic" in no_reply.KEEP
+
+
 def main() -> int:
     assert callable(compatibility_list.issue_reports) and "keep open" in no_reply.KEEP
     closed_before_keeps_the_row()
@@ -178,9 +271,13 @@ def main() -> int:
     played_results_win()
     unresolved_needs_its_label()
     fix_ready_closes_once_played()
+    auto_signatures()
+    auto_thresholds()
+    auto_fix_ready_and_scrub()
     print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is "
           "labelled; a version after a game's name goes to its own column; names are cleaned; a game a console played shows as working; "
-          "unresolved only by its label; a fix-ready issue closes once a console played its game")
+          "unresolved only by its label; a fix-ready issue closes once a console played its game; automatic issues: "
+          "signatures, thresholds, fix-ready logs and cleaning")
     return 0
 
 if __name__ == "__main__":

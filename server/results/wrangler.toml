@@ -23,6 +23,6 @@ binding = "DB"
 database_name = "pc5-results"
 database_id = "ec0a8f03-8f21-4ad3-9b1f-978dac53a2f2"
 
-# Each night: logs older than 30 days deleted, unfinished account links dropped.
+# Each night: logs and full logs older than 90 days deleted, unfinished account links dropped.
 [triggers]
 crons = ["17 3 * * *"]

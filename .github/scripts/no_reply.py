@@ -7,7 +7,8 @@
   saying so, the "needs testing" label, and is closed as not planned. The game compatibility
   list (compatibility_list.py) then shows its game as needing testing: it didn't run for its
   reporter, but another copy or version of it may. An issue labelled "in progress", "planned"
-  or "keep open", or an idea ("enhancement"), is left open; so is one the maintainer hasn't
+  or "keep open", an idea ("enhancement"), or an automatic one ("automatic", "auto-report": no
+  reporter to answer), is left open; so is one the maintainer hasn't
   answered yet.
 - A comment by someone other than the maintainer on an issue closed that way opens it again,
   without the label: the game is being looked at again. So does one on an issue the compatibility
@@ -31,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import compatibility_list as listing   # noqa: E402  the same reading of an issue's game
 
 LABEL = listing.NO_REPLY
-KEEP = {"in progress", "planned", "keep open", "enhancement"}
+KEEP = {"in progress", "planned", "keep open", "enhancement", "automatic", "auto-report"}   # the last two: no reporter to answer
 WAIT = timedelta(days=2)
 DRY_RUN = os.environ.get("NO_REPLY_DRY_RUN") == "1"
 

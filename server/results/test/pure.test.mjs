@@ -1,0 +1,24 @@
+// The results server's pure parts (node --test test/): no database, no GitHub.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { reportOf, buildKey, gameKey, versionCompare } from "../src/index.js";
+
+test("a player's report: a known kind, short words, no control characters", () => {
+  assert.deepEqual(reportOf({ report: { kind: "sound", text: "  no music\u0007 " } }), { kind: "sound", text: "no music" });
+  assert.deepEqual(reportOf({ report: { kind: "nonsense" } }), { kind: "other", text: "" });
+  assert.deepEqual(reportOf({}), { kind: "other", text: "" });
+  assert.equal(reportOf({ report: { kind: "crash", text: "x".repeat(900) } }).text.length, 500);
+});
+
+test("a build is the program's hash and size, not the folder's", () => {
+  assert.equal(buildKey("abc:123:999:7"), "abc:123");
+  assert.equal(buildKey("abc:123"), "abc:123");
+  assert.equal(buildKey(""), "");
+});
+
+test("game keys and versions", () => {
+  assert.equal(gameKey({ steam_appid: 44340 }), "steam-44340");
+  assert.equal(gameKey({ exe: "dirt3_game.exe", product: "DiRT 3" }), "exe-dirt3-game-dirt-3");
+  assert.equal(versionCompare("2.6.3-test12", "2.6.3-test13"), -1);
+  assert.equal(versionCompare("2.6.3", "2.6.3-test13"), 1);
+});

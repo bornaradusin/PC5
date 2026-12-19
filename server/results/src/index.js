@@ -15,16 +15,40 @@
 //                          issue, so others can help. Paths were taken out on the console.
 //   POST /v1/ban           {console} (ADMIN_TOKEN)
 //   GET  /v1/check         the GitHub App's access to the repository, tried (ADMIN_TOKEN)
+//   GET  /v1/wanted        the games whose full log is wanted: [{game, build, issue}] (public)
+//   POST /v1/full-log      {console, game, build, pc5, started, log}: a console's whole log (paths
+//                          taken out, at most 1 MiB), taken only for a game and build in /v1/wanted
+//
+// For PC5's automatic issues (.github/scripts/auto_issues.py, a GitHub Action), with ADMIN_TOKEN:
+//   GET  /v1/admin/reports?after=<id>&limit=<n>   reports in id order, without their logs
+//   POST /v1/admin/signature  {items: [{id, signature}]}: a report's crash signature, worked out
+//                          from its log by the Action, kept so each log is read once
+//   GET  /v1/admin/mode, POST /v1/admin/mode {mode}: who works on GitHub: "worker" (this file's
+//                          follow(), the first way), "action" (auto_issues.py) or "none"
+//   POST /v1/admin/wanted  {game, build, issue} wanted, or {game, build, remove: true}
+//   GET  /v1/admin/full-logs?after=<id>  full logs sent, with them; POST /v1/admin/full-logs/taken {id}
+//
+// A report a player made on purpose (PC5's Report) carries, besides "reported": true,
+//   "report": {"kind": "crash" | "sound" | "picture" | "controls" | "performance" | "other",
+//              "text": "the player's own words, 500 characters at most"}
+// (/v1/flag takes the same "report" beside console and game). A failed report's answer has
+// "full_log_wanted": true when its game and build are in /v1/wanted: the console then sends the
+// session's whole log to /v1/full-log, once.
 //
 // An issue is opened for a game when consoles failed with it (a crash, or a failure PC5 found)
 // counting FAIL_CONSOLES (a console with a linked account counts twice), or at once when a player
 // asked for it (Report); there is one issue a game, and later failures add a comment, one a
-// console and PC5 version. Logs stay here, private, for 30 days: an issue gets a summary only.
+// console and PC5 version. Logs stay here, private, for 90 days: an issue gets a summary only.
+// That first way works while the mode (/v1/admin/mode) is "worker"; auto_issues.py takes over at "action".
 // The issue labelled "fixed in <version>" is closed once consoles counting FIXED_CONSOLES ran the
 // game well on that version or later, and opened again when one fails on it.
 
 const DAY = 86400;
-const LOG_DAYS = 30;
+const LOG_DAYS = 90;          // logs (private) and full logs kept; a report's other fields stay, for the counts
+const FULL_LOG_MAX = 1 << 20;
+const FULL_LOGS_WANTED = 3;   // full logs taken for one wanted game and build
+const PER_CONSOLE_DAY = 200;
+const KINDS = ["crash", "sound", "picture", "controls", "performance", "other"];
 const MAX_BODY = 1 << 20;
 const PER_CONSOLE_HOUR = 30;
 const PER_IP_HOUR = 120;
@@ -49,6 +73,9 @@ export default {
        AND NOT (posted = 1 AND game IN (SELECT id FROM games WHERE issue_open = 1))`
     ).bind(now - LOG_DAYS * DAY).run();
     await env.DB.prepare("DELETE FROM links WHERE expires < ?").bind(now).run();
+    await env.DB.prepare("DELETE FROM full_logs WHERE at < ?").bind(now - LOG_DAYS * DAY).run();
+    // The sender's hashed address is only for the hourly limit: forgotten after the logs' time.
+    await env.DB.prepare("UPDATE reports SET ip = '' WHERE ip != '' AND at < ?").bind(now - LOG_DAYS * DAY).run();
   },
 };
 
@@ -60,6 +87,13 @@ async function route(request, env, ctx) {
   if (request.method === "GET" && shared) return sharedLog(env, shared[1], shared[2]);
   if (request.method === "GET" && path.startsWith("/v1/log/")) return readLog(request, env, path.slice(8));
   if (request.method === "GET" && path === "/v1/check") return check(request, env);
+  if (request.method === "GET" && path === "/v1/wanted") return wantedList(env);
+  if (path.startsWith("/v1/admin/")) {
+    if (!admin(request, env)) return json({ error: "not allowed" }, 403);
+    if (request.method === "GET" && path === "/v1/admin/reports") return adminReports(env, url);
+    if (request.method === "GET" && path === "/v1/admin/mode") return json({ mode: await mode(env) });
+    if (request.method === "GET" && path === "/v1/admin/full-logs") return adminFullLogs(env, url);
+  }
   if (request.method !== "POST") return json({ error: "not found" }, 404);
   const body = await readJson(request);
   if (!body) return json({ error: "bad request" }, 400);
@@ -69,6 +103,14 @@ async function route(request, env, ctx) {
   if (path === "/v1/link/poll") return linkPoll(env, body);
   if (path === "/v1/link/forget") return linkForget(env, body);
   if (path === "/v1/ban") return ban(request, env, body);
+  if (path === "/v1/full-log") return fullLog(env, body);
+  if (path.startsWith("/v1/admin/")) {
+    if (!admin(request, env)) return json({ error: "not allowed" }, 403);
+    if (path === "/v1/admin/signature") return adminSignature(env, body);
+    if (path === "/v1/admin/mode") return setMode(env, body);
+    if (path === "/v1/admin/wanted") return adminWanted(env, body);
+    if (path === "/v1/admin/full-logs/taken") return adminTaken(env, body);
+  }
   return json({ error: "not found" }, 404);
 }
 
@@ -170,12 +212,14 @@ async function report(request, env, ctx, body) {
   const counts = await env.DB.batch([
     env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE console = ? AND at > ?").bind(consoleId, hour),
     env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE ip = ? AND at > ?").bind(ip, hour),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE console = ? AND at > ?").bind(consoleId, now - DAY),
   ]);
-  if (counts[0].results[0].n >= PER_CONSOLE_HOUR || counts[1].results[0].n >= PER_IP_HOUR)
+  if (counts[0].results[0].n >= PER_CONSOLE_HOUR || counts[1].results[0].n >= PER_IP_HOUR || counts[2].results[0].n >= PER_CONSOLE_DAY)
     return json({ error: "too many" }, 429, { "retry-after": "3600" });
 
   const bad = result.end === "crashed" || result.end === "failed";
   const reported = body.reported === true;
+  const said = reportOf(body);
   const row = {
     console: consoleId,
     game: gameKey(game),
@@ -197,13 +241,17 @@ async function report(request, env, ctx, body) {
     settings: JSON.stringify(typeof body.settings === "object" && body.settings ? body.settings : {}).slice(0, 4000),
     log: bad || reported ? text(body.log, 400000) : null,
     log_key: "",
+    report_kind: reported ? said.kind : "",
+    report_text: reported ? said.text : "",
   };
   if (row.log) row.log_key = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const inserted = await env.DB.prepare(
     `INSERT OR IGNORE INTO reports (at, console, ip, game, build, exe, pc5, firmware, started, seconds, level, ending,
-       reported, problem, detail, mode, settings, log, exit_code, pc5_id, cause, log_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       reported, problem, detail, mode, settings, log, exit_code, pc5_id, cause, log_key, report_kind, report_text)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(now, row.console, ip, row.game, row.build, row.exe, row.pc5, row.firmware, row.started, row.seconds, row.level,
-         row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log, row.exit_code, row.pc5_id, row.cause, row.log_key).run();
+         row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log, row.exit_code, row.pc5_id, row.cause, row.log_key,
+         row.report_kind, row.report_text).run();
   if (!inserted.meta.changes) return json({ ok: true, duplicate: true }, 200);
   const reportId = inserted.meta.last_row_id;
   await env.DB.prepare(
@@ -215,9 +263,11 @@ async function report(request, env, ctx, body) {
   ).bind(row.game, text(game.title, 120) || text(game.product, 120), int(game.steam_appid), int(game.gog_id),
          text(game.product, 120), now).run();
   // GitHub, after the console has its answer.
-  if (env.GITHUB_APP_ID && env.GITHUB_APP_KEY)
+  if (env.GITHUB_APP_ID && env.GITHUB_APP_KEY && (await mode(env)) === "worker")
     ctx.waitUntil(follow(env, row, reportId, bad, reported).catch((e) => console.log("github", e && e.stack ? e.stack : String(e))));
-  return json({ ok: true }, 201);
+  const wanted = bad || reported ? await env.DB.prepare(
+    "SELECT issue FROM wanted WHERE game = ? AND (build = ? OR build = '')").bind(row.game, buildKey(row.build)).first() : null;
+  return json(wanted ? { ok: true, full_log_wanted: true } : { ok: true }, 201);
 }
 
 // Report (PC5's, for a game's problem) after its result was sent: the console's newest result for
@@ -229,8 +279,10 @@ async function flag(env, ctx, body) {
     .bind(body.console, body.game).first();
   if (!row) return json({ error: "no result" }, 404);
   if (row.reported) return json({ ok: true, already: true });
-  await env.DB.prepare("UPDATE reports SET reported = 1 WHERE id = ?").bind(row.id).run();
-  if (env.GITHUB_APP_ID && env.GITHUB_APP_KEY)
+  const said = reportOf(body);
+  await env.DB.prepare("UPDATE reports SET reported = 1, report_kind = ?, report_text = ? WHERE id = ?")
+    .bind(said.kind, said.text, row.id).run();
+  if (env.GITHUB_APP_ID && env.GITHUB_APP_KEY && (await mode(env)) === "worker")
     ctx.waitUntil(follow(env, row, row.id, row.ending === "crashed" || row.ending === "failed", true)
       .catch((e) => console.log("github", e && e.stack ? e.stack : String(e))));
   return json({ ok: true });
@@ -401,6 +453,109 @@ function issueBody(game, row, reportId, login, failing, env) {
     "<sub>Automatic report. Label it `fixed in <version>` once a fix is out: it's closed once a console runs it well on that version.</sub>",
     `<!-- pc5-results: ${row.game} -->`,
   ].filter(Boolean).join("\n\n");
+}
+
+// ---- PC5's automatic issues (auto_issues.py) ---------------------------------------------------
+
+// A player's own report: its kind and words ("other" and "" when it didn't say).
+export function reportOf(body) {
+  const said = body && typeof body.report === "object" && body.report ? body.report : {};
+  return {
+    kind: KINDS.includes(said.kind) ? said.kind : "other",
+    text: text(said.text, 500).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ").trim(),
+  };
+}
+
+// A build as one copy of a game: the program's first 4 MiB's hash and its size (row.build's first
+// two parts; the folder's size changes with what the game writes into it).
+export function buildKey(build) {
+  return String(build || "").split(":").slice(0, 2).join(":");
+}
+
+async function mode(env) {
+  try {
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'github'").first();
+    return row && ["worker", "action", "none"].includes(row.value) ? row.value : "worker";
+  } catch {
+    return "worker";   // before the settings table is made
+  }
+}
+
+async function setMode(env, body) {
+  if (!["worker", "action", "none"].includes(body.mode)) return json({ error: "bad request" }, 400);
+  await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('github', ?)").bind(body.mode).run();
+  return json({ ok: true, mode: body.mode });
+}
+
+async function adminReports(env, url) {
+  const after = int(url.searchParams.get("after"));
+  const limit = Math.min(Math.max(int(url.searchParams.get("limit")) || 500, 1), 2000);
+  const { results } = await env.DB.prepare(
+    `SELECT r.id, r.at, r.console, r.game, r.pc5_id, r.build, r.exe, r.pc5, r.firmware, r.started, r.seconds, r.level,
+       r.ending, r.reported, r.problem, r.cause, r.detail, r.mode, r.settings, r.exit_code, r.report_kind, r.report_text,
+       r.signature, r.log IS NOT NULL AS has_log, g.title, g.steam_appid, g.gog_id, g.product
+     FROM reports r JOIN games g ON g.id = r.game
+     WHERE r.id > ? AND r.console NOT IN (SELECT console FROM bans) ORDER BY r.id LIMIT ?`
+  ).bind(after, limit).all();
+  return json({ reports: results, next: results.length === limit ? results[results.length - 1].id : 0 });
+}
+
+async function adminSignature(env, body) {
+  const items = Array.isArray(body.items) ? body.items.slice(0, 500) : [];
+  const statements = items.filter((i) => int(i.id) && typeof i.signature === "string")
+    .map((i) => env.DB.prepare("UPDATE reports SET signature = ? WHERE id = ?").bind(text(i.signature, 200), int(i.id)));
+  if (statements.length) await env.DB.batch(statements);
+  return json({ ok: true, updated: statements.length });
+}
+
+async function adminWanted(env, body) {
+  if (!isGame(body.game)) return json({ error: "bad request" }, 400);
+  const build = buildKey(text(body.build, 120));
+  if (body.remove === true) await env.DB.prepare("DELETE FROM wanted WHERE game = ? AND build = ?").bind(body.game, build).run();
+  else await env.DB.prepare("INSERT OR REPLACE INTO wanted (game, build, issue, at) VALUES (?, ?, ?, ?)")
+    .bind(body.game, build, int(body.issue), nowS()).run();
+  return json({ ok: true });
+}
+
+async function wantedList(env) {
+  const { results } = await env.DB.prepare("SELECT game, build, issue FROM wanted ORDER BY at").all();
+  return json({ wanted: results }, 200, { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" });
+}
+
+async function fullLog(env, body) {
+  const consoleId = body.console;
+  const game = body.game || {};
+  const build = body.build || {};
+  if (!isConsole(consoleId) || !isGame(game.id) || typeof body.log !== "string" || !body.log.length)
+    return json({ error: "bad request" }, 400);
+  if (body.log.length > FULL_LOG_MAX) return json({ error: "too big" }, 413);
+  if (await env.DB.prepare("SELECT 1 FROM bans WHERE console = ?").bind(consoleId).first()) return json({ ok: true }, 202);
+  const key = gameKey(game);
+  const copy = `${text(build.exe_head_sha256, 64) || "unknown"}:${int(build.exe_size)}`;
+  const wanted = await env.DB.prepare("SELECT issue, build FROM wanted WHERE game = ? AND (build = ? OR build = '')")
+    .bind(key, copy).first();
+  if (!wanted) return json({ error: "not wanted" }, 409);
+  const [mine, all] = await env.DB.batch([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM full_logs WHERE console = ? AND game = ? AND at > ?").bind(consoleId, key, nowS() - DAY),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM full_logs WHERE game = ? AND build = ? AND issue = ?").bind(key, wanted.build, wanted.issue),
+  ]);
+  if (mine.results[0].n >= 1) return json({ error: "too many" }, 429, { "retry-after": "86400" });
+  if (all.results[0].n >= FULL_LOGS_WANTED) return json({ ok: true, enough: true }, 200);
+  await env.DB.prepare("INSERT INTO full_logs (at, console, game, build, pc5, issue, log) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(nowS(), consoleId, key, wanted.build, text(body.pc5, 32), wanted.issue, body.log).run();
+  return json({ ok: true }, 201);
+}
+
+async function adminFullLogs(env, url) {
+  const { results } = await env.DB.prepare(
+    "SELECT id, at, game, build, pc5, issue, log FROM full_logs WHERE id > ? AND taken = 0 ORDER BY id LIMIT 10"
+  ).bind(int(url.searchParams.get("after"))).all();
+  return json({ full_logs: results });
+}
+
+async function adminTaken(env, body) {
+  await env.DB.prepare("UPDATE full_logs SET taken = 1 WHERE id = ?").bind(int(body.id)).run();
+  return json({ ok: true });
 }
 
 // ---- the compatibility list ------------------------------------------------------------------

@@ -1,0 +1,32 @@
+# PC5's automatic issues (.github/scripts/auto_issues.py): issues made, kept up to date and closed
+# from the game results consoles send to PC5's results server. The repository variable
+# AUTO_ISSUES says how: off, dry (only the summary issue says what it would do) or on.
+name: Automatic issues
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write   # the compatibility list made again after an issue opened or closed
+
+concurrency:
+  group: auto-issues
+  cancel-in-progress: false
+
+jobs:
+  issues:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - name: Automatic issues
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PC5_RESULTS_ADMIN: ${{ secrets.PC5_RESULTS_ADMIN }}
+          AUTO_ISSUES: ${{ vars.AUTO_ISSUES }}
+        run: python3 .github/scripts/auto_issues.py

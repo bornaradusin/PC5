@@ -1,7 +1,7 @@
 -- PC5's results server's tables (wrangler.toml).
 
 -- Every result a console sent. log: the end of the game's log, kept only for a crash, a failure or
--- a session the player reported, and deleted after 30 days (the nightly job).
+-- a session the player reported, and deleted after 90 days (the nightly job).
 CREATE TABLE IF NOT EXISTS reports (
     id INTEGER PRIMARY KEY,
     at INTEGER NOT NULL,            -- when it came (seconds since 1970)
@@ -26,7 +26,10 @@ CREATE TABLE IF NOT EXISTS reports (
     mode TEXT NOT NULL,
     settings TEXT NOT NULL,         -- JSON
     log TEXT,
-    exit_code TEXT NOT NULL DEFAULT ''   -- the program's, when it ended with one ("0xc0000005")
+    exit_code TEXT NOT NULL DEFAULT '',  -- the program's, when it ended with one ("0xc0000005")
+    report_kind TEXT NOT NULL DEFAULT '',   -- a player's Report: crash, sound, picture, controls, performance, other
+    report_text TEXT NOT NULL DEFAULT '',   -- and their words (500 characters at most)
+    signature TEXT NOT NULL DEFAULT ''      -- the crash's signature (auto_issues.py works it out from the log)
 );
 CREATE INDEX IF NOT EXISTS reports_console ON reports (console, at);
 CREATE INDEX IF NOT EXISTS reports_ip ON reports (ip, at);
@@ -72,3 +75,29 @@ CREATE TABLE IF NOT EXISTS comments (
     pc5 TEXT NOT NULL,
     PRIMARY KEY (game, console, pc5)
 );
+
+-- Settings: "github" says who works on GitHub: worker (index.js), action (auto_issues.py) or none.
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+-- A game and build whose whole log is wanted for an issue (build '' for any build of it).
+CREATE TABLE IF NOT EXISTS wanted (
+    game TEXT NOT NULL,
+    build TEXT NOT NULL,
+    issue INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (game, build)
+);
+
+-- Whole logs consoles sent for wanted games, private, until the Action put them on the issue.
+CREATE TABLE IF NOT EXISTS full_logs (
+    id INTEGER PRIMARY KEY,
+    at INTEGER NOT NULL,
+    console TEXT NOT NULL,
+    game TEXT NOT NULL,
+    build TEXT NOT NULL,
+    pc5 TEXT NOT NULL,
+    issue INTEGER NOT NULL,
+    log TEXT NOT NULL,
+    taken INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS full_logs_game ON full_logs (game, build, issue);
