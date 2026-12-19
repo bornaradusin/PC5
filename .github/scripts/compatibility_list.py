@@ -138,7 +138,8 @@ def name_and_version(name: str, edition: str = "") -> tuple:
     """A game's name without a version number after it ("ScummVM 2026.4.0", "Mina the Hollower
     v1.06"), and its "Store and version" with that version added: the list shows the name alone,
     the version in its own column."""
-    found = re.search(r"\s+(v?\d+(?:\.\d+)+[a-z]?)\s*$", name, re.I)
+    found = re.search(r"(?:\s+|\s*[\u2013-]\s*|[._])((?:ver\.?\s*|v)?\d+(?:\.\d+)+[a-z]?|v\d{3,}(?:\s\d{1,2}){0,2})\s*$",
+                      name, re.I)
     if not found or not name[:found.start()].strip():
         return name, edition
     version = found.group(1)
@@ -177,7 +178,7 @@ def answers(body: str) -> dict:
         heading = re.match(r"^ {0,3}###\s+(.+?)\s*$", line)   # Markdown allows 3 spaces before it
         if heading:
             if label is not None:
-                fields[label] = "\n".join(lines).strip()
+                keep(fields, label, lines)
             label, lines = heading.group(1), []
             for known in LABELS:
                 rest = label[len(known):]
@@ -187,8 +188,15 @@ def answers(body: str) -> dict:
         elif label is not None:
             lines.append(line)
     if label is not None:
-        fields[label] = "\n".join(lines).strip()
+        keep(fields, label, lines)
     return {key: "" if value == "_No response_" else value for key, value in fields.items()}
+
+
+def keep(fields: dict, label: str, lines: list) -> None:
+    """An answer, unless the label already has one: a heading further down that starts with a
+    label's word ("### Game & System Info", "### Game build", in a report's own text) isn't it."""
+    if fields.get(label, "_No response_") in ("", "_No response_"):
+        fields[label] = "\n".join(lines).strip()
 
 
 def pc5_version(text: str) -> str:
@@ -597,6 +605,12 @@ def tidy_title(title: str, edition: str = "") -> tuple:
     "Aliens Fireteam Elite 2" and ("BioGun", "Build 16983839"); a name with spaces stays as it is, and
     so does one dot before a lowercase word ("BeamNG.drive"). ".exe" and a tag after the name go."""
     name = re.sub(r"\.exe$", "", title.strip(), flags=re.I)
+    name = re.sub(r"^xPC\d*[ _]+", "", name)   # a pack's "xPC4_Game_v1.2"
+    before = None
+    while before != name:   # a copy's tags after the name: "[FitGirl Repack]", "on Steam", "-win-x64"
+        before = name
+        name = re.sub(r"\s*\[[^\]]*\]$|\s+on Steam$|\s+ALL DLCs?$|\s+(?:\w+\s+)?Repack$|-win(?:32|64)?(?:-x(?:64|86))?$",
+                      "", name, flags=re.I).strip()
     seps = re.findall(r"[._](.)", name)
     dotted = " " not in name and re.search(r"[A-Za-z0-9][._][A-Za-z0-9]", name) and not (len(seps) == 1 and seps[0].islower())
     if dotted:   # a release's tag after the name ("Game.v1.2-GROUP"): not the game's
@@ -605,14 +619,54 @@ def tidy_title(title: str, edition: str = "") -> tuple:
         name = re.sub(r"(?<=[A-Za-z])\.(?=\d+\.\d)", " ", name)   # "Game.1.2.3": the version keeps its dots
         name = re.sub(r"[._](?!\d+(?:\.\d+)*$)|(?<=[A-Za-z])[._](?=\d+$)", " ", name)
         name = re.sub(r"\s+", " ", name).strip()
-    found = re.search(r"\s+(build[\s._-]*\d+)\s*$", name, re.I)
+    found = (re.search(r"\s*\((build[\s._-]*\d+)[^()]*\)\s*$", name, re.I)   # "(Build 3670, Release)"
+             or re.search(r"\s+(build[\s._-]*\d+|\d{6,})\s*$", name, re.I))
     if found and name[:found.start()].strip():
         build = "Build " + re.sub(r"\D", "", found.group(1))
         name = name[:found.start()].strip()
         if build.casefold() not in edition.casefold():
             edition = ", ".join(part for part in (edition.strip(), build) if part)
     name, edition = name_and_version(name, edition)
-    return name or title.strip(), edition
+    name = re.sub(r"\s+", " ", name).strip() or title.strip()
+    name = " ".join(capitalised(word, first=not i) for i, word in enumerate(name.split(" ")))
+    return game_names().get(game_key(name)) or game_names().get(game_key(title)) or name, edition
+
+
+SMALL_WORDS = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to",
+               "vs", "with", "x"}
+
+
+def capitalised(word: str, first: bool = False) -> str:
+    """A word written all in lowercase with a capital: "clone hero" reads "Clone Hero", "Mina the
+    hollower" "Mina the Hollower"; a small word ("of", "the") stays as it is unless first, and a
+    word with a capital already ("BeamNG.drive", "DiRT") is the name's own way of writing it."""
+    letters = re.sub(r"[^A-Za-z]", "", word)
+    if not letters or not letters.islower() or (not first and word in SMALL_WORDS) or "." in word:
+        return word
+    at = next(i for i, c in enumerate(word) if c.isalnum())
+    if not word[at].isalpha():
+        return word   # "4am", "90s", "3d": the way it is written
+    if letters in NUMERALS:
+        return word.upper()   # "iv" is IV
+    return word[:at] + word[at].upper() + word[at + 1:]
+
+
+GAME_NAMES = Path(__file__).with_name("game-names.txt")
+_game_names = None
+
+
+def game_names() -> dict:
+    """game-names.txt: the name to show for a game named otherwise, by game_key of that name."""
+    global _game_names
+    if _game_names is None:
+        _game_names = {}
+        for line in GAME_NAMES.read_text(encoding="utf-8").splitlines() if GAME_NAMES.exists() else []:
+            if line.lstrip().startswith("#") or " = " not in line:
+                continue
+            wrong, right = (part.strip() for part in line.split(" = ", 1))
+            if wrong and right:
+                _game_names[game_key(wrong)] = right
+    return _game_names
 
 
 def auto_results() -> dict:

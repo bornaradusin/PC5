@@ -67,7 +67,9 @@ def name_splits_from_its_version() -> None:
     assert split("Mina the Hollower v1.06", "GOG v1.06") == ("Mina the Hollower", "GOG v1.06")
     # A number that is part of the name stays: no dot in it, or nothing before it.
     assert split("Gears of War 4") == ("Gears of War 4", "") and split("1.5") == ("1.5", "")
-    assert split("Castle.in.the.Darkness.v527685") == ("Castle.in.the.Darkness.v527685", "")
+    assert split("Castle in the Darkness v527685") == ("Castle in the Darkness", "v527685")
+    assert split("Fear & Hunger Ver.1.4.1") == ("Fear & Hunger", "Ver.1.4.1")
+    assert split("CLAW-1.4.5.4") == ("CLAW", "1.4.5.4") and split("MMW-64") == ("MMW-64", "")
     # An automatic result's folder name reads as a game's name, its build or version beside it.
     tidy = compatibility_list.tidy_title
     assert tidy("Aliens.Fireteam.Elite.2") == ("Aliens Fireteam Elite 2", "")
@@ -77,6 +79,37 @@ def name_splits_from_its_version() -> None:
     assert tidy("BeamNG.drive") == ("BeamNG.drive", "") and tidy("CONSTANCE.exe") == ("CONSTANCE", "")
     assert tidy("Sumerian.Six.v1.0.3-P2P") == ("Sumerian Six", "v1.0.3") and tidy("Half-Life.2") == ("Half-Life 2", "")
     assert tidy("DiRT 3 - Complete Edition") == ("DiRT 3 - Complete Edition", "") and tidy("Zenonia") == ("Zenonia", "")
+
+
+def names_are_cleaned() -> None:
+    tidy = compatibility_list.tidy_title
+    # A copy's tags and a pack's prefix go, a version or build to its own column.
+    assert tidy("The Berlin Apartment [FitGirl Repack]") == ("The Berlin Apartment", "")
+    assert tidy("Well Dweller on Steam") == ("Well Dweller", "")
+    assert tidy("Riverfront Rumble-win32-x64") == ("Riverfront Rumble", "")
+    assert tidy("BaWang HD-2D-0.3.5-win-x64") == ("BaWang HD-2D", "0.3.5")
+    assert tidy("xPC4_Minecraft Dungeons_v1.17") == ("Minecraft Dungeons", "v1.17")
+    assert tidy("No Rest for the Wicked.v28175") == ("No Rest for the Wicked", "v28175")
+    assert tidy("Big Ambitions \u2013 v1.0 (Build 3670, Release)") == ("Big Ambitions", "Build 3670, v1.0")
+    assert tidy("Bodycam.25505592[by etiska]") == ("Bodycam", "Build 25505592")
+    # A word written all in lowercase gets its capital; small words, numbers and the name's own
+    # way of writing it stay.
+    assert tidy("Mina the hollower")[0] == "Mina the Hollower" and tidy("clone hero")[0] == "Clone Hero"
+    assert tidy("Super street fighter iv arcade edition")[0] == "Super Street Fighter IV Arcade Edition"
+    assert tidy("4am")[0] == "4am" and tidy("BeamNG.drive")[0] == "BeamNG.drive" and tidy("DOOMBLADE")[0] == "DOOMBLADE"
+    # game-names.txt: a short, joined-up or misspelt name reads as the game's, and its reports are one row.
+    assert tidy("GTAV")[0] == tidy("gta v")[0] == "Grand Theft Auto V"
+    assert tidy("StateOfDecay2")[0] == "State of Decay 2" and tidy("forza horzion 6")[0] == "Forza Horizon 6"
+    assert tidy("xPC1 DiabloII")[0] == "Diablo II" and tidy("Kofmlv2.exe")[0] == "The King of Fighters Memorial LV2"
+    for line in compatibility_list.GAME_NAMES.read_text(encoding="utf-8").splitlines():
+        if " = " in line and not line.startswith("#"):
+            right = line.split(" = ", 1)[1].strip()
+            assert tidy(right)[0] == right, f"game-names.txt: {right} isn't kept as it is"
+    # A heading further down that starts with a form's label isn't its answer (#915, #943).
+    fields = compatibility_list.answers("### Game\n\nResident Evil Requiem\n\n### Game & System Info\n- **Game:** x\n"
+                                        "### Game build\nMatches Steam's\n")
+    assert fields["Game"] == "Resident Evil Requiem"
+    assert compatibility_list.answers("### Game\n\n_No response_\n\n### Game: Tunic\n")["Game"] == "Tunic"
 
 
 def played_results_win() -> None:
@@ -100,9 +133,10 @@ def main() -> int:
     assert callable(compatibility_list.issue_reports) and "keep open" in no_reply.KEEP
     closed_before_keeps_the_row()
     name_splits_from_its_version()
+    names_are_cleaned()
     played_results_win()
     print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is "
-          "labelled; a version after a game's name goes to its own column; a game a console played shows as working")
+          "labelled; a version after a game's name goes to its own column; names are cleaned; a game a console played shows as working")
     return 0
 
 if __name__ == "__main__":

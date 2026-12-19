@@ -1,7 +1,7 @@
 # The wiki's "Game compatibility" page: the games players report running (the "Game
 # compatibility" discussions) and the games with an issue, by how it stands, in one table
 # (.github/scripts/compatibility_list.py), made again whenever a discussion or an issue is
-# posted, edited, closed or opened again, when the script or its games-by-issue.txt changes,
+# posted, edited, closed or opened again, when the script, its games-by-issue.txt or its game-names.txt changes,
 # and once a day.
 name: Compatibility list
 
@@ -12,7 +12,7 @@ on:
     types: [opened, edited, closed, reopened, labeled, unlabeled, deleted, transferred]
   push:
     branches: [main]
-    paths: [.github/scripts/compatibility_list.py, .github/scripts/games-by-issue.txt, .github/workflows/compatibility.yml]
+    paths: [.github/scripts/compatibility_list.py, .github/scripts/games-by-issue.txt, .github/scripts/game-names.txt, .github/workflows/compatibility.yml]
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
