@@ -27,7 +27,7 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/wine/patches/1107-ntdll-ps5-demand-commit-large-virtualalloc.patch
-@@ -0,0 +1,327 @@
+@@ -0,0 +1,329 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
 +Date: Wed, 16 Dec 2026 21:45:00 +0100
@@ -53,13 +53,13 @@ index 0000000..1111111
 +DiRT 3 (32-bit) loses what it has drawn with it, objects and shadows
 +vanishing twice a second. WINE_PS5_DEMAND_COMMIT=1 or 0 sets it for a game.
 +---
-+ dlls/ntdll/unix/virtual.c | 183 ++++++++++++++++++++++++++++++++++++++++++++--
-+ 1 file changed, 177 insertions(+), 6 deletions(-)
++ dlls/ntdll/unix/virtual.c | 185 ++++++++++++++++++++++++++++++++++++++++++++--
++ 1 file changed, 179 insertions(+), 6 deletions(-)
 +
 +diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
 +--- a/dlls/ntdll/unix/virtual.c
 ++++ b/dlls/ntdll/unix/virtual.c
-+@@ -378,6 +378,24 @@
++@@ -378,6 +378,26 @@
 + #define VPROT_GUARD      0x10
 + #define VPROT_COMMITTED  0x20
 + #define VPROT_WRITEWATCH 0x40
@@ -72,19 +72,21 @@ index 0000000..1111111
 ++ * in a game's env.txt turns it on or off for that game. */
 ++static BOOL ps5_demand_commit(void)
 ++{
-++    static int on = -1;
-++    if (on < 0)
+++    /* wow_peb is set when the PEB is made, after the first large commits:
+++     * is_wow64() is asked each time, only the variable is kept. */
+++    static int env_on = -2;
+++    if (env_on == -2)
 ++    {
 ++        const char *env = getenv( "WINE_PS5_DEMAND_COMMIT" );
-++        on = env && *env ? *env != '0' : !is_wow64();
+++        env_on = env && *env ? *env != '0' : -1;
 ++    }
-++    return on;
+++    return env_on >= 0 ? env_on : !is_wow64();
 ++}
 ++#endif
 + /* per-mapping protection flags */
 + #define VPROT_ARM64EC          0x0100  /* view may contain ARM64EC code */
 + #define VPROT_SYSTEM           0x0200  /* system view (underlying mmap not under our control) */
-+@@ -1784,7 +1802,7 @@
++@@ -1784,7 +1804,7 @@
 + static int get_unix_prot( BYTE vprot )
 + {
 +     int prot = 0;
@@ -93,7 +95,7 @@ index 0000000..1111111
 +     {
 +         if (vprot & VPROT_READ) prot |= PROT_READ;
 +         if (vprot & VPROT_WRITE) prot |= PROT_WRITE | PROT_READ;
-+@@ -2348,7 +2366,7 @@
++@@ -2348,7 +2368,7 @@
 + 
 +     view->base    = base;
 +     view->size    = size;
@@ -102,7 +104,7 @@ index 0000000..1111111
 +     if (use_kernel_writewatch) vprot &= ~VPROT_WRITEWATCH;
 +     set_page_vprot( base, size, vprot );
 + 
-+@@ -3267,6 +3285,40 @@
++@@ -3267,6 +3287,40 @@
 +     }
 + 
 +     errno = 0;
@@ -143,7 +145,7 @@ index 0000000..1111111
 +     status = set_protection( view, base, size, protect );
 +     if (status == STATUS_ACCESS_DENIED && errno == ENOMEM)
 +     {
-+@@ -3305,7 +3357,8 @@
++@@ -3305,7 +3359,8 @@
 + 
 +     for (page = start; page < end; page += page_size)
 +     {
@@ -153,7 +155,7 @@ index 0000000..1111111
 +         /* A protected page beside this one keeps the host page closed whatever this page
 +          * asks for (get_host_page_unix_prot), so open the host page itself. The caller
 +          * gives it the protection its remaining pages need. */
-+@@ -3343,7 +3396,7 @@
++@@ -3343,7 +3398,7 @@
 +     }
 + 
 +     if (host_start < host_end) anon_mmap_fixed( host_start, host_end - host_start, PROT_NONE, 0 );
@@ -162,7 +164,7 @@ index 0000000..1111111
 +     if (host_start < host_end) kernel_writewatch_register_range( view, host_start, host_end - host_start );
 +     /* the partial host pages get the protection their remaining pages need */
 +     if (host_page_mask != page_mask && mprotect_range( base, size, 0, 0 )) return STATUS_ACCESS_DENIED;
-+@@ -5883,6 +5936,10 @@
++@@ -5883,6 +5938,10 @@
 +     char *page = ROUND_ADDR( addr, host_page_mask );
 +     struct thread_stack_info stack_info;
 +     BYTE vprot;
@@ -173,7 +175,7 @@ index 0000000..1111111
 + 
 +     mutex_lock( &virtual_mutex );  /* no need for signal masking inside signal handler */
 +     vprot = get_host_page_vprot( page );
-+@@ -5897,6 +5954,47 @@
++@@ -5897,6 +5956,47 @@
 +     }
 + #endif
 + 
@@ -221,7 +223,7 @@ index 0000000..1111111
 +     if (!is_inside_signal_stack( data, stack ) && (vprot & VPROT_GUARD))
 +     {
 +         if (!is_inside_thread_stack( data, page, &stack_info ))
-+@@ -6083,6 +6181,46 @@
++@@ -6083,6 +6183,46 @@
 + }
 + 
 + 
@@ -268,7 +270,7 @@ index 0000000..1111111
 + /***********************************************************************
 +  *           check_write_access
 +  *
-+@@ -6093,6 +6231,9 @@
++@@ -6093,6 +6233,9 @@
 +     size_t i;
 +     char *addr = ROUND_ADDR( base, host_page_mask );
 + 
@@ -278,7 +280,7 @@ index 0000000..1111111
 +     size = ROUND_SIZE( base, size, host_page_mask );
 +     for (i = 0; i < size; i += host_page_size)
 +     {
-+@@ -6240,6 +6381,16 @@
++@@ -6240,6 +6383,16 @@
 + {
 +     if (!size) return TRUE;
 +     if (!ptr) return FALSE;
@@ -295,7 +297,7 @@ index 0000000..1111111
 + 
 +     __TRY
 +     {
-+@@ -6274,6 +6425,16 @@
++@@ -6274,6 +6427,16 @@
 + {
 +     if (!size) return TRUE;
 +     if (!ptr) return FALSE;
@@ -312,7 +314,7 @@ index 0000000..1111111
 + 
 +     __TRY
 +     {
-+@@ -6318,6 +6479,9 @@
++@@ -6318,6 +6481,9 @@
 +     {
 +         if (!(view->protect & VPROT_SYSTEM))
 +         {
@@ -322,7 +324,7 @@ index 0000000..1111111
 +             while (bytes_read < size && (get_unix_prot( get_page_vprot( addr )) & PROT_READ))
 +             {
 +                 SIZE_T block_size = min( size - bytes_read, page_size - ((UINT_PTR)addr & page_mask) );
-+@@ -6698,6 +6862,13 @@
++@@ -6698,6 +6864,13 @@
 +             if (type & MEM_WRITE_WATCH) vprot |= VPROT_WRITEWATCH;
 +             if (type & MEM_RESERVE_PLACEHOLDER) vprot |= VPROT_PLACEHOLDER | VPROT_FREE_PLACEHOLDER;
 +             if (protect & PAGE_NOCACHE) vprot |= SEC_NOCACHE;
@@ -336,7 +338,7 @@ index 0000000..1111111
 + 
 +             if (vprot & VPROT_WRITECOPY) status = STATUS_INVALID_PAGE_PROTECTION;
 +             else if (is_dos_memory) status = allocate_dos_memory( &view, vprot );
-+@@ -7295,7 +7466,7 @@
++@@ -7295,7 +7468,7 @@
 +         BYTE vprot;
 + 
 +         info->AllocationBase = alloc_base;
@@ -345,7 +347,7 @@ index 0000000..1111111
 +         info->State = (vprot & VPROT_COMMITTED) ? MEM_COMMIT : MEM_RESERVE;
 +         info->Protect = (vprot & VPROT_COMMITTED) ? get_win32_prot( vprot, view->protect ) : 0;
 +         info->AllocationProtect = get_win32_prot( view->protect, view->protect );
-+@@ -7626,7 +7797,7 @@
++@@ -7626,7 +7799,7 @@
 +         while (start != (char *)view->base + view->size && r != ref + count
 +                && r->addr < (char *)view->base + view->size)
 +         {
