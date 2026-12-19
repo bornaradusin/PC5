@@ -398,12 +398,16 @@ def fails_again(state: dict, rows: list, closed_at: int) -> list:
 
 
 def fix_failures(game: str, sigs: set, rows: list, labelled_at: int) -> list:
-    """Failures of a game (with one of sigs, any when empty) since "fix ready" went on, from a PC5
-    newer than any console ran before the label (the fix comes in a PC5 after it): the fix didn't fix them."""
+    """Failures of a game with one of sigs (the issue's own crashes: none known, none counted) since
+    "fix ready" went on, from a PC5 newer than any console ran before the label (the fix comes in a PC5
+    after it), not run again with more logging: the fix didn't fix them. Another crash of the game is
+    another problem, not this fix failing."""
+    if not sigs:
+        return []
     newest = max((r.get("pc5") or "" for r in rows if int(r.get("at") or 0) <= labelled_at), key=version_key, default="")
     return [r for r in rows if r["game"] == game and r.get("ending") in BAD and int(r.get("at") or 0) > labelled_at
             and r.get("level") != "playable"   # it was played before it crashed: that session ran
-            and (not sigs or r.get("signature") in sigs)
+            and r.get("signature") in sigs and not r.get("detailed")
             and (not newest or version_key(r.get("pc5")) > version_key(newest))]
 
 

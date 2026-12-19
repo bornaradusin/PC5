@@ -246,8 +246,11 @@ def auto_fix_ready_and_scrub() -> None:
             dict(id=3, at=40, game="g", ending="crashed", signature="s", pc5="2.6.3-test13"),
             dict(id=4, at=50, game="g", ending="crashed", signature="t", pc5="2.6.3-test13")]
     assert [r["id"] for r in a.fix_failures("g", {"s"}, rows, labelled_at=20)] == [3], "newer PC5, after the label"
-    assert [r["id"] for r in a.fix_failures("g", set(), rows, labelled_at=20)] == [3, 4]
-    assert a.fix_failures("g", set(), rows + [dict(id=5, at=5, game="o", ending="closed", pc5="2.6.3-test13")],
+    # BioGun #884: "fix ready" was for missing text; a crash of another kind is not the fix failing
+    assert a.fix_failures("g", set(), rows, labelled_at=20) == [], "the issue's own crash unknown: nothing counts"
+    detailed = rows + [dict(id=6, at=60, game="g", ending="crashed", signature="s", pc5="2.6.3-test13", detailed=True)]
+    assert [r["id"] for r in a.fix_failures("g", {"s"}, detailed, labelled_at=20)] == [3], "more logging never counts"
+    assert a.fix_failures("g", {"s"}, [dict(id=5, at=5, game="g", ending="closed", pc5="2.6.3-test13")] + rows[2:],
                           labelled_at=20) == [], "no PC5 newer than those out before the label"
     loaded = ('REC seq=65 t=1 WINE 0024:trace:loaddll:build_module Loaded L"<GAME_DIR>\\\\BioGun.exe" at 0000000140000000: native\n'
               'REC seq=66 t=1 WINE 0024:trace:loaddll:build_module Loaded L"C:\\\\windows\\\\system32\\\\kernelbase.dll" at 00000013FE860000: builtin\n'
