@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5 in a game's process (pc5_game.h). */
 #include "pc5_game.h"
+#include "pc5_logs.h"
 #include "pc5_cab.h"
 #include "pc5_i18n.h"
 #include "pc5_controls.h"
@@ -2465,6 +2466,8 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     game->cover_tint = cover_tint(root, prefix ? prefix : "");
     pc5_copy(game->root, sizeof(game->root), root ? root : "");
     pc5_copy(game->prefix, sizeof(game->prefix), prefix ? prefix : "");
+    /* The console's kernel messages with the game's log, from now (pc5_logs.h). */
+    if (root && root[0]) pc5_kmsg_start(root, ops->log);
     game->light_target = bright(game->cover_tint);
     game->trigger_amplitude = 0;
     game->resistance = game->settings.triggers == PC5_TRIGGERS_RESISTANCE || game->settings.triggers == PC5_TRIGGERS_BOTH;

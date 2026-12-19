@@ -4,6 +4,8 @@
 #include "pc5_zip.h"
 
 #include <dirent.h>
+#include <errno.h>
+#include <time.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1134,6 +1136,199 @@ static int part_path(const char *logs, int session, const char *part, char *out,
     return pc5_format(out, size, "%s/session-%d.%slog", logs, session, part);
 }
 
+/* ---- the console's kernel messages (pc5_logs.h) ---------------------------------------- */
+
+enum { KMSG_AT = 256, KMSG_MAX = 1 << 20, KMSG_EVERY_MS = 3000, KMSG_BUFFER = 4 << 20 };
+
+/* Anywhere but the console: none (pc5_game_ps5.c has the console's). */
+__attribute__((weak)) int pc5_kmsg_read(Pc5Buf *out)
+{
+    (void)out;
+    errno = ENOSYS;
+    return -1;
+}
+
+static int kmsg_hex(unsigned char c)
+{
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+/* The kernel's messages go to GitHub in a report: a MAC address (aa:bb:cc:dd:ee:ff) and a run
+ * of 32 hex digits or more (a console's IDPS or PSID, 16 bytes) are blanked to x, their length
+ * kept; an address in memory (16 digits at most) stays. */
+static void kmsg_scrub(unsigned char *data, size_t length)
+{
+    for (size_t i = 0; i < length;) {
+        if (!kmsg_hex(data[i]) || (i && (kmsg_hex(data[i - 1]) || data[i - 1] == ':'))) {
+            i++;
+            continue;
+        }
+        size_t j = i, groups = 0;
+        while (j + 1 < length && kmsg_hex(data[j]) && kmsg_hex(data[j + 1]) && groups < 6) {
+            groups++;
+            j += 2;
+            if (groups < 6 && (j >= length || data[j] != ':')) break;
+            if (groups < 6) j++;
+        }
+        if (groups == 6 && (j >= length || !kmsg_hex(data[j]))) {
+            for (size_t k = i; k < j; k++)
+                if (data[k] != ':') data[k] = 'x';
+            i = j;
+            continue;
+        }
+        j = i;
+        while (j < length && kmsg_hex(data[j])) j++;
+        if (j - i >= 32) memset(data + i, 'x', j - i);
+        i = j;
+    }
+}
+
+static int kmsg_path(const char *logs, int session, const char *part, char *out, size_t size)
+{
+    return pc5_format(out, size, "%s/session-%d.%s", logs, session, part);
+}
+
+/* Where text's new part begins after the bytes last seen (at): just after their last place
+ * in it, else 0 with *gap set, as the buffer went round past them. */
+static size_t kmsg_after(const Pc5Buf *now, const Pc5Buf *at, int *gap)
+{
+    *gap = 0;
+    if (!at->len) return 0;
+    if (now->len >= at->len)
+        for (size_t i = now->len - at->len + 1; i-- > 0;)
+            if (!memcmp(now->data + i, at->data, at->len)) return i + at->len;
+    *gap = 1;
+    return 0;
+}
+
+static int kmsg_append(const char *path, const void *data, size_t size)
+{
+    FILE *file = fopen(path, "ab");
+    if (!file) return -1;
+    int failed = size && fwrite(data, 1, size, file) != size;
+    failed |= fclose(file) != 0;
+    return failed ? -1 : 0;
+}
+
+int pc5_kmsg_record(const char *logs, int session, int fresh, const Pc5Buf *now, const char *note)
+{
+    char log[PC5_PATH], earlier[PC5_PATH], at_path[PC5_PATH];
+    Pc5Buf at = { 0 };
+    int failed = 0;
+
+    if (kmsg_path(logs, session, "kernel.log", log, sizeof(log)) ||
+        kmsg_path(logs, session, "kernel-earlier.log", earlier, sizeof(earlier)) ||
+        kmsg_path(logs, session, "kernel.at", at_path, sizeof(at_path)))
+        return -1;
+    if (fresh) {
+        unlink(log);
+        unlink(earlier);
+        static const char head[] = "PC5: the console's kernel messages while this session ran (kern.msgbuf, read every 3 s)\n";
+        failed = kmsg_append(log, head, sizeof(head) - 1);
+    } else {
+        int gap;
+        if (pc5_read_file(at_path, &at, KMSG_AT * 2)) return -1;   /* not recorded: nothing to add to */
+        size_t from = kmsg_after(now, &at, &gap);
+        pc5_buf_free(&at);
+        if (from < now->len) {
+            struct stat st;
+            if (!stat(log, &st) && (uint64_t)st.st_size > KMSG_MAX) {
+                unlink(earlier);
+                rename(log, earlier);
+            }
+            if (note) failed |= kmsg_append(log, note, strlen(note)) || kmsg_append(log, "\n", 1);
+            if (gap) {
+                static const char missed[] = "--- (some messages were missed: the console's buffer went round)\n";
+                failed |= kmsg_append(log, missed, sizeof(missed) - 1);
+            }
+            failed |= kmsg_append(log, now->data + from, now->len - from);
+            if (now->data[now->len - 1] != '\n') failed |= kmsg_append(log, "\n", 1);
+        }
+    }
+    size_t keep = now->len < KMSG_AT ? now->len : KMSG_AT;
+    if (!failed && keep) failed = pc5_write_file(at_path, now->data + now->len - keep, keep);
+    return failed ? -1 : 0;
+}
+
+typedef struct KmsgRun {
+    char logs[PC5_PATH];
+    int session;
+    void (*log)(const char *line);
+} KmsgRun;
+
+static void *kmsg_main(void *arg)
+{
+    KmsgRun *run = arg;
+    Pc5Buf now = { 0 };
+    int fresh = 1;
+
+    for (;;) {
+        now.len = 0;
+        if (pc5_kmsg_read(&now) || !now.len) {
+            if (fresh && run->log && errno != ENOSYS) {   /* ENOSYS: not a console */
+                char line[96];
+                snprintf(line, sizeof(line), "PC5 kernel messages: not readable (errno %d)", errno);
+                run->log(line);
+            }
+            if (fresh) break;
+        } else {
+            if (pc5_kmsg_record(run->logs, run->session, fresh, &now, NULL) && fresh) break;
+            if (fresh && run->log) {
+                char line[96];
+                snprintf(line, sizeof(line), "PC5 kernel messages: recorded, %zu bytes in the buffer", now.len);
+                run->log(line);
+            }
+            fresh = 0;
+        }
+        struct timespec wait = { KMSG_EVERY_MS / 1000, (KMSG_EVERY_MS % 1000) * 1000000L };
+        nanosleep(&wait, NULL);
+    }
+    pc5_buf_free(&now);
+    pc5_free(run);
+    return NULL;
+}
+
+void pc5_kmsg_start(const char *root, void (*log)(const char *line))
+{
+    static int started;
+    KmsgRun *run;
+    pthread_t thread;
+
+    if (started) return;
+    if (!(run = pc5_alloc(sizeof(*run)))) return;
+    run->log = log;
+    if (pc5_format(run->logs, sizeof(run->logs), "%s/logs", root) || (run->session = current_session(run->logs)) < 0 ||
+        pc5_thread_start(&thread, kmsg_main, run, 1)) {
+        pc5_free(run);
+        return;
+    }
+    started = 1;
+}
+
+/* The kernel messages that came after session ended, when it is the one just before this one:
+ * the console has them still, unless it went round since. */
+static void kmsg_after_end(const char *logs, int session)
+{
+    char at_path[PC5_PATH];
+    int current = current_session(logs);
+    Pc5Buf now = { 0 };
+
+    if (current < 0 || session != (current + SESSIONS - 1) % SESSIONS ||
+        kmsg_path(logs, session, "kernel.at", at_path, sizeof(at_path)) || !pc5_is_file(at_path))
+        return;
+    if (!pc5_kmsg_read(&now) && now.len)
+        pc5_kmsg_record(logs, session, 0, &now, "--- read when PC5 opened again: what came after, this session's own start among it");
+    pc5_buf_free(&now);
+}
+
+static void kmsg_remove(const char *logs, int session)
+{
+    static const char *const parts[] = { "kernel.log", "kernel-earlier.log", "kernel.at" };
+    char path[PC5_PATH];
+    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++)
+        if (!kmsg_path(logs, session, parts[i], path, sizeof(path))) unlink(path);
+}
+
 /* The session's parts as plain files, kind-<when>_<profile>.log, -earlier.log, -crash.log
  * and -start.log: when a zip can't be written. The newest first: without it, nothing. */
 static int keep_plain(const char *logs, int session, const char *base, char *out, size_t size)
@@ -1186,11 +1381,31 @@ static int keep(const char *root, const char *logs, int session, const char *kin
                      pc5_zip_add(&zip, name, data.data, data.len, (int64_t)st.st_mtime + offset_s);
             pc5_buf_free(&data);
         }
+        /* The console's kernel messages while it ran, and after it ended. */
+        int kernel = 0;
+        kmsg_after_end(logs, session);
+        for (int i = 0; i < 2 && !failed; i++) {
+            static const char *const parts[2][2] = { { "kernel-earlier.log", "-kernel-earlier" }, { "kernel.log", "-kernel" } };
+            char from[PC5_PATH], name[PC5_PATH + 24];
+            Pc5Buf data = { 0 };
+            struct stat st;
+            if (kmsg_path(logs, session, parts[i][0], from, sizeof(from)) || stat(from, &st)) continue;
+            if (pc5_read_file(from, &data, 4u << 20)) continue;
+            pc5_logs_scrub_ids(data.data, data.len);
+            kmsg_scrub(data.data, data.len);
+            failed = pc5_format(name, sizeof(name), "%s%s.log", base, parts[i][1]) ||
+                     pc5_zip_add(&zip, name, data.data, data.len, (int64_t)st.st_mtime + offset_s);
+            kernel |= i == 1;
+            pc5_buf_free(&data);
+        }
         if (!failed) {
             /* The game's files first: its crash report may say the likely cause about.txt gives. */
             Pc5Buf files = { 0 };
             if (strcmp(issue->profile, "launcher")) collect_game_files(root, issue, &zip, &files, offset_s);
             about_page(&about, issue, when_text, base);
+            if (kernel)
+                pc5_buf_printf(&about, "The console's kernel messages: %s-kernel.log (with %s-kernel-earlier.log when "
+                                       "there were many), from while it ran and after it ended.\n", base, base);
             if (notes && notes->len) pc5_buf_put(&about, notes->data, notes->len);
             if (strcmp(issue->profile, "launcher")) steam_check(root, issue, &about);
             if (files.len) pc5_buf_put(&about, files.data, files.len);
@@ -1203,6 +1418,7 @@ static int keep(const char *root, const char *logs, int session, const char *kin
                 char from[PC5_PATH];
                 if (!part_path(logs, session, PARTS[i][0], from, sizeof(from))) unlink(from);
             }
+            kmsg_remove(logs, session);
             pc5_copy(issue->file, sizeof(issue->file), zip_path);
             return 0;
         }
@@ -1332,6 +1548,7 @@ int pc5_logs_tidy(const char *root, int keep_all, int64_t now, int offset_s, Pc5
         } else {
             for (int i = 0; i < PART_COUNT; i++)
                 if (!part_path(logs, session, PARTS[i][0], path, sizeof(path))) unlink(path);
+            kmsg_remove(logs, session);
         }
         pc5_buf_free(&notes);
     }

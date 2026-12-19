@@ -1,0 +1,105 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 12:53:03 +0000
+Subject: [PATCH] PC5: a glyph FreeType fails hinted is drawn unhinted (Wine
+ patch 1117)
+
+BioGun (#884) draws its menus with a web font whose every glyph FreeType fails, so its text was blank. A glyph that fails hinted is loaded again without hinting, and the first failure is logged with FreeType's error.
+---
+ ...ps5-unhinted-glyph-when-hinted-fails.patch | 84 +++++++++++++++++++
+ 1 file changed, 84 insertions(+)
+ create mode 100644 wine/patches/1117-dwrite-ps5-unhinted-glyph-when-hinted-fails.patch
+
+diff --git a/wine/patches/1117-dwrite-ps5-unhinted-glyph-when-hinted-fails.patch b/wine/patches/1117-dwrite-ps5-unhinted-glyph-when-hinted-fails.patch
+new file mode 100644
+index 0000000..da024d8
+--- /dev/null
++++ b/wine/patches/1117-dwrite-ps5-unhinted-glyph-when-hinted-fails.patch
+@@ -0,0 +1,84 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Sat, 19 Dec 2026 12:53:02 +0000
++Subject: [PATCH] dwrite: PS5: a glyph that fails hinted is loaded again
++ without hinting.
++
++BioGun (PC5 #884) draws its menus with a web font that FreeType fails
++for every glyph, at every size, so DirectWrite gives Chromium empty
++glyphs and the text is blank; the game's other fonts draw. That is how a
++font whose hinting program fails in FreeType behaves, where Windows' own
++rasteriser draws it unhinted. A glyph that fails to load hinted is now
++loaded again without hinting, and the first such failure is logged once
++(ERR, with FreeType's errors), so a game's log shows the font and why.
++---
++ dlls/dwrite/freetype.c | 25 +++++++++++++++++++++----
++ 1 file changed, 21 insertions(+), 4 deletions(-)
++
++diff --git a/dlls/dwrite/freetype.c b/dlls/dwrite/freetype.c
++index 13d9a07..59c86dc 100644
++--- a/dlls/dwrite/freetype.c
+++++ b/dlls/dwrite/freetype.c
++@@ -106,6 +106,23 @@ static FT_Size freetype_set_face_size(FT_Face face, FT_UInt emsize)
++     return size;
++ }
++ 
+++/* PS5 (PC5 #884): a font whose hinting program fails in FreeType fails every glyph it is
+++ * asked for hinted, at every size, and draws nothing, where Windows' own rasteriser draws it
+++ * unhinted. A glyph that fails hinted is loaded again without hinting, and the first failure
+++ * is told once with FreeType's error, so a game's log shows it. */
+++static FT_Error freetype_load_glyph(FT_Face face, FT_UInt glyph, FT_Int32 flags)
+++{
+++    static int told;
+++    FT_Error error = pFT_Load_Glyph(face, glyph, flags), again;
+++
+++    if (!error || (flags & (FT_LOAD_NO_HINTING | FT_LOAD_NO_SCALE))) return error;
+++    again = pFT_Load_Glyph(face, glyph, flags | FT_LOAD_NO_HINTING);
+++    if (!told++)
+++        ERR("PC5 dwrite: glyph %u of %s failed hinted (FreeType error 0x%x), unhinted %s (0x%x)\n", glyph,
+++            debugstr_a(face->family_name), error, again ? "failed too" : "drawn", again);
+++    return again;
+++}
+++
++ static BOOL freetype_glyph_has_contours(FT_Face face)
++ {
++     return face->glyph->format == FT_GLYPH_FORMAT_OUTLINE && face->glyph->outline.n_contours;
++@@ -448,7 +465,7 @@ static NTSTATUS get_glyph_outline(void *args)
++     if (!(size = freetype_set_face_size(face, params->emsize)))
++         return STATUS_UNSUCCESSFUL;
++ 
++-    if (!pFT_Load_Glyph(face, params->glyph, FT_LOAD_NO_BITMAP))
+++    if (!freetype_load_glyph(face, params->glyph, FT_LOAD_NO_BITMAP))
++     {
++         FT_Outline *ft_outline = &face->glyph->outline;
++         FT_Matrix m;
++@@ -544,7 +561,7 @@ static NTSTATUS get_glyph_bbox(void *args)
++ 
++     needs_transform = FT_IS_SCALABLE(face) && get_glyph_transform(params->simulations, &params->m, &m);
++ 
++-    if (pFT_Load_Glyph(face, params->glyph, needs_transform ? FT_LOAD_NO_BITMAP : 0))
+++    if (freetype_load_glyph(face, params->glyph, needs_transform ? FT_LOAD_NO_BITMAP : 0))
++     {
++         WARN("Failed to load glyph %u.\n", params->glyph);
++         pFT_Done_Size(size);
++@@ -685,7 +702,7 @@ static NTSTATUS get_glyph_bitmap(void *args)
++ 
++     needs_transform = FT_IS_SCALABLE(face) && get_glyph_transform(params->simulations, &params->m, &m);
++ 
++-    if (!pFT_Load_Glyph(face, params->glyph, needs_transform ? FT_LOAD_NO_BITMAP : 0))
+++    if (!freetype_load_glyph(face, params->glyph, needs_transform ? FT_LOAD_NO_BITMAP : 0))
++     {
++         pFT_Get_Glyph(face->glyph, &glyph);
++ 
++@@ -723,7 +740,7 @@ static NTSTATUS get_glyph_advance(void *args)
++     if (!(size = freetype_set_face_size(face, params->emsize)))
++         return STATUS_UNSUCCESSFUL;
++ 
++-    if (!pFT_Load_Glyph(face, params->glyph, params->mode == DWRITE_MEASURING_MODE_NATURAL ? FT_LOAD_NO_HINTING : 0))
+++    if (!freetype_load_glyph(face, params->glyph, params->mode == DWRITE_MEASURING_MODE_NATURAL ? FT_LOAD_NO_HINTING : 0))
++     {
++         *params->advance = face->glyph->advance.x >> 6;
++         *params->has_contours = freetype_glyph_has_contours(face);
++-- 
++2.56.1.windows.1
++
+-- 
+2.56.1.windows.1
+

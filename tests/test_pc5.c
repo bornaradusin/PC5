@@ -5128,6 +5128,38 @@ static void test_play(void)
     CHECK(pc5_play_waiting(root_dir) == 0, "forgotten");
 }
 
+/* The console's kernel messages with a session's log (pc5_logs.h): each reading adds only
+ * what came after the last one, a note before what came after the session ended, and a
+ * mark where the console's buffer went round. */
+static void test_kmsg(void)
+{
+    char logs[PC5_PATH], file[PC5_PATH];
+    Pc5Buf now = { 0 }, got = { 0 }, wrap = { 0 };
+
+    path(logs, sizeof(logs), "%s/kmsg-logs", work);
+    CHECK(!pc5_mkdirs(logs), "kmsg logs");
+    path(file, sizeof(file), "%s/session-3.kernel.log", logs);
+    pc5_buf_puts(&now, "boot line\nold line\n");
+    CHECK(!pc5_kmsg_record(logs, 3, 1, &now, NULL), "kmsg fresh");
+    pc5_buf_puts(&now, "game started\n");
+    CHECK(!pc5_kmsg_record(logs, 3, 0, &now, NULL), "kmsg new");
+    CHECK(!pc5_kmsg_record(logs, 3, 0, &now, NULL), "kmsg nothing new");
+    pc5_buf_puts(&now, "pid 77 (eboot.bin) killed: out of memory\n");
+    CHECK(!pc5_kmsg_record(logs, 3, 0, &now, "--- after"), "kmsg after the end");
+    CHECK(!pc5_read_file(file, &got, 1 << 20), "kmsg read");
+    CHECK(got.data && strstr((char *)got.data, "game started\n--- after\npid 77 (eboot.bin) killed") &&
+              !strstr((char *)got.data, "old line") && !strstr((char *)got.data, "started\ngame started"),
+          "kmsg text: %s", got.data ? (char *)got.data : "");
+    pc5_buf_puts(&wrap, "entirely new text\n");
+    CHECK(!pc5_kmsg_record(logs, 3, 0, &wrap, NULL), "kmsg wrapped");
+    got.len = 0;
+    CHECK(!pc5_read_file(file, &got, 1 << 20) && strstr((char *)got.data, "went round)\nentirely new text\n"),
+          "kmsg gap: %s", got.data ? (char *)got.data : "");
+    pc5_buf_free(&now);
+    pc5_buf_free(&got);
+    pc5_buf_free(&wrap);
+}
+
 static void test_logs(void)
 {
     char root_dir[PC5_PATH], logs[PC5_PATH], file[PC5_PATH], names[4096], drive[PC5_PATH];
@@ -12845,6 +12877,7 @@ int main(int argc, char **argv)
     test_controls_from_report();
     test_log_notes();
     test_logs();
+    test_kmsg();
     test_play();
     test_cover_fill();
     test_prefix_media();
