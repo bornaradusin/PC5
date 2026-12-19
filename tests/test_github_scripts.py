@@ -68,6 +68,12 @@ def name_splits_from_its_version() -> None:
     # A number that is part of the name stays: no dot in it, or nothing before it.
     assert split("Gears of War 4") == ("Gears of War 4", "") and split("1.5") == ("1.5", "")
     assert split("Castle.in.the.Darkness.v527685") == ("Castle.in.the.Darkness.v527685", "")
+    # An automatic result's folder name reads as a game's name, its build or version beside it.
+    tidy = compatibility_list.tidy_title
+    assert tidy("Aliens.Fireteam.Elite.2") == ("Aliens Fireteam Elite 2", "")
+    assert tidy("BioGun.Build.16983839") == ("BioGun", "Build 16983839")
+    assert tidy("Mina.the.Hollower.1.06") == ("Mina the Hollower", "1.06")
+    assert tidy("DiRT 3 - Complete Edition") == ("DiRT 3 - Complete Edition", "") and tidy("Zenonia") == ("Zenonia", "")
 
 
 def main() -> int:

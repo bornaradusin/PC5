@@ -579,6 +579,25 @@ def store_label(owner: str, name: str) -> None:
             print(f"::warning::compatibility list: the '{label_name}' label couldn't be made ({error.code})")
 
 
+def tidy_title(title: str) -> tuple:
+    """An automatic result's title as a game's name, and the build or version it names: PC5 sends the
+    game folder's name when the program has no product name, and a folder named with dots or
+    underscores for spaces reads "Aliens.Fireteam.Elite.2" or "BioGun.Build.16983839". Those become
+    "Aliens Fireteam Elite 2" and ("BioGun", "Build 16983839"); a name with spaces stays as it is."""
+    name = title.strip()
+    if " " not in name and re.search(r"[A-Za-z0-9][._][A-Za-z0-9]", name):
+        name = re.sub(r"(?<=[A-Za-z])\.(?=\d+\.\d)", " ", name)   # "Game.1.2.3": the version keeps its dots
+        name = re.sub(r"[._](?!\d+(?:\.\d+)*$)|(?<=[A-Za-z])[._](?=\d+$)", " ", name)
+        name = re.sub(r"\s+", " ", name).strip()
+    version = ""
+    found = re.search(r"\s+(build[\s._-]*\d+)\s*$", name, re.I)
+    if found and name[:found.start()].strip():
+        version = "Build " + re.sub(r"\D", "", found.group(1))
+        name = name[:found.start()].strip()
+    name, version = name_and_version(name, version)
+    return name or title.strip(), version
+
+
 def auto_results() -> dict:
     """PC5's results server's counts, by game_key of the game's title: {} when it can't be reached."""
     try:
@@ -590,7 +609,7 @@ def auto_results() -> dict:
         return {}
     found = {}
     for game in games:
-        title = (game.get("title") or "").strip()
+        title, version = tidy_title(game.get("title") or "")
         if not title or not int(game.get("boots") or 0):
             continue
         known = found.get(game_key(title))
@@ -599,7 +618,7 @@ def auto_results() -> dict:
                 known[key] = int(known.get(key) or 0) + int(game.get(key) or 0)
             known["last"] = max(int(known.get("last") or 0), int(game.get("last") or 0))
         else:
-            found[game_key(title)] = dict(game, title=title)
+            found[game_key(title)] = dict(game, title=title, version=version)
     return found
 
 
@@ -629,8 +648,8 @@ def auto_rows(rows: list, results: dict) -> list:
                  else AUTO_STARTS)
         made.append({
             "told": True, "locked": True, "game": game["title"], "shown": shown, "pc5": game.get("playable_on") or "",
-            "edition": "", "controller": "", "settings": "", "notes": "", "url": "", "number": None, "author": "",
-            "date": time.strftime("%Y-%m-%d", time.gmtime(int(game.get("last") or 0))), "auto": game,
+            "edition": game.get("version") or "", "controller": "", "settings": "", "notes": "", "url": "",
+            "number": None, "author": "", "date": time.strftime("%Y-%m-%d", time.gmtime(int(game.get("last") or 0))), "auto": game,
         })
     return made
 
