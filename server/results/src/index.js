@@ -7,9 +7,9 @@
 //   POST /v1/flag          {console, game}: Report on the console: its newest result there looked at
 //   GET  /v1/games         every game's counts: consoles that got it to boot, its menu, played it
 //                          (playable_last: when one last played it, seconds since 1970; 0 if none)
-//   POST /v1/link/start    {console}: a GitHub account linked by the device flow (a code to enter)
-//   POST /v1/link/poll     {console}: {login} once the player entered it, {pending} before
-//   POST /v1/link/forget   {console}
+//   GET  /v1/link/client   {client_id}: the GitHub App's client id (public), for PC5's own device flow
+//   POST /v1/link/start, /v1/link/poll: gone (410): PC5 links with GitHub itself from 2.6.3-test13 on
+//   POST /v1/link/forget   {console}: what an older PC5 linked, forgotten
 //   GET  /v1/log/<id>      a report with its log (Authorization: Bearer ADMIN_TOKEN)
 //   GET  /v1/log/<id>/<key>.log  the log alone, for anyone with its link: the link goes on the game's
 //                          issue, so others can help. Paths were taken out on the console.
@@ -35,8 +35,8 @@
 //   GET  /v1/admin/reports?after=<id>&limit=<n>   reports in id order, without their logs
 //   POST /v1/admin/signature  {items: [{id, signature}]}: a report's crash signature, worked out
 //                          from its log by the Action, kept so each log is read once
-//   GET  /v1/admin/mode, POST /v1/admin/mode {mode}: who works on GitHub: "worker" (this file's
-//                          follow(), the first way), "action" (auto_issues.py) or "none"
+//   GET  /v1/admin/mode, POST /v1/admin/mode {mode}: "action" (auto_issues.py works on GitHub) or
+//                          "none"/"worker" (it only writes its summary): this server itself never does
 //   POST /v1/admin/wanted  {game, build, issue, sig, debug} wanted (only for a game and signature with
 //                          an issue already: the Action's rule), or {game, build, remove: true}. An
 //                          entry a full log came for is done: wanted again for that issue, it's ignored.
@@ -54,13 +54,10 @@
 // "debug" when its game and build are wanted: the console may run the game once more with that
 // logging and send the whole log to /v1/full-log.
 //
-// An issue is opened for a game when consoles failed with it (a crash, or a failure PC5 found)
-// counting FAIL_CONSOLES (a console with a linked account counts twice), or at once when a player
-// asked for it (Report); there is one issue a game, and later failures add a comment, one a
-// console and PC5 version. Logs stay here, private, for 90 days: an issue gets a summary only.
-// That first way works while the mode (/v1/admin/mode) is "worker"; auto_issues.py takes over at "action".
-// The issue labelled "fixed in <version>" is closed once consoles counting FIXED_CONSOLES ran the
-// game well on that version or later, and opened again when one fails on it.
+// This server never opens, comments on or closes an issue: every issue has a player's linked GitHub
+// account behind it, opened from their console as them (/v1/status, /v1/issue-for, /v1/opened),
+// and the Action (auto_issues.py) keeps them. Reports from consoles not linked are anonymous data:
+// they count on the compatibility list and on issues that exist, and never open one.
 
 const DAY = 86400;
 const LOG_DAYS = 90;          // logs (private) and full logs kept; a report's other fields stay, for the counts
@@ -88,7 +85,6 @@ const PER_CONSOLE_HOUR = 30;
 const PER_IP_HOUR = 120;
 const LEVELS = ["none", "boots", "menu", "playable"];
 const ENDINGS = ["closed", "crashed", "failed", "unknown"];
-const LEVEL_NAMES = { none: "didn't show anything", boots: "starts", menu: "reaches its menu", playable: "playable" };
 
 export default {
   async fetch(request, env, ctx) {
@@ -122,6 +118,7 @@ async function route(request, env, ctx) {
   if (request.method === "GET" && path.startsWith("/v1/log/")) return readLog(request, env, path.slice(8));
   if (request.method === "GET" && path === "/v1/check") return check(request, env);
   if (request.method === "GET" && path === "/v1/wanted") return wantedList(env);
+  if (request.method === "GET" && path === "/v1/link/client") return json({ client_id: env.GITHUB_CLIENT_ID || "" });
   if (request.method === "POST" && path === "/v1/status") return status(env, await readJson(request));
   if (request.method === "POST" && path === "/v1/opened") return opened(env, await readJson(request));
   if (request.method === "POST" && path === "/v1/issue-for") {
@@ -142,8 +139,9 @@ async function route(request, env, ctx) {
   if (!body) return json({ error: "bad request" }, 400);
   if (path === "/v1/report") return report(request, env, ctx, body);
   if (path === "/v1/flag") return flag(env, ctx, body);
-  if (path === "/v1/link/start") return linkStart(env, body);
-  if (path === "/v1/link/poll") return linkPoll(env, body);
+  // Older PC5s linked an account through here: a PC5 from 2.6.3-test13 on links with GitHub itself,
+  // and nothing about an account is kept here any more.
+  if (path === "/v1/link/start" || path === "/v1/link/poll") return json({ error: "update PC5" }, 410);
   if (path === "/v1/link/forget") return linkForget(env, body);
   if (path === "/v1/ban") return ban(request, env, body);
   if (path === "/v1/full-log") return fullLog(env, body);
@@ -220,14 +218,6 @@ export function versionCompare(a, b) {
 }
 
 // What may go on a public issue: no paths, nothing long.
-function clean(value, max = 300) {
-  return text(value, 2000)
-    .replace(/[A-Za-z]:\\[^\s"'<>|]*/g, "<path>")
-    .replace(/\/(?:data|mnt|user|system_data)\/[^\s"'<>|]*/g, "<path>")
-    .replace(/[`@]/g, "'")
-    .slice(0, max);
-}
-
 // ---- reports ---------------------------------------------------------------------------------
 
 // Which game a report is about, the same on every console: its Steam app id, else its GOG id, else
@@ -308,9 +298,8 @@ async function report(request, env, ctx, body) {
        gog_id = CASE WHEN excluded.gog_id THEN excluded.gog_id ELSE games.gog_id END, updated = excluded.updated`
   ).bind(row.game, text(game.title, 120) || text(game.product, 120), int(game.steam_appid), int(game.gog_id),
          text(game.product, 120), now).run();
-  // GitHub, after the console has its answer.
-  if (env.GITHUB_APP_ID && env.GITHUB_APP_KEY && !row.detailed && (await mode(env)) === "worker")
-    ctx.waitUntil(follow(env, row, reportId, bad, reported).catch((e) => console.log("github", e && e.stack ? e.stack : String(e))));
+  // No issue is ever opened or commented on from here: an issue needs a player's linked GitHub
+  // account, and only their console (as them) or the Action does anything on GitHub.
   const wanted = bad && !row.detailed ? await env.DB.prepare(
     "SELECT issue, debug FROM wanted WHERE game = ? AND (build = ? OR build = '')").bind(row.game, buildKey(row.build)).first() : null;
   return json(wanted ? { ok: true, full_log_wanted: true, debug: wanted.debug } : { ok: true }, 201);
@@ -328,177 +317,7 @@ async function flag(env, ctx, body) {
   const said = reportOf(body);
   await env.DB.prepare("UPDATE reports SET reported = 1, report_kind = ?, report_text = ? WHERE id = ?")
     .bind(said.kind, said.text, row.id).run();
-  if (env.GITHUB_APP_ID && env.GITHUB_APP_KEY && (await mode(env)) === "worker")
-    ctx.waitUntil(follow(env, row, row.id, row.ending === "crashed" || row.ending === "failed", true)
-      .catch((e) => console.log("github", e && e.stack ? e.stack : String(e))));
   return json({ ok: true });
-}
-
-// Consoles, weighted (a linked account counts twice), among the reports matching where.
-async function weight(env, where, binds) {
-  const { results } = await env.DB.prepare(
-    `SELECT DISTINCT r.console, a.login FROM reports r LEFT JOIN accounts a ON a.console = r.console
-     WHERE ${where} AND r.console NOT IN (SELECT console FROM bans)`
-  ).bind(...binds).all();
-  return results.reduce((sum, r) => sum + (r.login ? 2 : 1), 0);
-}
-
-// The report's log is on the issue now: kept while the issue is open.
-async function posted(env, reportId) {
-  await env.DB.prepare("UPDATE reports SET posted = 1 WHERE id = ?").bind(reportId).run();
-}
-
-async function follow(env, row, reportId, bad, reported) {
-  const game = await env.DB.prepare("SELECT * FROM games WHERE id = ?").bind(row.game).first();
-  const account = await env.DB.prepare("SELECT login FROM accounts WHERE console = ?").bind(row.console).first();
-  const login = account ? account.login : "";
-  if (!game.issue) {
-    if (!bad && !reported) return;
-    const failing = await weight(env, "r.game = ? AND r.ending IN ('crashed', 'failed')", [row.game]);
-    if (!reported && failing < Number(env.FAIL_CONSOLES || 3)) return;
-    const issue = await github(env, "POST", `/repos/${env.REPO}/issues`, {
-      title: `${clean(game.title || row.game, 80)}: ${bad ? (row.ending === "crashed" ? "crashes" : "fails") : "reported"} (automatic report)`,
-      body: issueBody(game, row, reportId, login, failing, env),
-      labels: ["auto-report"],
-    });
-    await env.DB.prepare("UPDATE games SET issue = ?, issue_open = 1 WHERE id = ?").bind(issue.number, row.game).run();
-    await posted(env, reportId);
-    await env.DB.prepare("INSERT OR IGNORE INTO comments (game, console, pc5) VALUES (?, ?, ?)").bind(row.game, row.console, row.pc5).run();
-    return;
-  }
-  const issue = await github(env, "GET", `/repos/${env.REPO}/issues/${game.issue}`);
-  const fixed = (issue.labels || []).map((l) => (typeof l === "string" ? l : l.name)).map((n) => /^fixed in v?(\S+)$/i.exec(n || "")).find(Boolean);
-  const fixedIn = fixed ? fixed[1] : "";
-  const onFix = fixedIn && versionCompare(row.pc5, fixedIn) >= 0;
-  await env.DB.prepare("UPDATE games SET issue_open = ? WHERE id = ?").bind(issue.state === "open" ? 1 : 0, row.game).run();
-  if (bad || reported) {
-    // Failing on the version that was to fix it: opened again.
-    if (onFix && issue.state === "closed" && bad) {
-      await github(env, "PATCH", `/repos/${env.REPO}/issues/${game.issue}`, { state: "open" });
-      await github(env, "POST", `/repos/${env.REPO}/issues/${game.issue}/comments`, {
-        body: `Opened again: it still ${row.ending === "crashed" ? "crashes" : "fails"} on PC5 ${clean(row.pc5, 32)}.\n\n${summary(row, reportId, login, env)}`,
-      });
-      await posted(env, reportId);
-      await env.DB.prepare("INSERT OR IGNORE INTO comments (game, console, pc5) VALUES (?, ?, ?)").bind(row.game, row.console, row.pc5).run();
-      return;
-    }
-    if (issue.state !== "open" && !reported) return;
-    const added = await env.DB.prepare("INSERT OR IGNORE INTO comments (game, console, pc5) VALUES (?, ?, ?)")
-      .bind(row.game, row.console, row.pc5).run();
-    if (!added.meta.changes && !reported) return;
-    await github(env, "POST", `/repos/${env.REPO}/issues/${game.issue}/comments`, { body: summary(row, reportId, login, env) });
-    await posted(env, reportId);
-    return;
-  }
-  // A good run on the version that was to fix it: enough of them close the issue.
-  const good = (row.level === "playable" || row.level === "menu") && row.ending === "closed";
-  if (!good || !onFix || issue.state !== "open") return;
-  const confirmed = (await env.DB.prepare(
-    `SELECT DISTINCT r.console, r.pc5, a.login FROM reports r LEFT JOIN accounts a ON a.console = r.console
-     WHERE r.game = ? AND r.level IN ('menu', 'playable') AND r.ending = 'closed' AND r.console NOT IN (SELECT console FROM bans)`
-  ).bind(row.game).all()).results.filter((r) => versionCompare(r.pc5, fixedIn) >= 0);
-  const confirmedWeight = confirmed.reduce((sum, r) => sum + (r.login ? 2 : 1), 0);
-  if (confirmedWeight < Number(env.FIXED_CONSOLES || 1)) return;
-  const fixer = await labeller(env, game.issue, fixed[0]);
-  const players = [...new Set(confirmed.map((r) => r.login).filter(Boolean))].map((l) => `@${l}`);
-  await github(env, "POST", `/repos/${env.REPO}/issues/${game.issue}/comments`, {
-    body: `${fixer ? `@${fixer} fixed it in ${clean(fixedIn, 32)}. ` : ""}It runs on ${confirmed.length} console${confirmed.length === 1 ? "" : "s"} with PC5 ${clean(fixedIn, 32)} or later` +
-      `${players.length ? ` (${players.join(", ")})` : ""}, so this is closed. It's opened again if it crashes on that version.`,
-  });
-  await github(env, "PATCH", `/repos/${env.REPO}/issues/${game.issue}`, { state: "closed", state_reason: "completed" });
-  await env.DB.prepare("UPDATE games SET issue_open = 0 WHERE id = ?").bind(row.game).run();
-}
-
-// Who put the "fixed in" label on the issue.
-async function labeller(env, number, label) {
-  try {
-    const events = await github(env, "GET", `/repos/${env.REPO}/issues/${number}/events?per_page=100`);
-    const event = [...events].reverse().find((e) => e.event === "labeled" && e.label && e.label.name === label);
-    return event && event.actor && event.actor.type !== "Bot" ? event.actor.login : "";
-  } catch {
-    return "";
-  }
-}
-
-function settingsTable(settings) {
-  let parsed = {};
-  try {
-    parsed = JSON.parse(settings);
-  } catch {}
-  const keys = Object.keys(parsed).slice(0, 40);
-  if (!keys.length) return "";
-  return `<details><summary>PC5's settings for it</summary>\n\n| Setting | Value |\n|---|---|\n${keys
-    .map((k) => `| ${clean(k, 40)} | ${clean(String(parsed[k]), 60)} |`)
-    .join("\n")}\n\n</details>`;
-}
-
-function summary(row, reportId, login, env) {
-  const lines = [
-    `**${row.ending === "crashed" ? "Crashed" : row.ending === "failed" ? "Failed" : "Reported"}** on PC5 ${clean(row.pc5, 32)}, firmware ${clean(row.firmware, 32)}` +
-      (login ? `. Reported by @${login}` : ""),
-    `- How far it got: ${LEVEL_NAMES[row.level]}, after ${howLong(row.seconds)}`,
-    row.problem ? `- What PC5 saw: ${clean(row.problem, 120)}` : "",
-    row.cause ? `- Likely cause: ${clean(row.cause, 200)}` : "",
-    row.exit_code ? `- Exit code: \`${row.exit_code}\`` : "",
-    row.detail ? `- Its line: \`${clean(row.detail, 300).replace(/`/g, "'")}\`` : "",
-    `- Program: ${clean(row.exe, 80)}, build \`${row.build.slice(0, 12)}\`, controller mode ${clean(row.mode, 20) || "-"}`,
-    logSection(row, reportId, env),
-    settingsTable(row.settings),
-  ];
-  return lines.filter(Boolean).join("\n");
-}
-
-// The log on an issue: a link to it, and its end, folded, to read without downloading it.
-function logSection(row, reportId, env) {
-  if (!row.log || !row.log_key) return "No log was sent with this report.";
-  const url = `${(env && env.PUBLIC_URL) || "https://pc5-results.pc5-results.workers.dev"}/v1/log/${reportId}/${row.log_key}.log`;
-  let end = row.log.length > 20000 ? row.log.slice(-20000) : row.log;
-  if (end !== row.log) end = end.slice(end.indexOf("\n") + 1);
-  end = end.replace(/`{3,}/g, "'''");
-  return `[Download the log](${url}) (paths taken out; kept while this issue is open)\n\n` +
-    "<details><summary>The end of the log</summary>\n\n```\n" + end + "\n```\n\n</details>";
-}
-
-function howLong(seconds) {
-  return seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
-}
-
-// What goes wrong, as the issue form's answers put it.
-function goesWrong(row) {
-  if (row.level === "none") return "Closes before showing anything";
-  if (row.ending === "crashed") return "Stops with an error";
-  if (row.ending === "failed") return "Freezes, or has to be closed";
-  return "Starts, but isn't playable";
-}
-
-// The issue, laid out as the game issue form (.github/ISSUE_TEMPLATE/1-game.yml) writes one, so
-// the repository's other scripts (the compatibility list, the game guides) read it as they do those.
-function issueBody(game, row, reportId, login, failing, env) {
-  const store = game.steam_appid ? `Steam (app ${game.steam_appid})` : game.gog_id ? `GOG (${game.gog_id})` : "Not known (automatic report)";
-  const why = failing ? `It failed on consoles counting ${failing} (a linked GitHub account counts twice).`
-    : `A player asked for it to be looked at${login ? `: @${login}` : ""}.`;
-  const saw = [
-    `${row.ending === "crashed" ? "crashed" : row.ending === "failed" ? "failed" : "reported"}: ${LEVEL_NAMES[row.level]}, after ${howLong(row.seconds)}` +
-      (row.problem ? `: ${clean(row.problem, 120)}` : ""),
-    row.cause ? `Likely cause: ${clean(row.cause, 200)}` : "",
-    row.exit_code ? `Exit code: ${row.exit_code}` : "",
-    row.detail ? `Its line: ${clean(row.detail, 300)}` : "",
-    `Build: ${row.build.slice(0, 12)}, controller mode ${clean(row.mode, 20) || "-"}`,
-  ].filter(Boolean).join("\n");
-  return [
-    `### Game\n\n${clean(game.title || row.game, 120)}`,
-    `### Program\n\n${clean(row.exe, 80) || "_No response_"}`,
-    `### PC5 version\n\n${clean(row.pc5, 32)}`,
-    `### Firmware\n\n${clean(row.firmware, 32) || "_No response_"}`,
-    `### Where is your copy from?\n\n${store}`,
-    `### What goes wrong\n\n${goesWrong(row)}`,
-    `### What happened\n\nPC5's results from players who share them. ${why} Later failures are added here as comments.`,
-    `### Log\n\n${logSection(row, reportId, env)}`,
-    `### What PC5 saw\n\n${saw}`,
-    settingsTable(row.settings),
-    "<sub>Automatic report. Label it `fixed in <version>` once a fix is out: it's closed once a console runs it well on that version.</sub>",
-    `<!-- pc5-results: ${row.game} -->`,
-  ].filter(Boolean).join("\n\n");
 }
 
 // ---- PC5's automatic issues (auto_issues.py) ---------------------------------------------------
@@ -743,57 +562,6 @@ async function ban(request, env, body) {
 }
 
 // ---- GitHub account linking (the device flow) ------------------------------------------------
-
-async function githubForm(url, form) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { accept: "application/json", "content-type": "application/x-www-form-urlencoded", "user-agent": "pc5-results" },
-    body: new URLSearchParams(form).toString(),
-  });
-  return response.json();
-}
-
-async function linkStart(env, body) {
-  if (!isConsole(body.console) || !env.GITHUB_CLIENT_ID) return json({ error: "bad request" }, 400);
-  const answer = await githubForm("https://github.com/login/device/code", { client_id: env.GITHUB_CLIENT_ID });
-  if (!answer.device_code) return json({ error: "github" }, 502);
-  await env.DB.prepare("INSERT OR REPLACE INTO links (console, device_code, expires) VALUES (?, ?, ?)")
-    .bind(body.console, answer.device_code, nowS() + int(answer.expires_in || 900)).run();
-  return json({
-    user_code: answer.user_code,
-    verification_uri: answer.verification_uri,
-    interval: int(answer.interval || 5),
-    expires_in: int(answer.expires_in || 900),
-  });
-}
-
-async function linkPoll(env, body) {
-  if (!isConsole(body.console)) return json({ error: "bad request" }, 400);
-  const link = await env.DB.prepare("SELECT * FROM links WHERE console = ?").bind(body.console).first();
-  if (!link || link.expires < nowS()) {
-    const account = await env.DB.prepare("SELECT login FROM accounts WHERE console = ?").bind(body.console).first();
-    return account ? json({ login: account.login }) : json({ error: "expired" }, 410);
-  }
-  const answer = await githubForm("https://github.com/login/oauth/access_token", {
-    client_id: env.GITHUB_CLIENT_ID,
-    device_code: link.device_code,
-    grant_type: "urn:ietf:params:oauth:grant-type:device_code",
-  });
-  if (answer.error === "authorization_pending" || answer.error === "slow_down")
-    return json({ pending: true, interval: answer.error === "slow_down" ? int(answer.interval || 10) : 0 });
-  if (!answer.access_token) {
-    await env.DB.prepare("DELETE FROM links WHERE console = ?").bind(body.console).run();
-    return json({ error: answer.error || "refused" }, 403);
-  }
-  // Only the account's name is kept: the token is used once, here, and forgotten.
-  const user = await fetch("https://api.github.com/user", {
-    headers: { authorization: `Bearer ${answer.access_token}`, accept: "application/vnd.github+json", "user-agent": "pc5-results" },
-  }).then((r) => r.json());
-  await env.DB.prepare("DELETE FROM links WHERE console = ?").bind(body.console).run();
-  if (!user.login) return json({ error: "github" }, 502);
-  await env.DB.prepare("INSERT OR REPLACE INTO accounts (console, login, at) VALUES (?, ?, ?)").bind(body.console, user.login, nowS()).run();
-  return json({ login: user.login });
-}
 
 async function linkForget(env, body) {
   if (!isConsole(body.console)) return json({ error: "bad request" }, 400);

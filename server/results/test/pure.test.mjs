@@ -32,3 +32,11 @@ test("a wanted entry's logging: light WINEDEBUG channels only", async () => {
                      "+seh;rm -rf", "+SEH", "+seh,,+tid", "warn-all", "x".repeat(300)])
     assert.ok(!debugValid(bad), bad);
 });
+
+test("this server never opens, comments on or changes an issue, and keeps no GitHub account", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /github\(env, "(POST|PATCH|PUT|DELETE)"/);
+  assert.doesNotMatch(source, /INSERT[^"`]*INTO accounts/);
+  assert.doesNotMatch(source, /oauth\/access_token|login\/device/);
+});
