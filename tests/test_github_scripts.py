@@ -79,12 +79,30 @@ def name_splits_from_its_version() -> None:
     assert tidy("DiRT 3 - Complete Edition") == ("DiRT 3 - Complete Edition", "") and tidy("Zenonia") == ("Zenonia", "")
 
 
+def played_results_win() -> None:
+    # PC5's automatic results: a game played on a console works, whatever its issue said; one only
+    # started needs testing; a player's "playable with issues" stays; a game no one reported gets a row.
+    c = compatibility_list
+    rows = [{"game": "Spelunky 2", "shown": c.NEEDS_TESTING, "pc5": "2.6.2"},
+            {"game": "Foo", "shown": c.UNRESOLVED, "pc5": "2.3"},
+            {"game": "Bar", "shown": "Playable with issues", "pc5": "2.5"}]
+    found = {c.game_key(t): dict(title=t, playable=p, menu=1, boots=2, playable_on="2.6.3", last=1797700000)
+             for t, p in (("Spelunky 2", 2), ("Foo", 0), ("Bar", 1), ("New One", 1), ("Menu Only", 0))}
+    made = {r["game"]: r for r in c.auto_rows(rows, found)}
+    assert rows[0]["shown"] == "Works perfectly" and rows[0]["was"] == c.NEEDS_TESTING and rows[0]["pc5"] == "2.6.3"
+    assert rows[1]["shown"] == c.UNRESOLVED and "was" not in rows[1]
+    assert rows[2]["shown"] == "Playable with issues"
+    assert made["New One"]["shown"] == "Works perfectly" and made["New One"]["auto_only"]
+    assert made["Menu Only"]["shown"] == c.NEEDS_TESTING
+
+
 def main() -> int:
     assert callable(compatibility_list.issue_reports) and "keep open" in no_reply.KEEP
     closed_before_keeps_the_row()
     name_splits_from_its_version()
+    played_results_win()
     print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is "
-          "labelled; a version after a game's name goes to its own column")
+          "labelled; a version after a game's name goes to its own column; a game a console played shows as working")
     return 0
 
 if __name__ == "__main__":

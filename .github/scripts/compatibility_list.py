@@ -96,14 +96,16 @@ CHEAT_LABEL = "anti-cheat"
 CHEAT_ABOUT = "Runs anti-cheat (Easy Anti-Cheat, BattlEye...), which needs Windows' kernel: no copy runs"   # 100 at most
 CHEATED = "<!-- pc5-compatibility: anti-cheat -->"   # its comment when it closes such an issue
 STORED = "<!-- pc5-compatibility: needs steam -->"   # its comment when it closes such an issue (unchanged: it marks the old ones too)
-AUTO_WORKS = "🤖 Works (automatic)"        # PC5's results: played on a console, no player's report
-AUTO_MENU = "🤖 Reaches its menu (automatic)"
-AUTO_STARTS = "🤖 Starts (automatic)"
+AUTO = "🤖"   # PC5's results alone, no player's report: played (Works perfectly) or only started (Needs testing)
 VERIFIED = "🏅 Verified"                   # the "verified" label on the game's issue: tested by hand
 VERIFIED_LABEL = re.compile(r"^verified(?: (?:in|on) v?(\S+))?$", re.I)
 RESULTS_URL = os.environ.get("PC5_RESULTS_URL", "https://pc5-results.pc5-results.workers.dev/v1/games")
-SHOWN = ["Works perfectly", "Playable with issues", FIX_READY, LOOKED_AT, NEEDS_TESTING, AUTO_WORKS, AUTO_MENU,
-         AUTO_STARTS, NEEDS_STORE, ANTI_CHEAT, UNRESOLVED]
+SHOWN = ["Works perfectly", "Playable with issues", FIX_READY, LOOKED_AT, NEEDS_TESTING, NEEDS_STORE, ANTI_CHEAT,
+         UNRESOLVED]
+PLAYED_OVER = (FIX_READY, LOOKED_AT, NEEDS_TESTING, NEEDS_STORE, ANTI_CHEAT, UNRESOLVED)   # what a played result replaces
+GROUPS = (("Runs", ("Works perfectly", "Playable with issues")),   # the summary's lines; a count of 0 isn't shown
+          ("Being worked on", (FIX_READY, LOOKED_AT, NEEDS_TESTING)),
+          ("Doesn't run", (NEEDS_STORE, ANTI_CHEAT, UNRESOLVED)))
 CANT_RUN = (UNRESOLVED, ANTI_CHEAT)   # an issue closed so about the game itself: a new issue doesn't undo it
 KNOWN_LABEL = "known not to run"   # an open issue about a game CANT_RUN lists: labelled, no comment
 KNOWN_ABOUT = "An earlier issue about this game was closed as one PC5 can't run: that issue says why"   # 100 at most
@@ -302,11 +304,17 @@ def main() -> int:
     reports += auto_rows(reports, auto_results())
     reports.sort(key=lambda r: (game_key(r["game"]), SHOWN.index(r["shown"]), r["date"]))
     counts = {shown: sum(1 for r in reports if r["shown"] == shown) for shown in SHOWN}
+    autos = {shown: sum(1 for r in reports if r["shown"] == shown and (r.get("auto_only") or r.get("was")))
+             for shown in SHOWN}
+
+    def summary(shown: str) -> str:
+        return f"{label(shown)} {counts[shown]}" + (f" ({autos[shown]} automatic)" if autos[shown] else "")
     add = f"https://github.com/{owner}/{name}/discussions/new?category=game-compatibility"
     lines = [
         f"**[➕ Add a game]({add})**: the report form, which asks what this list needs.",
         "",
-        ", ".join(f"{label(shown)} {counts[shown]}" for shown in SHOWN) + ".",
+    ] + ["  \n".join(f"**{group}:** " + " · ".join(summary(shown) for shown in shown_ if counts[shown])
+                     for group, shown_ in GROUPS if any(counts[shown] for shown in shown_))] + [
         "",
         "| Game | How it runs | PC5 | Store and version | Controller | Settings that helped | Notes | Report or issue |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -315,9 +323,9 @@ def main() -> int:
         how = label(r["shown"])
         if r.get("verified"):
             how += f"<br>{VERIFIED}" + (f" {cell(r['verified'], 20)}" if r["verified"] != "yes" else "")
-        if r.get("auto") and r["shown"] not in (AUTO_WORKS, AUTO_MENU, AUTO_STARTS):
-            how += f"<br><sub>{auto_text(r['auto'])}</sub>"
-        source = (f"{auto_text(r['auto'])}, newest {r['date']}" if r.get("number") is None else
+        if r.get("auto"):
+            how += f"<br><sub>{AUTO} {auto_text(r['auto'])}" + (f"; was {label(r['was'])}" if r.get("was") else "") + "</sub>"
+        source = (f"{AUTO} PC5's automatic results, newest {r['date']}" if r.get("number") is None else
                   f"[#{r['number']}]({r['url']}) by {cell(r['author'], 40)}, {r['date']}")
         lines.append(f"| {cell(r['game'], 60)} | {how} | {cell(r['pc5'], 12)} | {cell(r['edition'], 40)} | "
                      f"{cell(r['controller'], 20)} | {cell(r['settings'], 1500)} | {cell(r['notes'], 1500)} | "
@@ -344,8 +352,11 @@ def main() -> int:
               "",
               "**Automatic results.** PC5 can share how each game ran on a console (Settings › Network › Share game "
               "results: no names, accounts or serials). A row's *Auto* line counts the consoles that got the game to start, "
-              "to its menu, and played it (about 10 minutes of play); a 🤖 row is a game no player has reported yet, from "
-              "those results alone. A game that fails on several consoles gets an issue opened by itself. "
+              "to its menu, and played it (about 10 minutes of play). A game no player has reported yet is listed from "
+              "those results alone, marked 🤖: as working once a console played it, as needing testing while it has only "
+              "started or reached its menu. A player's report takes its place. A game a console played "
+              "shows as working even when its issue or report said otherwise (needing testing, its store's app, "
+              "unresolved): the row says what it was. A game that fails on several consoles gets an issue opened by itself. "
               f"{VERIFIED} means PC5's developers tested the game themselves."]
 
     page = "\n".join([
@@ -648,12 +659,16 @@ def auto_rows(rows: list, results: dict) -> list:
         found = results.pop(game_key(row["game"]), None)
         if found:
             row["auto"] = found
+            # played on a console (about 10 minutes of play): it runs, whatever its issue or report said
+            if int(found.get("playable") or 0) and row["shown"] in PLAYED_OVER:
+                row["was"], row["shown"] = row["shown"], "Works perfectly"
+                row["pc5"] = found.get("playable_on") or row["pc5"]
     made = []
     for game in results.values():
-        shown = (AUTO_WORKS if int(game.get("playable") or 0) else AUTO_MENU if int(game.get("menu") or 0)
-                 else AUTO_STARTS)
+        # played on a console: it works; only started or reached its menu: nobody has played it yet
+        shown = "Works perfectly" if int(game.get("playable") or 0) else NEEDS_TESTING
         made.append({
-            "told": True, "locked": True, "game": game["title"], "shown": shown, "pc5": game.get("playable_on") or "",
+            "told": True, "locked": True, "auto_only": True, "game": game["title"], "shown": shown, "pc5": game.get("playable_on") or "",
             "edition": game.get("version") or "", "controller": "", "settings": "", "notes": "", "url": "",
             "number": None, "author": "", "date": time.strftime("%Y-%m-%d", time.gmtime(int(game.get("last") or 0))), "auto": game,
         })
