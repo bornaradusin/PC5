@@ -35,7 +35,7 @@ enum {
     PC5_DISC_IMAGES = 64,   /* images or .reg files listed for a game */
     PC5_DISC_MAX = 8,       /* discs in an .m3u */
     PC5_DISC_TRACKS = 99,
-    PC5_DISC_FILES = 32,    /* files a .cue names */
+    PC5_DISC_FILES = 99,    /* files a .cue names: one a track at most (a data file and 98 .ogg tracks, say) */
 };
 
 /* What a game has chosen, relative to its folder with '/', "" for none: root/prefixes/<id>/pc5/

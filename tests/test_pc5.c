@@ -12708,6 +12708,26 @@ static void test_disc(void)
     write_text(file, "FILE \"Game.bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n"
                      "  TRACK 02 AUDIO\r\n    INDEX 00 00:00:24\r\n    INDEX 01 00:02:24\r\n"
                      "FILE \"track03.wav\" WAVE\r\n  TRACK 03 AUDIO\r\n    PREGAP 00:02:00\r\n    INDEX 01 00:00:00\r\n");
+    /* A .cue with a file for every track, as Might and Magic's with .ogg music (#815): the data
+     * file and 44 audio files, more than the 32 files a .cue could name before. */
+    {
+        char many[8192] = "FILE \"Game.bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n";
+        for (int t = 2; t <= 45; t++) {
+            char name[64], line[160];
+            snprintf(name, sizeof(name), "%s/cd/many%02d.wav", game, t);
+            disc_write(name, wav, wav_size);
+            snprintf(line, sizeof(line), "FILE \"many%02d.wav\" WAVE\r\n  TRACK %02d AUDIO\r\n    INDEX 01 00:00:00\r\n", t, t);
+            strncat(many, line, sizeof(many) - strlen(many) - 1);
+        }
+        path(file, sizeof(file), "%s/cd/Many.cue", game);
+        write_text(file, many);
+        memset(disc, 0, sizeof(*disc));
+        CHECK(!pc5_disc_open(disc, file) && disc->track_count == 45 && disc->file_count == 45,
+              "a .cue naming 45 files: 45 tracks (%d, %s)", disc->track_count, disc->error);
+        pc5_disc_close(disc);
+        remove(file);   /* the image lists below are of the other discs */
+        path(file, sizeof(file), "%s/cd/Game.cue", game);
+    }
     memset(disc, 0, sizeof(*disc));
     int opened = !pc5_disc_open(disc, file);
     CHECK(opened && disc->track_count == 3, "a .cue: three tracks (%s)", disc->error);
