@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS reports (
     exit_code TEXT NOT NULL DEFAULT '',  -- the program's, when it ended with one ("0xc0000005")
     report_kind TEXT NOT NULL DEFAULT '',   -- a player's Report: crash, sound, picture, controls, performance, other
     report_text TEXT NOT NULL DEFAULT '',   -- and their words (500 characters at most)
-    signature TEXT NOT NULL DEFAULT ''      -- the crash's signature (auto_issues.py works it out from the log)
+    signature TEXT NOT NULL DEFAULT '',     -- the crash's signature (auto_issues.py works it out from the log)
+    detailed INTEGER NOT NULL DEFAULT 0     -- run again with more logging for a wanted entry: never counted
 );
 CREATE INDEX IF NOT EXISTS reports_console ON reports (console, at);
 CREATE INDEX IF NOT EXISTS reports_ip ON reports (ip, at);
@@ -85,7 +86,18 @@ CREATE TABLE IF NOT EXISTS wanted (
     build TEXT NOT NULL,
     issue INTEGER NOT NULL,
     at INTEGER NOT NULL,
+    sig TEXT NOT NULL DEFAULT '',           -- the signature it is wanted for
+    debug TEXT NOT NULL DEFAULT '',         -- WINEDEBUG channels to run it with (index.js's DEBUG_CHANNELS)
     PRIMARY KEY (game, build)
+);
+
+-- Entries a full log came for: not wanted again for the same issue.
+CREATE TABLE IF NOT EXISTS wanted_done (
+    game TEXT NOT NULL,
+    build TEXT NOT NULL,
+    issue INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (game, build, issue)
 );
 
 -- Whole logs consoles sent for wanted games, private, until the Action put them on the issue.
@@ -98,6 +110,35 @@ CREATE TABLE IF NOT EXISTS full_logs (
     pc5 TEXT NOT NULL,
     issue INTEGER NOT NULL,
     log TEXT NOT NULL,
-    taken INTEGER NOT NULL DEFAULT 0
+    taken INTEGER NOT NULL DEFAULT 0,
+    detailed INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS full_logs_game ON full_logs (game, build, issue);
+
+-- Confirmed failures (auto_issues.py, each hour) and the consoles they are confirmed on (random ids
+-- only): a console linked to GitHub opens or joins the issue as its player (/v1/status).
+CREATE TABLE IF NOT EXISTS confirmed (
+    key TEXT PRIMARY KEY,                   -- "<game>|<signature>"
+    game TEXT NOT NULL,
+    sig TEXT NOT NULL,
+    words TEXT NOT NULL,
+    debug TEXT NOT NULL,
+    issue INTEGER NOT NULL,                 -- 0: none yet
+    title TEXT NOT NULL,                    -- an issue to open, when there is none
+    body TEXT NOT NULL,
+    comment TEXT NOT NULL,                  -- the comment that joins the issue there is
+    at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS confirmed_consoles (
+    key TEXT NOT NULL,
+    console TEXT NOT NULL,
+    PRIMARY KEY (key, console)
+);
+CREATE INDEX IF NOT EXISTS confirmed_consoles_console ON confirmed_consoles (console);
+
+-- Issues consoles said they opened (checked on GitHub), until the Action's run sees them.
+CREATE TABLE IF NOT EXISTS opened_issues (
+    key TEXT PRIMARY KEY,
+    issue INTEGER NOT NULL,
+    at INTEGER NOT NULL
+);

@@ -218,8 +218,18 @@ def auto_thresholds() -> None:
     run = [r(1, "a"), r(2, "a", ending="unknown"), r(3, "a"), r(4, "a")]
     assert a.confirmed(run), "unknown ends neither count nor break"
     assert not a.confirmed([r(1, "a"), r(2, "a", ending="unknown"), r(3, "a")])
-    reported = [dict(r(1, "a", ending="closed", level="playable"), reported=1, signature="report:sound")]
-    assert a.confirmed(reported), "a player's report: at once"
+    reported = [dict(r(1, "a", ending="closed", level="playable"), reported=1, signature="report:sound"),
+                dict(r(2, "a"), reported=1)]
+    assert not a.confirmed(reported), "an anonymous report never confirms anything on its own"
+    # No bypass: sessions run again with more logging never count, however many.
+    detailed = [dict(r(i, "a"), detailed=1) for i in range(1, 6)] + [dict(r(9, "b"), detailed=1)]
+    assert not a.confirmed(detailed), "detailed sessions never confirm"
+    assert not a.confirmed([r(1, "a"), dict(r(2, "b"), detailed=1)]), "nor make up the second console"
+    assert not a.confirmed([r(1, "a"), r(2, "a"), dict(r(3, "a"), detailed=1)]), "nor the third session"
+    both = a.confirmed([r(1, "a"), r(2, "b"), r(3, "c", sig="other")])
+    assert both[("steam-1", "exit:c0000005")]["consoles"] == ["a", "b"], "the consoles it's confirmed on (who may open it)"
+    row = a.confirmed([r(1, "a"), r(2, "a"), r(3, "a")])[("steam-1", "exit:c0000005")]
+    assert row["consoles"] == ["a"]
     found = a.confirmed([r(1, "a"), r(2, "b"), r(3, "c", sig="exit:c0000409"), r(4, "d", sig="exit:c0000409")])
     assert set(found) == {("steam-1", "exit:c0000005"), ("steam-1", "exit:c0000409")}, "one key a game and signature"
     state = {"game": "steam-1", "sig": "exit:c0000005", "builds": ["h:1"], "newest": "2.6.3-test13"}
@@ -261,6 +271,19 @@ def auto_fix_ready_and_scrub() -> None:
     cut = a.full_log_text(big)
     assert len(cut) <= a.FULL_CHARS and cut.startswith("line 0 ") and cut.endswith("line 1999 " + "x" * 200) and "left out" in cut
     assert "automatic" in no_reply.KEEP
+    # The logging a wanted entry asks for: light channels the server allows, by the signature.
+    import re as re_
+    source = (Path(__file__).resolve().parent.parent / "server" / "results" / "src" / "index.js").read_text(encoding="utf-8")
+    allowed = set(re_.findall(r'"([a-z0-9_]+)"', re_.search(r"DEBUG_CHANNELS = \[(.*?)\];", source, re_.S).group(1)))
+    for sig in ("page-fault:read-null@d3d11.dll", "failed:no-picture", "exception:c0000094@xaudio2_7.dll", "report:controls",
+                "cause:missing-dll:d3dx9_43.dll", "page-fault:read@steam_api64.dll", "exit:c0000005"):
+        debug = a.debug_channels(sig)
+        for item in debug.split(","):
+            found = re_.fullmatch(r"(err|warn|fixme|trace)?([+-])([a-z0-9_]+)", item)
+            assert found and (found.group(3) in allowed or item in ("err+all", "warn+all", "fixme-all")), (sig, item)
+        assert "+relay" not in debug and "+all" not in debug.replace("err+all", "")
+    assert "+d3d11" in a.debug_channels("page-fault:read@d3d11.dll") and "+xinput" in a.debug_channels("report:controls")
+    assert "<!-- pc5-joined: g|s -->" in a.join_comment("Game", {"game": "g", "sig": "s", "newest": "2.6.3"}, {"build": "h:1:2:3"})
 
 
 def main() -> int:

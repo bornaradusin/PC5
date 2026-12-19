@@ -22,3 +22,13 @@ test("game keys and versions", () => {
   assert.equal(versionCompare("2.6.3-test12", "2.6.3-test13"), -1);
   assert.equal(versionCompare("2.6.3", "2.6.3-test13"), 1);
 });
+
+test("a wanted entry's logging: light WINEDEBUG channels only", async () => {
+  const { debugValid } = await import("../src/index.js");
+  assert.ok(debugValid(""));
+  assert.ok(debugValid("+seh,+tid,+timestamp,+loaddll"));
+  assert.ok(debugValid("err+all,fixme-all,+d3d11,+dxgi"));
+  for (const bad of ["+relay", "+all", "trace+all", "+snoop", "+heap", "+file", "+reg", "+server", "-all,+relay",
+                     "+seh;rm -rf", "+SEH", "+seh,,+tid", "warn-all", "x".repeat(300)])
+    assert.ok(!debugValid(bad), bad);
+});

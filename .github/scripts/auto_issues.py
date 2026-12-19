@@ -1,40 +1,45 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""PC5's automatic issues: GitHub issues made, kept up to date and closed from the game results
-consoles send to PC5's results server (server/results), so the open issues are the real ones.
+"""PC5's automatic issues: GitHub issues kept real and up to date from the game results consoles
+send to PC5's results server (server/results). No issue is opened without a player's linked GitHub
+account behind it: anonymous results count, but only a linked player's console opens an issue, as
+that player.
 
 Each hour (.github/workflows/auto-issues.yml), with the repository variable AUTO_ISSUES:
   off  nothing is done, and the results server opens no issue either;
   dry  everything is worked out and only the summary issue ("PC5 automatic reports") says what
-       would be done; the results server goes on with its own first way (index.js's follow());
-  on   it is done, and the results server leaves GitHub to this script.
+       would be done; the results server goes on with its first way (index.js's follow());
+  on   it is done, and the results server leaves GitHub to this script and to the consoles.
 
-What it does:
 - A crash's signature, from the session's log: what went wrong (a page fault, an exception, a
   signal, an error code, a cause PC5 found) and the module it happened in, without addresses.
   A failure without a crash is "closed early" or "showed nothing".
-- A failure is confirmed, and gets an issue, when for one game, build (the program's first 4 MiB
-  and size) and signature
-    FAIL_CONSOLES consoles or more fail with it now (their last session of that build did), on
-    the newest PC5 among those failures, and no console played that build on that PC5 or newer; or
-    one console failed with it IN_A_ROW sessions running (sessions that ended without a word, the
-    PS button or the console turned off, neither count nor break the run); or
-    a player reported it on purpose (PC5's Report): at once.
-- One issue a game and signature (its key in a hidden mark). When an open issue about the game is
-  there already (one written by hand too), it gets one comment for the signature instead.
-  Counts (consoles, sessions, builds, PC5 versions) are kept in the issue's text, not as comments.
-- The full log is asked for (the results server's wanted list): the next console that fails with
-  the game sends its whole log, which goes on the issue.
+- A failure is confirmed for one game, build (the program's first 4 MiB and size) and signature
+  when FAIL_CONSOLES consoles or more fail with it now (their last session of that build did), on
+  the newest PC5 among those failures, and no console played that build on that PC5 or newer; or
+  one console failed with it IN_A_ROW sessions running (sessions that ended without a word, the PS
+  button or the console turned off, neither count nor break the run). A session run again with
+  more logging ("detailed") never counts.
+- A confirmed failure goes to the results server (/v1/admin/confirmed) with the consoles it is
+  confirmed on, and an issue's title and text: a linked console among them that asks
+  (/v1/status) opens that issue as its player, or joins the game's open issue (one comment), and
+  says so (/v1/opened). Nobody linked: the summary lists it, and nothing is opened.
+- A player's Report (PC5, a linked account) is an issue of its own, made as the player, with
+  the PC5_REPORT mark; it is the game's issue for what follows.
+- One issue a game and signature (its key in a hidden mark); two for one key or game made at once
+  by two consoles: the newer is closed as a duplicate of the older. Counts (consoles, sessions,
+  builds, PC5 versions) are kept in the issue's text.
+- A full log is asked for (the wanted list), only for a game that has an issue already, with the
+  Wine logging its signature calls for (debug_channels): one console runs it once more and sends
+  the whole log, which goes on the issue. It never opens an issue nor counts toward one.
 - "fix ready" on the issue and a failure with its signature from a newer PC5 since (one that wasn't
-  played first: a crash after 10 minutes of play ran): the log goes
-  on the issue as a comment and "fix ready" comes off (one such comment a day, the same log once).
+  played first): its log goes on the issue as a comment and "fix ready" comes off (one a day, the
+  same log once).
 - An automatic issue closes as fixed once a console played a build it failed with on a PC5 newer
   than its failures; a failure on a newer PC5 than those opens it again. (A "fix ready" issue a
   console plays the game of after the label is closed by compatibility_list.py.)
-- An anti-cheat or store-app cause: the issue is opened with that label, and compatibility_list.py
-  closes it saying why, as it does with any.
-- Everything that goes on GitHub is cleaned first: public addresses, Steam ids, e-mail addresses
-  and account names out; never a console's id.
+- Everything that goes on GitHub is cleaned first: public addresses, Steam ids, e-mail and MAC
+  addresses and account names out; never a console's id.
 
 Run with GITHUB_TOKEN, GITHUB_REPOSITORY, PC5_RESULTS_ADMIN (the server's ADMIN_TOKEN) and AUTO_ISSUES.
 """
@@ -61,7 +66,7 @@ FIX_LOG_EVERY = 86400      # a "fix ready" issue gets a new log at most this oft
 LOG_LINES, LOG_CHARS = 300, 20000          # a log's end on an issue
 FULL_HEAD, FULL_TAIL, FULL_CHARS = 150, 600, 60000   # a full log on an issue: its start and end
 LABEL = "automatic"
-LABEL_ABOUT = "Opened by PC5's automatic reports from consoles"   # 100 at most
+LABEL_ABOUT = "From PC5 by a linked player, kept up to date by the consoles' automatic results"   # 100 at most
 SUMMARY_TITLE = "PC5 automatic reports"
 MARK = re.compile(r"<!-- pc5-auto: (\{.*?\}) -->")
 JOINED = "<!-- pc5-auto-joined: {} -->"
@@ -71,6 +76,17 @@ FULL_LOG_MARK = "<!-- pc5-auto-full-log: {} -->"
 SUMMARY_MARK = "<!-- pc5-auto-summary -->"
 BAD = ("crashed", "failed")
 OLD_WORKER = re.compile(r"<!-- pc5-results: (\S+) -->")
+# An issue PC5's Report made as the player (2.6.3-test13 on):
+#   <!-- pc5-report: {"game":"<the server's game key, from /v1/issue-for>","kind":"crash|sound|picture|controls|performance|other",
+#                     "build":"<exe head sha256>:<exe size>","pc5":"<version>"} -->
+PC5_REPORT = re.compile(r"<!-- pc5-report: (\{.*?\}) -->")
+REPORT_LABEL = "reported in PC5"
+REPORT_ABOUT = "Reported from PC5 by a player with a linked GitHub account"   # 100 at most
+# The light Wine logging a wanted entry may ask for: server/results/src/index.js's DEBUG_CHANNELS
+# (the server refuses anything else; PC5 checks it again).
+DEBUG_BASE = "+seh,+tid,+timestamp,+loaddll,err+all,fixme-all"
+DEBUG_MORE = {"graphics": "+d3d,+d3d9,+d3d11,+d3d12,+dxgi,+vulkan", "input": "+xinput,+dinput,+hid",
+              "sound": "+dsound,+mmdevapi,+xaudio2,+xact3,+winmm", "modules": "+module,+process", "steam": "+steam"}
 
 
 # ---- crash signatures --------------------------------------------------------------------------
@@ -179,6 +195,24 @@ def signature(row: dict, log: str = "") -> str:
     if row.get("ending") == "failed":
         return "failed:no-picture" if row.get("level") == "none" else "failed:early"
     return "crashed:unknown"
+
+
+def debug_channels(sig: str) -> str:
+    """The Wine logging to run a game once more with for a signature: where it failed, and the part
+    of Wine it failed in (graphics, input, sound, loading)."""
+    more = []
+    low = sig.lower()
+    if re.search(r"d3d|dxgi|vulkan|opengl|wined3d|nvapi|amd_ags|dxvk|vkd3d", low) or low in ("failed:no-picture", "report:picture"):
+        more.append("graphics")
+    if re.search(r"xinput|dinput|hid|sdl", low) or low == "report:controls":
+        more.append("input")
+    if re.search(r"xaudio|dsound|mmdevapi|fmod|wwise|xact|winmm", low) or low == "report:sound":
+        more.append("sound")
+    if low.startswith(("cause:missing-dll", "cause:wrong-dll", "exit:c0000135", "exit:c0000142", "exit:c000007b", "failed:")):
+        more.append("modules")
+    if "steam" in low:
+        more.append("steam")
+    return ",".join([DEBUG_BASE] + [DEBUG_MORE[m] for m in more])
 
 
 def signature_words(sig: str) -> str:
@@ -302,8 +336,10 @@ def sessions(rows: list) -> dict:
 
 
 def confirmed(rows: list) -> dict:
-    """The failures that get an issue, by (game, signature): {"why", "rows", "builds", "newest"}.
-    rows: every report (with its signature), any game."""
+    """The confirmed failures, by (game, signature): {"why", "rows", "builds", "newest", "last",
+    "consoles"} (consoles: the ones it is confirmed on, which may open its issue). rows: every
+    report (with its signature), any game; detailed sessions are left out here."""
+    rows = [r for r in rows if not r.get("detailed")]   # run again with more logging: never counted
     runs = sessions(rows)
     played = {}   # (game, build) -> the newest PC5 a console played it on
     for row in rows:
@@ -313,17 +349,16 @@ def confirmed(rows: list) -> dict:
                 played[key] = row.get("pc5") or ""
     groups = {}
     for row in rows:
-        if row.get("signature") and (row.get("ending") in BAD or row.get("reported")):
+        if row.get("signature") and row.get("ending") in BAD:
             groups.setdefault((row["game"], row["signature"]), []).append(row)
     out = {}
     for (game, sig), failures in groups.items():
-        reasons, builds = [], {}
+        reasons, builds, involved = [], {}, set()
         for row in failures:
             builds.setdefault(build_of(row), []).append(row)
         for build, fails in builds.items():
             newest = max((r.get("pc5") or "" for r in fails), key=version_key)
-            if (game, build) in played and version_key(played[(game, build)]) >= version_key(newest) \
-                    and not any(r.get("reported") for r in fails):
+            if (game, build) in played and version_key(played[(game, build)]) >= version_key(newest):
                 continue   # a console played this build on that PC5 or newer: that console's setup, not the game
             now_failing = set()
             for (console, g, b), runs_ in runs.items():
@@ -332,18 +367,17 @@ def confirmed(rows: list) -> dict:
                     now_failing.add(console)
             if len(now_failing) >= FAIL_CONSOLES:
                 reasons.append(f"{len(now_failing)} consoles fail with it on PC5 {newest}")
+                involved |= now_failing
             for (console, g, b), runs_ in runs.items():
                 last = runs_[-IN_A_ROW:]
                 if g == game and b == build and len(last) == IN_A_ROW and all(
                         r.get("ending") in BAD and r.get("signature") == sig for r in last):
-                    reasons.append(f"one console failed with it {IN_A_ROW} sessions running")
-                    break
-            if any(r.get("reported") for r in fails):
-                reasons.append("a player reported it")
+                    reasons.append(f"a console failed with it {IN_A_ROW} sessions running")
+                    involved.add(console)
         if reasons:
             out[(game, sig)] = {"why": sorted(set(reasons)), "rows": failures, "builds": sorted(builds),
                                 "newest": max((r.get("pc5") or "" for r in failures), key=version_key),
-                                "last": max(int(r.get("at") or 0) for r in failures)}
+                                "last": max(int(r.get("at") or 0) for r in failures), "consoles": sorted(involved)}
     return out
 
 
@@ -498,9 +532,9 @@ def issue_body(name: str, state: dict, found: dict, row: dict, log: str, rows: l
         counts_text(state, rows),
         "### Log\n\n" + log_block(log, consoles),
         settings_table(row),
-        "<sub>Automatic report: kept up to date from the consoles' results. The full log of the next console "
-        "that fails with it is added here. Label it `fix ready` once a fix is out: it's closed once a console "
-        "plays the game on a newer PC5, and a failure on that PC5 adds its log here.</sub>",
+        "<sub>Opened from PC5 by a player whose console fails with this game, with its automatic results, which keep "
+        "this up to date. A full log may be added here. Label it `fix ready` once a fix is out: it's closed once a "
+        "console plays the game on a newer PC5, and a failure on that PC5 adds its log here.</sub>",
         f"<!-- pc5-auto: {json.dumps(state, separators=(',', ':'))} -->",
     ]))
 
@@ -528,6 +562,16 @@ def label_time(repo: str, number: int, label: str) -> int:
     return at
 
 
+def join_comment(name: str, state: dict, row: dict) -> str:
+    """The comment a linked player's console posts, as the player, on the open issue its failure joins."""
+    key = f"{state['game']}|{state['sig']}"
+    return "\n\n".join([
+        f"This happens on my console too: {name} {signature_words(state['sig'])} (signature `{state['sig']}`), "
+        f"PC5 {state['newest']}, build `{build_of(row).split(':')[0][:12]}`. Sent by PC5 from my console's results.",
+        f"<!-- pc5-joined: {key} -->",
+    ])
+
+
 def main() -> int:
     mode = (os.environ.get("AUTO_ISSUES") or "off").strip().lower()
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -535,18 +579,20 @@ def main() -> int:
         print(f"::warning::auto issues: AUTO_ISSUES={mode!r}: off, dry or on; taken as off")
         mode = "off"
     server("POST", "/v1/admin/mode", {"mode": {"off": "none", "dry": "worker", "on": "action"}[mode]})
+    if mode != "on":
+        server("POST", "/v1/admin/confirmed", {"items": []})   # no console is asked to open anything
     if mode == "off":
         print("auto issues: off")
         return 0
     run = Run(repo, mode == "on")
     now = int(time.time())
-    rows = all_reports()
-    consoles = {r["console"] for r in rows}
-    by_id = {r["id"]: r for r in rows}
+    every = all_reports()
+    consoles = {r["console"] for r in every}
+    rows = [r for r in every if not r.get("detailed")]   # a detailed session never counts, nor closes or reopens
 
     # Signatures for failures that have none yet: each log read once.
     new = []
-    for row in rows:
+    for row in every:
         if not row.get("signature") and (row.get("ending") in BAD or row.get("reported")):
             row["signature"] = signature(row, report_log(row) if row.get("ending") in BAD else "")
             new.append({"id": row["id"], "signature": row["signature"]})
@@ -555,33 +601,89 @@ def main() -> int:
     if new:
         print(f"auto issues: {len(new)} new signatures")
 
-    issues = list(gh_pages(f"repos/{repo}/issues?state=all&sort=created&direction=asc"))
-    issues = [i for i in issues if "pull_request" not in i]
-    ours, by_game = {}, {}
+    issues = [i for i in gh_pages(f"repos/{repo}/issues?state=all&sort=created&direction=asc") if "pull_request" not in i]
+    ours, by_game, made_by_pc5, keyed = {}, {}, {}, {}
     named = listing.games_by_issue()
     for issue in issues:
         body = issue.get("body") or ""
         found = MARK.search(body)
+        state = None
         if found:
-            state = json.loads(found.group(1))
-            ours[(state["game"], state["sig"])] = (issue, state)
-        if issue["state"] == "open" and issue["title"] != SUMMARY_TITLE:
-            fields = listing.answers(body)
-            for game in listing.issue_games(issue, fields, {}, named):
-                by_game.setdefault(listing.game_key(listing.tidy_title(game)[0]), []).append(issue)
-            old = OLD_WORKER.search(body)
-            if old:
-                by_game.setdefault(("server", old.group(1)), []).append(issue)
+            try:
+                state = json.loads(found.group(1))
+            except ValueError:
+                state = None
+        if state and state.get("game") and state.get("sig"):
+            keyed.setdefault((state["game"], state["sig"]), []).append((issue, state))
+        if issue["state"] != "open" or issue["title"] == SUMMARY_TITLE:
+            continue
+        fields = listing.answers(body)
+        for game in listing.issue_games(issue, fields, {}, named):
+            by_game.setdefault(listing.game_key(listing.tidy_title(game)[0]), []).append(issue)
+        old = OLD_WORKER.search(body)
+        if old:
+            by_game.setdefault(("server", old.group(1)), []).append(issue)
+        if state and state.get("game"):
+            by_game.setdefault(("server", state["game"]), []).append(issue)
+        made = PC5_REPORT.search(body)
+        if made:
+            try:
+                report = json.loads(made.group(1))
+            except ValueError:
+                report = {}
+            if report.get("game"):
+                by_game.setdefault(("server", report["game"]), []).append(issue)
+                made_by_pc5.setdefault(report["game"], []).append((issue, report))
 
-    for label_, color in ((LABEL, "5319e7"),):
+    if run.live:
+        listing.make_label(*repo.split("/"), LABEL, "5319e7", LABEL_ABOUT)
+        listing.make_label(*repo.split("/"), REPORT_LABEL, "0e8a16", REPORT_ABOUT)
+
+    def duplicate(issue: dict, first: dict) -> None:
+        run.note("duplicate", f"#{issue['number']}", f"same as #{first['number']}")
+        run.act("POST", f"repos/{repo}/issues/{issue['number']}/comments", {"body":
+            f"Thanks for the report! This has an open issue already, #{first['number']}: please follow it there. "
+            "This one is closed as a duplicate."})
+        run.act("PATCH", f"repos/{repo}/issues/{issue['number']}", {"state": "closed", "state_reason": "duplicate"})
+        issue["state"] = "closed"
+        for homes in by_game.values():
+            if issue in homes:
+                homes.remove(issue)
+
+    # One issue a key: the oldest open one stays (two consoles opened it at once), the others go.
+    for key, pairs in keyed.items():
+        open_ = sorted((p for p in pairs if p[0]["state"] == "open"), key=lambda p: p[0]["number"])
+        for issue, _ in open_[1:]:
+            duplicate(issue, open_[0][0])
+        best = open_[0] if open_ else max(pairs, key=lambda p: p[0]["number"])
+        ours[key] = best
+        if best[0]["state"] == "open" and LABEL not in {l_["name"] for l_ in best[0].get("labels") or []}:
+            run.note("label", f"#{best[0]['number']}", LABEL)
+            run.act("POST", f"repos/{repo}/issues/{best[0]['number']}/labels", {"labels": [LABEL]})
+    # PC5's Report issues: labelled; two for one game at once: the newer goes. The oldest asks for a
+    # full log with the logging its kind calls for (it has an issue: the rule for a full log).
+    for game, made in made_by_pc5.items():
+        made.sort(key=lambda pair: pair[0]["number"])
+        first, report = made[0]
+        for issue, _ in made[1:]:
+            duplicate(issue, first)
+        if REPORT_LABEL not in {l_["name"] for l_ in first.get("labels") or []}:
+            run.note("label", f"#{first['number']}", REPORT_LABEL)
+            run.act("POST", f"repos/{repo}/issues/{first['number']}/labels", {"labels": [REPORT_LABEL]})
+        kind = f"report:{report.get('kind') or 'other'}"
         if run.live:
-            listing.make_label(*repo.split("/"), label_, color, LABEL_ABOUT)
+            server("POST", "/v1/admin/wanted", {"game": game, "build": report.get("build") or "", "issue": first["number"],
+                                                "sig": kind, "debug": debug_channels(kind)})
 
-    # Confirmed failures: an issue, an update, or a comment on the game's open issue.
+    # Confirmed failures: an issue's counts kept up to date, or the consoles asked to open or join one.
+    published = []
     for (game, sig), found in sorted(confirmed(rows).items(), key=lambda item: item[1]["last"]):
         row = max(found["rows"], key=lambda r: int(r.get("at") or 0))
         name = game_name(row)
+        key = f"{game}|{sig}"
         state = {"game": game, "sig": sig, "builds": found["builds"], "newest": found["newest"], "last": found["last"]}
+        item = {"key": key, "game": game, "sig": sig, "words": signature_words(sig), "debug": debug_channels(sig),
+                "consoles": found["consoles"]}
         if (game, sig) in ours:
             issue, old = ours[(game, sig)]
             state["builds"] = sorted(set(old.get("builds") or []) | set(state["builds"]))
@@ -593,49 +695,38 @@ def main() -> int:
                     run.note("reopen", f"#{issue['number']}", f"{name}: fails again on PC5 {newest}")
                     run.act("PATCH", f"repos/{repo}/issues/{issue['number']}", {"state": "open"})
                     run.act("POST", f"repos/{repo}/issues/{issue['number']}/comments", {"body":
-                        f"Opened again: it still {signature_words(sig)} on PC5 {newest}, on {len({r['console'] for r in again})} "
-                        f"console(s).\n\n" + log_block(report_log(again[-1]), consoles)})
+                        f"Opened again: it still {signature_words(sig)} on PC5 {newest}, on "
+                        f"{len({r['console'] for r in again})} console(s).\n\n" + log_block(report_log(again[-1]), consoles)})
                     issue["state"] = "open"
-                else:
-                    continue
-            body = issue.get("body") or ""
-            counts = counts_text(state, rows)
-            updated = re.sub(re.escape(COUNTS_START) + r".*?" + re.escape(COUNTS_END), lambda _: counts, body, flags=re.S)
-            updated = MARK.sub(lambda _: f"<!-- pc5-auto: {json.dumps(state, separators=(',', ':'))} -->", updated)
-            if updated != body:
-                run.note("update", f"#{issue['number']}", f"{name}: counts")
-                run.act("PATCH", f"repos/{repo}/issues/{issue['number']}", {"body": updated})
-            continue
-        home = by_game.get(listing.game_key(name)) or by_game.get(("server", game))
-        if home:
-            issue = home[0]
-            comments = [c.get("body") or "" for c in gh_pages(f"repos/{repo}/issues/{issue['number']}/comments")]
-            mark = JOINED.format(f"{game}|{sig}")
-            if any(mark in c for c in comments):
+            if issue["state"] == "open":
+                body = issue.get("body") or ""
+                counts = counts_text(state, rows)
+                updated = re.sub(re.escape(COUNTS_START) + r".*?" + re.escape(COUNTS_END), lambda _: counts, body, flags=re.S)
+                updated = MARK.sub(lambda _: f"<!-- pc5-auto: {json.dumps(state, separators=(',', ':'))} -->", updated)
+                if updated != body:
+                    run.note("update", f"#{issue['number']}", f"{name}: counts")
+                    run.act("PATCH", f"repos/{repo}/issues/{issue['number']}", {"body": updated})
+                published.append(dict(item, issue=issue["number"], comment=join_comment(name, state, row)))
+                if run.live:
+                    server("POST", "/v1/admin/wanted", {"game": game, "build": build_of(row), "issue": issue["number"],
+                                                        "sig": sig, "debug": debug_channels(sig)})
                 continue
-            run.note("join", f"#{issue['number']}", f"{name}: {sig}")
-            log = report_log(row)
-            run.act("POST", f"repos/{repo}/issues/{issue['number']}/comments", {"body": "\n\n".join(filter(None, [
-                f"PC5's automatic reports: consoles fail with this game too. It {signature_words(sig)} "
-                f"(signature `{sig}`): " + "; ".join(found["why"]) + f". Newest on PC5 {found['newest']}, firmware "
-                f"{row.get('firmware') or '?'}, build `{build_of(row).split(':')[0][:12]}`.",
-                log_block(log, consoles), settings_table(row), mark]))})
+        homes = [i for i in (by_game.get(("server", game)) or by_game.get(listing.game_key(name)) or []) if i["state"] == "open"]
+        if homes:
+            home = min(homes, key=lambda i: i["number"])
+            run.note("join", f"#{home['number']}", f"{name}: {sig}, for the linked players among {len(found['consoles'])} console(s)")
+            published.append(dict(item, issue=home["number"], comment=join_comment(name, state, row)))
             if run.live:
-                server("POST", "/v1/admin/wanted", {"game": game, "build": build_of(row), "issue": issue["number"]})
+                server("POST", "/v1/admin/wanted", {"game": game, "build": build_of(row), "issue": home["number"],
+                                                    "sig": sig, "debug": debug_channels(sig)})
             continue
-        labels = [LABEL]
-        if sig.startswith("cause:anti-cheat"):
-            labels.append(listing.CHEAT_LABEL)
-        elif sig.startswith("cause:store-app"):
-            labels.append(listing.STORE)
-        title = f"{name}: {signature_words(sig)}"
-        run.note("open", title, "; ".join(found["why"]))
-        log = report_log(row)
-        made = run.act("POST", f"repos/{repo}/issues", {
-            "title": title[:240], "labels": labels,
-            "body": issue_body(name, state, found, row, log, rows, consoles)})
-        if run.live and made.get("number"):
-            server("POST", "/v1/admin/wanted", {"game": game, "build": build_of(row), "issue": made["number"]})
+        title = f"{name}: {signature_words(sig)}"[:240]
+        run.note("waiting for a linked player", title,
+                 "; ".join(found["why"]) + f"; on {len(found['consoles'])} console(s), opened once a linked one asks")
+        published.append(dict(item, issue=0, title=title,
+                              body=issue_body(name, state, found, row, report_log(row), rows, consoles)))
+    if run.live:
+        server("POST", "/v1/admin/confirmed", {"items": published})
 
     # Automatic issues: closed once a console played a failing build on a newer PC5.
     for (game, sig), (issue, state) in ours.items():
@@ -648,6 +739,7 @@ def main() -> int:
                 f"PC5's automatic reports show consoles playing this build on PC5 {newest}, newer than the PC5 it failed "
                 f"on ({state['newest']}), so this is closed as fixed. A failure on a newer PC5 opens it again."})
             run.act("PATCH", f"repos/{repo}/issues/{issue['number']}", {"state": "closed", "state_reason": "completed"})
+            issue["state"] = "closed"
             if run.live:
                 for build in state["builds"]:
                     server("POST", "/v1/admin/wanted", {"game": game, "build": build, "remove": True})
@@ -659,13 +751,17 @@ def main() -> int:
             continue
         body = issue.get("body") or ""
         mark = MARK.search(body)
+        made = PC5_REPORT.search(body)
         comments = [c.get("body") or "" for c in gh_pages(f"repos/{repo}/issues/{issue['number']}/comments")]
+        joined = {found for c in comments for found in re.findall(r"<!-- pc5-joined: (\S+) -->", c)}
         if mark:
             state = json.loads(mark.group(1))
             game, sigs = state["game"], {state["sig"]}
+        elif made:
+            game = json.loads(made.group(1)).get("game") or ""
+            sigs = {k.split("|", 1)[1] for k in joined if k.split("|", 1)[0] == game}
         else:
-            fields = listing.answers(body)
-            names = listing.issue_games(issue, fields, {}, named)
+            names = listing.issue_games(issue, listing.answers(body), {}, named)
             keys = {listing.game_key(listing.tidy_title(n)[0]) for n in names}
             servers = {r["game"] for r in rows if listing.game_key(game_name(r)) in keys}
             old = OLD_WORKER.search(body)
@@ -674,10 +770,9 @@ def main() -> int:
             if len(servers) != 1:
                 continue
             game = servers.pop()
-            sigs = {found.split("|", 1)[1] for c in comments for found in re.findall(r"<!-- pc5-auto-joined: (\S+) -->", c)
-                    if found.split("|", 1)[0] == game}
+            sigs = {k.split("|", 1)[1] for k in joined if k.split("|", 1)[0] == game}
         labelled = label_time(repo, issue["number"], listing.FIX_LABEL)
-        failing = fix_failures(game, sigs, rows, labelled) if labelled else []
+        failing = fix_failures(game, sigs, rows, labelled) if labelled and game else []
         if not failing:
             continue
         row = failing[-1]
@@ -694,7 +789,7 @@ def main() -> int:
             log_block(log, consoles), settings_table(row), f"<!-- pc5-auto-fix-log: {digest} {now} -->"]))})
         run.act("DELETE", f"repos/{repo}/issues/{issue['number']}/labels/{urllib.parse.quote(listing.FIX_LABEL)}")
 
-    # Full logs consoles sent for an issue.
+    # Full logs consoles sent for an issue (never an issue of their own).
     full = server("GET", "/v1/admin/full-logs?after=0")["full_logs"] if run.live else []
     for entry in full:
         number = int(entry["issue"])
@@ -703,20 +798,35 @@ def main() -> int:
             run.note("full log", f"#{number}", f"PC5 {entry['pc5']}")
             run.act("POST", f"repos/{repo}/issues/{number}/comments", {"body":
                 f"The whole log of a console that failed with this game (PC5 {entry['pc5']}, build "
-                f"`{entry['build'].split(':')[0][:12]}`), sent because this issue asked for one.\n\n"
+                f"`{entry['build'].split(':')[0][:12]}`), sent because this issue asked for one"
+                + (", run once more with more logging" if entry.get("detailed") else "") + ".\n\n"
                 f"<details><summary>The log</summary>\n\n```\n{full_log_text(scrub(entry['log'], consoles))}\n```\n\n</details>\n\n"
                 + FULL_LOG_MARK.format(entry["id"])})
         server("POST", "/v1/admin/full-logs/taken", {"id": entry["id"]})
-        server("POST", "/v1/admin/wanted", {"game": entry["game"], "build": entry["build"], "remove": True})
 
-    write_summary(run, issues, rows, mode, now)
-    if run.live and any(what in ("open", "reopen", "close") for what, _, _ in run.done):
+    # Each game's open issue, for PC5's Report (/v1/issue-for): it joins that issue instead of opening one.
+    if run.live:
+        mapping = {}
+        for key, homes in by_game.items():
+            open_ = [i["number"] for i in homes if i["state"] == "open"]
+            if isinstance(key, tuple) and open_:
+                mapping[key[1]] = min(open_)
+        known = {r["game"] for r in every}
+        for row in every:   # a game known by name only: its issue by the list's names
+            open_ = [i["number"] for i in by_game.get(listing.game_key(game_name(row))) or [] if i["state"] == "open"]
+            if row["game"] not in mapping and open_:
+                mapping[row["game"]] = min(open_)
+        items = [{"game": g, "issue": mapping.get(g, 0)} for g in sorted(known)]
+        for at in range(0, len(items), 1000):
+            server("POST", "/v1/admin/issues", {"items": items[at:at + 1000]})
+
+    write_summary(run, issues, every, mode, now)
+    if run.live and any(what in ("reopen", "close", "duplicate") for what, _, _ in run.done):
         try:   # the list made again: the Action's own changes start no other workflow
             gh("POST", f"repos/{repo}/actions/workflows/compatibility.yml/dispatches", {"ref": "main"})
         except urllib.error.HTTPError as error:
             print(f"::warning::auto issues: the compatibility list wasn't asked for ({error})")
     return 0
-
 
 def write_summary(run: Run, issues: list, rows: list, mode: str, now: int) -> None:
     """The pinned summary issue: what this run did (on) or would do (dry), and the days before."""
@@ -738,8 +848,10 @@ def write_summary(run: Run, issues: list, rows: list, mode: str, now: int) -> No
         + (" (nothing is done on GitHub: this says what would be)" if mode == "dry" else "") + ".",
         "",
         f"Reports: {len(rows)} from {consoles} consoles about {games} games, {failing} of them failures.",
-        f"Thresholds: an issue once {FAIL_CONSOLES} consoles fail with one build and signature, one console fails "
-        f"{IN_A_ROW} sessions running, or a player reports it.",
+        f"A failure is confirmed once {FAIL_CONSOLES} consoles fail with one build and signature, or one console fails "
+        f"{IN_A_ROW} sessions running; its issue is opened by a linked player's console among them, as that player, "
+        "never by this script. A player's Report from PC5 is an issue of its own. Sessions run again with more logging "
+        "never count. \"Waiting for a linked player\": confirmed, but no console it fails on is linked to GitHub yet.",
         "",
         "### " + ("Now" if run.live else "What it would do now"),
         "",
