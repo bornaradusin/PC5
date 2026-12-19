@@ -5987,6 +5987,7 @@ static void test_java(void)
         CHECK(pc5_game_env_name_ok("WINE_PS5_HEAP_FLEXIBLE"), "a game may keep Wine's heap out of direct memory");
         CHECK(pc5_game_env_name_ok("WINE_HEAP_DELAY_FREE") && !pc5_game_env_name_ok("WINE_HEAP_DELAY"),
               "a game may keep freed memory back before it is used again (#866)");
+        CHECK(pc5_game_env_name_ok("WINE_PS5_DEMAND_COMMIT"), "a game may turn demand-commit on or off (DiRT 3)");
         unsetenv("MEMORIES_NO_MONITOR");
         unsetenv("GAME_LOG");
         unlink(file);
