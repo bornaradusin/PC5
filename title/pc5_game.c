@@ -2548,8 +2548,8 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
             {
                 char drive = 0, why[PC5_ERROR] = "";
                 int disc = pc5_disc_attach(root, prefix, &drive, why, sizeof(why));
-                if (disc > 0) say(game, "PC5 disc drive %c: discs=%s meta=%s", drive, getenv("PC5_DISC_COUNT"), getenv("PC5_DISC_META"));
                 game->disc_count = disc > 0 && getenv("PC5_DISC_COUNT") ? atoi(getenv("PC5_DISC_COUNT")) : 0;
+                if (disc > 0) say(game, "PC5 disc drive %c: discs=%s meta=%s", drive, getenv("PC5_DISC_COUNT"), getenv("PC5_DISC_META"));
                 else if (disc < 0) say(game, "PC5 disc problem: %s", why);
                 if (!pc5_game_folder(root, prefix, gog_dir, sizeof(gog_dir))) {
                     const char *folder = strrchr(gog_dir, '/');
