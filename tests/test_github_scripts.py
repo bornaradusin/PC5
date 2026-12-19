@@ -74,6 +74,8 @@ def name_splits_from_its_version() -> None:
     assert tidy("BioGun.Build.16983839") == ("BioGun", "Build 16983839")
     assert tidy("Mina.the.Hollower.1.06") == ("Mina the Hollower", "1.06")
     assert tidy("BioGun.v1.7.0.0") == ("BioGun", "v1.7.0.0") and tidy("Half-Life.2", "Steam") == ("Half-Life 2", "Steam")
+    assert tidy("BeamNG.drive") == ("BeamNG.drive", "") and tidy("CONSTANCE.exe") == ("CONSTANCE", "")
+    assert tidy("Sumerian.Six.v1.0.3-P2P") == ("Sumerian Six", "v1.0.3") and tidy("Half-Life.2") == ("Half-Life 2", "")
     assert tidy("DiRT 3 - Complete Edition") == ("DiRT 3 - Complete Edition", "") and tidy("Zenonia") == ("Zenonia", "")
 
 

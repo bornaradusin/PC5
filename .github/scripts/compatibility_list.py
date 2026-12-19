@@ -583,9 +583,14 @@ def tidy_title(title: str, edition: str = "") -> tuple:
     """An automatic result's title as a game's name, and the build or version it names: PC5 sends the
     game folder's name when the program has no product name, and a folder named with dots or
     underscores for spaces reads "Aliens.Fireteam.Elite.2" or "BioGun.Build.16983839". Those become
-    "Aliens Fireteam Elite 2" and ("BioGun", "Build 16983839"); a name with spaces stays as it is."""
-    name = title.strip()
-    if " " not in name and re.search(r"[A-Za-z0-9][._][A-Za-z0-9]", name):
+    "Aliens Fireteam Elite 2" and ("BioGun", "Build 16983839"); a name with spaces stays as it is, and
+    so does one dot before a lowercase word ("BeamNG.drive"). ".exe" and a tag after the name go."""
+    name = re.sub(r"\.exe$", "", title.strip(), flags=re.I)
+    seps = re.findall(r"[._](.)", name)
+    dotted = " " not in name and re.search(r"[A-Za-z0-9][._][A-Za-z0-9]", name) and not (len(seps) == 1 and seps[0].islower())
+    if dotted:   # a release's tag after the name ("Game.v1.2-GROUP"): not the game's
+        name = re.sub(r"(?<=[A-Za-z0-9])-[A-Za-z0-9]+$", "", name)
+    if dotted:
         name = re.sub(r"(?<=[A-Za-z])\.(?=\d+\.\d)", " ", name)   # "Game.1.2.3": the version keeps its dots
         name = re.sub(r"[._](?!\d+(?:\.\d+)*$)|(?<=[A-Za-z])[._](?=\d+$)", " ", name)
         name = re.sub(r"\s+", " ", name).strip()
