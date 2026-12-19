@@ -5931,6 +5931,8 @@ static void test_java(void)
         CHECK(pc5_game_env_name_ok("WINE_PS5_HIGH_FREE_GIB") && !pc5_game_env_name_ok("WINE_PS5_HIGH_FREE"),
               "the high area left to a program's own addresses (gtav-recomp, #779)");
         CHECK(pc5_game_env_name_ok("WINE_PS5_HEAP_FLEXIBLE"), "a game may keep Wine's heap out of direct memory");
+        CHECK(pc5_game_env_name_ok("WINE_HEAP_DELAY_FREE") && !pc5_game_env_name_ok("WINE_HEAP_DELAY"),
+              "a game may keep freed memory back before it is used again (#866)");
         unsetenv("MEMORIES_NO_MONITOR");
         unsetenv("GAME_LOG");
         unlink(file);
