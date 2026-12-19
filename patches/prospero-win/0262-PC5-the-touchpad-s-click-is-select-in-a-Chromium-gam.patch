@@ -1,0 +1,90 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 23:49:02 +0000
+Subject: [PATCH] PC5: the touchpad's click is select in a Chromium game (Wine
+ patch 1124)
+
+Chromium maps a DualSense to the web's standard gamepad, where Create is select (button 8) and the touchpad's click button 17, which a web game doesn't read; BioGun (#884) opens its menu with the touchpad and shows its minimap while it is held, and in DualSense mode neither did anything. In a process with Chromium's library (nw.dll, libcef.dll, chrome.dll) the raw input reports have Create pressed while the touchpad is. Reports a file reads, and every other game, are unchanged.
+---
+ ...k-is-create-s-too-in-a-chromium-game.patch | 69 +++++++++++++++++++
+ 1 file changed, 69 insertions(+)
+ create mode 100644 wine/patches/1124-xinput1-3-ps5-the-touchpad-s-click-is-create-s-too-in-a-chromium-game.patch
+
+diff --git a/wine/patches/1124-xinput1-3-ps5-the-touchpad-s-click-is-create-s-too-in-a-chromium-game.patch b/wine/patches/1124-xinput1-3-ps5-the-touchpad-s-click-is-create-s-too-in-a-chromium-game.patch
+new file mode 100644
+index 0000000..9d925d5
+--- /dev/null
++++ b/wine/patches/1124-xinput1-3-ps5-the-touchpad-s-click-is-create-s-too-in-a-chromium-game.patch
+@@ -0,0 +1,69 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Sat, 19 Dec 2026 23:56:00 +0000
++Subject: [PATCH] xinput1_3: PS5: in a Chromium game the touchpad's click is
++ Create's too in raw input.
++
++Chromium (NW.js, CEF, Chrome) maps a DualSense to the web's standard
++gamepad: Create is its button 8, "back/select", and the touchpad's
++click is button 17, which the standard mapping has no place for and a
++web game doesn't read. On a PS5 the touchpad is the select a game asks
++for: BioGun (#884) opens its menu with it, and shows its minimap while
++it is held, and in dualsense mode neither did anything.
++
++In a process with Chromium's library (nw.dll, libcef.dll or
++chrome.dll, looked for once a second while the touchpad is clicked,
++until it is there) the input reports raw input carries have Create
++pressed while the touchpad is. The reports a file reads (SDL's HIDAPI
++and the like) are unchanged, and so is any other game.
++---
++ dlls/xinput1_3/dualsense.c |  26 ++++++++++++++++++++++++++
++ 1 file changed, 26 insertions(+)
++
++diff --git a/dlls/xinput1_3/dualsense.c b/dlls/xinput1_3/dualsense.c
++index ee62c35..7112913 100644
++--- a/dlls/xinput1_3/dualsense.c
+++++ b/dlls/xinput1_3/dualsense.c
++@@ -412,6 +412,31 @@ static struct ds_file *find_file( struct ds_device *dev, client_ptr_t ptr )
++     return NULL;
++ }
++ 
+++/* Chromium (NW.js, CEF and Chrome's own) maps a DualSense to the web's standard gamepad: Create
+++ * is its button 8, "back/select", and the touchpad's click button 17, which the standard mapping
+++ * has no place for and a web game doesn't read. On a PS5 the touchpad is the select a game asks
+++ * for (BioGun, #884: its menu, and held its minimap), so in a process with Chromium's library
+++ * the raw input it reads has Create pressed while the touchpad is. Looked for once a second
+++ * until it is there (the game loads it after the thread starts). */
+++static BOOL chromium_select(void)
+++{
+++    static const WCHAR *const modules[] = { L"nw.dll", L"libcef.dll", L"chrome.dll" };
+++    static BOOL found;
+++    static DWORD next;
+++    DWORD now = GetTickCount();
+++    unsigned int i;
+++
+++    if (found || (int)(now - next) < 0) return found;
+++    next = now + 1000;
+++    for (i = 0; i < ARRAY_SIZE(modules) && !found; i++)
+++        if (GetModuleHandleW( modules[i] ))
+++        {
+++            found = TRUE;
+++            TRACE( "%s: the touchpad's click is Create's too in raw input\n", debugstr_w(modules[i]) );
+++        }
+++    return found;
+++}
+++
++ /* A report the thread makes: it goes to each open file, to the oldest read
++  * waiting there or else into the queue, and to raw input. FALSE when the
++  * player's controller is away (a neutral report). */
++@@ -450,6 +475,7 @@ static BOOL send_report( struct ds_device *dev )
++     hid->head.count = 1;
++     hid->head.length = DS_INPUT_SIZE;
++     memcpy( hid->data, dev->report, DS_INPUT_SIZE );
+++    if ((hid->data[10] & 0x02) && chromium_select()) hid->data[9] |= 0x10;   /* the touchpad's click: Create */
++     NtUserSendHardwareInput( 0, 0, &input, (LPARAM)hid );
++     return params.connected;
++ }
++-- 
++2.47.3
++
+-- 
+2.56.1.windows.1
+

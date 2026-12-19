@@ -1,0 +1,268 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 23:49:02 +0000
+Subject: [PATCH] PC5: a Chromium game finds the Xbox controller (Wine patch
+ 1123)
+
+A PS5 title's controllers are there before a game has Windows.Gaming.Input's factories (patch 0477), so their added events went out before the game added its handler. Chromium (NW.js, as BioGun, #884) only follows those events, never asks for the list, and found no controller: the Xbox controller setting did nothing in such a game. In a title a handler added for GamepadAdded or RawGameControllerAdded is now told of each controller already there, from a thread of its own as Windows tells it (not if it is removed first). Outside a title nothing changes.
+---
+ ...w-handler-of-the-title-s-controllers.patch | 247 ++++++++++++++++++
+ 1 file changed, 247 insertions(+)
+ create mode 100644 wine/patches/1123-windows-gaming-input-ps5-tell-a-new-handler-of-the-title-s-controllers.patch
+
+diff --git a/wine/patches/1123-windows-gaming-input-ps5-tell-a-new-handler-of-the-title-s-controllers.patch b/wine/patches/1123-windows-gaming-input-ps5-tell-a-new-handler-of-the-title-s-controllers.patch
+new file mode 100644
+index 0000000..69038f2
+--- /dev/null
++++ b/wine/patches/1123-windows-gaming-input-ps5-tell-a-new-handler-of-the-title-s-controllers.patch
+@@ -0,0 +1,247 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Sat, 19 Dec 2026 23:55:00 +0000
++Subject: [PATCH] windows.gaming.input: PS5: a handler added after the title's
++ controllers is told of them.
++
++The title's controllers are there before a game has the factories
++(patch 0477: the monitor thread looks for them first, so a game that
++asks for the gamepads at once finds them), so their GamepadAdded and
++RawGameControllerAdded events went out before the game had added a
++handler. On Windows the controllers are found after, and the events
++come then. Chromium (NW.js, as in BioGun, #884) only follows the
++events: it never asks for the list, so it saw no controller, and the
++Xbox controller setting did nothing in such a game.
++
++In a PS5 title a handler added for GamepadAdded or
++RawGameControllerAdded is now told of each controller already there,
++as an added event, from a thread of its own as Windows tells it, never
++from within the add (its caller may hold a lock its handler takes). A
++handler removed before the thread gets to it isn't called. Outside a
++title nothing changes.
++
++Tested with a program doing what Chromium's fetcher does, under the
++host build with a title's controller: the event reaches it, the
++controller is 045e:028e, and GetCurrentReading has View (the
++touchpad's click in xinput mode) held; before, no event came.
++---
++ dlls/windows.gaming.input/controller.c     |  27 ++++++++++++++++++++++++++-
++ dlls/windows.gaming.input/event_handlers.c |  67 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
++ dlls/windows.gaming.input/gamepad.c        |  27 ++++++++++++++++++++++++++-
++ dlls/windows.gaming.input/private.h        |   3 +++
++ dlls/windows.gaming.input/title_pad.c      |   6 ++++++
++ 5 files changed, 128 insertions(+), 2 deletions(-)
++
++diff --git a/dlls/windows.gaming.input/controller.c b/dlls/windows.gaming.input/controller.c
++index 7e7b570..5777de6 100644
++--- a/dlls/windows.gaming.input/controller.c
+++++ b/dlls/windows.gaming.input/controller.c
++@@ -489,13 +489,38 @@ static const struct IActivationFactoryVtbl factory_vtbl =
++ 
++ DEFINE_IINSPECTABLE( statics, IRawGameControllerStatics, struct controller_statics, IActivationFactory_iface )
++ 
+++static void replay_controllers( IEventHandler_IInspectable *handler, const EventRegistrationToken *token )
+++{
+++    IInspectable *elements[16];
+++    IVectorView_RawGameController *list;
+++    UINT32 i, size = 0, count = 0;
+++    IInspectable *element;
+++    HRESULT hr;
+++
+++    EnterCriticalSection( &controller_cs );
+++    if (SUCCEEDED(hr = init_controllers())) hr = IVector_RawGameController_GetView( controllers, &list );
+++    LeaveCriticalSection( &controller_cs );
+++    if (FAILED(hr)) return;
+++    if (FAILED(IVectorView_RawGameController_get_Size( list, &size ))) size = 0;
+++    for (i = 0; i < size && count < ARRAY_SIZE(elements); i++)
+++        if (SUCCEEDED(IVectorView_RawGameController_GetAt( list, i, (void *)&element ))) elements[count++] = element;
+++    IVectorView_RawGameController_Release( list );
+++    event_handlers_replay( &controller_added_handlers, token, handler, elements, count );
+++}
+++
++ static HRESULT WINAPI statics_add_RawGameControllerAdded( IRawGameControllerStatics *iface,
++                                                           IEventHandler_RawGameController *handler,
++                                                           EventRegistrationToken *token )
++ {
+++    HRESULT hr;
+++
++     TRACE( "iface %p, handler %p, token %p.\n", iface, handler, token );
++     if (!handler) return E_INVALIDARG;
++-    return event_handlers_append( &controller_added_handlers, (IEventHandler_IInspectable *)handler, token );
+++    if (FAILED(hr = event_handlers_append( &controller_added_handlers, (IEventHandler_IInspectable *)handler, token )))
+++        return hr;
+++    /* PS5: told of the title's controllers, there before it (event_handlers_replay) */
+++    if (title_pad_active()) replay_controllers( (IEventHandler_IInspectable *)handler, token );
+++    return hr;
++ }
++ 
++ static HRESULT WINAPI statics_remove_RawGameControllerAdded( IRawGameControllerStatics *iface, EventRegistrationToken token )
++diff --git a/dlls/windows.gaming.input/event_handlers.c b/dlls/windows.gaming.input/event_handlers.c
++index b63ffff..7f518af 100644
++--- a/dlls/windows.gaming.input/event_handlers.c
+++++ b/dlls/windows.gaming.input/event_handlers.c
++@@ -19,6 +19,8 @@
++ 
++ #include "private.h"
++ 
+++WINE_DEFAULT_DEBUG_CHANNEL(input);
+++
++ static CRITICAL_SECTION handlers_cs;
++ static CRITICAL_SECTION_DEBUG handlers_cs_debug =
++ {
++@@ -85,6 +87,71 @@ HRESULT event_handlers_remove( struct list *list, EventRegistrationToken *token
++     return S_OK;
++ }
++ 
+++struct replay
+++{
+++    struct list *list;
+++    EventRegistrationToken token;
+++    IEventHandler_IInspectable *handler;
+++    UINT32 count;
+++    IInspectable *elements[];
+++};
+++
+++static DWORD WINAPI replay_thread( void *arg )
+++{
+++    struct replay *replay = arg;
+++    struct handler_entry *entry;
+++    BOOL found = FALSE;
+++    UINT32 i;
+++
+++    for (i = 0; i < replay->count; i++)
+++    {
+++        /* not to a handler removed meanwhile */
+++        EnterCriticalSection( &handlers_cs );
+++        LIST_FOR_EACH_ENTRY( entry, replay->list, struct handler_entry, entry )
+++            if ((found = !memcmp( &entry->token, &replay->token, sizeof(replay->token) ))) break;
+++        LeaveCriticalSection( &handlers_cs );
+++        if (!found) break;
+++        TRACE( "handler %p told of %p, there before it was added\n", replay->handler, replay->elements[i] );
+++        IEventHandler_IInspectable_Invoke( replay->handler, NULL, replay->elements[i] );
+++    }
+++
+++    for (i = 0; i < replay->count; i++) IInspectable_Release( replay->elements[i] );
+++    IEventHandler_IInspectable_Release( replay->handler );
+++    free( replay );
+++    return 0;
+++}
+++
+++/* PS5: the title's controllers are there before a game has the factories (title_pad.c), so
+++ * their added events went before the game added its handler. On Windows they arrive after, as
+++ * the devices are found; a game that only follows the events (Chromium's gamepads, #884) never
+++ * learned of them. A handler added now is told of each, as an added event, from a thread of
+++ * its own as Windows tells it (never from within its add, whose caller may hold a lock its
+++ * handler takes). elements are the caller's references, which this takes. */
+++void event_handlers_replay( struct list *list, const EventRegistrationToken *token,
+++                            IEventHandler_IInspectable *handler, IInspectable **elements, UINT32 count )
+++{
+++    struct replay *replay;
+++    HANDLE thread;
+++    UINT32 i;
+++
+++    if (count && (replay = malloc( offsetof( struct replay, elements[count] ) )))
+++    {
+++        replay->list = list;
+++        replay->token = *token;
+++        IEventHandler_IInspectable_AddRef( (replay->handler = handler) );
+++        replay->count = count;
+++        memcpy( replay->elements, elements, count * sizeof(*elements) );
+++        if ((thread = CreateThread( NULL, 0, replay_thread, replay, 0, NULL )))
+++        {
+++            CloseHandle( thread );
+++            return;
+++        }
+++        IEventHandler_IInspectable_Release( handler );
+++        free( replay );
+++    }
+++    for (i = 0; i < count; i++) IInspectable_Release( elements[i] );
+++}
+++
++ void event_handlers_notify( struct list *list, IInspectable *element )
++ {
++     struct handler_entry *entry, *next, *copy;
++diff --git a/dlls/windows.gaming.input/gamepad.c b/dlls/windows.gaming.input/gamepad.c
++index ecac632..8b013b7 100644
++--- a/dlls/windows.gaming.input/gamepad.c
+++++ b/dlls/windows.gaming.input/gamepad.c
++@@ -478,12 +478,37 @@ static const struct IActivationFactoryVtbl factory_vtbl =
++ 
++ DEFINE_IINSPECTABLE( statics, IGamepadStatics, struct gamepad_statics, IActivationFactory_iface )
++ 
+++static void replay_gamepads( IEventHandler_IInspectable *handler, const EventRegistrationToken *token )
+++{
+++    IInspectable *elements[16];
+++    IVectorView_Gamepad *list;
+++    UINT32 i, size = 0, count = 0;
+++    IInspectable *element;
+++    HRESULT hr;
+++
+++    EnterCriticalSection( &gamepad_cs );
+++    if (SUCCEEDED(hr = init_gamepads())) hr = IVector_Gamepad_GetView( gamepads, &list );
+++    LeaveCriticalSection( &gamepad_cs );
+++    if (FAILED(hr)) return;
+++    if (FAILED(IVectorView_Gamepad_get_Size( list, &size ))) size = 0;
+++    for (i = 0; i < size && count < ARRAY_SIZE(elements); i++)
+++        if (SUCCEEDED(IVectorView_Gamepad_GetAt( list, i, (void *)&element ))) elements[count++] = element;
+++    IVectorView_Gamepad_Release( list );
+++    event_handlers_replay( &gamepad_added_handlers, token, handler, elements, count );
+++}
+++
++ static HRESULT WINAPI statics_add_GamepadAdded( IGamepadStatics *iface, IEventHandler_Gamepad *handler,
++                                                 EventRegistrationToken *token )
++ {
+++    HRESULT hr;
+++
++     TRACE( "iface %p, handler %p, token %p.\n", iface, handler, token );
++     if (!handler) return E_INVALIDARG;
++-    return event_handlers_append( &gamepad_added_handlers, (IEventHandler_IInspectable *)handler, token );
+++    if (FAILED(hr = event_handlers_append( &gamepad_added_handlers, (IEventHandler_IInspectable *)handler, token )))
+++        return hr;
+++    /* PS5: told of the title's controllers, there before it (event_handlers_replay) */
+++    if (title_pad_active()) replay_gamepads( (IEventHandler_IInspectable *)handler, token );
+++    return hr;
++ }
++ 
++ static HRESULT WINAPI statics_remove_GamepadAdded( IGamepadStatics *iface, EventRegistrationToken token )
++diff --git a/dlls/windows.gaming.input/private.h b/dlls/windows.gaming.input/private.h
++index ae57b5d..db4248e 100644
++--- a/dlls/windows.gaming.input/private.h
+++++ b/dlls/windows.gaming.input/private.h
++@@ -70,6 +70,7 @@ extern void provider_create( const WCHAR *device_path );
++ extern void provider_remove( const WCHAR *device_path );
++ extern BOOL title_pad_init(void);
++ extern void title_pad_update(void);
+++extern BOOL title_pad_active(void);
++ 
++ extern void manager_on_provider_created( IGameControllerProvider *provider );
++ extern void manager_on_provider_removed( IGameControllerProvider *provider );
++@@ -77,6 +78,8 @@ extern void manager_on_provider_removed( IGameControllerProvider *provider );
++ extern HRESULT event_handlers_append( struct list *list, IEventHandler_IInspectable *handler, EventRegistrationToken *token );
++ extern HRESULT event_handlers_remove( struct list *list, EventRegistrationToken *token );
++ extern void event_handlers_notify( struct list *list, IInspectable *element );
+++extern void event_handlers_replay( struct list *list, const EventRegistrationToken *token,
+++                                   IEventHandler_IInspectable *handler, IInspectable **elements, UINT32 count );
++ 
++ extern HRESULT force_feedback_motor_create( IDirectInputDevice8W *device, IForceFeedbackMotor **out );
++ extern HRESULT force_feedback_effect_create( enum WineForceFeedbackEffectType type, IInspectable *outer, IWineForceFeedbackEffectImpl **out );
++diff --git a/dlls/windows.gaming.input/title_pad.c b/dlls/windows.gaming.input/title_pad.c
++index 0a3e712..b288aad 100644
++--- a/dlls/windows.gaming.input/title_pad.c
+++++ b/dlls/windows.gaming.input/title_pad.c
++@@ -361,6 +361,12 @@ static const struct IGameControllerProviderVtbl game_provider_vtbl =
++     game_provider_get_IsConnected,
++ };
++ 
+++/* TRUE in a PS5 title, once the monitor thread follows its controllers. */
+++BOOL title_pad_active(void)
+++{
+++    return !!title_pad;
+++}
+++
++ /* The monitor thread, at its start: TRUE in a PS5 title, whose controller
++  * it then follows with title_pad_update. */
++ BOOL title_pad_init(void)
++-- 
++2.47.3
++
+-- 
+2.56.1.windows.1
+
