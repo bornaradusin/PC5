@@ -1,0 +1,115 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 14:38:17 +0000
+Subject: [PATCH] PC5: a reservation above the console's address space is
+ placed elsewhere (Wine patch 1118)
+
+A fixed reservation more than 4 GiB above the console's 1 TiB limit goes wherever there is room and returns where it went: Spelunky 2 (#995) and Death Stranding's mimalloc ran out of memory on the refusals. After Playden's 1058 and Mihawk OS's 2430.
+---
+ ...ps5-place-high-reservation-elsewhere.patch | 94 +++++++++++++++++++
+ 1 file changed, 94 insertions(+)
+ create mode 100644 wine/patches/1118-ntdll-ps5-place-high-reservation-elsewhere.patch
+
+diff --git a/wine/patches/1118-ntdll-ps5-place-high-reservation-elsewhere.patch b/wine/patches/1118-ntdll-ps5-place-high-reservation-elsewhere.patch
+new file mode 100644
+index 0000000..dd4c266
+--- /dev/null
++++ b/wine/patches/1118-ntdll-ps5-place-high-reservation-elsewhere.patch
+@@ -0,0 +1,94 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Sat, 19 Dec 2026 14:35:55 +0000
++Subject: [PATCH] ntdll: PS5: a reservation above the console's address space
++ is placed elsewhere.
++
++The console's app area ends near 1 TiB; a 64-bit Windows program's reaches
++128 TiB. A fixed reservation between the two can never be made there,
++though Windows would make it. Death Stranding's early mimalloc reserves
++at 4-8 TiB and never retries without its hint ("System Memory OverRun!");
++Spelunky 2 loops asking for 32 MiB committed at one of 128 addresses
++from 7 TiB and never draws (PC5 #995).
++
++Such a reservation (MEM_RESERVE, with or without MEM_COMMIT, MEM_TOP_DOWN
++or MEM_WRITE_WATCH, no zero bits, more than 4 GiB above the console's
++limit and within the user space) now goes wherever there is room,
++aligned as the address asked for, and returns where it went. One within
++4 GiB of the limit is refused as before (a hook looking for room near its
++code tries lower). WINE_PS5_HIGH_RESERVE_ELSEWHERE=0 turns it off, =1
++moves one within the 4 GiB too. The first is logged.
++
++Based on Playden's Wine patch 1058 (https://github.com/leolobato/prospero-win
++commit ea50cda759, prospero-win contributors) and Mihawk OS's Wine patch
++2430 (https://github.com/mihawk-99/PS5_MihawkOS, Mihawk, GPL-3.0-or-later).
++---
++ dlls/ntdll/unix/virtual.c | 52 +++++++++++++++++++++++++++++++++++++++
++ 1 file changed, 52 insertions(+)
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++index ff331b1..fcf02d3 100644
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -7002,6 +7002,58 @@ NTSTATUS WINAPI NtAllocateVirtualMemory( HANDLE process, PVOID *ret, ULONG_PTR z
++     else
++         limit = 0;
++ 
+++#ifdef __PROSPERO__
+++    /* PC5: a reservation at a fixed address above the console's address space (its app area ends
+++     * near 1 TiB, a 64-bit Windows program's reaches 128 TiB) can never be made there, though
+++     * Windows would make it. It goes wherever there is room, aligned as the address asked for (up
+++     * to the size), and the program gets that address, as for a reservation without one. An early
+++     * mimalloc reserving at 4-8 TiB that never retries without its hint (Death Stranding: "System
+++     * Memory OverRun!") and a game that loops asking for 32 MiB committed at one of 128 addresses
+++     * from 7 TiB (Spelunky 2) then run. Only a request more than 4 GiB above the limit moves: a
+++     * hook looking for room within a jump of its code is refused as before and tries lower.
+++     * WINE_PS5_HIGH_RESERVE_ELSEWHERE=0 turns it off, =1 moves one within the 4 GiB too.
+++     * After Playden's Wine patch 1058 (https://github.com/leolobato/prospero-win, prospero-win
+++     * contributors) and Mihawk OS's 2430 (https://github.com/mihawk-99/PS5_MihawkOS, Mihawk,
+++     * GPL-3.0-or-later; Wine's own code LGPL-2.1-or-later). */
+++    if (*ret && !zero_bits && (type & MEM_RESERVE) &&
+++        !(type & ~(MEM_RESERVE | MEM_COMMIT | MEM_TOP_DOWN | MEM_WRITE_WATCH)) &&
+++        *size_ptr <= (UINT_PTR)user_space_limit && (UINT_PTR)*ret <= (UINT_PTR)user_space_limit)
+++    {
+++        static int forced = -2;
+++        char *base = ROUND_ADDR( *ret, granularity_mask );
+++        SIZE_T size = (((UINT_PTR)*ret + *size_ptr + page_mask) & ~page_mask) - (UINT_PTR)base;
+++
+++        if (forced == -2)
+++        {
+++            const char *value = getenv( "WINE_PS5_HIGH_RESERVE_ELSEWHERE" );
+++            forced = value && (value[0] == '0' || value[0] == '1') && !value[1] ? value[0] - '0' : -1;
+++        }
+++        if (forced != 0 && base >= (char *)host_addr_space_limit && base + size > base &&
+++            !is_beyond_limit( base, size, user_space_limit ) &&
+++            (forced == 1 || (UINT_PTR)(base - (char *)host_addr_space_limit) > ((UINT_PTR)4 << 30)))
+++        {
+++            ULONG_PTR align = (UINT_PTR)base & -(UINT_PTR)base, cap = granularity_mask + 1;
+++            void *moved = NULL;
+++            NTSTATUS status;
+++
+++            while (cap <= size / 2) cap *= 2;  /* the largest power of two not above the size */
+++            if (align > cap) align = cap;
+++            status = allocate_virtual_memory( &moved, &size, type, protect, 0, 0, align, 0 );
+++            if (!status)
+++            {
+++                static LONG logged;
+++                if (!InterlockedExchange( &logged, 1 ))
+++                    fprintf( stderr, "wine-ps5: a reservation at %p +%#lx is above the console's address space (%p), "
+++                             "placed at %p (WINE_PS5_HIGH_RESERVE_ELSEWHERE; later ones aren't logged)\n", base,
+++                             (unsigned long)size, host_addr_space_limit, moved );
+++                *ret = moved;
+++                *size_ptr = size;
+++            }
+++            return status;
+++        }
+++    }
+++#endif
+++
++     return allocate_virtual_memory( ret, size_ptr, type, protect, 0, limit, 0, 0 );
++ }
++ 
++-- 
++2.56.1.windows.1
++
+-- 
+2.56.1.windows.1
+
