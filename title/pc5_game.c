@@ -3052,6 +3052,45 @@ void pc5_game_output(Pc5GameSession *game, int pad, const Pc5PadOutput *output, 
     pc5_game_rumble(game, pad, (uint32_t)output->large * 257u, (uint32_t)output->small * 257u, large, small);
 }
 
+void pc5_game_player_output(Pc5GameSession *game, unsigned place, int pad, const Pc5PadOutput *output,
+                            uint8_t *large, uint8_t *small)
+{
+    uint32_t light = output->light & 0xffffffu;
+
+    pc5_game_player_rumble(game, (uint32_t)output->large * 257u, (uint32_t)output->small * 257u, large, small);
+    if (place < 1 || place > 3 || pad < 0) return;
+    if ((output->set & PC5_OUTPUT_LIGHT) && game->ops.light_bar &&
+        (!game->player_out[place].light_set || light != game->player_out[place].light)) {
+        int rc = game->ops.light_bar(pad, light);
+        if (!game->player_out[place].light_set || rc)
+            say(game, "PC5 player %u light bar the game's %06x rc=%d", place + 1, (unsigned)light, rc);
+        game->player_out[place].light_set = 1;
+        game->player_out[place].light = light;
+    }
+    if ((output->set & PC5_OUTPUT_TRIGGERS) && game->ops.triggers &&
+        (!game->player_out[place].triggers_set ||
+         !same_trigger(&output->trigger[0], &game->player_out[place].trigger[0]) ||
+         !same_trigger(&output->trigger[1], &game->player_out[place].trigger[1]))) {
+        int rc = game->ops.triggers(pad, &output->trigger[0], &output->trigger[1]);
+        if (!game->player_out[place].triggers_set || rc)
+            say(game, "PC5 player %u triggers game effects=%d,%d rc=%d", place + 1, output->trigger[0].effect,
+                output->trigger[1].effect, rc);
+        game->player_out[place].triggers_set = 1;
+        game->player_out[place].trigger[0] = output->trigger[0];
+        game->player_out[place].trigger[1] = output->trigger[1];
+    }
+}
+
+void pc5_game_player_left(Pc5GameSession *game, unsigned place, int pad)
+{
+    Pc5Trigger off = { .mode = PC5_TRIGGER_OFF };
+
+    if (place < 1 || place > 3) return;
+    if (pad >= 0 && game->player_out[place].triggers_set && game->ops.triggers) game->ops.triggers(pad, &off, &off);
+    if (pad >= 0 && game->player_out[place].light_set && game->ops.light_bar_reset) game->ops.light_bar_reset(pad);
+    memset(&game->player_out[place], 0, sizeof(game->player_out[place]));
+}
+
 void pc5_game_pad(Pc5GameSession *game, int pad, uint64_t now_ms, uint32_t screen)
 {
     if (pad < 0) return;

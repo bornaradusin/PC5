@@ -5548,13 +5548,14 @@ static struct {
     uint32_t cursor_image[64 * 64];
     uint32_t cursor_x, cursor_y;
     int magnify_calls, magnified, magnify_rc;
+    int handle;                   /* the controller the last light bar or triggers call went to */
 } pad_seen;
 
-static int fake_light(int handle, uint32_t rgb) { (void)handle; pad_seen.light = rgb; pad_seen.lights++; return 0; }
-static int fake_light_reset(int handle) { (void)handle; pad_seen.resets++; return 0; }
+static int fake_light(int handle, uint32_t rgb) { pad_seen.handle = handle; pad_seen.light = rgb; pad_seen.lights++; return 0; }
+static int fake_light_reset(int handle) { pad_seen.handle = handle; pad_seen.resets++; return 0; }
 static int fake_triggers(int handle, const Pc5Trigger *l2, const Pc5Trigger *r2)
 {
-    (void)handle;
+    pad_seen.handle = handle;
     pad_seen.l2 = *l2;
     pad_seen.r2 = *r2;
     pad_seen.triggers++;
@@ -8058,6 +8059,54 @@ static void test_game(const char *fonts_path)
     pc5_game_end(&game, 7);
     CHECK(pad_seen.resets == 1 && pad_seen.r2.mode == PC5_TRIGGER_OFF && pad_seen.triggers == 6,
           "dualsense: the controller as the console had it at the end");
+
+    /* DualSense mode, players 2 to 4 (#1013): what the game asks of each one's DualSense goes to
+     * their controller only, and PC5's own light bar and triggers stay player 1's. */
+    memset(&pad_seen, 0, sizeof(pad_seen));
+    pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+    {
+        Pc5PadOutput out;
+        memset(&out, 0, sizeof(out));
+        out.set = PC5_OUTPUT_MOTORS;
+        out.large = 200;
+        out.small = 255;
+        pc5_game_player_output(&game, 1, 21, &out, &large, &small);
+        CHECK(large == 100 && small == 127 && !pad_seen.lights && !pad_seen.triggers,
+              "player 2: the motors at 50 %%, and the triggers don't follow them: %d %d", large, small);
+        out.set |= PC5_OUTPUT_LIGHT;
+        out.light = 0x0000ff;
+        pc5_game_player_output(&game, 1, 21, &out, &large, &small);
+        CHECK(pad_seen.lights == 1 && pad_seen.light == 0x0000ff && pad_seen.handle == 21,
+              "player 2: the game's light bar on their controller");
+        pc5_game_player_output(&game, 1, 21, &out, &large, &small);
+        CHECK(pad_seen.lights == 1, "player 2: not sent again while it stays");
+        out.light = 0xff0000;
+        pc5_game_player_output(&game, 2, 31, &out, &large, &small);
+        CHECK(pad_seen.lights == 2 && pad_seen.light == 0xff0000 && pad_seen.handle == 31,
+              "player 3: a light bar of their own");
+        CHECK(!game.game_light && game.player_out[1].light == 0x0000ff, "player 1's is left alone");
+        out.set |= PC5_OUTPUT_TRIGGERS;
+        out.trigger[0].mode = PC5_TRIGGER_GAME;
+        out.trigger[0].effect = 1;
+        out.trigger[0].data[0] = 3;
+        pc5_game_player_output(&game, 3, 41, &out, &large, &small);
+        CHECK(pad_seen.triggers == 1 && pad_seen.handle == 41 && pad_seen.l2.mode == PC5_TRIGGER_GAME &&
+              pad_seen.l2.data[0] == 3 && !game.game_triggers, "player 4: the game's trigger effects");
+        pc5_game_player_output(&game, 3, 41, &out, &large, &small);
+        CHECK(pad_seen.triggers == 1, "player 4: not sent again while they stay");
+        pc5_game_player_output(&game, 0, 7, &out, &large, &small);
+        pc5_game_player_output(&game, 4, 51, &out, &large, &small);
+        CHECK(pad_seen.triggers == 1 && pad_seen.lights == 3, "a place out of 1 to 3 changes nothing");
+        /* A player leaves: what the game set on their controller goes back to the console's. */
+        pc5_game_player_left(&game, 3, 41);
+        CHECK(pad_seen.triggers == 2 && pad_seen.l2.mode == PC5_TRIGGER_OFF && pad_seen.resets == 1 &&
+              pad_seen.handle == 41, "player 4 left: their triggers off and light bar reset");
+        pc5_game_player_left(&game, 3, 41);
+        CHECK(pad_seen.triggers == 2 && pad_seen.resets == 1, "nothing to put back twice");
+        pc5_game_player_output(&game, 3, 42, &out, &large, &small);
+        CHECK(pad_seen.triggers == 3 && pad_seen.handle == 42, "the next player there gets the game's afresh");
+    }
+    pc5_game_end(&game, 7);
 }
 
 /* What controls.txt says, as one string. */

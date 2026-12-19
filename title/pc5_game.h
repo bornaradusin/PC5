@@ -111,6 +111,13 @@ typedef struct Pc5GameSession {
     int light_sent, triggers_sent, resistance;
     int game_light, game_triggers;   /* DualSense mode: the game set its own */
     Pc5Trigger game_trigger[2];
+    /* Players 2 to 4 in DualSense mode (by place, 1 to 3; 0 is player 1's and unused): what the
+     * game set on each one's controller (pc5_game_player_output). */
+    struct {
+        int light_set, triggers_set;
+        uint32_t light;
+        Pc5Trigger trigger[2];
+    } player_out[4];
     uint8_t trigger_amplitude;
     Pc5Matrix *matrix;
     uint64_t matrix_at;
@@ -350,6 +357,15 @@ void pc5_game_player_rumble(const Pc5GameSession *game, uint32_t left, uint32_t 
  * once it sets them, which from then on replace PC5's Light bar and
  * Triggers settings for this game. */
 void pc5_game_output(Pc5GameSession *game, int pad, const Pc5PadOutput *output, uint8_t *large, uint8_t *small);
+/* Players 2 to 4 in DualSense mode, each a DualSense of their own (#1013): what the game asked of
+ * that player's DualSense, on their controller (pad), whenever it changes. The motors at
+ * Vibration's strength in large and small; the game's light bar and trigger effects, each sent
+ * when it changes. PC5's own Light bar and Triggers settings stay player 1's. place is 1 to 3. */
+void pc5_game_player_output(Pc5GameSession *game, unsigned place, int pad, const Pc5PadOutput *output,
+                            uint8_t *large, uint8_t *small);
+/* A player's controller is let go (they left, or the game ends): the light bar and triggers the
+ * game set on it go back to the console's, and the next player there starts afresh. */
+void pc5_game_player_left(Pc5GameSession *game, unsigned place, int pad);
 /* Every tick of the title's loop: the light bar (screen: the colour of the
  * frame on screen, 0 when unknown), the triggers' resistance. */
 void pc5_game_pad(Pc5GameSession *game, int pad, uint64_t now_ms, uint32_t screen);
