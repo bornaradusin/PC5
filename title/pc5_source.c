@@ -7,6 +7,7 @@
 #include "pc5_gog.h"
 #include "pc5_steam_store.h"
 #include "pc5_inno.h"
+#include "pc5_gamezip.h"
 
 #include <dirent.h>
 #include <math.h>
@@ -102,7 +103,16 @@ static void scan_folder(const char *path, int drive, Pc5Source *out, int max, in
                 source->name[n - 4] = 0;
                 pc5_copy(source->path, sizeof(source->path), inner);
                 source->drive = drive;
-                source->setup = 1;
+                source->setup = PC5_SETUP_INSTALLER;
+            } else if (n > 4 && n - 4 < PC5_NAME && pc5_ends_with_ci(entry->d_name, ".zip") && pc5_gamezip_is_zip(inner)) {
+                /* a game sent as one .zip: its name without .zip */
+                Pc5Source *source = &out[(*count)++];
+                memset(source, 0, sizeof(*source));
+                memcpy(source->name, entry->d_name, n - 4);
+                source->name[n - 4] = 0;
+                pc5_copy(source->path, sizeof(source->path), inner);
+                source->drive = drive;
+                source->setup = PC5_SETUP_ZIP;
             }
             continue;
         }
@@ -116,7 +126,7 @@ static void scan_folder(const char *path, int drive, Pc5Source *out, int max, in
         pc5_copy(source->name, sizeof(source->name), entry->d_name);
         pc5_copy(source->path, sizeof(source->path), inner);
         source->drive = drive;
-        source->setup = setup_folder(inner);
+        source->setup = setup_folder(inner) ? PC5_SETUP_INSTALLER : 0;
     }
     closedir(dir);
 }

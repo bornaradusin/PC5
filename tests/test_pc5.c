@@ -46,6 +46,7 @@ void pc5_web_host_init(void);   /* the same */
 #include "pc5_identity.h"
 #include "pc5_inno.h"
 #include "pc5_zip.h"
+#include "pc5_gamezip.h"
 
 #include "pw_game_profile.h"
 #include "pw_wine_library.h"
@@ -12143,6 +12144,269 @@ static void inno_sha256(const uint8_t *p, size_t n, uint8_t out[32])
     pc5_sha256_final(&sha, out);
 }
 
+/* ---- a game's .zip (pc5_gamezip.h) ---- */
+
+unsigned char *stbi_zlib_compress(unsigned char *data, int data_len, int *out_len, int quality);
+
+typedef struct TestZipFile {
+    const char *name;          /* raw, as it goes into the zip */
+    const uint8_t *data;
+    size_t size;
+    int deflate, utf8;
+    uint32_t crc_xor;          /* a wrong CRC-32 when set */
+    uint16_t method;           /* another method's number, its data stored, when set */
+    uint16_t flags;            /* more flags (1: a password) */
+} TestZipFile;
+
+static void tz16(Pc5Buf *b, unsigned v) { uint8_t p[2] = { (uint8_t)v, (uint8_t)(v >> 8) }; pc5_buf_put(b, p, 2); }
+static void tz32(Pc5Buf *b, uint32_t v) { tz16(b, v & 0xffff); tz16(b, v >> 16); }
+static void tz64(Pc5Buf *b, uint64_t v) { tz32(b, (uint32_t)v); tz32(b, (uint32_t)(v >> 32)); }
+
+/* The zip of files (count of them) written to file; zip64: every size, offset and count in
+ * ZIP64's records and extra fields. */
+static void make_test_zip(const char *file, const TestZipFile *files, int count, int zip64)
+{
+    Pc5Buf zip = { 0 }, dir = { 0 };
+    for (int i = 0; i < count; i++) {
+        const TestZipFile *f = &files[i];
+        const uint8_t *body = f->data;
+        size_t body_len = f->size;
+        unsigned char *packed = NULL;
+        uint16_t method = f->method ? f->method : 0;
+        if (f->deflate) {
+            int out = 0;
+            packed = stbi_zlib_compress((unsigned char *)(uintptr_t)f->data, (int)f->size, &out, 5);
+            body = packed + 2;
+            body_len = (size_t)out - 6;
+            method = 8;
+        }
+        uint32_t crc = pc5_crc32(f->data, f->size) ^ f->crc_xor;
+        uint16_t flags = (uint16_t)((f->utf8 ? 0x800 : 0) | f->flags), name_len = (uint16_t)strlen(f->name);
+        uint64_t local = zip.len;
+        /* the local header */
+        tz32(&zip, 0x04034b50u); tz16(&zip, zip64 ? 45 : 20); tz16(&zip, flags); tz16(&zip, method);
+        tz32(&zip, 0); tz32(&zip, crc);
+        tz32(&zip, zip64 ? 0xffffffffu : (uint32_t)body_len); tz32(&zip, zip64 ? 0xffffffffu : (uint32_t)f->size);
+        tz16(&zip, name_len); tz16(&zip, zip64 ? 20 : 0);
+        pc5_buf_put(&zip, f->name, name_len);
+        if (zip64) { tz16(&zip, 1); tz16(&zip, 16); tz64(&zip, f->size); tz64(&zip, body_len); }
+        pc5_buf_put(&zip, body, body_len);
+        /* its directory entry */
+        tz32(&dir, 0x02014b50u); tz16(&dir, 45); tz16(&dir, zip64 ? 45 : 20); tz16(&dir, flags); tz16(&dir, method);
+        tz32(&dir, 0); tz32(&dir, crc);
+        tz32(&dir, zip64 ? 0xffffffffu : (uint32_t)body_len); tz32(&dir, zip64 ? 0xffffffffu : (uint32_t)f->size);
+        tz16(&dir, name_len); tz16(&dir, zip64 ? 28 : 0); tz16(&dir, 0); tz16(&dir, 0); tz16(&dir, 0); tz32(&dir, 0);
+        tz32(&dir, zip64 ? 0xffffffffu : (uint32_t)local);
+        pc5_buf_put(&dir, f->name, name_len);
+        if (zip64) { tz16(&dir, 1); tz16(&dir, 24); tz64(&dir, f->size); tz64(&dir, body_len); tz64(&dir, local); }
+        if (packed) pc5_free(packed);
+    }
+    uint64_t dir_at = zip.len, dir_len = dir.len;
+    pc5_buf_put(&zip, dir.data, dir.len);
+    if (zip64) {
+        uint64_t record_at = zip.len;
+        tz32(&zip, 0x06064b50u); tz64(&zip, 44); tz16(&zip, 45); tz16(&zip, 45); tz32(&zip, 0); tz32(&zip, 0);
+        tz64(&zip, (uint64_t)count); tz64(&zip, (uint64_t)count); tz64(&zip, dir_len); tz64(&zip, dir_at);
+        tz32(&zip, 0x07064b50u); tz32(&zip, 0); tz64(&zip, record_at); tz32(&zip, 1);
+    }
+    tz32(&zip, 0x06054b50u); tz16(&zip, 0); tz16(&zip, 0);
+    tz16(&zip, zip64 ? 0xffff : (unsigned)count); tz16(&zip, zip64 ? 0xffff : (unsigned)count);
+    tz32(&zip, zip64 ? 0xffffffffu : (uint32_t)dir_len); tz32(&zip, zip64 ? 0xffffffffu : (uint32_t)dir_at);
+    tz16(&zip, 0);
+    if (pc5_write_file(file, zip.data, zip.len)) { fprintf(stderr, "can't write %s\n", file); exit(2); }
+    pc5_buf_free(&zip);
+    pc5_buf_free(&dir);
+}
+
+static int zip_file_is(const char *file, const void *data, size_t size)
+{
+    Pc5Buf got = { 0 };
+    int same = !pc5_read_file(file, &got, 64 << 20) && got.len == size && (!size || !memcmp(got.data, data, size));
+    pc5_buf_free(&got);
+    return same;
+}
+
+static void test_gamezip(void)
+{
+    char dir[PC5_PATH], zip[PC5_PATH], dest[PC5_PATH], file[PC5_PATH], error[PC5_ERROR], name[PC5_PATH];
+    Pc5GameZipInfo info;
+    Pc5InnoProgress progress;
+
+    path(dir, sizeof(dir), "%s/gamezip", work);
+    pc5_mkdirs(dir);
+
+    /* stored and deflated, all in one folder: that folder is the game's */
+    static uint8_t big[300000];
+    uint32_t seed = 99;
+    for (size_t i = 0; i < sizeof(big); i++) {
+        seed = seed * 1103515245u + 12345u;
+        /* runs and copies from far back, and bytes that don't pack */
+        big[i] = i > 40000 && (seed >> 20) % 3 ? big[i - 1 - (seed >> 8) % 32000] : (uint8_t)(seed >> 16);
+    }
+    const char *exe = "MZ the game", *text = "settings=1\n";
+    TestZipFile game[] = {
+        { "My Game/", NULL, 0, 0, 0, 0, 0, 0 },
+        { "My Game/game.exe", (const uint8_t *)exe, strlen(exe), 0, 0, 0, 0, 0 },
+        { "My Game/data/big.bin", big, sizeof(big), 1, 0, 0, 0, 0 },
+        { "My Game/data/empty.txt", (const uint8_t *)"", 0, 0, 0, 0, 0, 0 },
+        { "My Game/config.ini", (const uint8_t *)text, strlen(text), 1, 0, 0, 0, 0 },
+        { "__MACOSX/My Game/._game.exe", (const uint8_t *)"x", 1, 0, 0, 0, 0, 0 },
+    };
+    path(zip, sizeof(zip), "%s/My Game.zip", dir);
+    make_test_zip(zip, game, 6, 0);
+    CHECK(pc5_gamezip_is_zip(zip), "a game's zip is seen as one");
+    CHECK(!pc5_gamezip_read(zip, &info, error, sizeof(error)) && info.top && !strcmp(info.name, "My Game") &&
+          info.files == 4 && info.programs == 1 && info.bytes == strlen(exe) + sizeof(big) + strlen(text),
+          "its directory read: its one folder named the game, a Mac's extras left out (%s)", error);
+    path(dest, sizeof(dest), "%s/out1", dir);
+    memset(&progress, 0, sizeof(progress));
+    CHECK(!pc5_gamezip_unpack(zip, dest, &progress, error, sizeof(error)), "unpacked (%s)", error);
+    path(file, sizeof(file), "%s/game.exe", dest);
+    CHECK(zip_file_is(file, exe, strlen(exe)), "a stored file, straight into the game's folder");
+    path(file, sizeof(file), "%s/data/big.bin", dest);
+    CHECK(zip_file_is(file, big, sizeof(big)), "a deflated file larger than deflate's window");
+    path(file, sizeof(file), "%s/data/empty.txt", dest);
+    CHECK(zip_file_is(file, "", 0), "an empty file");
+    path(file, sizeof(file), "%s/config.ini", dest);
+    CHECK(zip_file_is(file, text, strlen(text)), "a small deflated file");
+    path(file, sizeof(file), "%s/My Game", dest);
+    CHECK(!pc5_exists(file), "not a folder in a folder of the same name");
+    path(file, sizeof(file), "%s/__MACOSX", dest);
+    CHECK(!pc5_exists(file), "a Mac's extras left out");
+    CHECK(progress.done == progress.total && progress.total == info.bytes && progress.files_done == 4 && progress.files == 4,
+          "the progress: every byte and file");
+    CHECK(pc5_exists(zip), "the zip itself is left for the caller");
+
+    /* files at the top: the zip's name is the game's */
+    TestZipFile loose[] = { { "Game.exe", (const uint8_t *)exe, strlen(exe), 1, 0, 0, 0, 0 },
+                            { "Data/a.txt", (const uint8_t *)text, strlen(text), 0, 0, 0, 0, 0 } };
+    path(zip, sizeof(zip), "%s/Other Game.zip", dir);
+    make_test_zip(zip, loose, 2, 0);
+    CHECK(!pc5_gamezip_read(zip, &info, error, sizeof(error)) && !info.top && !strcmp(info.name, "Other Game"),
+          "files at the top: the zip's name for the game");
+
+    /* ZIP64, with more than 65535 files */
+    {
+        enum { MANY = 66000 };
+        TestZipFile *many = pc5_alloc(sizeof(*many) * MANY);
+        char (*names)[40] = pc5_alloc(40 * MANY);
+        for (int i = 0; i < MANY; i++) {
+            snprintf(names[i], sizeof(names[i]), "Big/%03d/f%05d.txt", i / 1000, i);
+            many[i].name = names[i];
+            many[i].data = (const uint8_t *)names[i];
+            many[i].size = strlen(names[i]);
+            many[i].deflate = i % 2;
+        }
+        many[0].name = "Big/game.exe";
+        path(zip, sizeof(zip), "%s/big.zip", dir);
+        make_test_zip(zip, many, MANY, 1);
+        path(dest, sizeof(dest), "%s/out64", dir);
+        CHECK(!pc5_gamezip_read(zip, &info, error, sizeof(error)) && info.files == MANY && info.top &&
+                  !strcmp(info.name, "Big"),
+              "ZIP64: its records and extra fields read, %d files (%s)", MANY, error);
+        CHECK(!pc5_gamezip_unpack(zip, dest, NULL, error, sizeof(error)), "ZIP64 unpacked (%s)", error);
+        path(file, sizeof(file), "%s/065/f65999.txt", dest);
+        CHECK(zip_file_is(file, "Big/065/f65999.txt", strlen("Big/065/f65999.txt")), "the last of them");
+        pc5_free(many);
+        pc5_free(names);
+    }
+
+    /* names: refused before anything is written */
+    const char *outside[] = { "../evil.exe", "/abs/evil.exe", "C:/evil.exe", "game/../../evil.exe", "game/./x.exe",
+                              "game\\..\\evil.exe", "game//x.exe", "game/con?.exe", "game/x.exe " };
+    for (size_t i = 0; i < sizeof(outside) / sizeof(outside[0]); i++) {
+        TestZipFile bad[] = { { "game/ok.exe", (const uint8_t *)exe, strlen(exe), 0, 0, 0, 0, 0 },
+                              { outside[i], (const uint8_t *)exe, strlen(exe), 0, 0, 0, 0, 0 } };
+        path(zip, sizeof(zip), "%s/bad.zip", dir);
+        make_test_zip(zip, bad, 2, 0);
+        path(dest, sizeof(dest), "%s/out-bad", dir);
+        CHECK(pc5_gamezip_read(zip, &info, error, sizeof(error)) && strstr(error, "won't unpack") &&
+                  pc5_gamezip_unpack(zip, dest, NULL, error, sizeof(error)) && !pc5_exists(dest),
+              "a name outside the game's folder or one a drive can't hold refused: %s", outside[i]);
+    }
+
+    /* a CRC that doesn't match */
+    TestZipFile crc[] = { { "g/game.exe", (const uint8_t *)exe, strlen(exe), 0, 0, 0, 0, 0 },
+                          { "g/big.bin", big, sizeof(big), 1, 0, 0x1234, 0, 0 } };
+    path(zip, sizeof(zip), "%s/crc.zip", dir);
+    make_test_zip(zip, crc, 2, 0);
+    path(dest, sizeof(dest), "%s/out-crc", dir);
+    error[0] = 0;
+    CHECK(pc5_gamezip_unpack(zip, dest, NULL, error, sizeof(error)) == -1 && strstr(error, "damaged") &&
+              strstr(error, "big.bin"),
+          "a file that doesn't match its CRC-32: the zip is damaged (%s)", error);
+
+    /* names in code page 437 and in UTF-8 */
+    CHECK(!pc5_gamezip_name((const uint8_t *)"Caf\x82/\x9a" "ber.exe", 13, 0, name, sizeof(name), error, sizeof(error)) &&
+              !strcmp(name, "Caf\xc3\xa9/\xc3\x9c" "ber.exe"),
+          "a code page 437 name as UTF-8");
+    CHECK(!pc5_gamezip_name((const uint8_t *)"Caf\xc3\xa9/\xe3\x82\xb2\xe3\x83\xbc\xe3\x83\xa0.exe", 19, 1, name, sizeof(name),
+                            error, sizeof(error)) &&
+              !strcmp(name, "Caf\xc3\xa9/\xe3\x82\xb2\xe3\x83\xbc\xe3\x83\xa0.exe"),
+          "a UTF-8 name kept as it is");
+    CHECK(pc5_gamezip_name((const uint8_t *)"Caf\xe9.exe", 8, 1, name, sizeof(name), error, sizeof(error)),
+          "a name that says it is UTF-8 and isn't, refused");
+    CHECK(!pc5_gamezip_name((const uint8_t *)"Game\\Data\\", 10, 0, name, sizeof(name), error, sizeof(error)) &&
+              !strcmp(name, "Game/Data/"),
+          "backslashes between folders, as old Windows tools wrote them");
+    TestZipFile cp[] = { { "J\x81" "rgen/Spiel.exe", (const uint8_t *)exe, strlen(exe), 0, 0, 0, 0, 0 },
+                         { "J\xc3\xbc" "rgen/\xc3\xa9t\xc3\xa9.txt", (const uint8_t *)text, strlen(text), 0, 1, 0, 0, 0 } };
+    path(zip, sizeof(zip), "%s/names.zip", dir);
+    make_test_zip(zip, cp, 2, 0);
+    path(dest, sizeof(dest), "%s/out-names", dir);
+    CHECK(!pc5_gamezip_read(zip, &info, error, sizeof(error)) && info.top && !strcmp(info.name, "J\xc3\xbc" "rgen") &&
+              !pc5_gamezip_unpack(zip, dest, NULL, error, sizeof(error)),
+          "code page 437 and UTF-8 names in one zip, one folder (%s)", error);
+    path(file, sizeof(file), "%s/\xc3\xa9t\xc3\xa9.txt", dest);
+    CHECK(zip_file_is(file, text, strlen(text)), "a UTF-8 name unpacked");
+
+    /* other methods, passwords, a zip not all there */
+    TestZipFile bzip[] = { { "g/game.exe", (const uint8_t *)exe, strlen(exe), 0, 0, 0, 12, 0 } };
+    path(zip, sizeof(zip), "%s/bzip.zip", dir);
+    make_test_zip(zip, bzip, 1, 0);
+    CHECK(pc5_gamezip_read(zip, &info, error, sizeof(error)) && strstr(error, "method 12"), "BZIP2 refused (%s)", error);
+    TestZipFile locked[] = { { "g/game.exe", (const uint8_t *)exe, strlen(exe), 0, 0, 0, 0, 1 } };
+    make_test_zip(zip, locked, 1, 0);
+    CHECK(pc5_gamezip_read(zip, &info, error, sizeof(error)) && strstr(error, "password"), "a password refused");
+    {
+        Pc5Buf whole = { 0 };
+        path(zip, sizeof(zip), "%s/My Game.zip", dir);
+        CHECK(!pc5_read_file(zip, &whole, 64 << 20), "the zip read");
+        path(file, sizeof(file), "%s/half.zip", dir);
+        pc5_write_file(file, whole.data, whole.len / 2);
+        CHECK(!pc5_gamezip_is_zip(file) && pc5_gamezip_read(file, &info, error, sizeof(error)),
+              "half a zip (still being copied) isn't one");
+        pc5_buf_free(&whole);
+    }
+
+    /* stopped */
+    path(zip, sizeof(zip), "%s/My Game.zip", dir);
+    path(dest, sizeof(dest), "%s/out-stop", dir);
+    memset(&progress, 0, sizeof(progress));
+    progress.cancel = 1;
+    CHECK(pc5_gamezip_unpack(zip, dest, &progress, error, sizeof(error)) == 1, "stopped when asked");
+
+    /* the scan: a game's zip at a drive's top, or in its Games folder */
+    {
+        char root[PC5_PATH], games[PC5_PATH];
+        Pc5Source found[8];
+        path(root, sizeof(root), "%s/zipdrive", dir);
+        path(games, sizeof(games), "%s/Games", root);
+        pc5_mkdirs(games);
+        path(file, sizeof(file), "%s/Top Game.zip", root);
+        make_test_zip(file, game, 6, 0);
+        path(file, sizeof(file), "%s/Inner.zip", games);
+        make_test_zip(file, loose, 2, 0);
+        path(file, sizeof(file), "%s/notes.zip", root);
+        write_text(file, "not a zip");
+        const char *roots[] = { root, NULL };
+        int n = pc5_source_scan(roots, found, 8);
+        CHECK(n == 2 && found[0].setup == PC5_SETUP_ZIP && found[1].setup == PC5_SETUP_ZIP &&
+                  !strcmp(found[0].name, "Inner") && !strcmp(found[1].name, "Top Game"),
+              "a game's zip found at the top and in Games, a file named .zip that isn't one left out (%d)", n);
+    }
+}
+
 static void test_inno(void)
 {
     char dir[PC5_PATH], exe[PC5_PATH], dest[PC5_PATH], file[PC5_PATH], error[PC5_ERROR];
@@ -12692,6 +12956,7 @@ int main(int argc, char **argv)
     test_epic();
     test_steam_store();
     test_inno();
+    test_gamezip();
     test_dotnet_heap();
     test_steam_script();
     test_unity_direct3d();

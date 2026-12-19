@@ -61,6 +61,7 @@ textarea.big { min-height: 55vh; white-space: pre; overflow-wrap: normal; overfl
     <label class="button main"><span data-i18n>Choose a folder</span><input id="folder" type="file" webkitdirectory multiple hidden></label>
   </div>
   <p class="dim" data-i18n>A phone that can't choose a folder: type the game's folder name, then choose its files.</p>
+  <p class="dim" data-i18n>A game packed in one .zip (quickest to send): choose it with Choose files, no name needed. PC5 unpacks it, then deletes the zip.</p>
   <div class="row">
     <input id="name" dir="auto" type="text" placeholder="The game's folder name" data-i18n-placeholder="The game's folder name">
     <label class="button"><span data-i18n>Choose files</span><input id="files" type="file" multiple hidden></label>
@@ -413,7 +414,9 @@ async function send(files, named) {
 $("folder").onchange = e => { send(e.target.files, ""); e.target.value = ""; };
 $("files").onchange = e => {
   const named = $("name").value.trim();
-  if (!named || /[\\\/]|^\.\.?$/.test(named)) {
+  const one = e.target.files;
+  if (!named && one.length == 1 && /\.zip$/i.test(one[0].name)) send(one, "");   /* a game's .zip, to the INSTALL folder's top */
+  else if (!named || /[\\\/]|^\.\.?$/.test(named)) {
     $("sending").textContent = t("Type the game's folder name first (no / or \\).");
     $("sending").className = "bad";
   } else send(e.target.files, named);

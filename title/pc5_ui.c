@@ -34,6 +34,7 @@
 #include "pc5_epic.h"
 #include "pc5_steam_store.h"
 #include "pc5_inno.h"
+#include "pc5_gamezip.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -513,6 +514,11 @@ typedef struct UnpackUi {
     char language[32];
     char title[PC5_NAME];
     char staging[PC5_PATH], folder[PC5_PATH];   /* where it is unpacked, and the folder's name once it is */
+    int zip;                                   /* a game's .zip (PC5_SETUP_ZIP), not installers */
+    Pc5GameZipInfo zip_info;
+    char into[PC5_PATH];                       /* the INSTALL folder it is unpacked in */
+    int zip_drop;                              /* the zip is in an INSTALL folder: deleted once unpacked */
+    int zip_kept;                              /* unpacked, but the zip couldn't be deleted */
     pthread_t thread;
     int thread_started;
     atomic_int state, at, tidying;
@@ -5905,7 +5911,10 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
         if ((k & back) && ui->install_only) { ui->install_only = 0; go(ui, S_LIBRARY); }
         else if (k & back) settings_open(ui, PAGE_MAINTENANCE, ROW_INSTALL);
         else if (k & PC5_KEY_TRIANGLE) go(ui, S_SCAN);
-        else if ((k & PC5_KEY_SQUARE) && ui->source_count && ui->sources[ui->menu].setup) {
+        else if ((k & PC5_KEY_SQUARE) && ui->source_count && ui->sources[ui->menu].setup == PC5_SETUP_ZIP) {
+            message(ui, 0, T("Zips are unpacked one at a time"),
+                    T("Choose it on its own: PC5 unpacks the zip, then installs the game."), S_SOURCES);
+        } else if ((k & PC5_KEY_SQUARE) && ui->source_count && ui->sources[ui->menu].setup) {
             message(ui, 0, T("Installers are unpacked one at a time"),
                     T("Choose it on its own: PC5 unpacks the installer, then installs the game."), S_SOURCES);
         } else if ((k & PC5_KEY_SQUARE) && ui->source_count) {
@@ -8656,7 +8665,12 @@ static void source_row(Pc5Ui *ui, Pc5Canvas *c, int i, float x, float y, float w
     const char *from = ui->scan_roots[ui->sources[i].drive];
     char drive_root[PC5_PATH];
     int setup = ui->sources[i].setup;
-    if (from == ui->install_dir) pc5_tf(line, sizeof(line), setup ? "Installer \xc2\xb7 INSTALL folder" : "INSTALL folder");
+    if (setup == PC5_SETUP_ZIP) {
+        if (from == ui->install_dir) pc5_tf(line, sizeof(line), "Zip \xc2\xb7 INSTALL folder");
+        else if (strstr(from, "/" PC5_USB_HOME "/" PC5_INSTALL_FOLDER) && !pc5_usb_install_root(from, drive_root, sizeof(drive_root)))
+            pc5_tf(line, sizeof(line), "Zip \xc2\xb7 INSTALL folder, %.20s", strrchr(drive_root, '/') + 1);
+        else pc5_tf(line, sizeof(line), "Zip \xc2\xb7 USB drive %d", ui->sources[i].drive + 1);
+    } else if (from == ui->install_dir) pc5_tf(line, sizeof(line), setup ? "Installer \xc2\xb7 INSTALL folder" : "INSTALL folder");
     else if (strstr(from, "/" PC5_USB_HOME "/" PC5_INSTALL_FOLDER) && !pc5_usb_install_root(from, drive_root, sizeof(drive_root)))
         pc5_tf(line, sizeof(line), setup ? "Installer \xc2\xb7 INSTALL folder, %.20s" : "INSTALL folder, %.20s", strrchr(drive_root, '/') + 1);
     else pc5_tf(line, sizeof(line), setup ? "Installer \xc2\xb7 USB drive %d" : "USB drive %d", ui->sources[i].drive + 1);
