@@ -1,0 +1,158 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 14:38:17 +0000
+Subject: [PATCH] PC5: a suspend waits until a thread lets go of the read-ahead
+ and gathered-write locks (Wine patch 1119)
+
+A thread suspended while it held one of 0945's or 0948's locks stopped every other thread's next small read, write or close. After Mihawk OS's 2454.
+---
+ ...dll-ps5-suspend-waits-for-file-locks.patch | 137 ++++++++++++++++++
+ 1 file changed, 137 insertions(+)
+ create mode 100644 wine/patches/1119-ntdll-ps5-suspend-waits-for-file-locks.patch
+
+diff --git a/wine/patches/1119-ntdll-ps5-suspend-waits-for-file-locks.patch b/wine/patches/1119-ntdll-ps5-suspend-waits-for-file-locks.patch
+new file mode 100644
+index 0000000..db5e3cc
+--- /dev/null
++++ b/wine/patches/1119-ntdll-ps5-suspend-waits-for-file-locks.patch
+@@ -0,0 +1,137 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Sat, 19 Dec 2026 14:36:34 +0000
++Subject: [PATCH] ntdll: PS5: a suspend waits until a thread lets go of the
++ read-ahead and gathered-write locks.
++
++PC5's read-ahead pieces (Wine patch 0945) and gathered small writes
++(0948) were taken with signals open. A thread suspended while it held
++one (SuspendThread: a runtime's garbage collector, a minidump) kept it,
++and every other thread's next small read, small write or close stopped
++for good. They are now taken as Wine's other Unix-side locks are, with
++server_enter_uninterrupted_section, so a suspend waits until the
++thread has let go.
++
++After Mihawk OS's Wine patch 2454 (https://github.com/mihawk-99/PS5_MihawkOS,
++Mihawk, GPL-3.0-or-later), which found the same hazard in its write
++buffer.
++---
++ dlls/ntdll/unix/file.c | 30 ++++++++++++++++++++----------
++ 1 file changed, 20 insertions(+), 10 deletions(-)
++
++diff --git a/dlls/ntdll/unix/file.c b/dlls/ntdll/unix/file.c
++index e8f9652..bb35cc8 100644
++--- a/dlls/ntdll/unix/file.c
+++++ b/dlls/ntdll/unix/file.c
++@@ -6926,15 +6926,21 @@ struct read_ahead
++ };
++ static struct read_ahead read_aheads[READ_AHEAD_PIECES];
++ static unsigned int read_ahead_clock;
+++/* PC5: the read-ahead pieces and the gathered writes are taken as Wine's other Unix-side locks are
+++ * (server_enter_uninterrupted_section): a thread suspended while it held one (SuspendThread, as a
+++ * runtime's garbage collector or a minidump does) kept it, and every other thread's next small read,
+++ * small write or close stopped for good. A suspend now waits until the thread has let go. After
+++ * Mihawk OS's Wine patch 2454 (https://github.com/mihawk-99/PS5_MihawkOS, Mihawk, GPL-3.0-or-later). */
++ static pthread_mutex_t read_ahead_mutex = PTHREAD_MUTEX_INITIALIZER;
++ static int read_ahead_on = -1;   /* WINE_PS5_READ_AHEAD, read once */
++ 
++ static void read_ahead_forget(void)
++ {
+++    sigset_t sigset;
++     unsigned int i;
++-    mutex_lock( &read_ahead_mutex );
+++    server_enter_uninterrupted_section( &read_ahead_mutex, &sigset );
++     for (i = 0; i < READ_AHEAD_PIECES; i++) read_aheads[i].length = 0, read_aheads[i].dev = 0, read_aheads[i].ino = 0;
++-    mutex_unlock( &read_ahead_mutex );
+++    server_leave_uninterrupted_section( &read_ahead_mutex, &sigset );
++ }
++ 
++ /* Small writes gathered. The console's kernel writes exactly what is asked, at about a millisecond a write
++@@ -6986,10 +6992,11 @@ static void write_gather_flush_locked(void)
++ 
++ void write_gather_flush(void)
++ {
+++    sigset_t sigset;
++     if (!__atomic_load_n( &write_gather_kept, __ATOMIC_ACQUIRE )) return;
++-    mutex_lock( &write_gather_mutex );
+++    server_enter_uninterrupted_section( &write_gather_mutex, &sigset );
++     write_gather_flush_locked();
++-    mutex_unlock( &write_gather_mutex );
+++    server_leave_uninterrupted_section( &write_gather_mutex, &sigset );
++ }
++ 
++ /* A write that can be gathered at all: small, synchronous, without an event or APC. */
++@@ -7002,9 +7009,10 @@ static BOOL write_gather_fits( HANDLE event, PIO_APC_ROUTINE apc, void *apc_user
++ static BOOL write_gather_add( HANDLE handle, const void *buffer, ULONG length, const LARGE_INTEGER *offset )
++ {
++     BOOL kept = FALSE;
+++    sigset_t sigset;
++ 
++     if (!__atomic_load_n( &write_gather_kept, __ATOMIC_ACQUIRE )) return FALSE;
++-    mutex_lock( &write_gather_mutex );
+++    server_enter_uninterrupted_section( &write_gather_mutex, &sigset );
++     if (write_gather.handle == handle && write_gather.length + length <= WRITE_GATHER_SIZE &&
++         (!offset || offset->QuadPart == FILE_USE_FILE_POINTER_POSITION ||
++          offset->QuadPart == write_gather.start + (off_t)write_gather.length))
++@@ -7014,7 +7022,7 @@ static BOOL write_gather_add( HANDLE handle, const void *buffer, ULONG length, c
++         kept = TRUE;
++     }
++     else write_gather_flush_locked();
++-    mutex_unlock( &write_gather_mutex );
+++    server_leave_uninterrupted_section( &write_gather_mutex, &sigset );
++     return kept;
++ }
++ 
++@@ -7022,12 +7030,13 @@ static BOOL write_gather_add( HANDLE handle, const void *buffer, ULONG length, c
++ static BOOL write_gather_start( HANDLE handle, int fd, const void *buffer, ULONG length, off_t off )
++ {
++     struct stat st;
+++    sigset_t sigset;
++     int copy;
++ 
++     if (fstat( fd, &st ) == -1 || !S_ISREG( st.st_mode )) return FALSE;
++     if (off < 0 && (off = lseek( fd, 0, SEEK_CUR )) == -1) return FALSE;
++     if ((copy = dup( fd )) == -1) return FALSE;
++-    mutex_lock( &write_gather_mutex );
+++    server_enter_uninterrupted_section( &write_gather_mutex, &sigset );
++     write_gather_flush_locked();
++     write_gather.handle = handle;
++     write_gather.fd = copy;
++@@ -7035,7 +7044,7 @@ static BOOL write_gather_start( HANDLE handle, int fd, const void *buffer, ULONG
++     write_gather.length = length;
++     memcpy( write_gather.data, buffer, length );
++     __atomic_store_n( &write_gather_kept, 1, __ATOMIC_RELEASE );
++-    mutex_unlock( &write_gather_mutex );
+++    server_leave_uninterrupted_section( &write_gather_mutex, &sigset );
++     return TRUE;
++ }
++ 
++@@ -7045,6 +7054,7 @@ static int read_ahead_read( int fd, void *buffer, ULONG length, off_t pos )
++ {
++     struct read_ahead *piece = NULL;
++     struct stat st;
+++    sigset_t sigset;
++     unsigned int i;
++     int copied = -1;
++ 
++@@ -7059,7 +7069,7 @@ static int read_ahead_read( int fd, void *buffer, ULONG length, off_t pos )
++     if (!read_ahead_on) return -1;
++     if (fstat( fd, &st ) == -1 || !S_ISREG( st.st_mode ) || pos < 0) return -1;
++     if (pos >= st.st_size) return 0;
++-    mutex_lock( &read_ahead_mutex );
+++    server_enter_uninterrupted_section( &read_ahead_mutex, &sigset );
++     for (i = 0; i < READ_AHEAD_PIECES; i++)
++         if (read_aheads[i].data && read_aheads[i].dev == st.st_dev && read_aheads[i].ino == st.st_ino)
++         {
++@@ -7096,7 +7106,7 @@ static int read_ahead_read( int fd, void *buffer, ULONG length, off_t pos )
++     if (copied < 0) copied = 0;
++     memcpy( buffer, piece->data + (pos - piece->start), copied );
++ done:
++-    mutex_unlock( &read_ahead_mutex );
+++    server_leave_uninterrupted_section( &read_ahead_mutex, &sigset );
++     return copied;
++ }
++ #endif
++-- 
++2.56.1.windows.1
++
+-- 
+2.56.1.windows.1
+

@@ -766,3 +766,4 @@ controller's speaker.
 | 487 | 2.6.3-test12: BioGun: open its game menu | the menu's text shows (Oxanium) | `PC5 dwrite: glyph … failed hinted` once, then nothing more for it |
 | 488 | 2.6.3-test12: a DirectX 11 game that loads a lot (Ogu and the Secret Forest, New Game) on Auto | as before; the log tells the textures alive | `PC5 textures passed another 512 MiB: … alive, … MiB; most: …` |
 | 489 | test13: Spelunky 2 (#995) and Death Stranding: start them | they reach their menus instead of looping or "System Memory OverRun!" | `wine-ps5: a reservation at … is above the console's address space …, placed at …` once |
+| 490 | test13: a game that saves often with many threads (a Unity or .NET game with its garbage collector) | no hang on a save or a load | none: no thread stuck in a small write, read or close |
