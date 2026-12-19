@@ -5478,6 +5478,8 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 ui->issue_pending = issues > 0 && ui->issue.problem != PC5_LOG_PC5_PROBLEM;
                 if (issues) say(ui, "PC5 logs kept=%d newest=%s problem=%d", issues, ui->issue.file, (int)ui->issue.problem);
             }
+            /* This session's kernel messages, once last time's have been kept (pc5_logs.h). */
+            pc5_kmsg_start(ui->root, NULL);
             /* Started from a home screen tile: its game, now. */
             if (ui->start[0]) {
                 int index = pc5_library_find(&ui->library, ui->start);

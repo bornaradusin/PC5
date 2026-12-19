@@ -177,6 +177,26 @@ static unsigned cpu_ticks(uint64_t *busy, uint64_t *total, unsigned most)
 
 static void (*ps5_log)(const char *line);
 
+/* The console's kernel message buffer (kern.msgbuf), whole: reading it doesn't empty it, unlike
+ * /dev/klog, which etaHEN's klog server may hold (pc5_logs.h). */
+int pc5_kmsg_read(Pc5Buf *out)
+{
+    size_t length = 0;
+    out->len = 0;
+    if (sysctlbyname("kern.msgbuf", NULL, &length, NULL, 0)) return -1;
+    if (!length) return 0;
+    if (length > (4u << 20)) length = 4u << 20;
+    length += 4096;   /* new messages since it said how long */
+    if (pc5_buf_reserve(out, length)) {
+        errno = ENOMEM;
+        return -1;
+    }
+    if (sysctlbyname("kern.msgbuf", out->data, &length, NULL, 0)) return -1;
+    while (length && !out->data[length - 1]) length--;
+    out->len = length;
+    return 0;
+}
+
 /* This process's threads from the kernel (kern.proc.pid.<pid>, a kinfo_proc a thread):
  * each one's CPU time, name and last CPU. The entries are taken at the size the console
  * gives (the first field), as its kinfo_proc may be longer than this SDK's; what it
