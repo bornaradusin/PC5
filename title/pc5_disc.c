@@ -1143,6 +1143,7 @@ typedef struct Pc5DiscWork {
     int track;               /* the audio track being written */
     uint32_t frame;          /* of it */
     uint32_t audio_frames;   /* written before it */
+    uint8_t frames[RAW * 75]; /* a second of CD audio being written */
     FILE *audio;
     Decoder *decoder;
     char toc[8192];
@@ -1312,6 +1313,8 @@ struct Decoder {
     uint32_t rate;
     int channels;
     int16_t in[DECODE_FRAMES * 2];
+    int16_t wide[DECODE_FRAMES * 8]; /* a read's frames, all its channels */
+    uint8_t raw[DECODE_FRAMES * 32]; /* a WAV read's bytes */
     uint32_t in_count, in_at;
     double position;         /* between cur and next, for the resampling */
     int16_t cur[2], next[2];
@@ -1425,7 +1428,7 @@ static uint32_t decoder_pull(Decoder *d, int16_t *out, uint32_t max)
         return got > 0 ? (uint32_t)got : 0;
     }
     int16_t *mixed = out;
-    static __thread int16_t wide[DECODE_FRAMES * 8];
+    int16_t *wide = d->wide;
     uint32_t got = 0;
     int ch = d->channels > 8 ? 8 : d->channels;
     if (max > DECODE_FRAMES) max = DECODE_FRAMES;
@@ -1436,9 +1439,9 @@ static uint32_t decoder_pull(Decoder *d, int16_t *out, uint32_t max)
         if (d->channels > 8) return 0;
         got = (uint32_t)drflac_read_pcm_frames_s16(d->flac, max, wide);
     } else {
-        uint8_t raw[DECODE_FRAMES * 32];
+        uint8_t *raw = d->raw;
         uint32_t frames = max, block = (uint32_t)d->wav_block;
-        if (block * frames > sizeof(raw)) frames = (uint32_t)(sizeof(raw) / block);
+        if (block * frames > sizeof(d->raw)) frames = (uint32_t)(sizeof(d->raw) / block);
         if (frames * block > d->wav_left) frames = d->wav_left / block;
         if (!frames) return 0;
         size_t bytes = fread(raw, 1, (size_t)frames * block, d->wav);
@@ -1800,7 +1803,7 @@ static int stage_audio(Pc5DiscJob *job, uint64_t until)
             return -1;
         }
     }
-    static __thread uint8_t frames[RAW * 75];
+    uint8_t *frames = w->frames;
     while (w->track < job->disc.track_count) {
         const Pc5DiscTrack *t = &job->disc.tracks[w->track];
         if (t->mode != PC5_TRACK_AUDIO) {
