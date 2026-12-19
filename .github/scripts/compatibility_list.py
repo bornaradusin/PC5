@@ -251,7 +251,7 @@ def main() -> int:
                 continue
             shown, issue = result, None
             told = any(LISTED in (c["body"] or "") for c in discussion["comments"]["nodes"])
-            game, edition = name_and_version(game, fields.get("Store and version", ""))
+            game, edition = tidy_title(game, fields.get("Store and version", ""))
             reports.append({
                 "id": discussion["id"], "told": told, "locked": discussion["locked"],
                 "game": game, "result": result, "shown": shown, "issue": issue, "pc5": pc5_version(fields.get("PC5 version", "")),
@@ -476,7 +476,7 @@ def issue_reports(owner: str, name: str, named: dict) -> list:
                 for kind, text in OWNER_LINE.findall(comment["body"] or ""):
                     extra[kind.casefold()] = text
             for game in issue_games(issue, fields, named, by_number):
-                game, edition = name_and_version(game)
+                game, edition = tidy_title(game)
                 row = {
                     "told": True, "locked": True, "game": game, "shown": shown,
                     "pc5": pc5.group(1).rstrip(".") if pc5 else "", "edition": edition, "controller": "",
@@ -579,7 +579,7 @@ def store_label(owner: str, name: str) -> None:
             print(f"::warning::compatibility list: the '{label_name}' label couldn't be made ({error.code})")
 
 
-def tidy_title(title: str) -> tuple:
+def tidy_title(title: str, edition: str = "") -> tuple:
     """An automatic result's title as a game's name, and the build or version it names: PC5 sends the
     game folder's name when the program has no product name, and a folder named with dots or
     underscores for spaces reads "Aliens.Fireteam.Elite.2" or "BioGun.Build.16983839". Those become
@@ -589,13 +589,14 @@ def tidy_title(title: str) -> tuple:
         name = re.sub(r"(?<=[A-Za-z])\.(?=\d+\.\d)", " ", name)   # "Game.1.2.3": the version keeps its dots
         name = re.sub(r"[._](?!\d+(?:\.\d+)*$)|(?<=[A-Za-z])[._](?=\d+$)", " ", name)
         name = re.sub(r"\s+", " ", name).strip()
-    version = ""
     found = re.search(r"\s+(build[\s._-]*\d+)\s*$", name, re.I)
     if found and name[:found.start()].strip():
-        version = "Build " + re.sub(r"\D", "", found.group(1))
+        build = "Build " + re.sub(r"\D", "", found.group(1))
         name = name[:found.start()].strip()
-    name, version = name_and_version(name, version)
-    return name or title.strip(), version
+        if build.casefold() not in edition.casefold():
+            edition = ", ".join(part for part in (edition.strip(), build) if part)
+    name, edition = name_and_version(name, edition)
+    return name or title.strip(), edition
 
 
 def auto_results() -> dict:
