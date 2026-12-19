@@ -768,3 +768,4 @@ controller's speaker.
 | 489 | test13: Spelunky 2 (#995) and Death Stranding: start them | they reach their menus instead of looping or "System Memory OverRun!" | `wine-ps5: a reservation at … is above the console's address space …, placed at …` once |
 | 490 | test13: a game that saves often with many threads (a Unity or .NET game with its garbage collector) | no hang on a save or a load | none: no thread stuck in a small write, read or close |
 | 491 | test13: a game that closes before showing anything (#1000, #998) | as before | `wine: first-chance access violation 1: read of … at … (module+offset), thread …` lines, at most 16 |
+| 492 | test13: METAL GEAR SOLID V: THE PHANTOM PAIN (Steam copy) | it starts, no "Failed to load SteamAPI" | none from wintrust: no `CERT_E_UNTRUSTEDROOT` |
