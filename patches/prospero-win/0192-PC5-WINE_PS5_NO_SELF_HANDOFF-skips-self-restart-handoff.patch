@@ -16,7 +16,7 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/wine/patches/1060-ntdll-kernelbase-ps5-allow-opting-out-of-self-restart-handoff.patch
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,57 @@
 +From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 +From: prospero-win <prospero-win@invalid>
 +Date: Wed, 02 Dec 2026 20:45:00 +0100
@@ -44,7 +44,15 @@ index 0000000..1111111
 +diff --git a/dlls/kernelbase/process.c b/dlls/kernelbase/process.c
 +--- a/dlls/kernelbase/process.c
 ++++ b/dlls/kernelbase/process.c
-+@@ -686,6 +686,21 @@
++@@ -20,6 +20,7 @@
++ 
++ #include <stdarg.h>
++ #include <string.h>
+++#include <stdlib.h>
++ 
++ #include "ntstatus.h"
++ #include "windef.h"
++@@ -686,6 +687,21 @@
 +     /* A title on the PS5 can't start a second process: a tool done in this process instead */
 +     else if (status == STATUS_NOT_SUPPORTED && tool_run( app_name, tidy_cmdline, cur_dir, info ))
 +         status = STATUS_SUCCESS;
