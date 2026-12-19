@@ -4,6 +4,7 @@
 #include "pc5_cab.h"
 #include "pc5_i18n.h"
 #include "pc5_controls.h"
+#include "pc5_disc.h"
 #include "pc5_library.h"
 #include "pc5_gog.h"
 #include "pc5_pe.h"
@@ -2542,6 +2543,23 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
             }
             int harvested = pc5_prefix_dx9_cabs(root, prefix, started);
             if (harvested) say(game, "PC5 DirectX cabinets %s %d", harvested > 0 ? "extracted" : "failed", harvested > 0 ? harvested : 0);
+            /* A game's disc image as its CD drive, made ready under "Starting", and its registry
+             * file (pc5_disc.h, #815). */
+            {
+                char drive = 0, why[PC5_ERROR] = "";
+                int disc = pc5_disc_attach(root, prefix, &drive, why, sizeof(why));
+                if (disc > 0) say(game, "PC5 disc drive %c: discs=%s meta=%s", drive, getenv("PC5_DISC_COUNT"), getenv("PC5_DISC_META"));
+                game->disc_count = disc > 0 && getenv("PC5_DISC_COUNT") ? atoi(getenv("PC5_DISC_COUNT")) : 0;
+                else if (disc < 0) say(game, "PC5 disc problem: %s", why);
+                if (!pc5_game_folder(root, prefix, gog_dir, sizeof(gog_dir))) {
+                    const char *folder = strrchr(gog_dir, '/');
+                    if (!pc5_format(gog_windows, sizeof(gog_windows), "C:\\Games\\%s", folder ? folder + 1 : gog_dir)) {
+                        int reg = pc5_disc_registry(root, prefix, gog_dir, gog_windows, drive, why, sizeof(why));
+                        if (reg > 0) say(game, "PC5 registry file imported values=%d", reg);
+                        else if (reg < 0) say(game, "PC5 registry file problem: %s", why);
+                    }
+                }
+            }
         }
         int dx9 = pc5_prefix_dx9(root, prefix);
         if (dx9) say(game, "PC5 prefix DirectX files %s %d", dx9 > 0 ? "added" : "failed", dx9 > 0 ? dx9 : 0);
@@ -3035,9 +3053,34 @@ void pc5_game_output(Pc5GameSession *game, int pad, const Pc5PadOutput *output, 
     pc5_game_rumble(game, pad, (uint32_t)output->large * 257u, (uint32_t)output->small * 257u, large, small);
 }
 
+/* After another disc went in: the triggers pulse once for each number of the disc now in the
+ * drive, a fifth of a second each, then are as they were. */
+static void disc_pulse(Pc5GameSession *game, int pad, uint64_t now)
+{
+    enum { PULSE_MS = 200 };
+    if (game->disc_pulse_at && now - game->disc_pulse_at < PULSE_MS) return;
+    game->disc_pulse_at = now;
+    if (!game->disc_pulse_on && game->disc_pulses > 0) {
+        Pc5Trigger buzz = { .mode = PC5_TRIGGER_VIBRATION, .position = 0, .amplitude = 8, .frequency = 40 };
+        set_triggers(game, pad, &buzz, "disc");
+        game->disc_pulse_on = 1;
+        game->disc_pulses--;
+        return;
+    }
+    Pc5Trigger off = { .mode = PC5_TRIGGER_OFF };
+    set_triggers(game, pad, &off, "disc");
+    game->disc_pulse_on = 0;
+    if (game->disc_pulses > 0) return;
+    game->disc_pulse_at = 0;
+    if (game->game_triggers) set_trigger_pair(game, pad, &game->game_trigger[0], &game->game_trigger[1], "game");
+    else game->resistance = game->settings.triggers == PC5_TRIGGERS_RESISTANCE || game->settings.triggers == PC5_TRIGGERS_BOTH;
+    game->trigger_amplitude = 0;
+}
+
 void pc5_game_pad(Pc5GameSession *game, int pad, uint64_t now_ms, uint32_t screen)
 {
     if (pad < 0) return;
+    if (game->disc_pulses > 0 || game->disc_pulse_on) disc_pulse(game, pad, now_ms);
     if (game->resistance && !game->game_triggers) {
         /* Pushing back from a third of the way in, 2 (25 %) to 8 (100 %) firm. */
         Pc5Trigger both = { .mode = PC5_TRIGGER_FEEDBACK, .position = 3,
@@ -3270,7 +3313,35 @@ void pc5_game_hud(Pc5GameSession *game, int videoout, uint64_t frames, uint64_t 
 
 /* ---- the on-screen keyboard -------------------------------------------------------------- */
 
-enum { PAD_CREATE = 0x1u, PAD_TOUCHPAD = 0x100000u };
+enum { PAD_CREATE = 0x1u, PAD_L1 = 0x400u, PAD_R1 = 0x800u, PAD_TOUCHPAD = 0x100000u };
+
+/* A game with several discs: the touchpad held with R1 for a second puts the next disc in the
+ * drive, with L1 the one before (pc5_disc_switch). The buttons PC5 takes from the game. */
+static uint32_t disc_buttons(Pc5GameSession *game, uint32_t held)
+{
+    if (game->disc_count < 2) return 0;
+    int dir = !(held & PAD_TOUCHPAD) ? 0 : (held & PAD_R1) ? 1 : (held & PAD_L1) ? -1 : 0;
+    if (!dir) {
+        game->disc_held_at = 0;
+        game->disc_done = 0;
+        return 0;
+    }
+    uint64_t now = now_ms();
+    if (!game->disc_held_at || dir != game->disc_held_dir) {
+        game->disc_held_at = now ? now : 1;
+        game->disc_held_dir = dir;
+        game->disc_done = 0;
+    } else if (!game->disc_done && now - game->disc_held_at >= 1000) {
+        game->disc_done = 1;
+        int in = pc5_disc_switch(game->root, game->prefix, dir);
+        say(game, "PC5 disc %s: %d of %d in the drive", dir > 0 ? "next" : "before", in, game->disc_count);
+        if (in > 0) {
+            game->disc_pulses = in;
+            game->disc_pulse_at = 0;
+        }
+    }
+    return PAD_TOUCHPAD | (dir > 0 ? PAD_R1 : PAD_L1);
+}
 
 uint32_t pc5_game_keyboard(Pc5GameSession *game, uint32_t held, uint32_t pressed, uint32_t released,
                            unsigned fingers)
@@ -3281,6 +3352,7 @@ uint32_t pc5_game_keyboard(Pc5GameSession *game, uint32_t held, uint32_t pressed
     /* The Create button kept for the PS5's screenshots: the game never sees it (Back on an
      * Xbox controller, Create on a DualSense). Leaving a game is the touchpad and OPTIONS. */
     if (game->create_kept) hidden |= PAD_CREATE;
+    hidden |= disc_buttons(game, held);
     if (released & PAD_TOUCHPAD || !(held & PAD_TOUCHPAD)) game->keyboard_taken = 0;
 
     if (game->keyboard_open) {

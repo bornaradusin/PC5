@@ -135,6 +135,11 @@ typedef struct Pc5GameSession {
      * and the buttons PC5 took from the game for it. */
     int two_finger_key;           /* a two-finger click is mapped to a key: no on-screen keyboard */
     int create_kept;              /* the Create button is kept from the game (its Create button option) */
+    /* Its disc image's discs (pc5_disc.h): how many, and the touchpad held with R1 (the next)
+     * or L1 (the one before) since disc_held_at; then the triggers pulse once for each number
+     * of the disc now in the drive. */
+    int disc_count, disc_held_dir, disc_done, disc_pulses, disc_pulse_on;
+    uint64_t disc_held_at, disc_pulse_at;
     int keyboard_open;
     uint16_t keyboard_text[PC5_KEYBOARD_TEXT];
     uint32_t keyboard_length, keyboard_typed, keyboard_taken;

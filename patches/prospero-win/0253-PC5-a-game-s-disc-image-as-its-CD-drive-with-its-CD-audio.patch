@@ -1,0 +1,479 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 12:47:21 +0000
+Subject: [PATCH] PC5: a game's disc image as its CD drive, with its CD audio
+ (Wine patch 1116, test)
+
+PC5 (#815) gives a game its disc image as a CD drive: kernelbase reports
+the drive PC5_DISC_DRIVE as a CD-ROM with the disc's label, serial number
+and size, and mcicda answers that drive's requests from the table of
+contents and audio tracks PC5 made ready (PC5_DISC_META), so games that
+play their music from the CD hear it.
+---
+ ...se-mcicda-ps5-disc-image-as-cd-drive.patch | 454 ++++++++++++++++++
+ 1 file changed, 454 insertions(+)
+ create mode 100644 wine/patches/1116-kernelbase-mcicda-ps5-disc-image-as-cd-drive.patch
+
+diff --git a/wine/patches/1116-kernelbase-mcicda-ps5-disc-image-as-cd-drive.patch b/wine/patches/1116-kernelbase-mcicda-ps5-disc-image-as-cd-drive.patch
+new file mode 100644
+index 0000000..d34f4b6
+--- /dev/null
++++ b/wine/patches/1116-kernelbase-mcicda-ps5-disc-image-as-cd-drive.patch
+@@ -0,0 +1,454 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Sat, 19 Dec 2026 12:47:11 +0000
++Subject: [PATCH] kernelbase, mcicda: PS5: a game's disc image as its CD drive.
++
++PC5 (#815) makes a game's disc image ready before it starts: the disc's
++files in a folder given to the game as a drive (PC5_DISC_DRIVE, its
++letter), and beside them, in the folder PC5_DISC_META names, the label,
++serial number and size Windows would give the disc (label.txt, serial.txt,
++size.txt), its table of contents (toc.txt) and its audio tracks as CD
++audio (audio.raw). The console has no CD drive for mountmgr to find.
++
++- kernelbase: that drive is a CD-ROM (GetDriveTypeW), with the disc's
++  label, serial number and CDFS (GetVolumeInformationW), and full, with
++  the disc's size (GetDiskFreeSpaceW/ExW).
++- mcicda: opening that drive answers its requests from those files: the
++  table of contents, raw reads of its audio tracks (played through
++  DirectSound as from a real drive), the position, seek, stop, pause,
++  resume and eject. Games playing their music from the CD (Might and
++  Magic VI and VII) hear it.
++---
++ dlls/kernelbase/volume.c |  95 +++++++++++++++
++ dlls/mcicda/mcicda.c     | 250 ++++++++++++++++++++++++++++++++++++++-
++ 2 files changed, 343 insertions(+), 2 deletions(-)
++
++diff --git a/dlls/kernelbase/volume.c b/dlls/kernelbase/volume.c
++index d124d77..ccd4689 100644
++--- a/dlls/kernelbase/volume.c
+++++ b/dlls/kernelbase/volume.c
++@@ -25,6 +25,7 @@
++ #include <stdarg.h>
++ #include <stdlib.h>
++ #include <stdio.h>
+++#include <wctype.h>
++ 
++ #include "ntstatus.h"
++ #include "windef.h"
++@@ -137,6 +138,75 @@ static DWORD get_mountmgr_drive_type( LPCWSTR root )
++ }
++ 
++ 
+++
+++/* PS5: a game's disc image as its CD drive (PC5 #815). PC5 gives the game the drive
+++ * PC5_DISC_DRIVE (its letter), a folder of the disc's files, and keeps beside them, in the
+++ * folder PC5_DISC_META names, the label, serial number and size Windows would give the disc
+++ * (label.txt in UTF-8, serial.txt in hexadecimal, size.txt in bytes). The console has no CD
+++ * drive for mountmgr to find: the drive is one here, read-only and full, as a CD is. */
+++static BOOL pc5_disc_root( LPCWSTR root )
+++{
+++    WCHAR letter[4], cwd[MAX_PATH];
+++
+++    if (!GetEnvironmentVariableW( L"PC5_DISC_DRIVE", letter, ARRAY_SIZE(letter) )) return FALSE;
+++    if (!root)
+++    {
+++        if (!GetCurrentDirectoryW( ARRAY_SIZE(cwd), cwd )) return FALSE;
+++        root = cwd;
+++    }
+++    if (!root[0] || root[1] != ':' || towupper( root[0] ) != towupper( letter[0] )) return FALSE;
+++    return !root[2] || root[2] == '\\' || root[2] == '/';
+++}
+++
+++/* One of those files' text, without the line's end: its length, 0 when there is none. */
+++static DWORD pc5_disc_meta( const WCHAR *name, char *text, DWORD size )
+++{
+++    WCHAR path[1024];
+++    DWORD got = 0, n = GetEnvironmentVariableW( L"PC5_DISC_META", path, ARRAY_SIZE(path) );
+++    HANDLE file;
+++
+++    text[0] = 0;
+++    if (!n || n + lstrlenW( name ) + 2 >= ARRAY_SIZE(path)) return 0;
+++    lstrcatW( path, L"\\" );
+++    lstrcatW( path, name );
+++    file = CreateFileW( path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+++                        OPEN_EXISTING, 0, 0 );
+++    if (file == INVALID_HANDLE_VALUE) return 0;
+++    if (!ReadFile( file, text, size - 1, &got, NULL )) got = 0;
+++    CloseHandle( file );
+++    while (got && (text[got - 1] == '\n' || text[got - 1] == '\r')) got--;
+++    text[got] = 0;
+++    return got;
+++}
+++
+++static ULONGLONG pc5_disc_size(void)
+++{
+++    char text[32];
+++    ULONGLONG size = 0;
+++    const char *p;
+++    pc5_disc_meta( L"size.txt", text, sizeof(text) );
+++    for (p = text; *p >= '0' && *p <= '9'; p++) size = size * 10 + (*p - '0');
+++    return (size + 2047) / 2048 * 2048;
+++}
+++
+++static BOOL pc5_disc_volume( LPWSTR label, DWORD label_len, DWORD *serial, DWORD *filename_len, DWORD *flags,
+++                             LPWSTR fsname, DWORD fsname_len )
+++{
+++    char text[256];
+++    DWORD number;
+++
+++    if (!pc5_disc_meta( L"serial.txt", text, sizeof(text) )) return FALSE;
+++    number = strtoul( text, NULL, 16 );
+++    if (serial) *serial = number;
+++    pc5_disc_meta( L"label.txt", text, sizeof(text) );
+++    if (label && label_len && !MultiByteToWideChar( CP_UTF8, 0, text, -1, label, label_len )) label[0] = 0;
+++    if (filename_len) *filename_len = 110;   /* CDFS's, with Joliet names */
+++    if (flags) *flags = FILE_CASE_SENSITIVE_SEARCH | FILE_UNICODE_ON_DISK | FILE_READ_ONLY_VOLUME;
+++    if (fsname && fsname_len) lstrcpynW( fsname, L"CDFS", fsname_len );
+++    TRACE( "PC5 disc: label %s serial %08lx\n", debugstr_a(text), number );
+++    return TRUE;
+++}
+++
++ /***********************************************************************
++  *           GetVolumeInformationW   (kernelbase.@)
++  */
++@@ -152,6 +222,8 @@ BOOL WINAPI DECLSPEC_HOTPATCH GetVolumeInformationW( LPCWSTR root, LPWSTR label,
++     unsigned int i;
++     BOOL ret = FALSE;
++ 
+++    if (pc5_disc_root( root ) && pc5_disc_volume( label, label_len, serial, filename_len, flags, fsname, fsname_len ))
+++        return TRUE;
++     if (!root) root = L"\\";
++     if (!RtlDosPathNameToNtPathName_U( root, &nt_name, NULL, NULL ))
++     {
++@@ -590,6 +662,11 @@ UINT WINAPI DECLSPEC_HOTPATCH GetDriveTypeW( LPCWSTR root )
++     HANDLE handle;
++     UINT ret;
++ 
+++    if (pc5_disc_root( root ))
+++    {
+++        TRACE( "%s -> the PC5 disc's drive, a CD-ROM\n", debugstr_w(root) );
+++        return DRIVE_CDROM;
+++    }
++     if (!open_device_root( root, &handle ))
++     {
++         /* CD ROM devices do not necessarily have a volume, but a drive type */
++@@ -655,6 +732,14 @@ BOOL WINAPI DECLSPEC_HOTPATCH GetDiskFreeSpaceExW( LPCWSTR root, PULARGE_INTEGER
++ 
++     TRACE( "%s,%p,%p,%p\n", debugstr_w(root), avail, total, totalfree );
++ 
+++    if (pc5_disc_root( root ))
+++    {
+++        /* a CD is full */
+++        if (total) total->QuadPart = pc5_disc_size();
+++        if (totalfree) totalfree->QuadPart = 0;
+++        if (avail) avail->QuadPart = 0;
+++        return TRUE;
+++    }
++     if (!open_device_root( root, &handle )) return FALSE;
++ 
++     status = NtQueryVolumeInformationFile( handle, &io, &info, sizeof(info), FileFsSizeInformation );
++@@ -706,6 +791,16 @@ BOOL WINAPI DECLSPEC_HOTPATCH GetDiskFreeSpaceW( LPCWSTR root, LPDWORD cluster_s
++      * folder resolves to, which for a game on a USB drive is Z:, the console's
++      * root, where the free space is next to nothing (Icewind Dale II's "Not
++      * enough hard drive space to continue", PC5 #746). */
+++    if (pc5_disc_root( root ))
+++    {
+++        /* the PC5 disc's drive: full, 2048-byte sectors */
+++        ULONGLONG size = pc5_disc_size();
+++        if (cluster_sectors) *cluster_sectors = 1;
+++        if (sector_bytes) *sector_bytes = 2048;
+++        if (free_clusters) *free_clusters = 0;
+++        if (total_clusters) *total_clusters = (DWORD)min( size / 2048, 0xffffffff );
+++        return TRUE;
+++    }
++     if (GetEnvironmentVariableW( L"PC5_DISK_FREE_2GB", NULL, 0 ))
++     {
++         if (cluster_sectors) *cluster_sectors = 8;
++diff --git a/dlls/mcicda/mcicda.c b/dlls/mcicda/mcicda.c
++index 1a6ef4d..4bd4f80 100644
++--- a/dlls/mcicda/mcicda.c
+++++ b/dlls/mcicda/mcicda.c
++@@ -23,6 +23,7 @@
++ #include <stdarg.h>
++ #include <stdio.h>
++ #include <string.h>
+++#include <wctype.h>
++ 
++ #include "windef.h"
++ #include "winbase.h"
++@@ -76,10 +77,251 @@ typedef struct {
++ typedef HRESULT(WINAPI*LPDIRECTSOUNDCREATE)(LPCGUID,LPDIRECTSOUND*,LPUNKNOWN);
++ static LPDIRECTSOUNDCREATE pDirectSoundCreate;
++ 
+++/* PS5: a game's disc image as its CD drive (PC5 #815). PC5 makes the image ready before the
+++ * game starts: its table of contents (toc.txt: "first N", "last N", "leadout SECTOR" and a
+++ * line "track N audio|data START LENGTH AT" for each, its sectors counted from track 1's start,
+++ * AT where an audio track's sectors are in audio.raw) and its audio tracks as CD audio
+++ * (audio.raw, 2352 bytes a sector), in the folder PC5_DISC_META names, and gives the game the
+++ * drive PC5_DISC_DRIVE. There is no CD device on the console: the drive's requests are answered
+++ * here from those files, and its audio plays through DirectSound as from a real drive's raw
+++ * reads. */
+++struct pc5_track { int number; BOOL audio; DWORD start, length, at; };
+++struct pc5_toc { int first, last, count; DWORD leadout; struct pc5_track track[99]; };
+++struct pc5_open { HANDLE handle; WINE_MCICDAUDIO *wmcda; DWORD position; BOOL playing; };
+++static struct pc5_open pc5_opens[16];
+++
+++static BOOL pc5_disc_drive(WCHAR drive)
+++{
+++    WCHAR letter[4];
+++    return drive && GetEnvironmentVariableW(L"PC5_DISC_DRIVE", letter, ARRAY_SIZE(letter)) &&
+++           towupper(letter[0]) == towupper(drive);
+++}
+++
+++/* size bytes of a file of the disc's, from at: how many were read. */
+++static DWORD pc5_disc_read(const WCHAR *name, ULONGLONG at, void *buffer, DWORD size)
+++{
+++    WCHAR path[1024];
+++    LARGE_INTEGER pos;
+++    DWORD got = 0, n = GetEnvironmentVariableW(L"PC5_DISC_META", path, ARRAY_SIZE(path));
+++    HANDLE file;
+++
+++    if (!n || n + lstrlenW(name) + 2 >= ARRAY_SIZE(path)) return 0;
+++    lstrcatW(path, L"\\");
+++    lstrcatW(path, name);
+++    file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+++                       OPEN_EXISTING, 0, 0);
+++    if (file == INVALID_HANDLE_VALUE) return 0;
+++    pos.QuadPart = at;
+++    if (SetFilePointerEx(file, pos, NULL, FILE_BEGIN) && !ReadFile(file, buffer, size, &got, NULL)) got = 0;
+++    CloseHandle(file);
+++    return got;
+++}
+++
+++/* The disc in the drive now (another may have gone in since the last time). */
+++static BOOL pc5_disc_toc(struct pc5_toc *toc)
+++{
+++    char text[8192], *line, *next;
+++    DWORD got = pc5_disc_read(L"toc.txt", 0, text, sizeof(text) - 1);
+++
+++    memset(toc, 0, sizeof(*toc));
+++    text[got] = 0;
+++    for (line = text; line && *line; line = next)
+++    {
+++        char kind[8];
+++        struct pc5_track *t = &toc->track[toc->count];
+++        if ((next = strchr(line, '\n'))) *next++ = 0;
+++        if (sscanf(line, "first %d", &toc->first) == 1 || sscanf(line, "last %d", &toc->last) == 1 ||
+++            sscanf(line, "leadout %lu", &toc->leadout) == 1)
+++            continue;
+++        if (toc->count < ARRAY_SIZE(toc->track) &&
+++            sscanf(line, "track %d %7s %lu %lu %lu", &t->number, kind, &t->start, &t->length, &t->at) == 5)
+++        {
+++            t->audio = !strcmp(kind, "audio");
+++            toc->count++;
+++        }
+++    }
+++    if (!toc->count) WARN("PC5 disc: no table of contents\n");
+++    return toc->count > 0;
+++}
+++
+++static void pc5_msf(DWORD frame, UCHAR address[4])
+++{
+++    address[0] = 0;
+++    address[1] = frame / CDFRAMES_PERMIN;
+++    address[2] = (frame / CDFRAMES_PERSEC) % 60;
+++    address[3] = frame % CDFRAMES_PERSEC;
+++}
+++
+++static struct pc5_open *pc5_disc_find(HANDLE handle)
+++{
+++    unsigned int i;
+++    if (!handle || handle == INVALID_HANDLE_VALUE) return NULL;
+++    for (i = 0; i < ARRAY_SIZE(pc5_opens); i++)
+++        if (pc5_opens[i].handle == handle) return &pc5_opens[i];
+++    return NULL;
+++}
+++
+++/* A handle for the drive: an event's, known by this table. */
+++static HANDLE pc5_disc_open(WINE_MCICDAUDIO *wmcda)
+++{
+++    unsigned int i;
+++    struct pc5_toc toc;
+++    for (i = 0; i < ARRAY_SIZE(pc5_opens); i++)
+++    {
+++        if (pc5_opens[i].handle) continue;
+++        pc5_opens[i].handle = CreateEventW(NULL, TRUE, FALSE, NULL);
+++        if (!pc5_opens[i].handle) return INVALID_HANDLE_VALUE;
+++        pc5_opens[i].wmcda = wmcda;
+++        pc5_opens[i].playing = FALSE;
+++        pc5_opens[i].position = pc5_disc_toc(&toc) ? toc.track[0].start + 150 : 150;
+++        TRACE("PC5 disc: the drive opened, %d tracks\n", toc.count);
+++        return pc5_opens[i].handle;
+++    }
+++    return INVALID_HANDLE_VALUE;
+++}
+++
+++static void pc5_disc_close(HANDLE handle)
+++{
+++    struct pc5_open *open = pc5_disc_find(handle);
+++    if (open) memset(open, 0, sizeof(*open));
+++}
+++
+++/* Where it plays now, an absolute frame: what DirectSound has of the frames read for it is
+++ * still to come, about two fragments' worth. */
+++static DWORD pc5_disc_position(struct pc5_open *open, const struct pc5_toc *toc)
+++{
+++    WINE_MCICDAUDIO *wmcda = open->wmcda;
+++    DWORD first = toc->track[0].start + 150, ahead = 2 * (CDDA_FRAG_SIZE / RAW_SECTOR_SIZE);
+++
+++    if (wmcda && (wmcda->hThread || open->playing))
+++    {
+++        DWORD at = wmcda->start > ahead ? wmcda->start - ahead : 0;
+++        open->position = at + first;
+++        open->playing = wmcda->hThread != 0;
+++    }
+++    return open->position;
+++}
+++
+++/* The drive's request answered from the disc's files: TRUE when it was the PC5 drive's. */
+++static BOOL pc5_disc_io(HANDLE dev, DWORD code, void *in, DWORD insize, void *out, DWORD outsize,
+++                        DWORD *retsize, BOOL *ret)
+++{
+++    struct pc5_open *open = pc5_disc_find(dev);
+++    struct pc5_toc toc;
+++    int i;
+++
+++    if (!open) return FALSE;
+++    *retsize = 0;
+++    *ret = FALSE;
+++    if (!pc5_disc_toc(&toc))
+++    {
+++        SetLastError(ERROR_NOT_READY);
+++        return TRUE;
+++    }
+++    switch (code)
+++    {
+++    case IOCTL_CDROM_READ_TOC:
+++    {
+++        CDROM_TOC *t = out;
+++        DWORD size = sizeof(CDROM_TOC) - sizeof(t->TrackData) + (toc.count + 1) * sizeof(TRACK_DATA);
+++        if (!out || outsize < size) { SetLastError(ERROR_INSUFFICIENT_BUFFER); break; }
+++        memset(t, 0, size);
+++        t->Length[0] = (size - 2) >> 8;
+++        t->Length[1] = (size - 2) & 0xff;
+++        t->FirstTrack = toc.first;
+++        t->LastTrack = toc.last;
+++        for (i = 0; i <= toc.count; i++)
+++        {
+++            TRACK_DATA *d = &t->TrackData[i];
+++            d->Adr = 1;
+++            d->Control = i < toc.count && !toc.track[i].audio ? 4 : 0;
+++            d->TrackNumber = i < toc.count ? toc.track[i].number : 0xaa;
+++            pc5_msf((i < toc.count ? toc.track[i].start : toc.leadout) + 150, d->Address);
+++        }
+++        *retsize = size;
+++        *ret = TRUE;
+++        break;
+++    }
+++    case IOCTL_CDROM_RAW_READ:
+++    {
+++        const RAW_READ_INFO *info = in;
+++        BYTE *buffer = out;
+++        DWORD lba, n, count;
+++        if (!info || insize < sizeof(*info) || !out) { SetLastError(ERROR_INVALID_PARAMETER); break; }
+++        lba = (DWORD)(info->DiskOffset.QuadPart >> 11) + toc.track[0].start;
+++        count = min(info->SectorCount, outsize / RAW_SECTOR_SIZE);
+++        for (n = 0; n < count; n++, lba++)
+++        {
+++            BYTE *sector = buffer + n * RAW_SECTOR_SIZE;
+++            DWORD got = 0;
+++            for (i = 0; i < toc.count; i++)
+++                if (toc.track[i].audio && lba >= toc.track[i].start && lba < toc.track[i].start + toc.track[i].length)
+++                {
+++                    got = pc5_disc_read(L"audio.raw", (ULONGLONG)(toc.track[i].at + lba - toc.track[i].start) *
+++                                        RAW_SECTOR_SIZE, sector, RAW_SECTOR_SIZE);
+++                    break;
+++                }
+++            if (got < RAW_SECTOR_SIZE) memset(sector + got, 0, RAW_SECTOR_SIZE - got);
+++        }
+++        *retsize = count * RAW_SECTOR_SIZE;
+++        *ret = TRUE;
+++        break;
+++    }
+++    case IOCTL_CDROM_READ_Q_CHANNEL:
+++    {
+++        SUB_Q_CURRENT_POSITION *q = out;
+++        DWORD frame = pc5_disc_position(open, &toc);
+++        int at = 0;
+++        if (!out || outsize < sizeof(*q)) { SetLastError(ERROR_INSUFFICIENT_BUFFER); break; }
+++        memset(q, 0, sizeof(*q));
+++        for (i = 0; i < toc.count; i++)
+++            if (frame >= toc.track[i].start + 150) at = i;
+++        q->Header.AudioStatus = open->playing ? AUDIO_STATUS_IN_PROGRESS : AUDIO_STATUS_NO_STATUS;
+++        q->Header.DataLength[1] = sizeof(*q) - sizeof(q->Header);
+++        q->FormatCode = IOCTL_CDROM_CURRENT_POSITION;
+++        q->ADR = 1;
+++        q->Control = toc.track[at].audio ? 0 : 4;
+++        q->TrackNumber = toc.track[at].number;
+++        q->IndexNumber = 1;
+++        pc5_msf(frame, q->AbsoluteAddress);
+++        pc5_msf(frame - (toc.track[at].start + 150), q->TrackRelativeAddress);
+++        *retsize = sizeof(*q);
+++        *ret = TRUE;
+++        break;
+++    }
+++    case IOCTL_CDROM_SEEK_AUDIO_MSF:
+++    {
+++        const CDROM_SEEK_AUDIO_MSF *seek = in;
+++        if (seek && insize >= sizeof(*seek)) open->position = seek->M * CDFRAMES_PERMIN + seek->S * CDFRAMES_PERSEC + seek->F;
+++        *ret = TRUE;
+++        break;
+++    }
+++    case IOCTL_CDROM_PLAY_AUDIO_MSF:
+++        /* only without DirectSound, which plays the raw reads: nothing to hear */
+++        WARN("PC5 disc: played without DirectSound\n");
+++        *ret = TRUE;
+++        break;
+++    case IOCTL_CDROM_STOP_AUDIO:
+++    case IOCTL_CDROM_PAUSE_AUDIO:
+++    case IOCTL_CDROM_RESUME_AUDIO:
+++    case IOCTL_STORAGE_EJECT_MEDIA:
+++    case IOCTL_STORAGE_LOAD_MEDIA:
+++        *ret = TRUE;
+++        break;
+++    default:
+++        SetLastError(ERROR_NOT_SUPPORTED);
+++        break;
+++    }
+++    return TRUE;
+++}
+++
++ static BOOL device_io(HANDLE dev, DWORD code, void *inbuffer, DWORD insize, void *outbuffer, DWORD outsize, DWORD *retsize, OVERLAPPED *overlapped)
++ {
++     const char *str;
++-    BOOL ret = DeviceIoControl(dev, code, inbuffer, insize, outbuffer, outsize, retsize, overlapped);
+++    BOOL ret;
+++
+++    if (!pc5_disc_io(dev, code, inbuffer, insize, outbuffer, outsize, retsize, &ret))
+++        ret = DeviceIoControl(dev, code, inbuffer, insize, outbuffer, outsize, retsize, overlapped);
++ 
++ #define XX(x) case (x): str = #x; break
++     switch (code)
++@@ -507,7 +749,10 @@ static DWORD MCICDA_Open(UINT wDevID, DWORD dwFlags, LPMCI_OPEN_PARMSW lpOpenPar
++ 
++     /* now, open the handle */
++     root[0] = root[1] = '\\'; root[2] = '.'; root[3] = '\\'; root[4] = drive; root[5] = ':'; root[6] = '\0';
++-    wmcda->handle = CreateFileW(root, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, 0);
+++    if (pc5_disc_drive(drive))
+++        wmcda->handle = pc5_disc_open(wmcda);
+++    else
+++        wmcda->handle = CreateFileW(root, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, 0);
++     if (wmcda->handle == INVALID_HANDLE_VALUE)
++     {
++         ret = MCIERR_MUST_USE_SHAREABLE;
++@@ -539,6 +784,7 @@ static DWORD MCICDA_Close(UINT wDevID, DWORD dwParam, LPMCI_GENERIC_PARMS lpParm
++     MCICDA_Stop(wDevID, MCI_WAIT, NULL);
++ 
++     if (--wmcda->nUseCount == 0) {
+++	pc5_disc_close(wmcda->handle);
++ 	CloseHandle(wmcda->handle);
++     }
++     if ((dwParam & MCI_NOTIFY) && lpParms)
++-- 
++2.56.1.windows.1
++
+-- 
+2.56.1.windows.1
+

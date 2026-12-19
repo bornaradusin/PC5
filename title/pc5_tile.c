@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: a home screen tile that is an app of its own (pc5_tile.h). */
 #include "pc5_tile.h"
+#include "pc5_disc.h"
 #include "pc5_controls.h"
 #include "pc5_msi.h"
 #include "pc5_steam.h"
@@ -19,7 +20,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-enum { STAGE_RECOVER, STAGE_FIND, STAGE_RUNTIME, STAGE_PROFILE, STAGE_READY };
+enum { STAGE_RECOVER, STAGE_FIND, STAGE_RUNTIME, STAGE_DISC, STAGE_PROFILE, STAGE_READY };
 
 /* A profile id as prospero-win takes one: a lower-case letter or digit, then
  * those, '-' and '_'. */
@@ -648,7 +649,7 @@ static int find(Pc5TilePrep *prep)
     }
     pc5_free(library);
     /* A .NET game started the first time: Wine Mono's runtime is copied to the console first. */
-    prep->stage = STAGE_PROFILE;
+    prep->stage = STAGE_DISC;
     if (prep->pc5 && prep->app[0] && !pc5_game_program(prep->root, prep->id, program, sizeof(program))) {
         begun = pc5_runtime_begin(&prep->runtime, prep->root, prep->app, program);
         if (begun < 0) return fail(prep, prep->runtime.error);
@@ -683,8 +684,32 @@ int pc5_tile_prepare_step(Pc5TilePrep *prep, int budget_ms)
             if (!step) return 0;
             pc5_runtime_end(&prep->runtime);
             prep->copying = 0;
+            prep->stage = STAGE_DISC;
+            break;
+        case STAGE_DISC: {
+            /* Its disc image made ready the first time, as from the library (pc5_disc.h). */
+            char game_dir[PC5_PATH];
+            if (!prep->disc) {
+                if (pc5_game_folder(prep->root, prep->id, game_dir, sizeof(game_dir))) {
+                    prep->stage = STAGE_PROFILE;
+                    break;
+                }
+                prep->disc = pc5_alloc(sizeof(*prep->disc));
+                if (!prep->disc) return fail(prep, N_("PC5 ran out of memory."));
+                int begun = pc5_disc_begin(prep->disc, prep->root, prep->id, game_dir);
+                if (begun < 0) return fail(prep, prep->disc->error);
+                if (!begun) {
+                    prep->stage = STAGE_PROFILE;
+                    break;
+                }
+            }
+            step = pc5_disc_step(prep->disc, budget_ms);
+            if (step < 0) return fail(prep, prep->disc->error);
+            if (!step) return 0;
+            pc5_disc_end(prep->disc);
             prep->stage = STAGE_PROFILE;
             break;
+        }
         case STAGE_PROFILE: {
             char error[PC5_ERROR] = "", path[PC5_PATH], game_dir[PC5_PATH], program[PC5_PATH];
             /* What PC5 does before a game starts from its library, from a tile too: PhysX
@@ -729,4 +754,9 @@ void pc5_tile_prepare_end(Pc5TilePrep *prep)
 {
     pc5_remove_end(&prep->remove);
     pc5_runtime_end(&prep->runtime);
+    if (prep->disc) {
+        pc5_disc_end(prep->disc);
+        pc5_free(prep->disc);
+        prep->disc = NULL;
+    }
 }

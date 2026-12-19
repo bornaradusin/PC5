@@ -43,6 +43,7 @@ typedef struct Pc5TilePrep {
     int copying;                 /* .NET's runtime is being copied (runtime has the counts) */
     Pc5Remove remove;
     Pc5Runtime runtime;
+    struct Pc5DiscJob *disc;     /* its disc image made ready, the first time (pc5_disc.h) */
     char error[PC5_ERROR];
 } Pc5TilePrep;
 

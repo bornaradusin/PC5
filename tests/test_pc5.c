@@ -46,6 +46,7 @@ void pc5_web_host_init(void);   /* the same */
 #include "pc5_identity.h"
 #include "pc5_inno.h"
 #include "pc5_zip.h"
+#include "pc5_disc.h"
 
 #include "pw_game_profile.h"
 #include "pw_wine_library.h"
@@ -12549,6 +12550,259 @@ static void test_epic(void)
 }
 
 
+/* ---- a game's disc image as its CD drive (pc5_disc.h, #815) --------------------------- */
+
+static void disc_put16(uint8_t *p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v; }
+static void disc_put32(uint8_t *p, uint32_t v)
+{
+    for (int i = 0; i < 4; i++) p[i] = p[7 - i] = (uint8_t)(v >> (8 * i));
+}
+
+/* A directory record: name (ISO 9660's), extent, size, a folder or not. */
+static size_t disc_record(uint8_t *at, const char *name, size_t name_len, uint32_t extent, uint32_t size, int dir)
+{
+    size_t len = 33 + name_len + ((33 + name_len) & 1);
+    memset(at, 0, len);
+    at[0] = (uint8_t)len;
+    disc_put32(at + 2, extent);
+    disc_put32(at + 10, size);
+    at[25] = dir ? 2 : 0;
+    disc_put16(at + 28, 1);
+    at[32] = (uint8_t)name_len;
+    memcpy(at + 33, name, name_len);
+    return len;
+}
+
+/* A small ISO 9660 image, 24 sectors of 2048 bytes: README.TXT, and DATA/FILE.BIN of 3000 bytes. */
+static void disc_iso(uint8_t image[24 * 2048])
+{
+    memset(image, 0, 24 * 2048);
+    uint8_t *pvd = image + 16 * 2048, *end = image + 17 * 2048, *root = image + 18 * 2048, *data = image + 20 * 2048;
+    pvd[0] = 1;
+    memcpy(pvd + 1, "CD001", 5);
+    pvd[6] = 1;
+    memset(pvd + 8, ' ', 64);
+    memcpy(pvd + 40, "MM6_CD", 6);
+    disc_put32(pvd + 80, 24);
+    disc_record(pvd + 156, "\0", 1, 18, 2048, 1);
+    end[0] = 0xff;
+    memcpy(end + 1, "CD001", 5);
+    end[6] = 1;
+    size_t at = 0;
+    at += disc_record(root + at, "\0", 1, 18, 2048, 1);
+    at += disc_record(root + at, "\1", 1, 18, 2048, 1);
+    at += disc_record(root + at, "DATA", 4, 20, 2048, 1);
+    at += disc_record(root + at, "README.TXT;1", 12, 19, 11, 0);
+    memcpy(image + 19 * 2048, "Hello disc\n", 11);
+    at = 0;
+    at += disc_record(data + at, "\0", 1, 20, 2048, 1);
+    at += disc_record(data + at, "\1", 1, 18, 2048, 1);
+    at += disc_record(data + at, "FILE.BIN;1", 10, 21, 3000, 0);
+    for (int i = 0; i < 3000; i++) image[21 * 2048 + i] = (uint8_t)(i * 7);
+}
+
+static void disc_write(const char *file, const void *data, size_t size)
+{
+    char dir[PC5_PATH];
+    pc5_copy(dir, sizeof(dir), file);
+    *strrchr(dir, '/') = 0;
+    pc5_mkdirs(dir);
+    if (pc5_write_file(file, data, size)) { fprintf(stderr, "can't write %s\n", file); exit(2); }
+}
+
+static void test_disc(void)
+{
+    char root[PC5_PATH], game[PC5_PATH], file[PC5_PATH], slot[PC5_PATH], links[PC5_PATH];
+    uint8_t *iso = malloc(24 * 2048);
+    path(root, sizeof(root), "%s/disc", work);
+    path(game, sizeof(game), "%s/prefixes/mm6/drive_c/Games/Might and Magic VI", root);
+    pc5_mkdirs(game);
+    disc_iso(iso);
+
+    /* An .iso: its label and serial as Windows makes them. */
+    path(file, sizeof(file), "%s/MM6.iso", game);
+    disc_write(file, iso, 24 * 2048);
+    char label[64];
+    uint32_t serial = 0;
+    CHECK(!pc5_disc_volume(iso + 16 * 2048, 2, label, sizeof(label), &serial) && !strcmp(label, "MM6_CD") && serial,
+          "the label: %s %08x", label, (unsigned)serial);
+    Pc5Disc *disc = calloc(1, sizeof(*disc));
+    CHECK(!pc5_disc_open(disc, file) && disc->track_count == 1 && disc->tracks[0].mode == PC5_TRACK_MODE1_2048 &&
+          disc->leadout == 24, "an .iso: one data track (%s)", disc->error);
+    uint8_t sector[2352];
+    CHECK(!pc5_disc_read_data(disc, &disc->tracks[0], 19, sector) && !memcmp(sector, "Hello disc", 10), "its sectors");
+    pc5_disc_close(disc);
+
+    /* A .cue: the data track as whole sectors in a .bin with an audio track after it (a pregap
+     * in the file, its index 1 two seconds in), and a .wav track at 22050 Hz, mono. */
+    size_t data_frames = 24, audio_frames = 300, bin_size = (data_frames + audio_frames) * 2352;
+    uint8_t *bin = calloc(1, bin_size);
+    for (size_t i = 0; i < data_frames; i++) {
+        uint8_t *raw = bin + i * 2352;
+        memset(raw + 1, 0xff, 10);
+        raw[15] = 1;
+        memcpy(raw + 16, iso + i * 2048, 2048);
+    }
+    for (size_t i = 0; i < audio_frames * 2352; i++) bin[data_frames * 2352 + i] = (uint8_t)(i % 251);
+    path(file, sizeof(file), "%s/cd/Game.bin", game);
+    disc_write(file, bin, bin_size);
+    uint32_t wav_samples = 22050;   /* a second */
+    size_t wav_size = 44 + wav_samples * 2;
+    uint8_t *wav = calloc(1, wav_size);
+    memcpy(wav, "RIFF", 4);
+    uint32_t v = (uint32_t)wav_size - 8;
+    memcpy(wav + 4, &v, 4);
+    memcpy(wav + 8, "WAVEfmt ", 8);
+    v = 16;
+    memcpy(wav + 16, &v, 4);
+    wav[20] = 1;
+    wav[22] = 1;
+    v = 22050;
+    memcpy(wav + 24, &v, 4);
+    v = 44100;
+    memcpy(wav + 28, &v, 4);
+    wav[32] = 2;
+    wav[34] = 16;
+    memcpy(wav + 36, "data", 4);
+    v = wav_samples * 2;
+    memcpy(wav + 40, &v, 4);
+    for (uint32_t i = 0; i < wav_samples; i++) {
+        int16_t sample = 1000;
+        memcpy(wav + 44 + 2 * i, &sample, 2);
+    }
+    path(file, sizeof(file), "%s/cd/track03.WAV", game);
+    disc_write(file, wav, wav_size);
+    path(file, sizeof(file), "%s/cd/Game.cue", game);
+    write_text(file, "FILE \"Game.bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n"
+                     "  TRACK 02 AUDIO\r\n    INDEX 00 00:00:24\r\n    INDEX 01 00:02:24\r\n"
+                     "FILE \"track03.wav\" WAVE\r\n  TRACK 03 AUDIO\r\n    PREGAP 00:02:00\r\n    INDEX 01 00:00:00\r\n");
+    memset(disc, 0, sizeof(*disc));
+    int opened = !pc5_disc_open(disc, file);
+    CHECK(opened && disc->track_count == 3, "a .cue: three tracks (%s)", disc->error);
+    if (opened && disc->track_count == 3) {
+        CHECK(disc->tracks[0].start == 0 && disc->tracks[0].length == 174, "track 1: %u %u", (unsigned)disc->tracks[0].start,
+              (unsigned)disc->tracks[0].length);
+        /* track 2 until track 3's index 1: its pregap, not in the file, silence at its end */
+        CHECK(disc->tracks[1].start == 174 && disc->tracks[1].length == 300 && disc->tracks[1].offset == 174 * 2352,
+              "track 2 from its index 1: %u %u", (unsigned)disc->tracks[1].start, (unsigned)disc->tracks[1].length);
+        CHECK(disc->tracks[2].start == 324 + 150 && disc->tracks[2].length == 75 && disc->leadout == 549,
+              "track 3 after its pregap: %u %u %u", (unsigned)disc->tracks[2].start, (unsigned)disc->tracks[2].length,
+              (unsigned)disc->leadout);
+        CHECK(!pc5_disc_read_data(disc, &disc->tracks[0], 19, sector) && !memcmp(sector, "Hello disc", 10),
+              "the data track's user data from its whole sectors");
+    }
+    pc5_disc_close(disc);
+
+    /* Listed: the .cue, not the files it names; the .iso; the .reg files apart. */
+    path(file, sizeof(file), "%s/Settings.reg", game);
+    write_text(file, "REGEDIT4\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\New World Computing\\Might and Magic VI\\1.0]\r\n"
+                     "\"AppPath\"=\"C:\\\\Program Files\\\\MM6\"\r\n\"CDDrive\"=\"E:\\\\\"\r\n\"Music\"=dword:00000001\r\n"
+                     "\"Movies\"=\"E:\\\\ANIMS\"\r\n\"Bin\"=hex:01,02,\\\r\n  03\r\n\r\n"
+                     "[HKEY_CURRENT_USER\\Software\\New World Computing\\Might and Magic VI]\r\n\"Window\"=\"Fen\xc3\xaatre\"\r\n");
+    char (*names)[PC5_PATH] = calloc(PC5_DISC_IMAGES, PC5_PATH);
+    int count = pc5_disc_list(game, 0, names, PC5_DISC_IMAGES);
+    CHECK(count == 2 && !strcmp(names[0], "cd/Game.cue") && !strcmp(names[1], "MM6.iso"), "the images: %d %s %s", count,
+          names[0], names[1]);
+    count = pc5_disc_list(game, 1, names, PC5_DISC_IMAGES);
+    CHECK(count == 1 && !strcmp(names[0], "Settings.reg"), "the registry files: %d", count);
+
+    /* Two discs in an .m3u, made ready before it starts. */
+    path(file, sizeof(file), "%s/Game.m3u", game);
+    write_text(file, "# Might and Magic\nMM6.iso\ncd/Game.cue\n");
+    Pc5DiscChoice choice = { "Game.m3u", "Settings.reg" };
+    CHECK(!pc5_disc_choice_save(root, "mm6", &choice), "the choice saved");
+    memset(&choice, 0, sizeof(choice));
+    pc5_disc_choice_load(root, "mm6", &choice);
+    CHECK(!strcmp(choice.image, "Game.m3u") && !strcmp(choice.registry, "Settings.reg"), "and read back");
+    Pc5DiscJob *job = calloc(1, sizeof(*job));
+    int begun = pc5_disc_begin(job, root, "mm6", game), step = 0, steps = 0;
+    CHECK(begun == 1 && job->disc_count == 2, "two discs to make ready: %d (%s)", begun, job->error);
+    while (begun == 1 && !step && steps++ < 10000) step = pc5_disc_step(job, 5);
+    CHECK(step == 1, "made ready: %d (%s)", step, job->error);
+    pc5_disc_end(job);
+    path(file, sizeof(file), "%s/prefixes/mm6/pc5/disc/slot1/data/README.TXT", root);
+    CHECK(file_is(file, "Hello disc\n"), "disc 1's files");
+    path(file, sizeof(file), "%s/prefixes/mm6/pc5/disc/slot2/data/DATA/FILE.BIN", root);
+    Pc5Buf got = { 0 };
+    CHECK(!pc5_read_file(file, &got, 1u << 20) && got.len == 3000 && !memcmp(got.data, iso + 21 * 2048, 3000),
+          "disc 2's files, in their folders");
+    pc5_buf_free(&got);
+    path(file, sizeof(file), "%s/prefixes/mm6/pc5/disc/slot2/audio.raw", root);
+    CHECK(!pc5_read_file(file, &got, 8u << 20) && got.len == (300 + 75) * 2352 &&
+          !memcmp(got.data, bin + 174 * 2352, 150 * 2352), "its audio tracks as CD audio: %zu", got.len);
+    if (got.len == (300 + 75) * 2352) {
+        int16_t sample;
+        uint8_t silence[2352] = { 0 };
+        CHECK(!memcmp(got.data + 299 * 2352, silence, 2352), "the pregap silent");
+        memcpy(&sample, got.data + 300 * 2352 + 4000, 2);
+        CHECK(sample == 1000, "the .wav's at 44.1 kHz, stereo: %d", sample);
+        memcpy(&sample, got.data + 300 * 2352 + 4002, 2);
+        CHECK(sample == 1000, "both sides: %d", sample);
+        memcpy(&sample, got.data + 300 * 2352, 2);
+        CHECK(sample == 1000, "from its start: %d", sample);
+    }
+    pc5_buf_free(&got);
+    path(file, sizeof(file), "%s/prefixes/mm6/pc5/disc/slot2/toc.txt", root);
+    CHECK(file_holds_text(file, "first 1\nlast 3\nleadout 549\ntrack 1 data 0 174 0\ntrack 2 audio 174 300 0\n"
+                                "track 3 audio 474 75 300\n"), "its table of contents");
+    path(file, sizeof(file), "%s/prefixes/mm6/pc5/disc/slot1/label.txt", root);
+    CHECK(file_is(file, "MM6_CD"), "its label");
+    CHECK(pc5_disc_begin(job, root, "mm6", game) == 0, "ready: nothing to do the next time");
+
+    /* In the drive: D: in the prefix's links, beside its own. */
+    path(links, sizeof(links), "%s/prefixes/mm6/dosdevices/.pw-symlinks", root);
+    write_text(links, "c:\t../drive_c\nz:\t/\n");
+    char drive = 0, error[PC5_ERROR] = "";
+    CHECK(pc5_disc_attach(root, "mm6", &drive, error, sizeof(error)) == 1 && drive == 'D', "the drive: %c %s", drive, error);
+    path(slot, sizeof(slot), "%s/prefixes/mm6/pc5/disc/drive", root);
+    char want[2 * PC5_PATH];
+    snprintf(want, sizeof(want), "c:\t../drive_c\nz:\t/\nd:\t%s/data\n", slot);
+    CHECK(file_is(links, want), "its link");
+    CHECK(getenv("PC5_DISC_DRIVE") && !strcmp(getenv("PC5_DISC_DRIVE"), "D") && getenv("PC5_DISC_META") &&
+          !strncmp(getenv("PC5_DISC_META"), "\\\\?\\unix\\", 9), "Wine told: %s", getenv("PC5_DISC_META"));
+    path(file, sizeof(file), "%s/data/README.TXT", slot);
+    CHECK(pc5_is_file(file), "disc 1 in it");
+    CHECK(pc5_disc_switch(root, "mm6", 1) == 2, "the next disc");
+    path(file, sizeof(file), "%s/data/DATA/FILE.BIN", slot);
+    CHECK(pc5_is_file(file), "disc 2 in it");
+    CHECK(pc5_disc_switch(root, "mm6", 1) == 1 && pc5_disc_switch(root, "mm6", -1) == 2, "round, and back");
+    CHECK(pc5_disc_attach(root, "mm6", &drive, error, sizeof(error)) == 1 && file_is(links, want), "the same link again");
+
+    /* The registry file: the old folder and CD drive pointed to the console's, both views. */
+    int values = pc5_disc_registry(root, "mm6", game, "C:\\Games\\Might and Magic VI", 'D', error, sizeof(error));
+    CHECK(values == 0, "no registry yet: next time (%s)", error);
+    path(file, sizeof(file), "%s/prefixes/mm6/system.reg", root);
+    write_text(file, "WINE REGISTRY Version 2\n");
+    path(file, sizeof(file), "%s/prefixes/mm6/user.reg", root);
+    write_text(file, "WINE REGISTRY Version 2\n");
+    values = pc5_disc_registry(root, "mm6", game, "C:\\Games\\Might and Magic VI", 'D', error, sizeof(error));
+    CHECK(values == 6, "its values: %d (%s)", values, error);
+    path(file, sizeof(file), "%s/prefixes/mm6/system.reg", root);
+    CHECK(file_holds_text(file, "\n[Software\\\\New World Computing\\\\Might and Magic VI\\\\1.0]\n"
+                                "\"AppPath\"=\"C:\\\\Games\\\\Might and Magic VI\"\n\"CDDrive\"=\"D:\\\\\"\n"
+                                "\"Music\"=dword:00000001\n\"Movies\"=\"D:\\\\ANIMS\"\n\"Bin\"=hex:01,02,03\n"),
+          "HKEY_LOCAL_MACHINE's, rewritten");
+    CHECK(file_holds_text(file, "\n[Software\\\\Wow6432Node\\\\New World Computing\\\\Might and Magic VI\\\\1.0]\n\"AppPath\""),
+          "and its 32-bit view");
+    path(file, sizeof(file), "%s/prefixes/mm6/user.reg", root);
+    CHECK(file_holds_text(file, "\n[Software\\\\New World Computing\\\\Might and Magic VI]\n\"Window\"=\"Fen\\x00eatre\"\n"),
+          "HKEY_CURRENT_USER's, its letters as Wine keeps them");
+    CHECK(pc5_disc_registry(root, "mm6", game, "C:\\Games\\Might and Magic VI", 'D', error, sizeof(error)) == 0,
+          "once for the file as it is");
+
+    /* None chosen: the drive taken away. */
+    memset(&choice, 0, sizeof(choice));
+    CHECK(!pc5_disc_choice_save(root, "mm6", &choice), "none");
+    CHECK(pc5_disc_attach(root, "mm6", &drive, error, sizeof(error)) == 0 && file_is(links, "c:\t../drive_c\nz:\t/\n"),
+          "the drive taken away");
+    free(names);
+    free(job);
+    free(disc);
+    free(wav);
+    free(bin);
+    free(iso);
+}
+
 int main(int argc, char **argv)
 {
     char fonts[PC5_PATH];
@@ -12610,6 +12864,7 @@ int main(int argc, char **argv)
     test_steam_store();
     test_inno();
     test_dotnet_heap();
+    test_disc();
     test_steam_script();
     test_unity_direct3d();
     test_keyboard();

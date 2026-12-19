@@ -34,6 +34,7 @@
 #include "pc5_epic.h"
 #include "pc5_steam_store.h"
 #include "pc5_inno.h"
+#include "pc5_disc.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -225,20 +226,22 @@ typedef enum GameRow {
     GR_KNOWN, GR_COVER, GR_BACKGROUND, GR_HOME, GR_ICON, GR_MUSIC, GR_MUSIC_CLEAR,
     GR_BACKGROUND_IMAGE, GR_BACKGROUND_VIDEO, GR_VIDEO_CLEAR, GR_MEDIA_OPTIONS, GR_MUSIC_FILE, GR_VIDEO_FILE,
     GR_MEDIA, GR_LOADING, GR_LOADING_FILE, GR_LOADING_BACKGROUND, GR_LOADING_CLEAR,
-    GR_PROGRAM, GR_STEAM, GR_STEAM_ONLINE, GR_DIRECT_SYSCALLS, GR_READ_FILES, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL
+    GR_PROGRAM, GR_STEAM, GR_STEAM_ONLINE, GR_DIRECT_SYSCALLS, GR_READ_FILES, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL,
+    GR_DISC, GR_DISC_IMAGE, GR_DISC_REGISTRY
 } GameRow;
-enum { GAME_ROWS = 11, GAME_PAGES = 9, GP_MAIN = 0, GP_GRAPHICS = 1, GP_APPEARANCE = 2, GP_MANAGE = 3, GP_BACKGROUND = 4,
-       GP_MUSIC = 5, GP_VIDEO = 6, GP_MEDIA = 7, GP_LOADING = 8 };
+enum { GAME_ROWS = 12, GAME_PAGES = 10, GP_MAIN = 0, GP_GRAPHICS = 1, GP_APPEARANCE = 2, GP_MANAGE = 3, GP_BACKGROUND = 4,
+       GP_MUSIC = 5, GP_VIDEO = 6, GP_MEDIA = 7, GP_LOADING = 8, GP_DISC = 9 };
 static const char *const game_page_titles[GAME_PAGES] = { "", N_("Graphics"), N_("Appearance"), N_("Manage"), N_("Background"),
                                                         N_("Library music"), N_("Background video"),
-                                                        N_("Media settings and backup"), N_("Loading screen") };
+                                                        N_("Media settings and backup"), N_("Loading screen"),
+                                                        N_("Disc and registry") };
 /* The parent row that opens each page; Back returns to that row. */
 static int setting_about(Pc5Ui *ui, GameRow row, const char *lines[6]);
 static const GameRow game_page_rows[GAME_PAGES] = { GR_PLAY, GR_GRAPHICS, GR_APPEARANCE, GR_MANAGE, GR_BACKGROUND,
-                                                  GR_MUSIC, GR_BACKGROUND_VIDEO, GR_MEDIA, GR_LOADING };
+                                                  GR_MUSIC, GR_BACKGROUND_VIDEO, GR_MEDIA, GR_LOADING, GR_DISC };
 /* What a game is, for its menu's rows. */
 enum { GAME_32BIT = 1, GAME_VULKAN = 2, GAME_PC5 = 4, GAME_API = 8, GAME_STEAM = 16, GAME_DXGI = 32, GAME_MEDIA = 64,
-       GAME_KNOWN = 128 };
+       GAME_KNOWN = 128, GAME_DISC = 256 };
 
 /* kind: GAME_32BIT for Memory, GAME_VULKAN for Resolution, GAME_PC5 (PC5 installed it) for Game files and Update,
  * GAME_API (it draws with DirectDraw or Direct3D) for Graphics API, GAME_STEAM (it has Steam's library) for
@@ -292,12 +295,18 @@ static int game_rows(const Pc5Controls *controls, int kind, int page, GameRow ro
         rows[n++] = GR_LOADING_BACKGROUND;
         rows[n++] = GR_LOADING_CLEAR;
         break;
+    case GP_DISC:
+        rows[n++] = GR_DISC_IMAGE;
+        rows[n++] = GR_DISC_REGISTRY;
+        break;
     case GP_MANAGE:
         rows[n++] = GR_PROGRAM;
         if (kind & GAME_STEAM) rows[n++] = GR_STEAM;
         if ((kind & GAME_STEAM) && !controls->steam_off) rows[n++] = GR_STEAM_ONLINE;
         rows[n++] = GR_DIRECT_SYSCALLS;
         rows[n++] = GR_READ_FILES;
+        /* A disc image or a .reg file in its folder: its disc and registry (pc5_disc.h). */
+        if (kind & GAME_DISC) rows[n++] = GR_DISC;
         if (kind & GAME_PC5) rows[n++] = GR_FILES;
         if (kind & GAME_PC5) rows[n++] = GR_UPDATE;
         rows[n++] = GR_REPORT;
@@ -539,6 +548,17 @@ struct Pc5Ui {
     int redist_state;
     char redist_name[PC5_NAME];
     int steam_dlls;                /* the game whose menu is open: its steam_api DLLs (pc5_steam.h) */
+    /* The game whose menu is open: the disc images and .reg files in its folder, and what it
+     * chose of them (pc5_disc.h). */
+    char (*disc_names)[PC5_PATH];
+    int disc_count;
+    char (*reg_names)[PC5_PATH];
+    int reg_count;
+    Pc5DiscChoice disc_choice;
+    /* Starting a game: its disc images made ready, once (pc5_disc.h). 0: not looked at yet, 1:
+     * making them ready (the busy line says how far), 2: nothing (more) to do. */
+    int disc_state;
+    Pc5DiscJob *disc_job;
     const char *const *usb_roots;
     Pc5Platform platform;
     Pc5Fonts fonts;
@@ -801,7 +821,8 @@ static int ui_game_kind(const Pc5Ui *ui)
            (ui->steam_dlls > 0 ? GAME_STEAM : 0) |
            (ui->library.games[index].bits != 32 && ui->library.games[index].api >= PC5_API_D3D10 &&
                     ui->library.games[index].api <= PC5_API_D3D12 ? GAME_DXGI : 0) |
-           (ui->known && !strcmp(ui->known_id, ui->launch_id) ? GAME_KNOWN : 0);
+           (ui->known && !strcmp(ui->known_id, ui->launch_id) ? GAME_KNOWN : 0) |
+           (ui->disc_count > 0 || ui->reg_count > 0 || ui->disc_choice.image[0] || ui->disc_choice.registry[0] ? GAME_DISC : 0);
 }
 
 /* What the game whose menu is open draws with (Pc5Api), PC5_API_GDI when it isn't found. */
@@ -851,6 +872,8 @@ static void go(Pc5Ui *ui, Screen screen)
     }
     if (ui->runtime_state == 1) pc5_runtime_end(&ui->runtime);
     if (screen == S_LAUNCH || ui->runtime_state == 1) ui->runtime_state = 0;
+    if (ui->disc_state == 1 && ui->disc_job) pc5_disc_end(ui->disc_job);
+    if (screen == S_LAUNCH || ui->disc_state == 1) ui->disc_state = 0;
     if (screen == S_LAUNCH) ui->redist_state = 0, ui->launch_ready = 0;
     ui->screen = screen;
     ui->entered = ui->now;
@@ -1245,6 +1268,10 @@ void pc5_ui_destroy(Pc5Ui *ui)
     pc5_image_free(&ui->bg_job.cover);
     pc5_free(ui->bg_job.out);
     if (ui->runtime_state == 1) pc5_runtime_end(&ui->runtime);
+    if (ui->disc_state == 1 && ui->disc_job) pc5_disc_end(ui->disc_job);
+    pc5_free(ui->disc_job);
+    pc5_free(ui->disc_names);
+    pc5_free(ui->reg_names);
     covers_clear(ui);
     queue_free(ui);
     pc5_picture_free(&ui->review);
@@ -3328,6 +3355,15 @@ static void game_menu_open(Pc5Ui *ui, const char *id)
         pc5_free(found);
     }
     known_find(ui, &ui->controls, ui->steam_dlls);
+    /* Disc images and .reg files in its folder: its Disc and registry row. */
+    ui->disc_count = ui->reg_count = 0;
+    pc5_disc_choice_load(ui->root, id, &ui->disc_choice);
+    if (!ui->disc_names) ui->disc_names = pc5_alloc(sizeof(*ui->disc_names) * PC5_DISC_IMAGES);
+    if (!ui->reg_names) ui->reg_names = pc5_alloc(sizeof(*ui->reg_names) * PC5_DISC_IMAGES);
+    if (index >= 0 && ui->disc_names && ui->reg_names && !pc5_game_folder(ui->root, id, folder, sizeof(folder))) {
+        ui->disc_count = pc5_disc_list(folder, 0, ui->disc_names, PC5_DISC_IMAGES);
+        ui->reg_count = pc5_disc_list(folder, 1, ui->reg_names, PC5_DISC_IMAGES);
+    }
     ui->menu = 0;
     ui->game_page = GP_MAIN;
     go(ui, S_GAME_MENU);
@@ -6167,11 +6203,12 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
         } else if ((k & accept) && row == GR_BACKGROUND && !(ui_game_kind(ui) & GAME_MEDIA)) {
             picture_open(ui, game, PICK_BACKGROUND);   /* no video for it: the picture, as before */
         } else if ((k & accept) && (row == GR_GRAPHICS || row == GR_APPEARANCE || row == GR_MANAGE || row == GR_BACKGROUND ||
-                                  row == GR_MUSIC || row == GR_BACKGROUND_VIDEO || row == GR_MEDIA || row == GR_LOADING)) {
+                                  row == GR_MUSIC || row == GR_BACKGROUND_VIDEO || row == GR_MEDIA || row == GR_LOADING ||
+                                  row == GR_DISC)) {
             ui->game_page = row == GR_GRAPHICS ? GP_GRAPHICS : row == GR_APPEARANCE ? GP_APPEARANCE :
                             row == GR_BACKGROUND ? GP_BACKGROUND : row == GR_MUSIC ? GP_MUSIC :
                             row == GR_BACKGROUND_VIDEO ? GP_VIDEO : row == GR_MEDIA ? GP_MEDIA :
-                            row == GR_LOADING ? GP_LOADING : GP_MANAGE;
+                            row == GR_LOADING ? GP_LOADING : row == GR_DISC ? GP_DISC : GP_MANAGE;
             ui->menu = 0;
             ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_CONTROLLER) {
@@ -6256,6 +6293,20 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             ui->controls.steam_off = at == 2;
             ui->controls.steam_replace = at == 1;
             controls_changed(ui);
+            ui->dirty = 1;
+        } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && (row == GR_DISC_IMAGE || row == GR_DISC_REGISTRY)) {
+            /* None, then each image (or .reg file) in its folder, round (left goes back). */
+            int reg = row == GR_DISC_REGISTRY, count = reg ? ui->reg_count : ui->disc_count, at = 0;
+            char (*names)[PC5_PATH] = reg ? ui->reg_names : ui->disc_names;
+            char *chosen = reg ? ui->disc_choice.registry : ui->disc_choice.image;
+            for (int i = 0; i < count && names; i++)
+                if (!strcmp(names[i], chosen)) at = i + 1;
+            at = (at + ((k & PC5_KEY_LEFT) ? count : 1)) % (count + 1);
+            if (at && names) pc5_copy(chosen, PC5_PATH, names[at - 1]);
+            else chosen[0] = 0;
+            if (pc5_disc_choice_save(ui->root, ui->launch_id, &ui->disc_choice))
+                say(ui, "PC5 problem disc choice %s: %s", ui->launch_id, strerror(errno));
+            else say(ui, "PC5 disc choice %s image=%s registry=%s", ui->launch_id, ui->disc_choice.image, ui->disc_choice.registry);
             ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_STEAM_ONLINE) {
             ui->controls.steam_online = !ui->controls.steam_online;
@@ -6894,6 +6945,43 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 say(ui, "PC5 dotnet runtime copied entries=%u", (unsigned)ui->runtime.done);
                 pc5_runtime_end(&ui->runtime);
                 ui->runtime_state = 2;
+            }
+            /* Its disc image, the first time (or a changed one): its files and music made ready,
+             * a step each frame, under "Starting" (pc5_disc.h). */
+            if (ui->disc_state == 0) {
+                char folder[PC5_PATH];
+                ui->disc_state = 2;
+                if (index >= 0 && !pc5_game_folder(ui->root, ui->launch_id, folder, sizeof(folder))) {
+                    if (!ui->disc_job) ui->disc_job = pc5_alloc(sizeof(*ui->disc_job));
+                    int begun = ui->disc_job ? pc5_disc_begin(ui->disc_job, ui->root, ui->launch_id, folder) : -1;
+                    if (begun < 0) {
+                        pc5_copy(error, sizeof(error), ui->disc_job ? ui->disc_job->error : T("Not enough memory"));
+                        if (ui->disc_job) pc5_disc_end(ui->disc_job);
+                        pc5_tf(title, sizeof(title), "%s can't start", ui->library.games[index].title);
+                        say(ui, "PC5 problem play %s: disc: %s", ui->launch_id, error);
+                        message(ui, 0, title, error, S_LIBRARY);
+                        break;
+                    }
+                    if (begun > 0) {
+                        ui->disc_state = 1;
+                        say(ui, "PC5 disc prepare discs=%d from=%d", ui->disc_job->disc_count, ui->disc_job->at + 1);
+                    }
+                }
+            }
+            if (ui->disc_state == 1) {
+                int step = pc5_disc_step(ui->disc_job, 30);
+                ui->dirty = 1;
+                if (!step) break;
+                if (step < 0) {
+                    pc5_copy(error, sizeof(error), ui->disc_job->error);
+                    pc5_tf(title, sizeof(title), "%s can't start", index >= 0 ? ui->library.games[index].title : T("The game"));
+                    say(ui, "PC5 problem play %s: disc: %s", ui->launch_id, error);
+                    message(ui, 0, title, error, S_LIBRARY);   /* ends it; the next start makes that disc again */
+                    break;
+                }
+                say(ui, "PC5 disc prepared discs=%d bytes=%llu", ui->disc_job->disc_count, (unsigned long long)ui->disc_job->done);
+                pc5_disc_end(ui->disc_job);
+                ui->disc_state = 2;
             }
             /* The game's redistributables the first time it starts (PhysX): their busy line is
              * drawn, then they are installed. */
@@ -8112,6 +8200,27 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
                                              : T("Stands in for Steam, which the game asks for; Off if it misbehaves");
         *value = ui->controls.steam_off ? T("Off") : ui->controls.steam_replace ? T("PC5's") : T("Auto");
         break;
+    case GR_DISC:
+        *label = T("Disc and registry");
+        *text = T("A disc image as its CD drive, and a registry file of its own");
+        *value = ui->disc_choice.image[0] ? T("Disc") : more;
+        break;
+    case GR_DISC_IMAGE: {
+        const char *name = strrchr(ui->disc_choice.image, '/');
+        *label = T("Disc image");
+        *text = ui->disc_choice.image[0] ? T("In its CD drive as it starts; touchpad and R1 or L1 change discs")
+                                         : T("An image of its CD in its folder, for a game that wants its disc");
+        *value = ui->disc_choice.image[0] ? (name ? name + 1 : ui->disc_choice.image) : T("None");
+        break;
+    }
+    case GR_DISC_REGISTRY: {
+        const char *name = strrchr(ui->disc_choice.registry, '/');
+        *label = T("Registry file");
+        *text = ui->disc_choice.registry[0] ? T("Added to its registry as it starts, again only when the file changes")
+                                            : T("A .reg file in its folder, from Windows' Registry Editor");
+        *value = ui->disc_choice.registry[0] ? (name ? name + 1 : ui->disc_choice.registry) : T("None");
+        break;
+    }
     case GR_STEAM_ONLINE:
         *label = T("Steam Online");
         *text = ui->controls.steam_online ? T("Uses your signed-in Steam account for real Valve multiplayer tickets")
@@ -8284,6 +8393,16 @@ static int setting_about(Pc5Ui *ui, GameRow row, const char *lines[6])
         lines[n++] = T("Auto: the game starts as if Steam were running, offline.");
         lines[n++] = T("Off: the game's own Steam files are used. It won't find Steam and may not start; only for a game that misbehaves with Auto.");
         break;
+    case GR_DISC_IMAGE:
+        lines[n++] = T("Older games read their music, films or data from their CD, or won't start without it. Put an image of the CD in the game's folder: .iso, .cue with its .bin (or with .ogg, .mp3, .flac or .wav tracks), .img, .ccd, .mds, .nrg or .chd.");
+        lines[n++] = T("The first start makes it ready once, which can take a few minutes; then the game finds it in its CD drive (D:), with its music tracks.");
+        lines[n++] = T("A game on several discs: an .m3u that lists them, one a line. Hold the touchpad and R1 for a second for the next disc, the touchpad and L1 for the one before; the controller buzzes once for each disc number.");
+        break;
+    case GR_DISC_REGISTRY:
+        lines[n++] = T("A game's installer writes its settings into Windows' registry, and some games won't start without them.");
+        lines[n++] = T("Export the game's key on a PC where it is installed with the Registry Editor, File, Export, and put the .reg file in the game's folder.");
+        lines[n++] = T("Its values go into the game's registry as it starts, with the folder it was installed in and its CD drive changed to where they are on the console. Again only when the file changes.");
+        break;
     case GR_STEAM_ONLINE:
         lines[n++] = T("Lets supported Steam multiplayer games sign in online using your Steam account in PC5, without running steam.exe.");
         lines[n++] = T("Off: stays offline with the Steam emulator (fastest startup, keeps offline saves untouched).");
@@ -8354,7 +8473,7 @@ static void game_menu_screen(Pc5Ui *ui, Pc5Canvas *c, int chosen)
     GameRow row = chosen >= 0 && chosen < count ? rows[chosen] : GR_PLAY;
     int changes = row == GR_CONTROLLER || row == GR_FRAMEGEN || row == GR_FPS_CAP || row == GR_RESOLUTION || row == GR_ASPECT ||
                   row == GR_MEMORY || row == GR_VIDEO_MEMORY || row == GR_CPU_SHARING || row == GR_CPU_CORES || row == GR_HOME || row == GR_STEAM || row == GR_STEAM_ONLINE || row == GR_DIRECT_SYSCALLS || row == GR_READ_FILES ||
-                  row == GR_SOUND;
+                  row == GR_SOUND || row == GR_DISC_IMAGE || row == GR_DISC_REGISTRY;
     const char *about_lines[6];
     int has_about = setting_about(ui, row, about_lines) > 0;
     Hint list[] = { { accept_glyph(ui), changes ? T("Change") : T("Choose") }, { back_glyph(ui), T("Back") },
@@ -10093,6 +10212,16 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
         if (ui->redist_state == 1) {
             char count[PC5_NAME + 64];
             pc5_tf(count, sizeof(count), "Installing %.80s for it, once", ui->redist_name);
+            busy_dialog(ui, c, line, count, 0);
+        } else if (ui->disc_state == 1 && ui->disc_job) {
+            char count[160], done[32], total[32];
+            pc5_size_text(ui->disc_job->done, done, sizeof(done));
+            pc5_size_text(ui->disc_job->total, total, sizeof(total));
+            if (ui->disc_job->disc_count > 1)
+                pc5_tf(count, sizeof(count), "Making disc %d of %d ready, once: %s of %s", ui->disc_job->at + 1,
+                       ui->disc_job->disc_count, done, total);
+            else
+                pc5_tf(count, sizeof(count), "Making its disc ready, once: %s of %s", done, total);
             busy_dialog(ui, c, line, count, 0);
         } else if (ui->runtime_state == 1) {
             char count[96];

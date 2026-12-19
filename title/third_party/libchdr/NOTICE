@@ -1,0 +1,10 @@
+libchdr (https://github.com/rtissera/libchdr), by Romain Tisserand and others: BSD 3-clause
+licence (LICENSE.txt). Pinned commit: 72db197125ab29f1ef3bec4066884ec0e10851c8.
+Its src/ and include/ unchanged (without microflac.cpp), with what it carries in deps/, unchanged:
+- miniz 3.1.2, by Rich Geldreich and others: MIT licence, as miniz.h says.
+- LZMA SDK 26.02, by Igor Pavlov: public domain (deps/lzma-26.02/LICENSE), its names prefixed
+  by libchdr.
+- dr_flac (include/dr_libs/dr_flac.h), by David Reid: public domain or MIT No Attribution, as
+  it says at its end.
+- zstd's headers (deps/zstd-1.6.0); the decoder itself is PC5's (title/third_party/zstd).
+PC5 reads MAME's compressed CD images (.chd) with it, a game's disc image (pc5_chd.c).
