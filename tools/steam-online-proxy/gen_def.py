@@ -33,7 +33,8 @@ def main():
         if in_table:
             if not line.strip():
                 break
-            m = re.match(r"\s*\[\s*\d+\]\s+(\S+)", line)
+            # "[   0] Name" (binutils 2.38), "[   0] +base[   1]  0000 Name" (2.44): the name is last
+            m = re.match(r"\s*\[\s*\d+\].*\s(\S+)\s*$", line)
             if m:
                 exports.append(m.group(1))
     if len(exports) < 100:

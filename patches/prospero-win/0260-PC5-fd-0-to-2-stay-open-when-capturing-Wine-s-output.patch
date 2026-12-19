@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 20:41:12 +0000
+Subject: [PATCH] PC5: fd 0 to 2 stay open when capturing Wine's output fails
+
+A free fd 0, 1 or 2 goes to the next file or socket Wine opens, and Wine's error messages, written to fd 2, then go into it. Metal Gear Rising (#912) had both captures fail (status -3) and Wine stopped at its server's first request. The free ones are now held by /dev/null (or a socket never connected) before the captures, which also lets each capture land on its own fd, and again after a capture fails.
+---
+ native/wine64_main.c | 27 +++++++++++++++++++++++++--
+ 1 file changed, 25 insertions(+), 2 deletions(-)
+
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index 58814d3..69869b3 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -66,6 +66,7 @@
+ #include <sys/stat.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <fcntl.h>
+ #include <sys/socket.h>
+ #include <time.h>
+ #include <unistd.h>
+@@ -884,6 +885,27 @@ static void *forward_fd(void *arg)
+ /* Close fd first: descriptors are allocated lowest first, so one end of the
+  * new pair takes its number. Both ends of a socket pair are alike, so that
+  * end is the writer and the other the reader, with no dup2. */
++/* A descriptor that takes writes and sends them nowhere: /dev/null, or a socket never
++ * connected when the sandbox has no /dev/null. */
++static int null_fd(void)
++{
++    int fd = open("/dev/null", O_RDWR);
++    return fd >= 0 ? fd : socket(AF_UNIX, SOCK_STREAM, 0);
++}
++
++/* Keep fd 0, 1 or 2 open: descriptors are allocated lowest first, so a free one would be given
++ * to the next file or socket Wine opens (its server's, say), and Wine's error messages, written
++ * to fd 2, would go into it (#912: both captures failed, and Wine stopped in its server's first
++ * request). The free ones below fd are held too, which is what lets a capture land on fd. */
++static void hold_fd(int fd)
++{
++    int got;
++
++    if (fcntl(fd, F_GETFD) != -1) return;
++    while ((got = null_fd()) >= 0 && got < fd) {}
++    if (got > fd) close(got);
++}
++
+ static int capture_fd(int fd, PwFdForward *forward)
+ {
+     int pair[2];
+@@ -2215,10 +2237,11 @@ int main(int argc, char **argv)
+                launch.executable);
+     {
+         static PwFdForward forward_stderr = { -1, "WINESERVER" }, forward_stdout = { -1, "STDOUT" };
++        for (int fd = 0; fd <= 2; fd++) hold_fd(fd);
+         status = capture_fd(2, &forward_stderr);
+-        if (status != 0) PS5LOG_LOG("PW_WINE64 fd2_capture=failed status=%d", status);
++        if (status != 0) { PS5LOG_LOG("PW_WINE64 fd2_capture=failed status=%d", status); hold_fd(2); }
+         status = capture_fd(1, &forward_stdout);
+-        if (status != 0) PS5LOG_LOG("PW_WINE64 fd1_capture=failed status=%d", status);
++        if (status != 0) { PS5LOG_LOG("PW_WINE64 fd1_capture=failed status=%d", status); hold_fd(1); }
+     }
+ 
+     status = pw_wine_start_load(&start, &config, &ops);
+-- 
+2.56.1.windows.1
+

@@ -1,0 +1,116 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 20:40:06 +0000
+Subject: [PATCH] PC5: a handed-off program finds its launcher under the parent
+ the process list gives it (Wine patch 1114)
+
+On the PS5 the process list shows the stand-in explorer.exe (1024) as the parent of a program PC5 started, and Wine patch 1082 lists the handed-off launcher under that ID, but patch 1114 compared the ID opened with ProcessBasicInformation's parent (0, so 4). Red Dead Redemption 2 opens 1024 (#874), so the launcher was never found and the loop went on. The parent is now taken from the process list, as patch 1082 takes it.
+---
+ ...nelbase-ps5-open-handed-off-launcher.patch | 51 +++++++++++++++----
+ 1 file changed, 40 insertions(+), 11 deletions(-)
+
+diff --git a/wine/patches/1114-kernelbase-ps5-open-handed-off-launcher.patch b/wine/patches/1114-kernelbase-ps5-open-handed-off-launcher.patch
+index 3189868..2161dc0 100644
+--- a/wine/patches/1114-kernelbase-ps5-open-handed-off-launcher.patch
++++ b/wine/patches/1114-kernelbase-ps5-open-handed-off-launcher.patch
+@@ -12,17 +12,18 @@ PW_HANDOFF_PARENT set to the launcher's file name. Red Dead Redemption 2
+ the launcher gone that fails with STATUS_INVALID_CID and the game starts
+ the launcher again, until PC5 stops the loop.
+ 
+-OpenProcess of the process's own parent ID (4 when it has none, as Wine
+-patch 1082 lists the launcher in CreateToolhelp32Snapshot) now gives a
++OpenProcess of the process's own parent ID, as the process list gives it
++and Wine patch 1082 lists the launcher in CreateToolhelp32Snapshot (on
++the PS5 the stand-in explorer.exe, 1024; 4 when there is none), now gives a
+ handle to the process itself when PW_HANDOFF_PARENT is set, and the image
+ name asked for through that handle (GetModuleFileNameEx with no module,
+ QueryFullProcessImageName, GetProcessImageFileName) is the launcher's,
+ in the program's own folder.
+ ---
+- dlls/kernelbase/debug.c      | 15 +++++++++-
++ dlls/kernelbase/debug.c      | 15 ++++++-
+  dlls/kernelbase/kernelbase.h |  1 +
+- dlls/kernelbase/process.c    | 58 +++++++++++++++++++++++++++++++++++-
+- 3 files changed, 72 insertions(+), 2 deletions(-)
++ dlls/kernelbase/process.c    | 86 +++++++++++++++++++++++++++++++++++-
++ 3 files changed, 100 insertions(+), 2 deletions(-)
+ 
+ diff --git a/dlls/kernelbase/debug.c b/dlls/kernelbase/debug.c
+ index db7d98b..ea6bf0d 100644
+@@ -63,10 +64,10 @@ index 7956cb3..0bb95d9 100644
+  extern const WCHAR windows_dir[];
+  extern const WCHAR system_dir[];
+ diff --git a/dlls/kernelbase/process.c b/dlls/kernelbase/process.c
+-index 315f3b0..4176fb4 100644
++index 315f3b0..5842236 100644
+ --- a/dlls/kernelbase/process.c
+ +++ b/dlls/kernelbase/process.c
+-@@ -1142,6 +1142,59 @@ BOOL WINAPI GetProcessInformation( HANDLE process, PROCESS_INFORMATION_CLASS inf
++@@ -1142,6 +1142,87 @@ BOOL WINAPI GetProcessInformation( HANDLE process, PROCESS_INFORMATION_CLASS inf
+  }
+  
+  
+@@ -78,12 +79,40 @@ index 315f3b0..4176fb4 100644
+ + * with the same process ID (Wine patch 1082). */
+ +static HANDLE handoff_parent_handle;
+ +
+++/* The parent the process list gives this process, as CreateToolhelp32Snapshot lists it (Wine
+++ * patch 1082): on the PS5, where the system's own processes are shown, a program PC5 started
+++ * has the stand-in explorer.exe (1024) as its parent, while ProcessBasicInformation says 0. */
+ +static DWORD handoff_parent_pid(void)
+ +{
+ +    PROCESS_BASIC_INFORMATION pbi;
+-+    DWORD pid = 0;
+++    SYSTEM_PROCESS_INFORMATION *spi;
+++    NTSTATUS status = STATUS_NO_MEMORY;
+++    DWORD self = GetCurrentProcessId(), pid = 0;
+++    ULONG size = 0x40000, off = 0;
+++    void *buf;
+ +
+-+    if (!NtQueryInformationProcess( GetCurrentProcess(), ProcessBasicInformation, &pbi, sizeof(pbi), NULL ))
+++    while ((buf = HeapAlloc( GetProcessHeap(), 0, size )))
+++    {
+++        status = NtQuerySystemInformation( SystemProcessInformation, buf, size, NULL );
+++        if (status != STATUS_INFO_LENGTH_MISMATCH || size >= 0x1000000) break;
+++        HeapFree( GetProcessHeap(), 0, buf );
+++        size *= 2;
+++    }
+++    if (buf && !status)
+++    {
+++        spi = buf;
+++        do
+++        {
+++            spi = (SYSTEM_PROCESS_INFORMATION *)((char *)spi + off);
+++            if (HandleToUlong( spi->UniqueProcessId ) == self)
+++            {
+++                pid = HandleToUlong( spi->ParentProcessId );
+++                break;
+++            }
+++        } while ((off = spi->NextEntryOffset));
+++    }
+++    HeapFree( GetProcessHeap(), 0, buf );
+++    if (!pid && !NtQueryInformationProcess( GetCurrentProcess(), ProcessBasicInformation, &pbi, sizeof(pbi), NULL ))
+ +        pid = (DWORD)pbi.InheritedFromUniqueProcessId;
+ +    return pid ? pid : 4; /* as Wine patch 1082 lists it */
+ +}
+@@ -126,7 +155,7 @@ index 315f3b0..4176fb4 100644
+  /*********************************************************************
+   *           OpenProcess   (kernelbase.@)
+   */
+-@@ -1150,6 +1203,7 @@ HANDLE WINAPI DECLSPEC_HOTPATCH OpenProcess( DWORD access, BOOL inherit, DWORD i
++@@ -1150,6 +1231,7 @@ HANDLE WINAPI DECLSPEC_HOTPATCH OpenProcess( DWORD access, BOOL inherit, DWORD i
+      HANDLE handle;
+      OBJECT_ATTRIBUTES attr;
+      CLIENT_ID cid;
+@@ -134,7 +163,7 @@ index 315f3b0..4176fb4 100644
+  
+      if (GetVersion() & 0x80000000) access = PROCESS_ALL_ACCESS;
+  
+-@@ -1158,7 +1212,9 @@ HANDLE WINAPI DECLSPEC_HOTPATCH OpenProcess( DWORD access, BOOL inherit, DWORD i
++@@ -1158,7 +1240,9 @@ HANDLE WINAPI DECLSPEC_HOTPATCH OpenProcess( DWORD access, BOOL inherit, DWORD i
+      cid.UniqueProcess = ULongToHandle(id);
+      cid.UniqueThread  = 0;
+  
+-- 
+2.56.1.windows.1
+
