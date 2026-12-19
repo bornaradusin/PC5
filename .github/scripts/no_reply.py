@@ -10,7 +10,9 @@
   or "keep open", or an idea ("enhancement"), is left open; so is one the maintainer hasn't
   answered yet.
 - A comment by someone other than the maintainer on an issue closed that way opens it again,
-  without the label: the game is being looked at again.
+  without the label: the game is being looked at again. So does one on an issue the compatibility
+  list closed as fixed from PC5's automatic results ("fixed (automatic)"): the reporter may be
+  saying it still fails, so it opens again without that label and without "fix ready".
 
 The list is made again afterwards (an Action's own changes start no other workflow, but it
 can ask for one). Run with GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_EVENT_NAME and
@@ -121,18 +123,33 @@ def sweep(repo: str, owner: str, now: datetime) -> int:
     return closed
 
 
+def reopened_by(issue: dict, user: dict, owner: str) -> list:
+    """The labels to take off an issue a reply opens again ([] for one it doesn't): closed for no
+    reply, or closed as fixed from PC5's automatic results, and answered by someone other than the
+    maintainer or a bot."""
+    labels = {label["name"].casefold() for label in issue.get("labels", [])}
+    if ("pull_request" in issue or issue.get("state") != "closed" or is_bot(user) or
+            user.get("login", "").casefold() == owner.casefold()):
+        return []
+    if LABEL in labels:
+        return [LABEL]
+    if listing.AUTO_FIXED in labels:
+        return [listing.AUTO_FIXED] + [listing.FIX_LABEL] * (listing.FIX_LABEL in labels)
+    return []
+
+
 def reopen(repo: str, owner: str, event: dict) -> int:
-    """A reply on an issue closed for no reply: open again. 1 when it was."""
+    """A reply on an issue closed for no reply, or as fixed from automatic results: open again. 1 when it was."""
     issue, comment = event.get("issue") or {}, event.get("comment") or {}
     user = comment.get("user") or {}
-    labels = {label["name"].casefold() for label in issue.get("labels", [])}
-    if ("pull_request" in issue or issue.get("state") != "closed" or LABEL not in labels or is_bot(user) or
-            user.get("login", "").casefold() == owner.casefold()):
+    drop = reopened_by(issue, user, owner)
+    if not drop:
         return 0
     print(f"no reply: #{issue['number']} answered by {user.get('login')}: opened again{' (dry run)' if DRY_RUN else ''}")
     if DRY_RUN:
         return 1
-    api("DELETE", f"repos/{repo}/issues/{issue['number']}/labels/{urllib.parse.quote(LABEL)}")
+    for label in drop:
+        api("DELETE", f"repos/{repo}/issues/{issue['number']}/labels/{urllib.parse.quote(label)}")
     api("PATCH", f"repos/{repo}/issues/{issue['number']}", {"state": "open"})
     return 1
 

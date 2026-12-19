@@ -6,6 +6,7 @@
 //   POST /v1/report        a console's result (JSON, pc5_play_report's)
 //   POST /v1/flag          {console, game}: Report on the console: its newest result there looked at
 //   GET  /v1/games         every game's counts: consoles that got it to boot, its menu, played it
+//                          (playable_last: when one last played it, seconds since 1970; 0 if none)
 //   POST /v1/link/start    {console}: a GitHub account linked by the device flow (a code to enter)
 //   POST /v1/link/poll     {console}: {login} once the player entered it, {pending} before
 //   POST /v1/link/forget   {console}
@@ -411,7 +412,8 @@ async function games(env) {
        COUNT(DISTINCT CASE WHEN r.level IN ('menu', 'playable') THEN r.console END) AS menu,
        COUNT(DISTINCT CASE WHEN r.level != 'none' THEN r.console END) AS boots,
        COUNT(DISTINCT CASE WHEN r.ending IN ('crashed', 'failed') THEN r.console END) AS failing,
-       COUNT(DISTINCT r.build) AS builds, MAX(r.at) AS last
+       COUNT(DISTINCT r.build) AS builds, MAX(r.at) AS last,
+       COALESCE(MAX(CASE WHEN r.level = 'playable' THEN r.at END), 0) AS playable_last
      FROM games g JOIN reports r ON r.game = g.id
      WHERE r.console NOT IN (SELECT console FROM bans)
      GROUP BY g.id ORDER BY g.title`

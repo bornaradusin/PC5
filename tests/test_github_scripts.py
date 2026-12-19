@@ -130,14 +130,57 @@ def played_results_win() -> None:
     assert made["Menu Only"]["shown"] == c.NEEDS_TESTING
 
 
+def unresolved_needs_its_label() -> None:
+    # Closed as not planned: listed by its label; without one (a request, a question) not listed.
+    shown = compatibility_list.issue_shown
+    c = compatibility_list
+    assert shown("CLOSED", "NOT_PLANNED", []) is None
+    assert shown("CLOSED", "NOT_PLANNED", ["doesn't run"]) == c.UNRESOLVED
+    assert shown("CLOSED", "COMPLETED", ["wontfix"]) == c.UNRESOLVED
+    assert shown("CLOSED", "NOT_PLANNED", ["needs testing"]) == c.NEEDS_TESTING
+    assert shown("CLOSED", "NOT_PLANNED", ["anti-cheat"]) == c.ANTI_CHEAT
+    assert shown("CLOSED", "NOT_PLANNED", ["needs store app"]) == c.NEEDS_STORE
+    assert shown("CLOSED", "NOT_PLANNED", ["playable with issues"]) == "Playable with issues"
+    assert shown("CLOSED", "COMPLETED", []) == c.FIXED and shown("CLOSED", "DUPLICATE", []) is None
+    assert shown("OPEN", None, ["fix ready"]) == c.FIX_READY and shown("OPEN", None, []) == c.LOOKED_AT
+
+
+def fix_ready_closes_once_played() -> None:
+    # A fix-ready issue closes as fixed once a console played its game after the label, unless the
+    # reporter said something since, or it was closed so once already.
+    fixed = compatibility_list.fixed_by_results
+    at = "2026-12-10T12:00:00Z"
+    after = 1797000000   # 2026-12-13
+    before = 1796000000  # 2026-12-01
+    owner = "bornaradusin"
+    me = {"body": "Fixed in test13, try it", "createdAt": "2026-12-11T00:00:00Z", "author": {"login": owner}}
+    them = {"body": "still crashes", "createdAt": "2026-12-11T00:00:00Z", "author": {"login": "player"}}
+    old = {"body": "log", "createdAt": "2026-12-01T00:00:00Z", "author": {"login": "player"}}
+    once = {"body": compatibility_list.AUTO_FIXED_MARK, "createdAt": "2026-12-12T00:00:00Z", "author": {"login": "github-actions"}}
+    assert fixed(at, after, [old, me], owner)
+    assert not fixed(at, before, [old, me], owner)
+    assert not fixed(at, 0, [], owner) and not fixed("", after, [], owner)
+    assert not fixed(at, after, [old, them], owner)
+    assert not fixed(at, after, [once], owner)
+    # A reply opens it again, without "fixed (automatic)" and "fix ready"; the maintainer's doesn't.
+    issue = {"state": "closed", "labels": [{"name": "fixed (automatic)"}, {"name": "fix ready"}]}
+    assert no_reply.reopened_by(issue, {"login": "player", "type": "User"}, owner) == ["fixed (automatic)", "fix ready"]
+    assert no_reply.reopened_by(issue, {"login": owner, "type": "User"}, owner) == []
+    assert no_reply.reopened_by({"state": "closed", "labels": [{"name": "needs testing"}]},
+                                {"login": "player", "type": "User"}, owner) == ["needs testing"]
+
+
 def main() -> int:
     assert callable(compatibility_list.issue_reports) and "keep open" in no_reply.KEEP
     closed_before_keeps_the_row()
     name_splits_from_its_version()
     names_are_cleaned()
     played_results_win()
+    unresolved_needs_its_label()
+    fix_ready_closes_once_played()
     print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is "
-          "labelled; a version after a game's name goes to its own column; names are cleaned; a game a console played shows as working")
+          "labelled; a version after a game's name goes to its own column; names are cleaned; a game a console played shows as working; "
+          "unresolved only by its label; a fix-ready issue closes once a console played its game")
     return 0
 
 if __name__ == "__main__":
