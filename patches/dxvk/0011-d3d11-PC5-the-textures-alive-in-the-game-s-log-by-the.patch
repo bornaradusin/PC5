@@ -1,0 +1,138 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 12:55:19 +0000
+Subject: [PATCH] d3d11: PC5: the textures alive in the game's log, by the 512
+ MiB
+
+Ogu and the Secret Forest (PC5 #916) fills the console's graphics memory
+with textures as a New Game loads, and its log can't say what they are:
+d3d11's trace has no sizes, and is cut long before the end. Each time the
+textures alive pass another 512 MiB, and when one can't be made, the log
+now has how many there are, how much memory they take, and the three
+kinds (size, format, levels, layers) that take the most.
+---
+ src/d3d11/d3d11_texture.cpp | 80 +++++++++++++++++++++++++++++++++++--
+ src/d3d11/d3d11_texture.h   |  1 +
+ 2 files changed, 78 insertions(+), 3 deletions(-)
+
+diff --git a/src/d3d11/d3d11_texture.cpp b/src/d3d11/d3d11_texture.cpp
+index 18ed16c..691c0a2 100644
+--- a/src/d3d11/d3d11_texture.cpp
++++ b/src/d3d11/d3d11_texture.cpp
+@@ -7,7 +7,72 @@
+ #include "../util/util_shared_res.h"
+ #include "../util/util_win32_compat.h"
+ 
++#include <algorithm>
++#include <sstream>
++
+ namespace dxvk {
++
++  /* PC5 (#916): a game that fills the console's graphics memory with textures shows what
++   * they are in its log: each time the textures alive pass another 512 MiB, and when one
++   * can't be made, how many there are and the three kinds (size, format, levels) that take
++   * the most. */
++  namespace pc5_textures {
++    struct Kind { UINT width, height, levels, layers; DXGI_FORMAT format; };
++    struct Tally { Kind kind; uint64_t count, bytes; };
++
++    static dxvk::mutex       s_lock;
++    static std::vector<Tally> s_kinds;
++    static uint64_t          s_bytes, s_count, s_told;
++
++    static bool same(const Kind& a, const Kind& b) {
++      return a.width == b.width && a.height == b.height && a.levels == b.levels
++          && a.layers == b.layers && a.format == b.format;
++    }
++
++    static void tell(const char* why) {
++      std::vector<Tally> top = s_kinds;
++      std::sort(top.begin(), top.end(), [] (const Tally& a, const Tally& b) { return a.bytes > b.bytes; });
++      std::stringstream line;
++      line << "PC5 textures " << why << ": " << s_count << " alive, " << (s_bytes >> 20) << " MiB; most:";
++      for (size_t i = 0; i < top.size() && i < 3; i++) {
++        const Tally& t = top[i];
++        line << (i ? "," : "") << " " << t.count << " x " << t.kind.width << "x" << t.kind.height
++             << " format " << uint32_t(t.kind.format) << " levels " << t.kind.levels;
++        if (t.kind.layers > 1) line << " layers " << t.kind.layers;
++        line << " (" << (t.bytes >> 20) << " MiB)";
++      }
++      Logger::info(line.str());
++    }
++
++    static Kind kind(const D3D11_COMMON_TEXTURE_DESC& desc) {
++      return Kind { desc.Width, desc.Height, desc.MipLevels, desc.ArraySize, desc.Format };
++    }
++
++    static void add(const D3D11_COMMON_TEXTURE_DESC& desc, uint64_t bytes, int sign) {
++      std::lock_guard<dxvk::mutex> lock(s_lock);
++      Kind k = kind(desc);
++      auto t = std::find_if(s_kinds.begin(), s_kinds.end(), [&] (const Tally& e) { return same(e.kind, k); });
++      if (t == s_kinds.end()) {
++        if (sign < 0) return;
++        s_kinds.push_back({ k, 0, 0 });
++        t = s_kinds.end() - 1;
++      }
++      if (sign > 0) { t->count++; t->bytes += bytes; s_count++; s_bytes += bytes; }
++      else { t->count--; t->bytes -= bytes; s_count--; s_bytes -= bytes; }
++      if (!t->count) s_kinds.erase(t);
++      if (sign > 0 && s_bytes >= s_told + (512ull << 20)) {
++        s_told = s_bytes & ~((512ull << 20) - 1);
++        tell("passed another 512 MiB");
++      }
++    }
++
++    static void failed(const D3D11_COMMON_TEXTURE_DESC& desc) {
++      std::lock_guard<dxvk::mutex> lock(s_lock);
++      Logger::err(str::format("PC5 textures: one couldn't be made: ", desc.Width, "x", desc.Height,
++        " format ", uint32_t(desc.Format), " levels ", desc.MipLevels, " layers ", desc.ArraySize));
++      tell("when it failed");
++    }
++  }
+   
+   D3D11CommonTexture::D3D11CommonTexture(
+           ID3D11Resource*             pInterface,
+@@ -283,9 +348,16 @@ namespace dxvk {
+       }
+ 
+       m_image = SharedImage;
+-    } else if (!vkImage)
+-      m_image = m_device->GetDXVKDevice()->createImage(imageInfo, memoryProperties);
+-    else
++    } else if (!vkImage) {
++      try {
++        m_image = m_device->GetDXVKDevice()->createImage(imageInfo, memoryProperties);
++      } catch (const DxvkError&) {
++        pc5_textures::failed(m_desc);
++        throw;
++      }
++      m_pc5Bytes = m_image->getMemoryInfo().size;
++      pc5_textures::add(m_desc, m_pc5Bytes, 1);
++    } else
+       m_image = m_device->GetDXVKDevice()->importImage(imageInfo, vkImage, memoryProperties);
+ 
+     if (m_mapMode == D3D11_COMMON_TEXTURE_MAP_MODE_DIRECT)
+@@ -304,6 +376,8 @@ namespace dxvk {
+   
+   
+   D3D11CommonTexture::~D3D11CommonTexture() {
++    if (m_pc5Bytes)
++      pc5_textures::add(m_desc, m_pc5Bytes, -1);
+     local_share::remove(m_localShared);
+   }
+   
+diff --git a/src/d3d11/d3d11_texture.h b/src/d3d11/d3d11_texture.h
+index 752b044..4deec3c 100644
+--- a/src/d3d11/d3d11_texture.h
++++ b/src/d3d11/d3d11_texture.h
+@@ -602,6 +602,7 @@ namespace dxvk {
+     void*                         m_mapPtr = nullptr;
+ 
+     HANDLE                        m_localShared = nullptr;
++    uint64_t                      m_pc5Bytes = 0;  /* PC5 (#916): counted in the textures alive */
+ 
+     void CreateMappedBuffer(
+             UINT                  Subresource);
+-- 
+2.56.1.windows.1
+
