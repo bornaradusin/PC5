@@ -453,15 +453,60 @@ static int add_missing(const char *game_dir, const char *program, const char *ap
     return 1;
 }
 
+/* A game's own Steam stand-in that "PC5's" put aside (<name>.pc5-other) put back in its place,
+ * PC5's emulator's files beside it taken away: for Auto and Off. How many, or -1 with why. */
+static int put_other_back(const char *game_dir, char found[][PC5_PATH], int count, char *error, size_t size)
+{
+    int changed = 0;
+    for (int i = 0; i < count; i++) {
+        char dll[PC5_PATH], other[PC5_PATH], dir[PC5_PATH], side[PC5_PATH];
+        if (pc5_join(dll, sizeof(dll), game_dir, found[i]) || pc5_format(other, sizeof(other), "%s.pc5-other", dll) ||
+            !pc5_is_file(other))
+            continue;
+        if (rename(other, dll)) {
+            const char *name = strrchr(found[i], '/');
+            snprintf(error, size, "PC5 can't put the game's own %s back.", name ? name + 1 : found[i]);
+            return -1;
+        }
+        pc5_copy(dir, sizeof(dir), dll);
+        char *slash = strrchr(dir, '/');
+        if (slash) *slash = 0;
+        if (!pc5_join(side, sizeof(side), dir, "steam_api64_gbe.dll")) unlink(side);
+        changed++;
+    }
+    return changed;
+}
+
 int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, const char *program, const char *app,
                       int on, char *error, size_t size)
 {
     char (*found)[PC5_PATH] = pc5_alloc(sizeof(*found) * PC5_STEAM_DLLS);
     int count, changed = 0, status = 0;
+    /* "PC5's" (PC5_STEAM_REPLACE): PC5's emulator in place of the game's own stand-in too. */
+    int replace = (on & PC5_STEAM_REPLACE) && (on & 3);
+    on &= 3;
 
     error[0] = 0;
     if (!found) return -1;
     count = pc5_steam_find(root, id, game_dir, program, found, PC5_STEAM_DLLS);
+    /* "PC5's" on a game with a stand-in of its own, noted (pc5/steam-replaced) so that Auto puts
+     * Valve's back beside it too, as the game had it (a stand-in may be only files beside
+     * Valve's, OnlineFix.ini). */
+    char replaced[PC5_PATH];
+    int noted = !pc5_format(replaced, sizeof(replaced), "%s/prefixes/%s/pc5/steam-replaced", root, id) &&
+                pc5_is_file(replaced);
+    if (replace && !noted && replaced[0] && own_emulator(game_dir, found, count))
+        (void)pc5_write_file(replaced, "PC5's Steam emulator in place of the game's own\n", 48);
+    /* Not "PC5's" (any more): the game's own stand-in back where it was, before anything else
+     * looks at what the folder has. */
+    if (!replace) {
+        int back = put_other_back(game_dir, found, count, error, size);
+        if (back < 0) {
+            pc5_free(found);
+            return -1;
+        }
+        changed += back;
+    }
     /* A program that needs Steam's library when its copy has none beside it (an antivirus on a
      * PC deleted it, or the copy came without): the emulator put there, marked as PC5's. Only
      * the program's own folder counts: without one there it can't start at all, and a stand-in
@@ -483,10 +528,26 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
     /* A game with an emulator of its own keeps it: PC5 puts none beside it (SuperLeiyan: Auto
      * gave such a game another user and other settings, and its saves were lost to it). Unless
      * its program has PC5's beside it (add_missing): another one elsewhere isn't what it loads. */
-    if (on && !added_beside(program) && own_emulator(game_dir, found, count)) {
+    if (on && !replace && !added_beside(program) && own_emulator(game_dir, found, count)) {
+        /* Back from "PC5's": Valve's libraries it replaced beside the stand-in put back too, so
+         * the folder is as the game had it. */
+        for (int i = 0; (changed || noted) && i < count; i++) {
+            char dll[PC5_PATH], valve[PC5_PATH];
+            if (pc5_join(dll, sizeof(dll), game_dir, found[i]) || pc5_format(valve, sizeof(valve), "%s.pc5-valve", dll) ||
+                !pc5_is_file(valve) || pc5_pe_signed_by(dll, "Valve"))
+                continue;
+            if (rename(valve, dll)) {
+                snprintf(error, size, "PC5 can't put Steam's %s back.", found[i]);
+                pc5_free(found);
+                return -1;
+            }
+            changed++;
+        }
+        if (noted) unlink(replaced);
         pc5_free(found);
-        return 0;
+        return changed;
     }
+    if (!replace && noted) unlink(replaced);
     char note[PC5_PATH];
     uint32_t known = on && count ? known_app_id(root, id, game_dir, NULL, 0) : 0;
     if (app_id_note(root, id, note, sizeof(note))) known = 0;
@@ -510,9 +571,31 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
         const char *desired = use_online ? online_dll : emulator;
         /* Valve's (signed by Valve: a new one after an update too), or PC5's emulator with Valve's
          * kept beside it (an earlier PC5's emulator among them), or another one, left alone. */
-        char added[PC5_PATH];
-        if (pc5_format(added, sizeof(added), "%s.pc5-added", dll)) continue;
+        char added[PC5_PATH], other[PC5_PATH];
+        if (pc5_format(added, sizeof(added), "%s.pc5-added", dll) || pc5_format(other, sizeof(other), "%s.pc5-other", dll))
+            continue;
         int valve_signed = pc5_pe_signed_by(dll, "Valve"), valve_kept = pc5_is_file(valve) || pc5_is_file(added);
+        /* "PC5's": a stand-in that is neither Valve's nor PC5's put aside as <name>.pc5-other, and
+         * then the emulator in its place as for Valve's (Auto or Off puts it back). */
+        if (replace && !valve_signed && !valve_kept && pc5_is_file(dll) && !pc5_is_file(other)) {
+            if (!pc5_is_file(emulator)) {
+                pc5_copy(error, size, "This PC5 has no Steam emulator (pc5/steam).");
+                status = -1;
+                break;
+            }
+            if (rename(dll, other) || copy_file(desired, dll) || (use_online && copy_file(emulator, gbe_side))) {
+                snprintf(error, size, "PC5 can't put its Steam emulator in place of the game's own %s.", name);
+                status = -1;
+                continue;
+            }
+            changed++;
+            if (write_settings(dll, valve, game_dir, program, known, note, use_online)) {
+                snprintf(error, size, "PC5 can't write the Steam emulator's settings beside %s.", name);
+                status = -1;
+            }
+            continue;
+        }
+        if (replace && pc5_is_file(other)) valve_kept = 1;
         /* One PC5 put there where there was none: taken away again with Off, and for a program
          * that only delay-loads Steam's library (2.3.4 put one there for it too). */
         if (!valve_signed && pc5_is_file(added) && !pc5_is_file(valve) && on && program && !imports_steam(program)) {
@@ -673,7 +756,8 @@ int pc5_steam_check(const char *root, const char *id, const char *game_dir, cons
     CheckWalk w = { &stand_ins, &steam_files, 0, 0, 0 };
     check_walk(&w, game_dir, "", 0);
 
-    failed |= pc5_buf_printf(out, "  Steam emulator setting: %s\n", on ? "Auto" : "Off");
+    failed |= pc5_buf_printf(out, "  Steam emulator setting: %s\n",
+                             !(on & 3) ? "Off" : (on & PC5_STEAM_REPLACE) ? "PC5's (in place of the game's own stand-in too)" : "Auto");
     failed |= pc5_buf_printf(out, "  Steam's DRM (SteamStub) in the program: %s\n", stub ? "yes, so PC5 didn't start it" : "no");
     if (!count) failed |= pc5_buf_puts(out, "  Steam's library (steam_api.dll, steam_api64.dll): none in the game's folder\n");
     char app_id[16] = "", app_id_from_where[PC5_PATH + 64] = "";
@@ -682,12 +766,15 @@ int pc5_steam_check(const char *root, const char *id, const char *game_dir, cons
         if (pc5_join(dll, sizeof(dll), game_dir, found[i]) || pc5_format(valve, sizeof(valve), "%s.pc5-valve", dll)) continue;
         char added[PC5_PATH];
         if (pc5_format(added, sizeof(added), "%s.pc5-added", dll)) continue;
+        char other[PC5_PATH];
+        if (pc5_format(other, sizeof(other), "%s.pc5-other", dll)) continue;
         int signed_valve = pc5_is_file(dll) && pc5_pe_signed_by(dll, "Valve"), kept = pc5_is_file(valve),
-            added_here = pc5_is_file(added);
+            added_here = pc5_is_file(added), other_here = pc5_is_file(other);
         const char *whose = !pc5_is_file(dll) ? "missing"
                             : signed_valve    ? (on ? "Valve's: the emulator isn't in its place (another stand-in in the folder, or PC5 couldn't put it there)"
                                                     : "Valve's (emulator Off)")
                             : kept            ? "PC5's Steam emulator, Valve's kept beside it"
+                            : other_here      ? "PC5's Steam emulator (setting PC5's), the game's own stand-in kept beside it"
                             : added_here      ? "PC5's Steam emulator, put there: the game's copy had no Steam library"
                                               : "not Valve's and not PC5's: another Steam stand-in";
         failed |= pc5_buf_printf(out, "  %s: %s\n", found[i], whose);

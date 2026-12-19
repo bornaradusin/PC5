@@ -38,6 +38,7 @@ typedef enum Pc5LogCause {
     PC5_CAUSE_STORE_APP,      /* it needs its store's app running (Ubisoft Connect's uplay_r1_loader64.dll) */
     PC5_CAUSE_OUT_OF_MEMORY,  /* the console ran out of memory ("Internal Memory is running out", then bad_alloc) */
     PC5_CAUSE_NO_SUD,         /* Direct system calls on, but the kstuff running can't handle them (#903) */
+    PC5_CAUSE_STEAM_LIBRARY,  /* its Steam library crashed as it loaded (a stand-in of the copy's own, #1003) */
 } Pc5LogCause;
 
 typedef struct Pc5LogIssue {
@@ -89,6 +90,20 @@ void pc5_log_cause_text(const Pc5LogIssue *issue, char *out, size_t size);
 typedef void (*Pc5LogsSession)(void *context, const char *text, size_t length, const Pc5LogIssue *issue);
 void pc5_logs_on_session(Pc5LogsSession call, void *context);
 int pc5_logs_tidy(const char *root, int keep_all, int64_t now, int offset_s, Pc5LogIssue *newest);
+
+/* The console's kernel messages with a session's log (#998, #866: a game the console stopped
+ * leaves no end line, and PC5's log can't say why). pc5_kmsg_read gives the console's whole
+ * kernel message buffer (FreeBSD's kern.msgbuf: it isn't emptied by reading, nor by etaHEN's
+ * klog server): 0, or -1 with errno where it can't be read (anywhere but the console).
+ * pc5_kmsg_start records this session's new messages every few seconds in
+ * logs/session-N.kernel.log (the older half in session-N.kernel-earlier.log past 1 MiB), as the
+ * process that would tell why it ended is the one that ends; pc5_logs_tidy adds the messages
+ * that came after it, when PC5 opens again, and keeps them in the session's zip. */
+int pc5_kmsg_read(Pc5Buf *out);
+void pc5_kmsg_start(const char *root, void (*log)(const char *line));
+/* One reading (now) into session's kernel log: fresh starts it, else the messages after the
+ * ones it last saw, after note (a line) when there are any. 0, or -1. */
+int pc5_kmsg_record(const char *logs, int session, int fresh, const Pc5Buf *now, const char *note);
 
 /* The newest kept log of a game (issue-... or log-...), its path in out. 0, or -1 when there is none. */
 int pc5_logs_newest(const char *root, const char *profile, char *out, size_t size);

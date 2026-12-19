@@ -3263,11 +3263,12 @@ static void known_find(Pc5Ui *ui, const Pc5Controls *current, int steam_dlls)
         pc5_game_launch_options(ui->root, ui->launch_id, now_launch, sizeof(now_launch)) || !strcmp(launch, now_launch))
         launch[0] = 0;
     /* Only the settings the report gives: the sticks, keys and the rest stay the game's. */
-    if (steam_dlls <= 0) known.steam_off = current->steam_off;
+    if (steam_dlls <= 0) known.steam_off = current->steam_off, known.steam_replace = current->steam_replace;
     if (game->bits != 32) known.memory_4gb = current->memory_4gb;
     if (known.mode == current->mode && known.graphics == current->graphics &&
         known.frame_generation == current->frame_generation && known.memory_4gb == current->memory_4gb &&
         known.cpu_sharing == current->cpu_sharing && known.steam_off == current->steam_off &&
+        known.steam_replace == current->steam_replace &&
         known.surround == current->surround && !launch[0])
         return;
     ui->known = 1;
@@ -3301,7 +3302,8 @@ static void known_lines(Pc5Ui *ui, const Pc5Controls *now, char *out, size_t siz
         KNOWN_LINE(T("Frame generation"), k->frame_generation == 2 ? T("40 \xe2\x86\x92 120 fps") : k->frame_generation ? T("On") : T("Off"));
     if (k->memory_4gb != now->memory_4gb) KNOWN_LINE(T("Game memory"), k->memory_4gb ? T("4 GB") : T("Auto"));
     if (k->cpu_sharing != now->cpu_sharing) KNOWN_LINE(T("Stutter fix"), k->cpu_sharing ? T("On") : T("Off"));
-    if (k->steam_off != now->steam_off) KNOWN_LINE(T("Steam emulator"), k->steam_off ? T("Off") : T("Auto"));
+    if (k->steam_off != now->steam_off || k->steam_replace != now->steam_replace)
+        KNOWN_LINE(T("Steam emulator"), k->steam_off ? T("Off") : k->steam_replace ? T("PC5's") : T("Auto"));
     if (k->surround != now->surround) KNOWN_LINE(T("Sound output"), k->surround == 2 ? "7.1" : k->surround == 1 ? "5.1" : T("Stereo"));
     if (ui->known_launch[0]) KNOWN_LINE(T("Launch options"), ui->known_launch);
 #undef KNOWN_LINE
@@ -3600,6 +3602,13 @@ static void issue_message(Pc5Ui *ui)
                  "can't handle them, so the console may close the game. Load youss17x's kstuff-ng with SUD in place of "
                  "your usual kstuff, then start the game again.");
         break;
+    case PC5_CAUSE_STEAM_LIBRARY:
+        /* TRANSLATORS: %s is the game's Steam library (steam_api64.dll). "PC5's" is the Steam
+         * emulator setting's value, as the menu shows it. */
+        pc5_tf(why, sizeof(why), "Its Steam library (%s) crashed as it loaded, before the game started. If the game "
+                 "came with a Steam stand-in of its own, set \xe2\x96\xb3 \xe2\x80\xba Manage \xe2\x80\xba Steam emulator to PC5's, which puts PC5's "
+                 "in its place and keeps the game's, then start the game again.", issue->cause_what);
+        break;
     default:
         break;
     }
@@ -3685,7 +3694,7 @@ static void report_settings(Pc5Ui *ui, const Pc5Game *game, char *settings, size
              "%d-bit, draws with %s; Graphics mode %s; Controller %s; Frame generation %s; Memory %s; CPU sharing %s%s%s",
              game->bits, pc5_api_name((Pc5Api)game->api), pc5_graphics_tech_name(k.graphics, game->api),
              pc5_pad_mode_name(k.mode), k.frame_generation == 2 ? "40 -> 120 (MihawkGen)" : k.frame_generation ? "on" : "off", k.memory_4gb ? "4 GB" : "Auto",
-             k.cpu_sharing ? "on" : "off", k.steam_off ? "; Steam emulator off" : "",
+             k.cpu_sharing ? "on" : "off", k.steam_off ? "; Steam emulator off" : k.steam_replace ? "; Steam emulator PC5's" : "",
              k.surround == 2 ? "; Sound 7.1" : k.surround == 1 ? "; Sound 5.1" : "");
     /* launch.txt's options last: they may hold anything but a new line (pc5_report_launch_options). */
     char options[300];
@@ -5469,6 +5478,8 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 ui->issue_pending = issues > 0 && ui->issue.problem != PC5_LOG_PC5_PROBLEM;
                 if (issues) say(ui, "PC5 logs kept=%d newest=%s problem=%d", issues, ui->issue.file, (int)ui->issue.problem);
             }
+            /* This session's kernel messages, once last time's have been kept (pc5_logs.h). */
+            pc5_kmsg_start(ui->root, NULL);
             /* Started from a home screen tile: its game, now. */
             if (ui->start[0]) {
                 int index = pc5_library_find(&ui->library, ui->start);
@@ -6241,7 +6252,11 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             controls_changed(ui);
             ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_STEAM) {
-            ui->controls.steam_off = !ui->controls.steam_off;
+            /* Auto, PC5's, Off, round (left goes back). */
+            int at = ui->controls.steam_off ? 2 : ui->controls.steam_replace ? 1 : 0;
+            at = (at + ((k & PC5_KEY_LEFT) ? 2 : 1)) % 3;
+            ui->controls.steam_off = at == 2;
+            ui->controls.steam_replace = at == 1;
             controls_changed(ui);
             ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_STEAM_ONLINE) {
@@ -6940,14 +6955,14 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 Pc5Controls chosen;
                 char why[PC5_ERROR];
                 pc5_controls_load(ui->root, ui->launch_id, &chosen);
-                int steam_mode = chosen.steam_off ? 0 : (chosen.steam_online ? 2 : 1);
+                int steam_mode = chosen.steam_off ? 0 : (chosen.steam_online ? 2 : 1) | (chosen.steam_replace ? PC5_STEAM_REPLACE : 0);
                 int changed = pc5_steam_prepare(ui->root, ui->launch_id, game_dir, program, ui->app, steam_mode, why,
                                                 sizeof(why));
                 if (changed < 0) say(ui, "PC5 problem steam %s: %s", ui->launch_id, why);
                 else if (changed) say(ui, "PC5 steam emulator %s changed=%d", chosen.steam_off ? "off" : "on", changed);
                 /* What the game meets of Steam, for a report's about.txt (pc5/steam-check.txt). */
                 char steam[PC5_ERROR * 4];
-                if (!pc5_steam_check_keep(ui->root, ui->launch_id, game_dir, program, !chosen.steam_off, 0, steam,
+                if (!pc5_steam_check_keep(ui->root, ui->launch_id, game_dir, program, steam_mode ? 1 | (steam_mode & PC5_STEAM_REPLACE) : 0, 0, steam,
                                           sizeof(steam)))
                     say(ui, "PC5 steam check: %s", steam);
             }
@@ -8094,9 +8109,10 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
     }
     case GR_STEAM:
         *label = T("Steam emulator");
-        *text = ui->controls.steam_off ? T("Steam's own library: the game won't find Steam on the console")
-                                       : T("Stands in for Steam, which the game asks for; Off if it misbehaves");
-        *value = ui->controls.steam_off ? T("Off") : T("Auto");
+        *text = ui->controls.steam_off       ? T("Steam's own library: the game won't find Steam on the console")
+                : ui->controls.steam_replace ? T("PC5's in place of the game's own Steam files too, which are kept; Auto puts them back")
+                                             : T("Stands in for Steam, which the game asks for; Off if it misbehaves");
+        *value = ui->controls.steam_off ? T("Off") : ui->controls.steam_replace ? T("PC5's") : T("Auto");
         break;
     case GR_STEAM_ONLINE:
         *label = T("Steam Online");
