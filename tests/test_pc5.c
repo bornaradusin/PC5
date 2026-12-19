@@ -5127,6 +5127,38 @@ static void test_play(void)
     CHECK(pc5_play_waiting(root_dir) == 0, "forgotten");
 }
 
+/* The console's kernel messages with a session's log (pc5_logs.h): each reading adds only
+ * what came after the last one, a note before what came after the session ended, and a
+ * mark where the console's buffer went round. */
+static void test_kmsg(void)
+{
+    char logs[PC5_PATH], file[PC5_PATH];
+    Pc5Buf now = { 0 }, got = { 0 }, wrap = { 0 };
+
+    path(logs, sizeof(logs), "%s/kmsg-logs", work);
+    CHECK(!pc5_mkdirs(logs), "kmsg logs");
+    path(file, sizeof(file), "%s/session-3.kernel.log", logs);
+    pc5_buf_puts(&now, "boot line\nold line\n");
+    CHECK(!pc5_kmsg_record(logs, 3, 1, &now, NULL), "kmsg fresh");
+    pc5_buf_puts(&now, "game started\n");
+    CHECK(!pc5_kmsg_record(logs, 3, 0, &now, NULL), "kmsg new");
+    CHECK(!pc5_kmsg_record(logs, 3, 0, &now, NULL), "kmsg nothing new");
+    pc5_buf_puts(&now, "pid 77 (eboot.bin) killed: out of memory\n");
+    CHECK(!pc5_kmsg_record(logs, 3, 0, &now, "--- after"), "kmsg after the end");
+    CHECK(!pc5_read_file(file, &got, 1 << 20), "kmsg read");
+    CHECK(got.data && strstr((char *)got.data, "game started\n--- after\npid 77 (eboot.bin) killed") &&
+              !strstr((char *)got.data, "old line") && !strstr((char *)got.data, "started\ngame started"),
+          "kmsg text: %s", got.data ? (char *)got.data : "");
+    pc5_buf_puts(&wrap, "entirely new text\n");
+    CHECK(!pc5_kmsg_record(logs, 3, 0, &wrap, NULL), "kmsg wrapped");
+    got.len = 0;
+    CHECK(!pc5_read_file(file, &got, 1 << 20) && strstr((char *)got.data, "went round)\nentirely new text\n"),
+          "kmsg gap: %s", got.data ? (char *)got.data : "");
+    pc5_buf_free(&now);
+    pc5_buf_free(&got);
+    pc5_buf_free(&wrap);
+}
+
 static void test_logs(void)
 {
     char root_dir[PC5_PATH], logs[PC5_PATH], file[PC5_PATH], names[4096], drive[PC5_PATH];
@@ -5293,6 +5325,28 @@ static void test_logs(void)
                                "REC seq=4 t=600.2 PW_WINE64 restart to=launcher cycle=7 reason=wine-exit\n") == PC5_LOG_CRASHED &&
                   issue.cause == PC5_CAUSE_OUT_OF_MEMORY,
               "the console out of memory (#773): %d %d", (int)issue.problem, (int)issue.cause);
+        CHECK(CLASSIFY("ffrs", "REC seq=1 t=1.0 WINE wine-ps5: kstuff SUD enable rc=52 caps=0 allow=800000000+0x48000\n"
+                               "REC seq=2 t=3.0 WINE 0024:err:wgl:internal_context_create Failed\n") == PC5_LOG_NO_PICTURE &&
+                  issue.cause == PC5_CAUSE_NO_SUD,
+              "Direct system calls with a kstuff that can't (#903): %d %d", (int)issue.problem, (int)issue.cause);
+        pc5_log_cause_text(&issue, cause, sizeof(cause));
+        CHECK(!strncmp(cause, "no SUD: Direct system calls is on", 33), "in words: %s", cause);
+        CHECK(CLASSIFY("ffrs", "REC seq=1 t=1.0 WINE wine-ps5: kstuff SUD enable rc=0 caps=0x3 allow=800000000+0x48000\n"
+                               "REC seq=2 t=3.0 WINE 0024:err:wgl:internal_context_create Failed\n") == PC5_LOG_NO_PICTURE &&
+                  issue.cause == PC5_CAUSE_NONE,
+              "and none with one that can: %d", (int)issue.cause);
+        CHECK(CLASSIFY("astl", "REC seq=1 t=1.0 WINE 0024:trace:loaddll:build_module Loaded L\"C:\\\\Games\\\\ASTLIBRA\\\\"
+                               "steam_api64.dll\" at 00000013FE680000: native\n"
+                               "REC seq=2 t=1.2 WINE 0024:err:module:loader_init \"steam_api64.dll\" failed to initialize, aborting\n"
+                               "REC seq=3 t=1.3 WINESERVER wine-ps5: process exit code=0xc0000005\n") == PC5_LOG_NO_PICTURE &&
+                  issue.cause == PC5_CAUSE_STEAM_LIBRARY && !strcmp(issue.cause_what, "steam_api64.dll"),
+              "its Steam library crashed as it loaded (#1003): %d %d %s", (int)issue.problem, (int)issue.cause,
+              issue.cause_what);
+        pc5_log_cause_text(&issue, cause, sizeof(cause));
+        CHECK(!strncmp(cause, "Steam library crashed: steam_api64.dll crashed", 46), "in words: %s", cause);
+        CHECK(CLASSIFY("astl", "REC seq=1 t=1.2 WINE 0024:err:module:loader_init \"d3dx9_43.dll\" failed to initialize, aborting\n") ==
+                      PC5_LOG_NO_PICTURE && issue.cause == PC5_CAUSE_NONE,
+              "another library's isn't: %d", (int)issue.cause);
         CHECK(CLASSIFY("acu", more_text) == PC5_LOG_NO_PICTURE && issue.cause == PC5_CAUSE_STORE_APP &&
                   !strcmp(issue.cause_what, "Ubisoft Connect"),
               "a store's app it needs (#767): %d %d %s", (int)issue.problem, (int)issue.cause, issue.cause_what);
@@ -5931,6 +5985,8 @@ static void test_java(void)
         CHECK(pc5_game_env_name_ok("WINE_PS5_HIGH_FREE_GIB") && !pc5_game_env_name_ok("WINE_PS5_HIGH_FREE"),
               "the high area left to a program's own addresses (gtav-recomp, #779)");
         CHECK(pc5_game_env_name_ok("WINE_PS5_HEAP_FLEXIBLE"), "a game may keep Wine's heap out of direct memory");
+        CHECK(pc5_game_env_name_ok("WINE_HEAP_DELAY_FREE") && !pc5_game_env_name_ok("WINE_HEAP_DELAY"),
+              "a game may keep freed memory back before it is used again (#866)");
         unsetenv("MEMORIES_NO_MONITOR");
         unsetenv("GAME_LOG");
         unlink(file);
@@ -10680,6 +10736,52 @@ static void test_steam(void)
           "an emulator of its own: nothing changed: %s", error);
     path(file, sizeof(file), "%s.pc5-valve", dll);
     CHECK(!pc5_exists(file), "Valve's left in place");
+    /* "PC5's": the emulator in place of the game's own stand-in too, that one kept beside it
+     * (ASTLIBRA's crashed while loading); Auto puts the folder back as the game had it. */
+    {
+        char own[PC5_PATH], other[PC5_PATH], ours[PC5_PATH], summary[PC5_ERROR * 4];
+        path(own, sizeof(own), "%s/Tools/steam_api.dll", game);
+        path(other, sizeof(other), "%s.pc5-other", own);
+        path(ours, sizeof(ours), "%s/pc5/steam/steam_api.dll", app);
+        Pc5Buf theirs = { 0 };
+        pc5_read_file(own, &theirs, 64u << 20);
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 1 | PC5_STEAM_REPLACE, error,
+                                sizeof(error)) == 2 && same_files(own, ours) && pc5_is_file(other) && pc5_is_file(file),
+              "PC5's: the stand-in kept as .pc5-other, the emulator in both places: %s", error);
+        path(summary, sizeof(summary), "%s/prefixes/steamgame/pc5/steam-replaced", root_steam);
+        CHECK(pc5_is_file(summary), "noted, for Auto to put Valve's back too");
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 1 | PC5_STEAM_REPLACE, error,
+                                sizeof(error)) == 0, "PC5's again: nothing to do: %s", error);
+        CHECK(!pc5_steam_check_keep(root_steam, "steamgame", game, program, 1 | PC5_STEAM_REPLACE, 0, summary,
+                                    sizeof(summary)) && strstr(summary, "the game's own stand-in kept beside it"),
+              "a report says so: %s", summary);
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 1, error, sizeof(error)) == 2 &&
+              !pc5_exists(other) && !pc5_exists(file) && pc5_pe_signed_by(dll, "Valve"),
+              "Auto: the stand-in and Valve's back: %s", error);
+        path(summary, sizeof(summary), "%s/prefixes/steamgame/pc5/steam-replaced", root_steam);
+        CHECK(!pc5_exists(summary), "the note gone with it");
+        Pc5Buf back = { 0 };
+        CHECK(!pc5_read_file(own, &back, 64u << 20) && back.len == theirs.len && !memcmp(back.data, theirs.data, back.len),
+              "the game's own stand-in as it was");
+        pc5_buf_free(&back);
+        pc5_buf_free(&theirs);
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 0 | PC5_STEAM_REPLACE, error,
+                                sizeof(error)) == 0, "PC5's with the emulator Off: nothing");
+        /* The emulator's settings it wrote, gone for what follows. */
+        static const char *const written[] = { "steam_appid.txt", "steam_interfaces.txt", "configs.user.ini",
+                                               "configs.main.ini", "configs.app.ini" };
+        static const char *const dirs[] = { "Tools", "Binaries/Win64" };
+        for (size_t d = 0; d < 2; d++) {
+            for (size_t i = 0; i < sizeof(written) / sizeof(written[0]); i++) {
+                path(ours, sizeof(ours), "%s/%s/steam_settings/%s", game, dirs[d], written[i]);
+                unlink(ours);
+            }
+            path(ours, sizeof(ours), "%s/%s/steam_settings", game, dirs[d]);
+            rmdir(ours);
+        }
+        path(ours, sizeof(ours), "%s/prefixes/steamgame/pc5/steam.txt", root_steam);
+        unlink(ours);
+    }
     path(file, sizeof(file), "%s/Tools/steam_api.dll", game);
     unlink(file);
     /* ... and so is one whose emulator's settings are beside Valve's library (Online-Fix, CODEX) */
@@ -11116,7 +11218,8 @@ static void test_launch_extras(const char *fonts)
     until_screen(ui, "message", &canvas);
     press(ui, PC5_KEY_ACCEPT, &canvas);
 
-    /* Its menu: Manage has the Steam emulator, after Change program; Off puts Valve's back. */
+    /* Its menu: Manage has the Steam emulator, after Change program: Auto, PC5's, Off; Off puts
+     * Valve's back. */
     press(ui, PC5_KEY_TRIANGLE, &canvas);
     for (int i = 0; i < 40; i++) press(ui, PC5_KEY_DOWN, &canvas);   /* Manage, the last row */
     press(ui, PC5_KEY_ACCEPT, &canvas);
@@ -11124,6 +11227,8 @@ static void test_launch_extras(const char *fonts)
     pc5_ui_draw(ui, &canvas);
     save_shot(&canvas, "game-menu-steam");
     CHECK(!cuts_after(ui, 0, &canvas), "its row: no text cut short");
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    CHECK(controls_has("neondrift", "steam_emulator = pc5\n"), "PC5's");
     press(ui, PC5_KEY_ACCEPT, &canvas);
     CHECK(controls_has("neondrift", "steam_emulator = off\n"), "Off");
     press(ui, PC5_KEY_TRIANGLE, &canvas);
@@ -11568,6 +11673,15 @@ static void test_gog(void)
     CHECK(!pc5_exists(file), "the German action left out");
     CHECK(pc5_gog_before_play(root, "gog-game", dir, "C:\\Games\\A game") == 0, "nothing again the next time");
     CHECK(pc5_gog_installed_product(dir) == 1207658930 && !pc5_gog_installed_product(work), "the record's product");
+
+    /* GOG's install key with the game's folder, for any game with a goggame-<id> file (#994) */
+    int keys = pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game");
+    CHECK(keys == 2 &&
+          file_holds_text(reg, "[Software\\\\Wow6432Node\\\\GOG.com\\\\Games\\\\1207658930]\n\"path\"=\"C:\\\\Games\\\\A game\"\n"
+                               "\"workingDir\"=\"C:\\\\Games\\\\A game\"\n\"gameID\"=\"1207658930\"\n") &&
+          file_holds_text(reg, "[Software\\\\GOG.com\\\\Games\\\\1207658930]\n\"path\"="),
+          "GOG's install key in both views, with the game's folder (a Telltale launcher reads it): %d", keys);
+    CHECK(pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game") == 0, "and not again");
 }
 
 
@@ -12509,6 +12623,7 @@ int main(int argc, char **argv)
     test_controls_from_report();
     test_log_notes();
     test_logs();
+    test_kmsg();
     test_play();
     test_cover_fill();
     test_prefix_media();

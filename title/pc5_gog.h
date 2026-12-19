@@ -135,6 +135,12 @@ uint64_t pc5_gog_installed_product(const char *game_dir);
  * "C:\Games\<folder>"); the first time also their support files copied into place. The number of
  * changes, or -1 (what could be done is). */
 int pc5_gog_before_play(const char *root, const char *prefix, const char *game_dir, const char *windows_dir);
+/* Before any game from GOG starts, however it was put on the console: GOG's install key for each
+ * goggame-<id> file in its folder or one folder down, HKLM\Software\GOG.com\Games\<id> in both
+ * views, with its folder as Windows sees it (path, workingDir) and its id and name (gameID,
+ * gameName), as GOG's installer writes it. A launcher that finds its game there (Telltale's
+ * episode menus, #994) then finds it. The number of values written, or -1. */
+int pc5_gog_folder_registry(const char *root, const char *prefix, const char *game_dir, const char *windows_dir);
 
 /* The program GOG starts the game with (goggame-<product>.info's primary task; a launcher's hidden
  * game task in its place): its path in the game's folder ('/'), its arguments and its working

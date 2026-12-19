@@ -1,0 +1,174 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 11:00:00 +0000
+Subject: [PATCH] PC5: a program can open its handed-off launcher (Wine patch
+ 1114)
+
+Red Dead Redemption 2 (#874) checks its launcher by opening its parent
+process and asking for its file name. The launcher ended at the hand-off,
+so that failed and the game started the launcher again. Opening the
+parent now gives the program a handle named as the launcher.
+---
+ ...14-kernelbase-ps5-open-handed-off-launcher.patch | 150 ++++++++++++++++++++++++++++++
+ 1 file changed, 150 insertions(+)
+ create mode 100644 wine/patches/1114-kernelbase-ps5-open-handed-off-launcher.patch
+
+diff --git a/wine/patches/1114-kernelbase-ps5-open-handed-off-launcher.patch b/wine/patches/1114-kernelbase-ps5-open-handed-off-launcher.patch
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/wine/patches/1114-kernelbase-ps5-open-handed-off-launcher.patch
+@@ -0,0 +1,150 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Sat, 19 Dec 2026 09:37:39 +0000
++Subject: [PATCH] kernelbase: PS5: a program opening its handed-off launcher
++ gets a handle to itself named as the launcher.
++
++PC5 runs one program at a time: when a launcher starts the game, the
++launcher ends and PC5 starts the game itself (a hand-off), with
++PW_HANDOFF_PARENT set to the launcher's file name. Red Dead Redemption 2
++(#874) checks its launcher by opening its parent process
++(OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, parent)); with
++the launcher gone that fails with STATUS_INVALID_CID and the game starts
++the launcher again, until PC5 stops the loop.
++
++OpenProcess of the process's own parent ID (4 when it has none, as Wine
++patch 1082 lists the launcher in CreateToolhelp32Snapshot) now gives a
++handle to the process itself when PW_HANDOFF_PARENT is set, and the image
++name asked for through that handle (GetModuleFileNameEx with no module,
++QueryFullProcessImageName, GetProcessImageFileName) is the launcher's,
++in the program's own folder.
++---
++ dlls/kernelbase/debug.c      | 15 +++++++++-
++ dlls/kernelbase/kernelbase.h |  1 +
++ dlls/kernelbase/process.c    | 58 +++++++++++++++++++++++++++++++++++-
++ 3 files changed, 72 insertions(+), 2 deletions(-)
++
++diff --git a/dlls/kernelbase/debug.c b/dlls/kernelbase/debug.c
++index db7d98b..ea6bf0d 100644
++--- a/dlls/kernelbase/debug.c
+++++ b/dlls/kernelbase/debug.c
++@@ -1692,7 +1692,20 @@ static NTSTATUS get_process_image_file_name( HANDLE process, BYTE *buffer, size_
++                                              void **dynamic_buffer, UNICODE_STRING **result )
++ {
++     NTSTATUS status;
++-    DWORD needed;
+++    DWORD needed, len;
+++
+++    /* PS5: a launcher that ended at a hand-off, opened by the program it started (kernelbase's
+++     * OpenProcess): its own path, in the program's folder. */
+++    if (buffer_size > sizeof(UNICODE_STRING) + sizeof(WCHAR) &&
+++        (len = handoff_parent_image( process, (WCHAR *)(buffer + sizeof(UNICODE_STRING)),
+++                                     (buffer_size - sizeof(UNICODE_STRING)) / sizeof(WCHAR) )))
+++    {
+++        *result = (UNICODE_STRING *)buffer;
+++        (*result)->Buffer = (WCHAR *)(buffer + sizeof(UNICODE_STRING));
+++        (*result)->Length = len * sizeof(WCHAR);
+++        (*result)->MaximumLength = (len + 1) * sizeof(WCHAR);
+++        return STATUS_SUCCESS;
+++    }
++ 
++     /* FIXME: Use ProcessImageFileName for the PROCESS_NAME_NATIVE case */
++     status = NtQueryInformationProcess( process, ProcessImageFileNameWin32, buffer,
++diff --git a/dlls/kernelbase/kernelbase.h b/dlls/kernelbase/kernelbase.h
++index 7956cb3..0bb95d9 100644
++--- a/dlls/kernelbase/kernelbase.h
+++++ b/dlls/kernelbase/kernelbase.h
++@@ -39,6 +39,7 @@ extern void init_locale( HMODULE module );
++ extern void init_console(void);
++ extern void init_debugger(void);
++ extern BOOL is_console_handle( HANDLE );
+++extern DWORD handoff_parent_image( HANDLE process, WCHAR *name, DWORD size );
++ 
++ extern const WCHAR windows_dir[];
++ extern const WCHAR system_dir[];
++diff --git a/dlls/kernelbase/process.c b/dlls/kernelbase/process.c
++index 315f3b0..4176fb4 100644
++--- a/dlls/kernelbase/process.c
+++++ b/dlls/kernelbase/process.c
++@@ -1142,6 +1142,59 @@ BOOL WINAPI GetProcessInformation( HANDLE process, PROCESS_INFORMATION_CLASS inf
++ }
++ 
++ 
+++/* PS5: PC5 runs one program at a time, so a launcher has ended by the time the program it
+++ * started runs (a hand-off), and PC5 then sets PW_HANDOFF_PARENT to the launcher's file name.
+++ * A program that checks its launcher by opening its parent process (Red Dead Redemption 2,
+++ * #874) gets a handle to itself instead, and the image name asked for through that handle is
+++ * the launcher's, in the program's own folder. CreateToolhelp32Snapshot lists the launcher
+++ * with the same process ID (Wine patch 1082). */
+++static HANDLE handoff_parent_handle;
+++
+++static DWORD handoff_parent_pid(void)
+++{
+++    PROCESS_BASIC_INFORMATION pbi;
+++    DWORD pid = 0;
+++
+++    if (!NtQueryInformationProcess( GetCurrentProcess(), ProcessBasicInformation, &pbi, sizeof(pbi), NULL ))
+++        pid = (DWORD)pbi.InheritedFromUniqueProcessId;
+++    return pid ? pid : 4; /* as Wine patch 1082 lists it */
+++}
+++
+++static HANDLE open_handoff_parent( DWORD access, BOOL inherit, DWORD id )
+++{
+++    WCHAR parent[MAX_PATH];
+++    HANDLE handle;
+++
+++    if (!GetEnvironmentVariableW( L"PW_HANDOFF_PARENT", parent, ARRAY_SIZE(parent) ) || !parent[0]) return NULL;
+++    if (id != handoff_parent_pid()) return NULL;
+++    if (!DuplicateHandle( GetCurrentProcess(), GetCurrentProcess(), GetCurrentProcess(), &handle,
+++                          access, inherit, 0 ))
+++        return NULL;
+++    ERR( "wine-ps5: process %04lx opened as its launcher %s, which ended at the hand-off\n",
+++         id, debugstr_w(parent) );
+++    handoff_parent_handle = handle;
+++    return handle;
+++}
+++
+++/* The launcher's path for a handle open_handoff_parent gave, in name (size characters). */
+++DWORD handoff_parent_image( HANDLE process, WCHAR *name, DWORD size )
+++{
+++    WCHAR parent[MAX_PATH], path[MAX_PATH], *slash;
+++    DWORD len;
+++
+++    if (!process || process != handoff_parent_handle) return 0;
+++    if (NtCompareObjects( process, GetCurrentProcess() )) return 0; /* closed, and the value reused */
+++    if (!GetEnvironmentVariableW( L"PW_HANDOFF_PARENT", parent, ARRAY_SIZE(parent) ) || !parent[0]) return 0;
+++    if (!GetModuleFileNameW( NULL, path, ARRAY_SIZE(path) ) || !(slash = wcsrchr( path, '\\' ))) return 0;
+++    slash[1] = 0;
+++    if (lstrlenW( path ) + lstrlenW( parent ) + 1 > ARRAY_SIZE(path)) return 0;
+++    lstrcatW( path, parent );
+++    len = lstrlenW( path );
+++    if (len + 1 > size) return 0;
+++    memcpy( name, path, (len + 1) * sizeof(WCHAR) );
+++    return len;
+++}
+++
++ /*********************************************************************
++  *           OpenProcess   (kernelbase.@)
++  */
++@@ -1150,6 +1203,7 @@ HANDLE WINAPI DECLSPEC_HOTPATCH OpenProcess( DWORD access, BOOL inherit, DWORD i
++     HANDLE handle;
++     OBJECT_ATTRIBUTES attr;
++     CLIENT_ID cid;
+++    NTSTATUS status;
++ 
++     if (GetVersion() & 0x80000000) access = PROCESS_ALL_ACCESS;
++ 
++@@ -1158,7 +1212,9 @@ HANDLE WINAPI DECLSPEC_HOTPATCH OpenProcess( DWORD access, BOOL inherit, DWORD i
++     cid.UniqueProcess = ULongToHandle(id);
++     cid.UniqueThread  = 0;
++ 
++-    if (!set_ntstatus( NtOpenProcess( &handle, access, &attr, &cid ))) return NULL;
+++    status = NtOpenProcess( &handle, access, &attr, &cid );
+++    if (status == STATUS_INVALID_CID && (handle = open_handoff_parent( access, inherit, id ))) return handle;
+++    if (!set_ntstatus( status )) return NULL;
++     return handle;
++ }
++ 
++-- 
++2.56.1.windows.1
++
+--
+2.43.0
+

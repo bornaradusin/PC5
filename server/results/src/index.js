@@ -10,6 +10,8 @@
 //   POST /v1/link/poll     {console}: {login} once the player entered it, {pending} before
 //   POST /v1/link/forget   {console}
 //   GET  /v1/log/<id>      a report with its log (Authorization: Bearer ADMIN_TOKEN)
+//   GET  /v1/log/<id>/<key>.log  the log alone, for anyone with its link: the link goes on the game's
+//                          issue, so others can help. Paths were taken out on the console.
 //   POST /v1/ban           {console} (ADMIN_TOKEN)
 //   GET  /v1/check         the GitHub App's access to the repository, tried (ADMIN_TOKEN)
 //
@@ -40,7 +42,11 @@ export default {
   },
   async scheduled(event, env) {
     const now = nowS();
-    await env.DB.prepare("UPDATE reports SET log = NULL WHERE log IS NOT NULL AND at < ?").bind(now - LOG_DAYS * DAY).run();
+    // A log on an issue still open is kept while it is open.
+    await env.DB.prepare(
+      `UPDATE reports SET log = NULL WHERE log IS NOT NULL AND at < ?
+       AND NOT (posted = 1 AND game IN (SELECT id FROM games WHERE issue_open = 1))`
+    ).bind(now - LOG_DAYS * DAY).run();
     await env.DB.prepare("DELETE FROM links WHERE expires < ?").bind(now).run();
   },
 };
@@ -49,6 +55,8 @@ async function route(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (request.method === "GET" && path === "/v1/games") return games(env);
+  const shared = /^\/v1\/log\/(\d+)\/([0-9a-f]{32})\.log$/.exec(path);
+  if (request.method === "GET" && shared) return sharedLog(env, shared[1], shared[2]);
   if (request.method === "GET" && path.startsWith("/v1/log/")) return readLog(request, env, path.slice(8));
   if (request.method === "GET" && path === "/v1/check") return check(request, env);
   if (request.method !== "POST") return json({ error: "not found" }, 404);
@@ -187,12 +195,14 @@ async function report(request, env, ctx, body) {
     mode: text(body.mode, 32),
     settings: JSON.stringify(typeof body.settings === "object" && body.settings ? body.settings : {}).slice(0, 4000),
     log: bad || reported ? text(body.log, 400000) : null,
+    log_key: "",
   };
+  if (row.log) row.log_key = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const inserted = await env.DB.prepare(
     `INSERT OR IGNORE INTO reports (at, console, ip, game, build, exe, pc5, firmware, started, seconds, level, ending,
-       reported, problem, detail, mode, settings, log, exit_code, pc5_id, cause) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       reported, problem, detail, mode, settings, log, exit_code, pc5_id, cause, log_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(now, row.console, ip, row.game, row.build, row.exe, row.pc5, row.firmware, row.started, row.seconds, row.level,
-         row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log, row.exit_code, row.pc5_id, row.cause).run();
+         row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log, row.exit_code, row.pc5_id, row.cause, row.log_key).run();
   if (!inserted.meta.changes) return json({ ok: true, duplicate: true }, 200);
   const reportId = inserted.meta.last_row_id;
   await env.DB.prepare(
@@ -234,6 +244,11 @@ async function weight(env, where, binds) {
   return results.reduce((sum, r) => sum + (r.login ? 2 : 1), 0);
 }
 
+// The report's log is on the issue now: kept while the issue is open.
+async function posted(env, reportId) {
+  await env.DB.prepare("UPDATE reports SET posted = 1 WHERE id = ?").bind(reportId).run();
+}
+
 async function follow(env, row, reportId, bad, reported) {
   const game = await env.DB.prepare("SELECT * FROM games WHERE id = ?").bind(row.game).first();
   const account = await env.DB.prepare("SELECT login FROM accounts WHERE console = ?").bind(row.console).first();
@@ -244,10 +259,11 @@ async function follow(env, row, reportId, bad, reported) {
     if (!reported && failing < Number(env.FAIL_CONSOLES || 3)) return;
     const issue = await github(env, "POST", `/repos/${env.REPO}/issues`, {
       title: `${clean(game.title || row.game, 80)}: ${bad ? (row.ending === "crashed" ? "crashes" : "fails") : "reported"} (automatic report)`,
-      body: issueBody(game, row, reportId, login, failing),
+      body: issueBody(game, row, reportId, login, failing, env),
       labels: ["auto-report"],
     });
     await env.DB.prepare("UPDATE games SET issue = ?, issue_open = 1 WHERE id = ?").bind(issue.number, row.game).run();
+    await posted(env, reportId);
     await env.DB.prepare("INSERT OR IGNORE INTO comments (game, console, pc5) VALUES (?, ?, ?)").bind(row.game, row.console, row.pc5).run();
     return;
   }
@@ -261,8 +277,9 @@ async function follow(env, row, reportId, bad, reported) {
     if (onFix && issue.state === "closed" && bad) {
       await github(env, "PATCH", `/repos/${env.REPO}/issues/${game.issue}`, { state: "open" });
       await github(env, "POST", `/repos/${env.REPO}/issues/${game.issue}/comments`, {
-        body: `Opened again: it still ${row.ending === "crashed" ? "crashes" : "fails"} on PC5 ${clean(row.pc5, 32)}.\n\n${summary(row, reportId, login)}`,
+        body: `Opened again: it still ${row.ending === "crashed" ? "crashes" : "fails"} on PC5 ${clean(row.pc5, 32)}.\n\n${summary(row, reportId, login, env)}`,
       });
+      await posted(env, reportId);
       await env.DB.prepare("INSERT OR IGNORE INTO comments (game, console, pc5) VALUES (?, ?, ?)").bind(row.game, row.console, row.pc5).run();
       return;
     }
@@ -270,7 +287,8 @@ async function follow(env, row, reportId, bad, reported) {
     const added = await env.DB.prepare("INSERT OR IGNORE INTO comments (game, console, pc5) VALUES (?, ?, ?)")
       .bind(row.game, row.console, row.pc5).run();
     if (!added.meta.changes && !reported) return;
-    await github(env, "POST", `/repos/${env.REPO}/issues/${game.issue}/comments`, { body: summary(row, reportId, login) });
+    await github(env, "POST", `/repos/${env.REPO}/issues/${game.issue}/comments`, { body: summary(row, reportId, login, env) });
+    await posted(env, reportId);
     return;
   }
   // A good run on the version that was to fix it: enough of them close the issue.
@@ -315,7 +333,7 @@ function settingsTable(settings) {
     .join("\n")}\n\n</details>`;
 }
 
-function summary(row, reportId, login) {
+function summary(row, reportId, login, env) {
   const lines = [
     `**${row.ending === "crashed" ? "Crashed" : row.ending === "failed" ? "Failed" : "Reported"}** on PC5 ${clean(row.pc5, 32)}, firmware ${clean(row.firmware, 32)}` +
       (login ? `. Reported by @${login}` : ""),
@@ -325,10 +343,21 @@ function summary(row, reportId, login) {
     row.exit_code ? `- Exit code: \`${row.exit_code}\`` : "",
     row.detail ? `- Its line: \`${clean(row.detail, 300).replace(/`/g, "'")}\`` : "",
     `- Program: ${clean(row.exe, 80)}, build \`${row.build.slice(0, 12)}\`, controller mode ${clean(row.mode, 20) || "-"}`,
-    `- Log: report ${reportId} (kept privately for ${LOG_DAYS} days)`,
+    logSection(row, reportId, env),
     settingsTable(row.settings),
   ];
   return lines.filter(Boolean).join("\n");
+}
+
+// The log on an issue: a link to it, and its end, folded, to read without downloading it.
+function logSection(row, reportId, env) {
+  if (!row.log || !row.log_key) return "No log was sent with this report.";
+  const url = `${(env && env.PUBLIC_URL) || "https://pc5-results.pc5-results.workers.dev"}/v1/log/${reportId}/${row.log_key}.log`;
+  let end = row.log.length > 20000 ? row.log.slice(-20000) : row.log;
+  if (end !== row.log) end = end.slice(end.indexOf("\n") + 1);
+  end = end.replace(/`{3,}/g, "'''");
+  return `[Download the log](${url}) (paths taken out; kept while this issue is open)\n\n` +
+    "<details><summary>The end of the log</summary>\n\n```\n" + end + "\n```\n\n</details>";
 }
 
 function howLong(seconds) {
@@ -345,7 +374,7 @@ function goesWrong(row) {
 
 // The issue, laid out as the game issue form (.github/ISSUE_TEMPLATE/1-game.yml) writes one, so
 // the repository's other scripts (the compatibility list, the game guides) read it as they do those.
-function issueBody(game, row, reportId, login, failing) {
+function issueBody(game, row, reportId, login, failing, env) {
   const store = game.steam_appid ? `Steam (app ${game.steam_appid})` : game.gog_id ? `GOG (${game.gog_id})` : "Not known (automatic report)";
   const why = failing ? `It failed on consoles counting ${failing} (a linked GitHub account counts twice).`
     : `A player asked for it to be looked at${login ? `: @${login}` : ""}.`;
@@ -365,7 +394,7 @@ function issueBody(game, row, reportId, login, failing) {
     `### Where is your copy from?\n\n${store}`,
     `### What goes wrong\n\n${goesWrong(row)}`,
     `### What happened\n\nPC5's results from players who share them. ${why} Later failures are added here as comments.`,
-    `### Log\n\nReport ${reportId}, kept privately for ${LOG_DAYS} days.`,
+    `### Log\n\n${logSection(row, reportId, env)}`,
     `### What PC5 saw\n\n${saw}`,
     settingsTable(row.settings),
     "<sub>Automatic report. Label it `fixed in <version>` once a fix is out: it's closed once a console runs it well on that version.</sub>",
@@ -400,6 +429,16 @@ async function games(env) {
 }
 
 // ---- admin -----------------------------------------------------------------------------------
+
+async function sharedLog(env, id, key) {
+  const row = await env.DB.prepare("SELECT log FROM reports WHERE id = ? AND log_key = ? AND log IS NOT NULL")
+    .bind(int(id), key).first();
+  if (!row) return new Response("This log isn't kept any more.\n", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  return new Response(row.log, {
+    headers: { "content-type": "text/plain; charset=utf-8", "content-disposition": `inline; filename="pc5-report-${int(id)}.log"`,
+               "x-robots-tag": "noindex" },
+  });
+}
 
 async function readLog(request, env, id) {
   if (!admin(request, env)) return json({ error: "not allowed" }, 403);

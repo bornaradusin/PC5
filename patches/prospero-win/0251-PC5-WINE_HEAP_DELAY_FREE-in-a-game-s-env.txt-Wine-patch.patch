@@ -1,0 +1,122 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 19 Dec 2026 09:20:00 +0000
+Subject: [PATCH] PC5: WINE_HEAP_DELAY_FREE in a game's env.txt (Wine patch
+ 1113)
+
+From Proton (PROTON_HEAP_DELAY_FREE): with WINE_HEAP_DELAY_FREE=1, freed
+memory is kept back for a while before Wine uses it again, for Unreal
+Engine games that touch an object just after freeing it (The Siege and
+the Sandfox, #866).
+---
+ wine/patches/1113-ntdll-heap-delay-free.patch | 98 ++++++++++++++++++++++++++++++
+ 1 file changed, 98 insertions(+)
+ create mode 100644 wine/patches/1113-ntdll-heap-delay-free.patch
+
+diff --git a/wine/patches/1113-ntdll-heap-delay-free.patch b/wine/patches/1113-ntdll-heap-delay-free.patch
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/wine/patches/1113-ntdll-heap-delay-free.patch
+@@ -0,0 +1,98 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Sat, 19 Dec 2026 09:17:59 +0000
++Subject: [PATCH] ntdll: WINE_HEAP_DELAY_FREE keeps freed blocks back before
++ they are used again.
++
++From Proton (ValveSoftware/wine baf7cf6aec, PROTON_HEAP_DELAY_FREE). Some
++Unreal Engine games use an object for a moment after freeing it. On
++Windows the memory still holds the object then; Wine gives the block to
++the next allocation at once, so the game reads another allocation's data
++(The Siege and the Sandfox, #866: a pointer overwritten by a UTF-16 path).
++With WINE_HEAP_DELAY_FREE=1 the last 1024 freed blocks wait in Wine's
++existing delayed-free ring before they are reused, without the free
++checking that fills them, and a heap keeps the standard front end.
++---
++ dlls/ntdll/heap.c       |  8 ++++++--
++ dlls/ntdll/loader.c     | 12 ++++++++++++
++ dlls/ntdll/ntdll_misc.h |  1 +
++ 3 files changed, 19 insertions(+), 2 deletions(-)
++
++diff --git a/dlls/ntdll/heap.c b/dlls/ntdll/heap.c
++index 8e58518..f9c2589 100644
++--- a/dlls/ntdll/heap.c
+++++ b/dlls/ntdll/heap.c
++@@ -328,6 +328,10 @@ C_ASSERT( HEAP_MIN_LARGE_BLOCK_SIZE <= HEAP_INITIAL_GROW_SIZE );
++ #define HEAP_VALIDATE_PARAMS  0x40000000
++ #define HEAP_CHECKING_ENABLED 0x80000000
++ 
+++/* WINE_HEAP_DELAY_FREE=1: freed blocks are kept back before they are used again, for games
+++ * that touch memory just after freeing it (from Proton). */
+++BOOL delay_heap_free = FALSE;
+++
++ static struct heap *process_heap;  /* main process heap */
++ 
++ static NTSTATUS heap_free_block_lfh( struct heap *heap, ULONG flags, struct block *block );
++@@ -1490,7 +1494,7 @@ static void heap_set_debug_flags( HANDLE handle )
++     }
++ 
++     if ((heap->flags & HEAP_GROWABLE) && !heap->pending_free &&
++-        ((flags & HEAP_FREE_CHECKING_ENABLED) || RUNNING_ON_VALGRIND))
+++        (delay_heap_free || (flags & HEAP_FREE_CHECKING_ENABLED) || RUNNING_ON_VALGRIND))
++     {
++         heap->pending_free = RtlAllocateHeap( handle, HEAP_ZERO_MEMORY,
++                                               MAX_FREE_PENDING * sizeof(*heap->pending_free) );
++@@ -2620,7 +2624,7 @@ NTSTATUS WINAPI RtlSetHeapInformation( HANDLE handle, HEAP_INFORMATION_CLASS inf
++             FIXME( "HeapCompatibilityInformation %lu not implemented!\n", compat_info );
++             return STATUS_UNSUCCESSFUL;
++         }
++-        if (InterlockedCompareExchange( &heap->compat_info, compat_info, HEAP_STD ) != HEAP_STD)
+++        if (!delay_heap_free && InterlockedCompareExchange( &heap->compat_info, compat_info, HEAP_STD ) != HEAP_STD)
++             return STATUS_UNSUCCESSFUL;
++         return STATUS_SUCCESS;
++     }
++diff --git a/dlls/ntdll/loader.c b/dlls/ntdll/loader.c
++index fdcaaa6..375c248 100644
++--- a/dlls/ntdll/loader.c
+++++ b/dlls/ntdll/loader.c
++@@ -4563,6 +4563,8 @@ void loader_init( CONTEXT *context, void **entry )
++         ANSI_STRING ctrl_routine = RTL_CONSTANT_STRING( "CtrlRoutine" );
++         WINE_MODREF *kernel32;
++         PEB *peb = NtCurrentTeb()->Peb;
+++        WCHAR delay_free[4];
+++        SIZE_T delay_free_len;
++         unsigned int i;
++ 
++         peb->LdrData            = &ldr;
++@@ -4570,6 +4572,16 @@ void loader_init( CONTEXT *context, void **entry )
++         peb->TlsBitmap          = &tls_bitmap;
++         peb->TlsExpansionBitmap = &tls_expansion_bitmap;
++         peb->LoaderLock         = &loader_section;
+++
+++        /* Before the process heap exists, so it is read into a buffer on the stack. */
+++        if (!RtlQueryEnvironmentVariable( NULL, L"WINE_HEAP_DELAY_FREE", 20, delay_free,
+++                                          ARRAY_SIZE(delay_free) - 1, &delay_free_len ) &&
+++            delay_free_len && delay_free[0] == '1')
+++        {
+++            ERR( "WINE_HEAP_DELAY_FREE: freed memory is kept back before it is used again\n" );
+++            delay_heap_free = TRUE;
+++        }
+++
++         peb->ProcessHeap        = RtlCreateHeap( HEAP_GROWABLE, NULL, 0, 0, NULL, NULL );
++ 
++         RtlInitializeBitMap( &tls_bitmap, peb->TlsBitmapBits, sizeof(peb->TlsBitmapBits) * 8 );
++diff --git a/dlls/ntdll/ntdll_misc.h b/dlls/ntdll/ntdll_misc.h
++index 3d59b4a..40e5f36 100644
++--- a/dlls/ntdll/ntdll_misc.h
+++++ b/dlls/ntdll/ntdll_misc.h
++@@ -121,6 +121,7 @@ static inline void ascii_to_unicode( WCHAR *dst, const char *src, size_t len )
++ /* FLS data */
++ extern TEB_FLS_DATA *fls_alloc_data(void);
++ extern void heap_thread_detach(void);
+++extern BOOL delay_heap_free;
++ 
++ /* register context */
++ 
++-- 
++2.56.1.windows.1
++
+--
+2.43.0
+

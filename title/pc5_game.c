@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5 in a game's process (pc5_game.h). */
 #include "pc5_game.h"
+#include "pc5_logs.h"
 #include "pc5_cab.h"
 #include "pc5_i18n.h"
 #include "pc5_controls.h"
@@ -2402,12 +2403,13 @@ int pc5_game_env_name_ok(const char *name)
      * and the GiB of the high area left to a program's own addresses (Wine patch 1042: an Xbox 360
      * recompilation's guest memory, gtav-recomp, #779), and Direct system calls (Wine patch 1069),
      * and reading data files instead of mapping them (Wine patch 1100), and keeping Wine's own heap
-     * out of direct memory (prospero-win's heap backing). */
+     * out of direct memory (prospero-win's heap backing), and keeping freed memory back before it is
+     * used again, for a game that uses an object just after freeing it (Wine patch 1113, #866). */
     static const char *const profile[] = { "PW_NATIVE_PROFILE", "PW_VK_RADV_PROFILE", "PW_VK_RADV_EVENT_US",
                                            "PW_NATIVE_SLOW_SYSCALL_US", "WINE_PS5_SYNC_SPIN_US",
                                            "WINE_PS5_CURSOR_IDLE_MS", "WINE_PS5_READ_AHEAD",
                                            "WINE_PS5_HIGH_FREE_GIB", "WINE_PS5_NO_SELF_HANDOFF", "WINE_PS5_SUD",
-                                           "WINE_PS5_READ_VIEWS", "WINE_PS5_HEAP_FLEXIBLE" };
+                                           "WINE_PS5_READ_VIEWS", "WINE_PS5_HEAP_FLEXIBLE", "WINE_HEAP_DELAY_FREE" };
     for (size_t i = 0; i < sizeof(profile) / sizeof(profile[0]); i++)
         if (!strcmp(name, profile[i])) return 1;
     if (!name[0] || strlen(name) > 64 || !((name[0] >= 'A' && name[0] <= 'Z') || (name[0] >= 'a' && name[0] <= 'z') ||
@@ -2463,6 +2465,8 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     game->cover_tint = cover_tint(root, prefix ? prefix : "");
     pc5_copy(game->root, sizeof(game->root), root ? root : "");
     pc5_copy(game->prefix, sizeof(game->prefix), prefix ? prefix : "");
+    /* The console's kernel messages with the game's log, from now (pc5_logs.h). */
+    if (root && root[0]) pc5_kmsg_start(root, ops->log);
     game->light_target = bright(game->cover_tint);
     game->trigger_amplitude = 0;
     game->resistance = game->settings.triggers == PC5_TRIGGERS_RESISTANCE || game->settings.triggers == PC5_TRIGGERS_BOTH;
@@ -2517,6 +2521,15 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                 if (!pc5_format(gog_windows, sizeof(gog_windows), "C:\\Games\\%s", folder ? folder + 1 : gog_dir)) {
                     int gog = pc5_gog_before_play(root, prefix, gog_dir, gog_windows);
                     if (gog) say(game, "PC5 GOG install script %s %d", gog > 0 ? "values set" : "partly failed", gog > 0 ? gog : 0);
+                }
+            }
+            /* Any game from GOG, however it came: GOG's install key with its folder, which a launcher
+             * may read to find its game (Telltale's episode menus, #994). */
+            if (!pc5_game_folder(root, prefix, gog_dir, sizeof(gog_dir))) {
+                const char *folder = strrchr(gog_dir, '/');
+                if (!pc5_format(gog_windows, sizeof(gog_windows), "C:\\Games\\%s", folder ? folder + 1 : gog_dir)) {
+                    int key = pc5_gog_folder_registry(root, prefix, gog_dir, gog_windows);
+                    if (key) say(game, "PC5 GOG install key %s %d", key > 0 ? "written" : "failed", key > 0 ? key : 0);
                 }
             }
             if (!pc5_game_folder(root, prefix, gog_dir, sizeof(gog_dir))) {
@@ -2732,6 +2745,11 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                  * unsupported locales like zh_CN, leaving all UI text and buttons blank (#805). */
                 setenv("PW_PC5_LOCALE", "en_US.UTF-8", 1);
                 say(game, "PC5 From Glory To Goo: PW_PC5_LOCALE=en_US.UTF-8");
+            } else if (pc5_ends_with_ci(prog, "aot3.exe")) {
+                /* Attack on Titan 3 checks TiledResourcesTier >= 2 under FL 12_1 and asserts
+                 * "can't create resource" if Tier 1 is reported; FL 12_0 uses the Tier 1 path (#887). */
+                setenv("VKD3D_FEATURE_LEVEL", "12_0", 1);
+                say(game, "PC5 Attack on Titan 3: VKD3D_FEATURE_LEVEL=12_0");
             }
         }
     }

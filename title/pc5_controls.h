@@ -130,6 +130,7 @@ typedef struct Pc5Controls {
     int cpu_cores;
     Pc5Graphics graphics;         /* who turns the game's Direct3D or DirectDraw into Vulkan */
     int steam_off;                /* 1: Valve's steam_api DLL as the game has it; 0, Auto: the Steam emulator (pc5_steam.h) */
+    int steam_replace;            /* 1, "PC5's" (with steam_off 0): the emulator in place of the game's own stand-in too */
     int steam_online;             /* 1: real Valve auth tickets via PC5 Steam Online bridge; 0 (default): offline emulator */
     /* 1: the Windows system calls a game makes directly reach Wine (kstuff-ng's Syscall User
      * Dispatch, Wine patch 1058, WINE_PS5_SUD=1), which sends every syscall of the game through

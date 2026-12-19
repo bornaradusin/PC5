@@ -1,0 +1,143 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 19:23:00 +0100
+Subject: [PATCH] vkd3d: support DXVK local-share OpenSharedHandle fallback and coalesce redundant queue signals
+
+1. In d3d12_device_OpenSharedHandle(), when VK_KHR_external_memory_win32 is
+   absent, query DXVKLocalShareGetMetadata() from d3d11.dll and create a
+   matching standalone D3D12 texture instead of failing (fixes AOT3 Continue crash).
+2. Coalesce consecutive Signal() submissions to the same fence in
+   d3d12_command_queue_add_submission_locked() and skip redundant
+   value <= last->virtual_value signals on the same timeline point in
+   d3d12_command_queue_signal() (fixes AOT3 loading-screen hang/leak when
+   spamming ~416k redundant CopyQueue->Signal() calls/sec).
+---
+diff --git a/libs/vkd3d/command.c b/libs/vkd3d/command.c
+index 84976e6..d7b814a 100644
+--- a/libs/vkd3d/command.c
++++ b/libs/vkd3d/command.c
+@@ -22958,6 +22958,22 @@ static void d3d12_command_queue_signal(struct d3d12_command_queue *command_queue
+ 
+     d3d12_fence_lock(fence);
+ 
++    /* Skip redundant signals to the same fence on the exact same GPU timeline point
++     * when the already-enqueued callback will signal >= value. Never drop a higher
++     * value because vkd3d_waiting_fence_signal_fence captures signal_info->virtual_value
++     * by value. */
++    if (fence->pending_updates_count > 0)
++    {
++        struct d3d12_fence_value *last = &fence->pending_updates[fence->pending_updates_count - 1];
++        if (last->vk_semaphore == command_queue->vkd3d_queue->submission_timeline &&
++                last->vk_semaphore_value == command_queue->last_submission_timeline_value &&
++                value <= last->virtual_value)
++        {
++            d3d12_fence_unlock(fence);
++            return;
++        }
++    }
++
+     update_count = d3d12_fence_add_pending_signal_locked(fence, value, command_queue);
+ 
+     memset(&fence_info, 0, sizeof(fence_info));
+@@ -24300,6 +24316,18 @@ void d3d12_command_queue_enqueue_callback(struct d3d12_command_queue *queue, voi
+ static void d3d12_command_queue_add_submission_locked(struct d3d12_command_queue *queue,
+                                                       const struct d3d12_command_queue_submission *sub)
+ {
++    if (sub->type == VKD3D_SUBMISSION_SIGNAL && queue->submissions_count > 0)
++    {
++        struct d3d12_command_queue_submission *prev = &queue->submissions[queue->submissions_count - 1];
++        if (prev->type == VKD3D_SUBMISSION_SIGNAL && prev->signal.fence == sub->signal.fence)
++        {
++            if (sub->signal.value > prev->signal.value)
++                prev->signal.value = sub->signal.value;
++            d3d12_fence_iface_dec_ref(sub->signal.fence);
++            return;
++        }
++    }
++
+     vkd3d_array_reserve((void**)&queue->submissions, &queue->submissions_size,
+                         queue->submissions_count + 1, sizeof(*queue->submissions));
+     queue->submissions[queue->submissions_count++] = *sub;
+diff --git a/libs/vkd3d/device.c b/libs/vkd3d/device.c
+index f8798e6..bc3ff87 100644
+--- a/libs/vkd3d/device.c
++++ b/libs/vkd3d/device.c
+@@ -7206,6 +7206,7 @@ static HRESULT STDMETHODCALLTYPE d3d12_device_OpenSharedHandle(d3d12_device_ifac
+         struct d3d12_resource *resource;
+         D3D12_RESOURCE_DESC1 desc;
+         bool kmt_handle = false;
++        bool local_dxvk_share = false;
+ 
+         heap_props.Type = D3D12_HEAP_TYPE_DEFAULT;
+         heap_props.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+@@ -7226,27 +7227,45 @@ static HRESULT STDMETHODCALLTYPE d3d12_device_OpenSharedHandle(d3d12_device_ifac
+             return return_interface(&resource->ID3D12Resource_iface, &IID_ID3D12Resource, riid, object);
+         }
+ 
+-        if (handle_is_kmt_style(handle))
++        if (!device->vk_info.KHR_external_memory_win32)
+         {
+-            handle = vkd3d_open_kmt_handle(handle);
+-            kmt_handle = true;
+-
+-            if (handle == INVALID_HANDLE_VALUE)
++            typedef bool (__cdecl *PFN_DXVKLocalShareGetMetadata)(HANDLE, struct DxvkSharedTextureMetadata *);
++            HMODULE d3d11_mod = GetModuleHandleW(L"d3d11.dll");
++            PFN_DXVKLocalShareGetMetadata get_meta = d3d11_mod
++                    ? (PFN_DXVKLocalShareGetMetadata)GetProcAddress(d3d11_mod, "DXVKLocalShareGetMetadata")
++                    : NULL;
++            if (get_meta && get_meta(handle, &metadata))
+             {
+-                WARN("Failed to open KMT-style ID3D12Resource shared handle.\n");
+-                *object = NULL;
+-                return E_INVALIDARG;
++                WARN("Opening DXVK local-share handle %p without VK_KHR_external_memory_win32 as standalone D3D12 texture (%ux%u fmt=%u).\n",
++                        handle, metadata.Width, metadata.Height, metadata.Format);
++                local_dxvk_share = true;
+             }
+         }
+ 
+-        if (!vkd3d_get_shared_metadata(handle, &metadata, sizeof(metadata), NULL))
++        if (!local_dxvk_share)
+         {
+-            WARN("Failed to get ID3D12Resource shared handle metadata.\n");
+-            if (kmt_handle)
+-                CloseHandle(handle);
++            if (handle_is_kmt_style(handle))
++            {
++                handle = vkd3d_open_kmt_handle(handle);
++                kmt_handle = true;
+ 
+-            *object = NULL;
+-            return E_INVALIDARG;
++                if (handle == INVALID_HANDLE_VALUE)
++                {
++                    WARN("Failed to open KMT-style ID3D12Resource shared handle.\n");
++                    *object = NULL;
++                    return E_INVALIDARG;
++                }
++            }
++
++            if (!vkd3d_get_shared_metadata(handle, &metadata, sizeof(metadata), NULL))
++            {
++                WARN("Failed to get ID3D12Resource shared handle metadata.\n");
++                if (kmt_handle)
++                    CloseHandle(handle);
++
++                *object = NULL;
++                return E_INVALIDARG;
++            }
+         }
+ 
+         memset(&desc, 0, sizeof(desc));
+@@ -7287,7 +7306,9 @@ static HRESULT STDMETHODCALLTYPE d3d12_device_OpenSharedHandle(d3d12_device_ifac
+         desc.SamplerFeedbackMipRegion.Depth = 0;
+ 
+         hr = d3d12_resource_create_committed(device, &desc, &heap_props,
+-                D3D12_HEAP_FLAG_SHARED, D3D12_RESOURCE_STATE_COMMON, NULL, 0, NULL, handle, &resource);
++                local_dxvk_share ? D3D12_HEAP_FLAG_NONE : D3D12_HEAP_FLAG_SHARED,
++                D3D12_RESOURCE_STATE_COMMON, NULL, 0, NULL,
++                local_dxvk_share ? NULL : handle, &resource);
+         if (kmt_handle)
+             CloseHandle(handle);
+ 

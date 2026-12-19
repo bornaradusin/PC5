@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: youss17x <youss17x@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 19:23:00 +0100
+Subject: [PATCH] d3d11: export DXVKLocalShareGetMetadata for D3D12 interop without KHR_external_memory_win32
+
+Exports DXVKLocalShareGetMetadata() from d3d11.dll so vkd3d-proton can query
+the width, height, and DXGI format of a DXVK local-share texture handle when
+VK_KHR_external_memory_win32 is unavailable (e.g. PS5 / Attack on Titan 3 #887).
+---
+diff --git a/src/d3d11/d3d11.def b/src/d3d11/d3d11.def
+index 2352111..7083693 100644
+--- a/src/d3d11/d3d11.def
++++ b/src/d3d11/d3d11.def
+@@ -8,3 +8,4 @@ EXPORTS
+     DXVKLocalShareAdd
+     DXVKLocalShareOpen
+     DXVKLocalShareRemove
++    DXVKLocalShareGetMetadata
+diff --git a/src/d3d11/d3d11_local_share.cpp b/src/d3d11/d3d11_local_share.cpp
+index 92e54d0..e59f351 100644
+--- a/src/d3d11/d3d11_local_share.cpp
++++ b/src/d3d11/d3d11_local_share.cpp
+@@ -126,6 +126,21 @@ extern "C" {
+   }
+ 
+ 
++  bool __cdecl DXVKLocalShareGetMetadata(HANDLE handle, DxvkSharedTextureMetadata* metadata) {
++    std::lock_guard lock(list().mutex);
++
++    for (const auto& entry : list().images) {
++      if (entry.handle == handle) {
++        if (metadata)
++          *metadata = entry.metadata;
++        return true;
++      }
++    }
++
++    return false;
++  }
++
++
+   void __cdecl DXVKLocalShareRemove(HANDLE handle) {
+     Rc<DxvkImage> image;
+ 

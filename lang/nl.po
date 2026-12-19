@@ -92,7 +92,7 @@ msgstr "Pijl naar links"
 msgid "Right arrow"
 msgstr "Pijl naar rechts"
 
-#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8442
+#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8461
 msgid "Nothing"
 msgstr "Niets"
 
@@ -140,7 +140,7 @@ msgstr "Richtingsknop rechts"
 msgid "Create"
 msgstr "Create"
 
-#: title/pc5_controls.c:44 title/pc5_ui.c:8417
+#: title/pc5_controls.c:44 title/pc5_ui.c:8436
 msgid "Touchpad"
 msgstr "Touchpad"
 
@@ -233,14 +233,14 @@ msgid "Keys"
 msgstr "Toetsen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_controls.c:65 title/pc5_ui.c:7863
+#: title/pc5_controls.c:65 title/pc5_ui.c:7881
 msgid "Mouse pointer"
 msgstr "Muisaanwijzer"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_controls.c:101 title/pc5_ui.c:2752 title/pc5_ui.c:3302
-#: title/pc5_ui.c:3304 title/pc5_ui.c:7948 title/pc5_ui.c:7969
-#: title/pc5_ui.c:8094
+#: title/pc5_controls.c:101 title/pc5_ui.c:2752 title/pc5_ui.c:3303
+#: title/pc5_ui.c:3306 title/pc5_ui.c:7966 title/pc5_ui.c:7987
+#: title/pc5_ui.c:8113
 msgid "Auto"
 msgstr "Auto"
 
@@ -345,8 +345,8 @@ msgid "PC5 ran out of memory planning the work."
 msgstr "PC5 had te weinig geheugen om het werk te plannen."
 
 #: title/pc5_files.c:385 title/pc5_files.c:406 title/pc5_files.c:419
-#: title/pc5_library.c:3163 title/pc5_library.c:3417 title/pc5_library.c:3427
-#: title/pc5_library.c:3440
+#: title/pc5_library.c:3200 title/pc5_library.c:3454 title/pc5_library.c:3464
+#: title/pc5_library.c:3477
 #, c-format
 msgid "PC5 can't write %s: %s."
 msgstr "PC5 kan %s niet schrijven: %s."
@@ -356,7 +356,7 @@ msgstr "PC5 kan %s niet schrijven: %s."
 msgid "PC5 ran out of memory copying %s."
 msgstr "PC5 had te weinig geheugen bij het kopiëren van %s."
 
-#: title/pc5_files.c:427 title/pc5_library.c:2260
+#: title/pc5_files.c:427 title/pc5_library.c:2297
 #, c-format
 msgid "PC5 can't put %s in place: %s."
 msgstr "PC5 kan %s niet op zijn plaats zetten: %s."
@@ -450,7 +450,7 @@ msgstr "PC5 kan de tegel niet in %s schrijven: %s."
 #: title/pc5_inno.c:2279 title/pc5_inno.c:2294 title/pc5_inno.c:2335
 #: title/pc5_inno.c:2337 title/pc5_inno.c:2440 title/pc5_inno.c:2455
 #: title/pc5_inno.c:2481 title/pc5_inno.c:2570 title/pc5_inno.c:2635
-#: title/pc5_ui.c:5907 title/pc5_ui.c:6038
+#: title/pc5_ui.c:5921 title/pc5_ui.c:6052
 msgid "Out of memory"
 msgstr "Te weinig geheugen"
 
@@ -573,7 +573,7 @@ msgstr ""
 "Sluit de USB-schijf met %.100s aan: de game wordt gespeeld vanuit de map "
 "%.200s daarop."
 
-#: title/pc5_library.c:175 title/pc5_library.c:4045 title/pc5_library.c:4096
+#: title/pc5_library.c:175 title/pc5_library.c:4082 title/pc5_library.c:4133
 #, c-format
 msgid "PC5 can't make the game's folder: %s."
 msgstr "PC5 kan de map van de game niet maken: %s."
@@ -587,7 +587,7 @@ msgstr "PC5 kan de map van de game op de USB-schijf niet koppelen: %s."
 msgid "Choose one of the game's programs."
 msgstr "Kies een van de programma's van de game."
 
-#: title/pc5_library.c:794 title/pc5_library.c:1009 title/pc5_library.c:1255
+#: title/pc5_library.c:794 title/pc5_library.c:1020 title/pc5_library.c:1292
 msgid "PC5's notes on this game are missing."
 msgstr "De notities van PC5 over deze game ontbreken."
 
@@ -595,9 +595,9 @@ msgstr "De notities van PC5 over deze game ontbreken."
 msgid "That program is too deep in the game's folder for Windows."
 msgstr "Dat programma zit te diep in de map van de game voor Windows."
 
-#: title/pc5_library.c:811 title/pc5_library.c:2277 title/pc5_library.c:3604
-#: title/pc5_library.c:3607 title/pc5_library.c:3616 title/pc5_library.c:3690
-#: title/pc5_library.c:3842 title/pc5_library.c:4058
+#: title/pc5_library.c:811 title/pc5_library.c:2314 title/pc5_library.c:3641
+#: title/pc5_library.c:3644 title/pc5_library.c:3653 title/pc5_library.c:3727
+#: title/pc5_library.c:3879 title/pc5_library.c:4095
 #, c-format
 msgid "PC5 can't write its notes: %s."
 msgstr "PC5 kan zijn notities niet schrijven: %s."
@@ -611,179 +611,179 @@ msgstr "PC5 heeft geen geheugen meer."
 msgid "%.200s doesn't start any of the game's programs."
 msgstr "%.200s start geen van de programma's van de game."
 
-#: title/pc5_library.c:1119
+#: title/pc5_library.c:1156
 msgid "The game's launch options are too long: 511 characters at most."
 msgstr "De startopties van de game zijn te lang: maximaal 511 tekens."
 
-#: title/pc5_library.c:1136
+#: title/pc5_library.c:1173
 msgid "The game's path is too long for Windows."
 msgstr "Het pad van de game is te lang voor Windows."
 
-#: title/pc5_library.c:1152 title/pc5_library.c:1381
+#: title/pc5_library.c:1189 title/pc5_library.c:1418
 #, c-format
 msgid "PC5 can't write the game's profile: %s."
 msgstr "PC5 kan het profiel van de game niet schrijven: %s."
 
-#: title/pc5_library.c:1290
+#: title/pc5_library.c:1327
 #, c-format
 msgid "The program its launcher started isn't one of the game's: %.200s"
 msgstr ""
 "Het programma dat de launcher startte, hoort niet bij de game: %.200s"
 
-#: title/pc5_library.c:1304
+#: title/pc5_library.c:1341
 msgid "The arguments its launcher gave are too long."
 msgstr "De argumenten van de launcher zijn te lang."
 
-#: title/pc5_library.c:1327
+#: title/pc5_library.c:1364
 #, c-format
 msgid "Its programs kept starting each other: %d hand-offs in a row."
 msgstr "De programma's bleven elkaar starten: %d keer achter elkaar."
 
-#: title/pc5_library.c:1341
+#: title/pc5_library.c:1378
 msgid "The program's path is too long for Windows."
 msgstr "Het pad van het programma is te lang voor Windows."
 
-#: title/pc5_library.c:1439
+#: title/pc5_library.c:1476
 #, c-format
 msgid "Its profile has a mistake (%s)."
 msgstr "Het profiel bevat een fout (%s)."
 
-#: title/pc5_library.c:1456
+#: title/pc5_library.c:1493
 msgid "Its Windows folder is missing."
 msgstr "De Windows-map ontbreekt."
 
-#: title/pc5_library.c:1460
+#: title/pc5_library.c:1497
 msgid "Resetting its Windows isn't finished: close PC5 and open it again."
 msgstr ""
 
-#: title/pc5_library.c:1602
+#: title/pc5_library.c:1639
 #, c-format
 msgid "PC5 can't delete %s: %s."
 msgstr "PC5 kan %s niet verwijderen: %s."
 
-#: title/pc5_library.c:1702 title/pc5_library.c:2044 title/pc5_library.c:2102
-#: title/pc5_library.c:2573
+#: title/pc5_library.c:1739 title/pc5_library.c:2081 title/pc5_library.c:2139
+#: title/pc5_library.c:2610
 #, c-format
 msgid "PC5 can't move the game's folder: %s."
 msgstr "PC5 kan de map van de game niet verplaatsen: %s."
 
-#: title/pc5_library.c:1711 title/pc5_library.c:2051
+#: title/pc5_library.c:1748 title/pc5_library.c:2088
 #, c-format
 msgid "PC5 can't delete the game's profile: %s."
 msgstr "PC5 kan het profiel van de game niet verwijderen: %s."
 
-#: title/pc5_library.c:1725 title/pc5_library.c:1984 title/pc5_library.c:2036
-#: title/pc5_library.c:2494 title/pc5_library.c:2520 title/pc5_library.c:2529
-#: title/pc5_library.c:2569 title/pc5_library.c:3755 title/pc5_library.c:3763
-#: title/pc5_library.c:3809 title/pc5_library.c:3845
+#: title/pc5_library.c:1762 title/pc5_library.c:2021 title/pc5_library.c:2073
+#: title/pc5_library.c:2531 title/pc5_library.c:2557 title/pc5_library.c:2566
+#: title/pc5_library.c:2606 title/pc5_library.c:3792 title/pc5_library.c:3800
+#: title/pc5_library.c:3846 title/pc5_library.c:3882
 msgid "A path is too long."
 msgstr "Een pad is te lang."
 
-#: title/pc5_library.c:1928
+#: title/pc5_library.c:1965
 msgid "PC5 can't read the game's folder."
 msgstr "PC5 kan de map van de game niet lezen."
 
-#: title/pc5_library.c:1936 title/pc5_library.c:2257 title/pc5_library.c:3353
+#: title/pc5_library.c:1973 title/pc5_library.c:2294 title/pc5_library.c:3390
 #, c-format
 msgid "A path in the game is too long: %s."
 msgstr "Een pad in de game is te lang: %s."
 
-#: title/pc5_library.c:1945
+#: title/pc5_library.c:1982
 #, c-format
 msgid "PC5 can't keep %s: %s."
 msgstr "PC5 kan %s niet bewaren: %s."
 
-#: title/pc5_library.c:1976 title/pc5_library.c:1993 title/pc5_library.c:2363
-#: title/pc5_library.c:2394 title/pc5_library.c:2444 title/pc5_library.c:2452
-#: title/pc5_library.c:2483 title/pc5_library.c:2503 title/pc5_library.c:3100
-#: title/pc5_library.c:3190 title/pc5_library.c:3226 title/pc5_library.c:3503
-#: title/pc5_library.c:3771 title/pc5_library.c:3825 title/pc5_ui.c:3410
+#: title/pc5_library.c:2013 title/pc5_library.c:2030 title/pc5_library.c:2400
+#: title/pc5_library.c:2431 title/pc5_library.c:2481 title/pc5_library.c:2489
+#: title/pc5_library.c:2520 title/pc5_library.c:2540 title/pc5_library.c:3137
+#: title/pc5_library.c:3227 title/pc5_library.c:3263 title/pc5_library.c:3540
+#: title/pc5_library.c:3808 title/pc5_library.c:3862 title/pc5_ui.c:3412
 msgid "Out of memory."
 msgstr "Te weinig geheugen."
 
-#: title/pc5_library.c:2000 title/pc5_library.c:2010
+#: title/pc5_library.c:2037 title/pc5_library.c:2047
 #, c-format, fuzzy
 msgid "PC5 can't keep the saves apart: %s."
 msgstr "PC5 kan de opgeslagen gegevens niet verplaatsen: %s."
 
-#: title/pc5_library.c:2070
+#: title/pc5_library.c:2107
 #, c-format
 msgid "PC5 can't put the saves in place: %s."
 msgstr "PC5 kan de opgeslagen gegevens niet terugzetten: %s."
 
-#: title/pc5_library.c:2085
+#: title/pc5_library.c:2122
 msgid "This game's saves can't be kept apart from it."
 msgstr ""
 "De opgeslagen gegevens van deze game kunnen niet apart worden bewaard."
 
-#: title/pc5_library.c:2091
+#: title/pc5_library.c:2128
 #, c-format
 msgid "PC5 can't make its saves folder: %s."
 msgstr "PC5 kan de map voor opgeslagen gegevens niet maken: %s."
 
-#: title/pc5_library.c:2095
+#: title/pc5_library.c:2132
 msgid "PC5 is still keeping this game's saves from before: start PC5 again."
 msgstr ""
 "PC5 is nog bezig de eerdere opgeslagen gegevens van deze game te bewaren: "
 "start PC5 opnieuw."
 
-#: title/pc5_library.c:2128
+#: title/pc5_library.c:2165
 #, c-format
 msgid "PC5 can't move the saves: %s."
 msgstr "PC5 kan de opgeslagen gegevens niet verplaatsen: %s."
 
-#: title/pc5_library.c:2215
+#: title/pc5_library.c:2252
 #, c-format
 msgid "A path in the update is too long: %s."
 msgstr "Een pad in de update is te lang: %s."
 
-#: title/pc5_library.c:2297
+#: title/pc5_library.c:2334
 #, c-format
 msgid "PC5 can't write the game's list of files: %s."
 msgstr "PC5 kan de bestandslijst van de game niet schrijven: %s."
 
-#: title/pc5_library.c:2422 title/pc5_library.c:2459
+#: title/pc5_library.c:2459 title/pc5_library.c:2496
 #, c-format
 msgid "PC5 can't move %.150s into the new Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:2539 title/pc5_library.c:2545 title/pc5_library.c:2551
+#: title/pc5_library.c:2576 title/pc5_library.c:2582 title/pc5_library.c:2588
 #, c-format
 msgid "PC5 can't keep the old registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:2577 title/pc5_library.c:3627
+#: title/pc5_library.c:2614 title/pc5_library.c:3664
 #, c-format
 msgid "PC5 can't put the game in place: %s."
 msgstr "PC5 kan de game niet op zijn plaats zetten: %s."
 
-#: title/pc5_library.c:2916
+#: title/pc5_library.c:2953
 msgid ""
 "PC5's Windows template is missing from the app: copy the PC5 folder again."
 msgstr ""
 "Het Windows-sjabloon van PC5 ontbreekt in de app: kopieer de map PC5 "
 "opnieuw."
 
-#: title/pc5_library.c:2940
+#: title/pc5_library.c:2977
 msgid "PC5's Windows template is damaged: copy the PC5 folder again."
 msgstr ""
 "Het Windows-sjabloon van PC5 is beschadigd: kopieer de map PC5 opnieuw."
 
-#: title/pc5_library.c:3022 title/pc5_library.c:3082
+#: title/pc5_library.c:3059 title/pc5_library.c:3119
 #, c-format
 msgid "PC5 can't make its folders in %s: %s."
 msgstr "PC5 kan zijn mappen in %s niet maken: %s."
 
-#: title/pc5_library.c:3033
+#: title/pc5_library.c:3070
 #, c-format
 msgid "PC5 can't make its folder on the USB drive: %s."
 msgstr "PC5 kan zijn map op de USB-schijf niet maken: %s."
 
-#: title/pc5_library.c:3036
+#: title/pc5_library.c:3073
 msgid "PC5 can't name the game's folder on the USB drive."
 msgstr "PC5 kan de map van de game op de USB-schijf geen naam geven."
 
-#: title/pc5_library.c:3054
+#: title/pc5_library.c:3091
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s here, too slow to play from (%.0f needed). "
@@ -794,7 +794,7 @@ msgstr ""
 "nodig). Sluit hem aan op een poort aan de achterkant of op de USB-C-poort "
 "aan de voorkant. Installeren op de console werkt nog wel."
 
-#: title/pc5_library.c:3062
+#: title/pc5_library.c:3099
 #, c-format
 msgid ""
 "Not enough space on the USB drive: the game needs %s and it has %s free."
@@ -802,20 +802,20 @@ msgstr ""
 "Niet genoeg ruimte op de USB-schijf: de game heeft %s nodig en er is %s "
 "vrij."
 
-#: title/pc5_library.c:3066
+#: title/pc5_library.c:3103
 msgid ""
 "Only a game on a USB drive can play from it: this folder isn't on one."
 msgstr ""
 "Alleen een game op een USB-schijf kan daarvandaan gespeeld worden: deze "
 "map staat er niet op."
 
-#: title/pc5_library.c:3068
+#: title/pc5_library.c:3105
 msgid "A game in PC5's INSTALL folder is installed, not played from there."
 msgstr ""
 "Een game in de INSTALL-map van PC5 wordt geïnstalleerd, niet vandaar "
 "gespeeld."
 
-#: title/pc5_library.c:3073
+#: title/pc5_library.c:3110
 #, c-format
 msgid ""
 "The drive reads at %.0f MB/s in this USB port, too slow to play from (at "
@@ -829,71 +829,71 @@ msgstr ""
 "op de USB-C-poort aan de voorkant. Installeren werkt nog wel via deze "
 "poort."
 
-#: title/pc5_library.c:3079
+#: title/pc5_library.c:3116
 msgid "The game's program is too deep in its folder for Windows."
 msgstr "Het programma van de game zit te diep in zijn map voor Windows."
 
-#: title/pc5_library.c:3087
+#: title/pc5_library.c:3124
 #, c-format
 msgid "Not enough space: the game needs %s and the console has %s free."
 msgstr ""
 "Niet genoeg ruimte: de game heeft %s nodig en de console heeft %s vrij."
 
-#: title/pc5_library.c:3090
+#: title/pc5_library.c:3127
 msgid "PC5 can't name the game."
 msgstr "PC5 kan de game geen naam geven."
 
-#: title/pc5_library.c:3093 title/pc5_library.c:3519
+#: title/pc5_library.c:3130 title/pc5_library.c:3556
 #, c-format
 msgid "PC5 can't start the install: %s."
 msgstr "PC5 kan de installatie niet starten: %s."
 
-#: title/pc5_library.c:3136 title/pc5_library.c:3149
+#: title/pc5_library.c:3173 title/pc5_library.c:3186
 msgid "A path in the Windows template is too long."
 msgstr "Een pad in het Windows-sjabloon is te lang."
 
-#: title/pc5_library.c:3137
+#: title/pc5_library.c:3174
 #, c-format
 msgid "PC5 can't put back the game's registry: %s."
 msgstr ""
 
-#: title/pc5_library.c:3152 title/pc5_library.c:3157 title/pc5_library.c:3361
+#: title/pc5_library.c:3189 title/pc5_library.c:3194 title/pc5_library.c:3398
 #: title/pc5_tile.c:522
 #, c-format
 msgid "PC5 can't make %s: %s."
 msgstr "PC5 kan %s niet maken: %s."
 
-#: title/pc5_library.c:3160
+#: title/pc5_library.c:3197
 #, c-format
 msgid "PC5's Windows template is missing %s."
 msgstr "Het Windows-sjabloon van PC5 mist %s."
 
-#: title/pc5_library.c:3179
+#: title/pc5_library.c:3216
 #, c-format
 msgid "PC5 can't copy %s: %s."
 msgstr "PC5 kan %s niet kopiëren: %s."
 
-#: title/pc5_library.c:3204
+#: title/pc5_library.c:3241
 #, c-format
 msgid "PC5 can't read %s on the USB drive: %s."
 msgstr "PC5 kan %s op de USB-schijf niet lezen: %s."
 
-#: title/pc5_library.c:3368 title/pc5_library.c:3380
+#: title/pc5_library.c:3405 title/pc5_library.c:3417
 #, c-format
 msgid "PC5 can't read back %s: %s."
 msgstr "PC5 kan %s niet teruglezen: %s."
 
-#: title/pc5_library.c:3368
+#: title/pc5_library.c:3405
 #, c-format
 msgid "PC5 can't open %s on the USB drive: %s."
 msgstr "PC5 kan %s op de USB-schijf niet openen: %s."
 
-#: title/pc5_library.c:3381
+#: title/pc5_library.c:3418
 #, c-format
 msgid "The USB drive stopped answering while PC5 copied %s (%s)."
 msgstr "De USB-schijf reageerde niet meer terwijl PC5 %s kopieerde (%s)."
 
-#: title/pc5_library.c:3450
+#: title/pc5_library.c:3487
 #, c-format
 msgid ""
 "The copy of %s doesn't match the USB drive. The drive or its cable may be "
@@ -902,22 +902,22 @@ msgstr ""
 "De kopie van %s komt niet overeen met de USB-schijf. De schijf of de kabel "
 "is misschien defect; er is niets bewaard."
 
-#: title/pc5_library.c:3569 title/pc5_library.c:3581
+#: title/pc5_library.c:3606 title/pc5_library.c:3618
 #, c-format
 msgid ""
 "The game couldn't be put back in the INSTALL folder: it is in %.180s."
 msgstr "De game kon niet terug in de INSTALL-map: hij staat in %.180s."
 
-#: title/pc5_library.c:3620
+#: title/pc5_library.c:3657
 #, c-format
 msgid "PC5 can't save the cover: %s."
 msgstr "PC5 kan de cover niet opslaan: %s."
 
-#: title/pc5_library.c:3736
+#: title/pc5_library.c:3773
 msgid "PC5 didn't install this game, so it can't update it."
 msgstr "PC5 heeft deze game niet geïnstalleerd en kan hem dus niet updaten."
 
-#: title/pc5_library.c:3738
+#: title/pc5_library.c:3775
 #, c-format
 msgid ""
 "%s plays from its USB drive: copy the newer version over its folder %s "
@@ -926,12 +926,12 @@ msgstr ""
 "%s wordt gespeeld vanaf zijn USB-schijf: kopieer de nieuwere versie daar "
 "over zijn map %s."
 
-#: title/pc5_library.c:3743 title/pc5_library.c:3805
+#: title/pc5_library.c:3780 title/pc5_library.c:3842
 msgid "The game's folder is missing: uninstall it and install it again."
 msgstr ""
 "De map van de game ontbreekt: deïnstalleer hem en installeer hem opnieuw."
 
-#: title/pc5_library.c:3746
+#: title/pc5_library.c:3783
 #, c-format
 msgid ""
 "This folder doesn't have %s, the program %s starts. Choose the folder of a "
@@ -940,13 +940,13 @@ msgstr ""
 "Deze map heeft geen %s, het programma dat %s start. Kies de map van een "
 "nieuwere kopie van %s."
 
-#: title/pc5_library.c:3760
+#: title/pc5_library.c:3797
 #, c-format
 msgid "Not enough space: the update needs %s and the console has %s free."
 msgstr ""
 "Niet genoeg ruimte: de update heeft %s nodig en de console heeft %s vrij."
 
-#: title/pc5_library.c:3766
+#: title/pc5_library.c:3803
 msgid ""
 "An earlier update of this game isn't finished: close PC5 and open it again "
 "to finish it."
@@ -954,18 +954,18 @@ msgstr ""
 "Een eerdere update van deze game is niet klaar: sluit PC5 en open het "
 "opnieuw om hem af te ronden."
 
-#: title/pc5_library.c:3768
+#: title/pc5_library.c:3805
 #, c-format
 msgid "PC5 can't start the update: %s."
 msgstr "PC5 kan de update niet starten: %s."
 
-#: title/pc5_library.c:3803
+#: title/pc5_library.c:3840
 msgid ""
 "PC5 didn't install this game in a Windows of its own, so its Windows can't "
 "be reset."
 msgstr ""
 
-#: title/pc5_library.c:3808
+#: title/pc5_library.c:3845
 #, fuzzy
 msgid ""
 "An update or a reset of this game isn't finished: close PC5 and open it "
@@ -974,34 +974,34 @@ msgstr ""
 "Een eerdere update van deze game is niet klaar: sluit PC5 en open het "
 "opnieuw om hem af te ronden."
 
-#: title/pc5_library.c:3814
+#: title/pc5_library.c:3851
 #, c-format, fuzzy
 msgid ""
 "Not enough space: a new Windows needs %s and the console has %s free."
 msgstr ""
 "Niet genoeg ruimte: de update heeft %s nodig en de console heeft %s vrij."
 
-#: title/pc5_library.c:3818
+#: title/pc5_library.c:3855
 #, c-format
 msgid "PC5 can't start resetting its Windows: %s."
 msgstr ""
 
-#: title/pc5_library.c:3961
+#: title/pc5_library.c:3998
 msgid ""
 "Kept saves can't be put back for a game that plays from its USB drive."
 msgstr ""
 "Bewaarde gegevens kunnen niet worden teruggezet voor een game die vanaf "
 "zijn USB-schijf wordt gespeeld."
 
-#: title/pc5_library.c:3968
+#: title/pc5_library.c:4005
 msgid "The install has begun already."
 msgstr "De installatie is al begonnen."
 
-#: title/pc5_library.c:3998
+#: title/pc5_library.c:4035
 msgid "PC5 can't read the kept saves."
 msgstr "PC5 kan de bewaarde gegevens niet lezen."
 
-#: title/pc5_library.c:4070
+#: title/pc5_library.c:4107
 #, c-format
 msgid "PC5 can't make the game's folder on the USB drive: %s."
 msgstr "PC5 kan de map van de game op de USB-schijf niet maken: %s."
@@ -1040,7 +1040,7 @@ msgid "Console's colour"
 msgstr "Kleur van de console"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:17 title/pc5_ui.c:7865
+#: title/pc5_settings.c:17 title/pc5_ui.c:7883
 msgid "Normal"
 msgstr "Normaal"
 
@@ -1059,11 +1059,11 @@ msgstr "Extra groot"
 #: title/pc5_ui.c:2854 title/pc5_ui.c:2859 title/pc5_ui.c:2864
 #: title/pc5_ui.c:2869 title/pc5_ui.c:2874 title/pc5_ui.c:2879
 #: title/pc5_ui.c:2884 title/pc5_ui.c:2935 title/pc5_ui.c:2948
-#: title/pc5_ui.c:2987 title/pc5_ui.c:3301 title/pc5_ui.c:3303
-#: title/pc5_ui.c:3304 title/pc5_ui.c:7912 title/pc5_ui.c:7923
-#: title/pc5_ui.c:7930 title/pc5_ui.c:7985 title/pc5_ui.c:8080
-#: title/pc5_ui.c:8094 title/pc5_ui.c:8100 title/pc5_ui.c:8106
-#: title/pc5_ui.c:8112
+#: title/pc5_ui.c:2987 title/pc5_ui.c:3302 title/pc5_ui.c:3304
+#: title/pc5_ui.c:3306 title/pc5_ui.c:7930 title/pc5_ui.c:7941
+#: title/pc5_ui.c:7948 title/pc5_ui.c:8003 title/pc5_ui.c:8098
+#: title/pc5_ui.c:8113 title/pc5_ui.c:8119 title/pc5_ui.c:8125
+#: title/pc5_ui.c:8131
 msgid "Off"
 msgstr "Uit"
 
@@ -1263,7 +1263,7 @@ msgstr "PC5 kan de tegel niet vervangen: %s."
 msgid "PC5 can't put the tile in place: %s."
 msgstr "PC5 kan de tegel niet op zijn plaats zetten: %s."
 
-#: title/pc5_tile.c:639 title/pc5_ui.c:5478
+#: title/pc5_tile.c:639 title/pc5_ui.c:5492
 msgid ""
 "It isn't in PC5 any more. Take the tile off the home screen, or install "
 "the game again."
@@ -1271,7 +1271,7 @@ msgstr ""
 "Hij staat niet meer in PC5. Haal de tegel van het startscherm of "
 "installeer de game opnieuw."
 
-#: title/pc5_tile.c:702 title/pc5_ui.c:6930
+#: title/pc5_tile.c:702 title/pc5_ui.c:6948
 msgid ""
 "Its program is wrapped in Steam's DRM (SteamStub), which starts only with "
 "Steam running, and Steam doesn't run on the console. A copy of the game "
@@ -1303,20 +1303,20 @@ msgstr "Compatibiliteit"
 #. One of the tabs along the top of the screen: one short word.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:73 title/pc5_ui.c:8807 title/pc5_ui.c:10052
+#: title/pc5_ui.c:73 title/pc5_ui.c:8826 title/pc5_ui.c:10071
 msgid "Install"
 msgstr "Installeren"
 
 #. One of the tabs along the top of the screen: one short word.
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:73 title/pc5_ui.c:146 title/pc5_ui.c:7719 title/pc5_ui.c:7733
+#: title/pc5_ui.c:73 title/pc5_ui.c:146 title/pc5_ui.c:7737 title/pc5_ui.c:7751
 msgid "Settings"
 msgstr "Instellingen"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:76 title/pc5_ui.c:7991 title/pc5_ui_enhancements_draw.h:57
+#: title/pc5_ui.c:76 title/pc5_ui.c:8009 title/pc5_ui_enhancements_draw.h:57
 msgid "All"
 msgstr "Alles"
 
@@ -1331,7 +1331,7 @@ msgid "Favourites"
 msgstr "Favorieten"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:76 title/pc5_ui.c:7591 title/pc5_ui.c:9845
+#: title/pc5_ui.c:76 title/pc5_ui.c:7609 title/pc5_ui.c:9864
 msgid "USB drive"
 msgstr "USB-schijf"
 
@@ -1376,51 +1376,51 @@ msgstr "Netwerk"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:232 title/pc5_ui.c:7868
+#: title/pc5_ui.c:232 title/pc5_ui.c:7886
 msgid "Graphics"
 msgstr "Graphics"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:232 title/pc5_ui.c:7873
+#: title/pc5_ui.c:232 title/pc5_ui.c:7891
 msgid "Appearance"
 msgstr "Weergave"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:232 title/pc5_ui.c:7878
+#: title/pc5_ui.c:232 title/pc5_ui.c:7896
 msgid "Manage"
 msgstr "Beheren"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:232 title/pc5_ui.c:7999
+#: title/pc5_ui.c:232 title/pc5_ui.c:8017
 msgid "Background"
 msgstr "Achtergrond"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:233 title/pc5_ui.c:8025 title/pc5_ui.c:9144
+#: title/pc5_ui.c:233 title/pc5_ui.c:8043 title/pc5_ui.c:9163
 msgid "Library music"
 msgstr "Bibliotheekmuziek"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:233 title/pc5_ui.c:8010 title/pc5_ui.c:9144
+#: title/pc5_ui.c:233 title/pc5_ui.c:8028 title/pc5_ui.c:9163
 msgid "Background video"
 msgstr "Achtergrondvideo"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:234 title/pc5_ui.c:8035
+#: title/pc5_ui.c:234 title/pc5_ui.c:8053
 msgid "Media settings and backup"
 msgstr "Media-instellingen en back-up"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:234 title/pc5_ui.c:4509 title/pc5_ui.c:8046
-#: title/pc5_ui.c:9145
+#: title/pc5_ui.c:234 title/pc5_ui.c:4523 title/pc5_ui.c:8064
+#: title/pc5_ui.c:9164
 msgid "Loading screen"
 msgstr "Laadscherm"
 
 #. a percentage (Vibration 50%); put a space before % where your language does.
-#: title/pc5_ui.c:382 title/pc5_ui.c:8404
+#: title/pc5_ui.c:382 title/pc5_ui.c:8423
 #, c-format
 msgid "%d%%"
 msgstr "%d%%"
@@ -1444,8 +1444,8 @@ msgstr ""
 msgid "You have %s: PC5 downloads the whole app (%s)"
 msgstr "Je hebt %s: PC5 downloadt de hele app (%s)"
 
-#: title/pc5_ui.c:1830 title/pc5_ui.c:4539 title/pc5_ui.c:6283
-#: title/pc5_ui.c:6292
+#: title/pc5_ui.c:1830 title/pc5_ui.c:4553 title/pc5_ui.c:6301
+#: title/pc5_ui.c:6310
 msgid "PC5 didn't install this game"
 msgstr "PC5 heeft deze game niet geïnstalleerd"
 
@@ -1501,7 +1501,7 @@ msgid "PC5 couldn't make the card from the game's icon and name."
 msgstr ""
 "PC5 kon de kaart niet maken van het pictogram en de naam van de game."
 
-#: title/pc5_ui.c:2090 title/pc5_ui.c:8641
+#: title/pc5_ui.c:2090 title/pc5_ui.c:8660
 #, c-format
 msgid "USB drive %d"
 msgstr "USB-schijf %d"
@@ -1525,8 +1525,8 @@ msgstr "%s kan niet worden geïnstalleerd"
 msgid "%s can't be updated"
 msgstr "%s kan niet worden geüpdatet"
 
-#: title/pc5_ui.c:2169 title/pc5_ui.c:3539 title/pc5_ui.c:5343
-#: title/pc5_ui.c:6096 title/pc5_ui.c:6871 title/pc5_ui.c:9052
+#: title/pc5_ui.c:2169 title/pc5_ui.c:3541 title/pc5_ui.c:5357
+#: title/pc5_ui.c:6110 title/pc5_ui.c:6889 title/pc5_ui.c:9071
 msgid "The game"
 msgstr "De game"
 
@@ -1535,7 +1535,7 @@ msgstr "De game"
 msgid "The Windows of %s wasn't reset"
 msgstr ""
 
-#: title/pc5_ui.c:2198 title/pc5_ui.c:2395 title/pc5_ui.c:6580
+#: title/pc5_ui.c:2198 title/pc5_ui.c:2395 title/pc5_ui.c:6598
 #, c-format
 msgid "%s Nothing was changed."
 msgstr "%s Er is niets veranderd."
@@ -1550,7 +1550,7 @@ msgstr "Zijn Windows heeft %s nodig en de console heeft %s vrij."
 msgid "The game needs %s and the console has %s free."
 msgstr "De game heeft %s nodig en de console heeft %s vrij."
 
-#: title/pc5_ui.c:2270 title/pc5_ui.c:6067 title/pc5_ui_unpack.h:187
+#: title/pc5_ui.c:2270 title/pc5_ui.c:6081 title/pc5_ui_unpack.h:187
 msgid "Not enough space"
 msgstr "Niet genoeg ruimte"
 
@@ -1578,7 +1578,7 @@ msgstr ""
 msgid "The new Windows made so far was deleted: the game is as it was."
 msgstr ""
 
-#: title/pc5_ui.c:2395 title/pc5_ui.c:6655
+#: title/pc5_ui.c:2395 title/pc5_ui.c:6673
 #, c-format
 msgid "%s PC5 finishes it the next time it starts."
 msgstr "%s PC5 rondt het af als het de volgende keer start."
@@ -1708,7 +1708,7 @@ msgid "They're in your library. The USB drive wasn't changed."
 msgstr "Ze staan in je bibliotheek. Er is niets veranderd op de USB-schijf."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2662 title/pc5_ui.c:8837
+#: title/pc5_ui.c:2662 title/pc5_ui.c:8856
 msgid "Install games from USB"
 msgstr "Games installeren vanaf USB"
 
@@ -1717,7 +1717,7 @@ msgid "Copies one game, or several in a row, to the console"
 msgstr "Kopieert één game, of meerdere na elkaar, naar de console"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2666 title/pc5_ui.c:9914 title/pc5_ui.c:9921
+#: title/pc5_ui.c:2666 title/pc5_ui.c:9933 title/pc5_ui.c:9940
 msgid "Uninstall game"
 msgstr "Game deïnstalleren"
 
@@ -1728,7 +1728,7 @@ msgstr ""
 "bewaarde gegevens"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2670 title/pc5_ui.c:9145 title/pc5_ui.c:9152
+#: title/pc5_ui.c:2670 title/pc5_ui.c:9164 title/pc5_ui.c:9171
 msgid "Library appearance from phone"
 msgstr "Bibliotheekweergave via telefoon"
 
@@ -1742,7 +1742,7 @@ msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:2672 title/pc5_ui.c:9382 title/pc5_ui.c:9384
+#: title/pc5_ui.c:2672 title/pc5_ui.c:9401 title/pc5_ui.c:9403
 msgid "Open"
 msgstr "Openen"
 
@@ -1785,7 +1785,7 @@ msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2699 title/pc5_ui.c:9987
+#: title/pc5_ui.c:2699 title/pc5_ui.c:10006
 msgid "Clean up"
 msgstr ""
 
@@ -1854,9 +1854,9 @@ msgstr "Uit: games tonen tot 60 fps"
 #: title/pc5_ui.c:2809 title/pc5_ui.c:2822 title/pc5_ui.c:2854
 #: title/pc5_ui.c:2859 title/pc5_ui.c:2864 title/pc5_ui.c:2869
 #: title/pc5_ui.c:2874 title/pc5_ui.c:2879 title/pc5_ui.c:2884
-#: title/pc5_ui.c:2935 title/pc5_ui.c:2987 title/pc5_ui.c:3301
-#: title/pc5_ui.c:3303 title/pc5_ui.c:7985 title/pc5_ui.c:8080
-#: title/pc5_ui.c:8100 title/pc5_ui.c:8106 title/pc5_ui.c:8112
+#: title/pc5_ui.c:2935 title/pc5_ui.c:2987 title/pc5_ui.c:3302
+#: title/pc5_ui.c:3304 title/pc5_ui.c:8003 title/pc5_ui.c:8098
+#: title/pc5_ui.c:8119 title/pc5_ui.c:8125 title/pc5_ui.c:8131
 msgid "On"
 msgstr "Aan"
 
@@ -1962,7 +1962,7 @@ msgid "Hidden"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2781 title/pc5_ui.c:9096
+#: title/pc5_ui.c:2781 title/pc5_ui.c:9115
 msgid "GitHub account"
 msgstr ""
 
@@ -2077,12 +2077,12 @@ msgid "Optional: none set, no password is asked for"
 msgstr "Optioneel: niet ingesteld, er wordt geen wachtwoord gevraagd"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2840 title/pc5_ui.c:8400
+#: title/pc5_ui.c:2840 title/pc5_ui.c:8419
 msgid "None"
 msgstr "Geen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2843 title/pc5_ui.c:9366
+#: title/pc5_ui.c:2843 title/pc5_ui.c:9385
 msgid "File manager"
 msgstr "Bestandsbeheer"
 
@@ -2174,7 +2174,7 @@ msgid "Where the overlay sits on the screen"
 msgstr "Waar de overlay op het scherm staat"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2892 title/pc5_ui.c:8772
+#: title/pc5_ui.c:2892 title/pc5_ui.c:8791
 msgid "Size"
 msgstr "Grootte"
 
@@ -2333,7 +2333,7 @@ msgstr "Systeemstandaard"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2970 title/pc5_ui.c:9717 title/pc5_ui.c:10068
+#: title/pc5_ui.c:2970 title/pc5_ui.c:9736 title/pc5_ui.c:10087
 msgid "Update now"
 msgstr "Nu updaten"
 
@@ -2378,81 +2378,86 @@ msgid "It refused the key in %s: check it there"
 msgstr "De sleutel in %s is geweigerd: controleer hem daar"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3298 title/pc5_ui.c:7893 title/pc5_ui.c:8510
+#: title/pc5_ui.c:3299 title/pc5_ui.c:7911 title/pc5_ui.c:8529
 msgid "Graphics mode"
 msgstr "Grafische modus"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3299 title/pc5_ui.c:7843 title/pc5_ui_enhancements_draw.h:110
+#: title/pc5_ui.c:3300 title/pc5_ui.c:7861 title/pc5_ui_enhancements_draw.h:110
 msgid "Controller"
 msgstr "Controller"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3301 title/pc5_ui.c:7899
+#: title/pc5_ui.c:3302 title/pc5_ui.c:7917
 msgid "Frame generation"
 msgstr "Framegeneratie"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3301 title/pc5_ui.c:7904
+#: title/pc5_ui.c:3302 title/pc5_ui.c:7922
 msgid "40 → 120 fps"
 msgstr "40 → 120 fps"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3302 title/pc5_ui.c:7945
+#: title/pc5_ui.c:3303 title/pc5_ui.c:7963
 msgid "Game memory"
 msgstr "Gamegeheugen"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3302 title/pc5_ui.c:7948 title/pc5_ui.c:7969
+#: title/pc5_ui.c:3303 title/pc5_ui.c:7966 title/pc5_ui.c:7987
 msgid "4 GB"
 msgstr "4 GB"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3303 title/pc5_ui.c:7983
+#: title/pc5_ui.c:3304 title/pc5_ui.c:8001
 msgid "Stutter fix"
 msgstr "Haperingen oplossen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3304 title/pc5_ui.c:8091
+#: title/pc5_ui.c:3306 title/pc5_ui.c:8109
 msgid "Steam emulator"
 msgstr "Steam-emulator"
 
+#. A menu row's value, shown at its right: keep it short (about 15 characters).
+#: title/pc5_ui.c:3306 title/pc5_ui.c:8066 title/pc5_ui.c:8113
+msgid "PC5's"
+msgstr "Van PC5"
+
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3305 title/pc5_ui.c:7977
+#: title/pc5_ui.c:3307 title/pc5_ui.c:7995
 msgid "Sound output"
 msgstr "Geluidsuitvoer"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3305 title/pc5_ui.c:7980
+#: title/pc5_ui.c:3307 title/pc5_ui.c:7998
 msgid "Stereo"
 msgstr "Stereo"
 
-#: title/pc5_ui.c:3306
+#: title/pc5_ui.c:3308
 msgid "Launch options"
 msgstr ""
 
-#: title/pc5_ui.c:3340
+#: title/pc5_ui.c:3342
 msgid "Home screen tiles aren't available"
 msgstr "Tegels op het startscherm zijn niet beschikbaar"
 
-#: title/pc5_ui.c:3340
+#: title/pc5_ui.c:3342
 msgid "This copy of PC5 has no tile program."
 msgstr "Deze kopie van PC5 heeft geen tegelprogramma."
 
-#: title/pc5_ui.c:3347
+#: title/pc5_ui.c:3349
 #, c-format
 msgid "PC5 can't delete its folder, %s/%s."
 msgstr "PC5 kan zijn map %s/%s niet verwijderen."
 
-#: title/pc5_ui.c:3348
+#: title/pc5_ui.c:3350
 msgid "The tile wasn't taken away"
 msgstr "De tegel is niet weggehaald"
 
-#: title/pc5_ui.c:3352
+#: title/pc5_ui.c:3354
 msgid "Taken off the home screen"
 msgstr "Van het startscherm gehaald"
 
-#: title/pc5_ui.c:3353
+#: title/pc5_ui.c:3355
 msgid ""
 "The tile's folder is deleted. If the tile is still on the home screen, "
 "delete it there."
@@ -2460,11 +2465,11 @@ msgstr ""
 "De map van de tegel is verwijderd. Staat de tegel nog op het startscherm, "
 "verwijder hem daar dan."
 
-#: title/pc5_ui.c:3370 title/pc5_ui.c:3386
+#: title/pc5_ui.c:3372 title/pc5_ui.c:3388
 msgid "The tile wasn't made"
 msgstr "De tegel is niet gemaakt"
 
-#: title/pc5_ui.c:3373
+#: title/pc5_ui.c:3375
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once you close PC5 and "
@@ -2477,11 +2482,11 @@ msgstr ""
 "start de game meteen, en als je de game verlaat, ga je terug naar het "
 "startscherm. Hij draait vanuit de map van PC5, %s: laat PC5 daar staan."
 
-#: title/pc5_ui.c:3378 title/pc5_ui.c:3393
+#: title/pc5_ui.c:3380 title/pc5_ui.c:3395
 msgid "Added to the home screen"
 msgstr "Aan het startscherm toegevoegd"
 
-#: title/pc5_ui.c:3390
+#: title/pc5_ui.c:3392
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once ShadowMountPlus finds it in "
@@ -2492,47 +2497,47 @@ msgstr ""
 "vindt in %s. Hij start de game meteen, en als je de game verlaat, ga je "
 "terug naar het startscherm."
 
-#: title/pc5_ui.c:3410
+#: title/pc5_ui.c:3412
 msgid "Nothing was cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:3417
+#: title/pc5_ui.c:3419
 msgid "Nothing to clean up"
 msgstr ""
 
-#: title/pc5_ui.c:3418
+#: title/pc5_ui.c:3420
 msgid ""
 "The games' Temp folders are empty, and each of your own pictures belongs "
 "to a game that is installed."
 msgstr ""
 
-#: title/pc5_ui.c:3512
+#: title/pc5_ui.c:3514
 #, c-format
 msgid "PC5 %s is available on GitHub (you have %s)."
 msgstr "PC5 %s is beschikbaar op GitHub (je hebt %s)."
 
-#: title/pc5_ui.c:3548
+#: title/pc5_ui.c:3550
 #, c-format
 msgid "It tried to start %s, an installer, which can't run on the console."
 msgstr ""
 
-#: title/pc5_ui.c:3551
+#: title/pc5_ui.c:3553
 #, c-format
 msgid ""
 "Its copy has %s, which isn't one of the game's files as its store ships "
 "it: it is likely what closed it."
 msgstr ""
 
-#: title/pc5_ui.c:3555
+#: title/pc5_ui.c:3557
 msgid "Its OpenGL drawing never started."
 msgstr ""
 
-#: title/pc5_ui.c:3558
+#: title/pc5_ui.c:3560
 #, c-format
 msgid "Its own crash report says: %.200s"
 msgstr ""
 
-#: title/pc5_ui.c:3570
+#: title/pc5_ui.c:3572
 #, c-format
 msgid ""
 "It needs %s, part of %s, which the console doesn't have. Copy it from %s "
@@ -2540,7 +2545,7 @@ msgid ""
 "program."
 msgstr ""
 
-#: title/pc5_ui.c:3574
+#: title/pc5_ui.c:3576
 #, c-format
 msgid ""
 "It needs %s, which isn't in its folder or the console's Windows. If the "
@@ -2548,7 +2553,7 @@ msgid ""
 "the game it is in %s."
 msgstr ""
 
-#: title/pc5_ui.c:3580
+#: title/pc5_ui.c:3582
 #, c-format
 msgid ""
 "%s beside the game is of the other kind: a 64-bit game needs the 64-bit "
@@ -2557,7 +2562,7 @@ msgid ""
 msgstr ""
 
 #. %s is the anti-cheat's name (Easy Anti-Cheat, BattlEye).
-#: title/pc5_ui.c:3586
+#: title/pc5_ui.c:3588
 #, c-format
 msgid ""
 "It runs %s, an anti-cheat that needs Windows' own kernel, which the "
@@ -2565,35 +2570,53 @@ msgid ""
 msgstr ""
 
 #. %s is the store's app (Ubisoft Connect, the EA app).
-#: title/pc5_ui.c:3591
+#: title/pc5_ui.c:3593
 #, c-format
 msgid ""
 "It needs %s running beside it, which can't run on the console. A copy of "
 "the game from a store that doesn't need its app may run."
 msgstr ""
 
-#: title/pc5_ui.c:3595
+#: title/pc5_ui.c:3597
 msgid ""
 "The console ran out of memory. Close other games and apps first, and try "
 "lower graphics settings in the game (textures, resolution, shadows)."
 msgstr ""
 
-#: title/pc5_ui.c:3603
+#: title/pc5_ui.c:3601
+msgid ""
+"Direct system calls is on for this game, but the kstuff running on the "
+"console can't handle them, so the console may close the game. Load "
+"youss17x's kstuff-ng with SUD in place of your usual kstuff, then start "
+"the game again."
+msgstr ""
+
+#. %s is the game's Steam library (steam_api64.dll). "PC5's" is the Steam emulator setting's value, as the menu shows it.
+#: title/pc5_ui.c:3608
+#, c-format
+msgid ""
+"Its Steam library (%s) crashed as it loaded, before the game started. If "
+"the game came with a Steam stand-in of its own, set △ › Manage › Steam "
+"emulator to PC5's, which puts PC5's in its place and keeps the game's, "
+"then start the game again."
+msgstr ""
+
+#: title/pc5_ui.c:3617
 #, c-format
 msgid "%s stopped with an error"
 msgstr "%s is gestopt met een fout"
 
-#: title/pc5_ui.c:3604
+#: title/pc5_ui.c:3618
 #, c-format
 msgid "Wine reported a crash. Its log is kept as %.120s in %.120s."
 msgstr "Wine meldde een crash. Het log is bewaard als %.120s in %.120s."
 
-#: title/pc5_ui.c:3607
+#: title/pc5_ui.c:3621
 #, c-format
 msgid "%s closed before showing anything"
 msgstr "%s sloot voordat er iets te zien was"
 
-#: title/pc5_ui.c:3608
+#: title/pc5_ui.c:3622
 #, c-format
 msgid ""
 "If PC5 started the wrong program, choose Change program in the game's menu "
@@ -2602,12 +2625,12 @@ msgstr ""
 "Als PC5 het verkeerde programma startte, kies dan Programma wijzigen in "
 "het menu van de game (Driehoek). Het log is bewaard als %.120s in %.120s."
 
-#: title/pc5_ui.c:3612
+#: title/pc5_ui.c:3626
 #, c-format
 msgid "%s had to be closed"
 msgstr "%s moest worden gesloten"
 
-#: title/pc5_ui.c:3613
+#: title/pc5_ui.c:3627
 #, c-format
 msgid ""
 "It didn't close when asked, so PC5 ended it. Its log is kept as %.120s in "
@@ -2616,31 +2639,31 @@ msgstr ""
 "Hij sloot niet toen dat gevraagd werd, dus heeft PC5 hem beëindigd. Het "
 "log is bewaard als %.120s in %.120s."
 
-#: title/pc5_ui.c:3617
+#: title/pc5_ui.c:3631
 #, c-format
 msgid "%s closed soon after starting"
 msgstr ""
 
-#: title/pc5_ui.c:3618 title/pc5_ui.c:3623
+#: title/pc5_ui.c:3632 title/pc5_ui.c:3637
 #, c-format
 msgid "Its log is kept as %.120s in %.120s."
 msgstr "Het log is bewaard als %.120s in %.120s."
 
-#: title/pc5_ui.c:3621
+#: title/pc5_ui.c:3635
 #, c-format
 msgid "%s ended unexpectedly"
 msgstr "%s is onverwacht gestopt"
 
-#: title/pc5_ui.c:3622
+#: title/pc5_ui.c:3636
 msgid "PC5 ended unexpectedly last time"
 msgstr "PC5 is de vorige keer onverwacht gestopt"
 
-#: title/pc5_ui.c:3650
+#: title/pc5_ui.c:3664
 #, c-format
 msgid "No log of %s yet"
 msgstr "Nog geen log van %s"
 
-#: title/pc5_ui.c:3651
+#: title/pc5_ui.c:3665
 msgid ""
 "Play it once until the problem happens, then come back here: its log goes "
 "with the report."
@@ -2648,12 +2671,12 @@ msgstr ""
 "Speel hem een keer tot het probleem optreedt en kom dan hier terug: het "
 "log gaat mee met de melding."
 
-#: title/pc5_ui.c:3665
+#: title/pc5_ui.c:3679
 #, c-format
 msgid "Report a problem with %s"
 msgstr "Een probleem met %s melden"
 
-#: title/pc5_ui.c:3666
+#: title/pc5_ui.c:3680
 #, c-format
 msgid ""
 "Its newest log, %.120s, is in %.120s/logs. Press Triangle for a QR code "
@@ -2664,74 +2687,74 @@ msgstr ""
 "QR-code die het formulier van GitHub opent, al ingevuld met de game, PC5 "
 "en de instellingen van de game; voeg die zip daar toe."
 
-#: title/pc5_ui.c:4169
+#: title/pc5_ui.c:4183
 msgid "Internal storage"
 msgstr "Interne opslag"
 
-#: title/pc5_ui.c:4182
+#: title/pc5_ui.c:4196
 msgid "PC5's INSTALL folder"
 msgstr "INSTALL-map van PC5"
 
-#: title/pc5_ui.c:4188
+#: title/pc5_ui.c:4202
 msgid "PC5's app"
 msgstr "App van PC5"
 
-#: title/pc5_ui.c:4193
+#: title/pc5_ui.c:4207
 msgid "Whole console"
 msgstr "Hele console"
 
-#: title/pc5_ui.c:4271 title/pc5_ui.c:4278 title/pc5_ui.c:6704
-#: title/pc5_ui.c:6708 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4285 title/pc5_ui.c:4292 title/pc5_ui.c:6722
+#: title/pc5_ui.c:6726 title/pc5_ui_enhancements_input.h:19
 msgid "Music wasn't saved"
 msgstr "De muziek is niet opgeslagen"
 
-#: title/pc5_ui.c:4271
+#: title/pc5_ui.c:4285
 msgid "PC5 couldn't create the game's music folder. Check free space."
 msgstr ""
 "PC5 kon de muziekmap van de game niet maken. Controleer de vrije ruimte."
 
-#: title/pc5_ui.c:4278
+#: title/pc5_ui.c:4292
 msgid "PC5 couldn't start importing the music. Try again."
 msgstr ""
 "PC5 kon het importeren van de muziek niet starten. Probeer het opnieuw."
 
-#: title/pc5_ui.c:4315 title/pc5_ui.c:4322 title/pc5_ui.c:6731
-#: title/pc5_ui.c:6735 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4329 title/pc5_ui.c:4336 title/pc5_ui.c:6749
+#: title/pc5_ui.c:6753 title/pc5_ui_enhancements_input.h:19
 msgid "Video wasn't saved"
 msgstr "De video is niet opgeslagen"
 
-#: title/pc5_ui.c:4315
+#: title/pc5_ui.c:4329
 msgid "PC5 couldn't create the game's video folder. Check free space."
 msgstr ""
 "PC5 kon de videomap van de game niet maken. Controleer de vrije ruimte."
 
-#: title/pc5_ui.c:4322
+#: title/pc5_ui.c:4336
 msgid "This build couldn't start the video importer."
 msgstr "Deze versie kon de video-import niet starten."
 
-#: title/pc5_ui.c:4430
+#: title/pc5_ui.c:4444
 msgid "Plug in the game's USB drive"
 msgstr "Sluit de USB-schijf van de game aan"
 
-#: title/pc5_ui.c:4430
+#: title/pc5_ui.c:4444
 msgid "Its files are on the USB drive it plays from."
 msgstr "De bestanden staan op de USB-schijf waarvan hij wordt gespeeld."
 
-#: title/pc5_ui.c:4432
+#: title/pc5_ui.c:4446
 msgid "PC5 can't find the game's folder"
 msgstr "PC5 kan de map van de game niet vinden"
 
-#: title/pc5_ui.c:4432 title/pc5_ui.c:6480
+#: title/pc5_ui.c:4446 title/pc5_ui.c:6498
 msgid "Its files may be missing: uninstall it and install it again."
 msgstr ""
 "Misschien ontbreken de bestanden: deïnstalleer hem en installeer hem "
 "opnieuw."
 
-#: title/pc5_ui.c:4477 title/pc5_ui.c:4498 title/pc5_ui.c:4582
+#: title/pc5_ui.c:4491 title/pc5_ui.c:4512 title/pc5_ui.c:4596
 msgid "Picture wasn't saved"
 msgstr "De afbeelding is niet opgeslagen"
 
-#: title/pc5_ui.c:4477 title/pc5_ui.c:4582
+#: title/pc5_ui.c:4491 title/pc5_ui.c:4596
 msgid ""
 "Choose a readable JPEG or PNG image, at most 20 MB. Your previous picture "
 "was kept."
@@ -2739,37 +2762,37 @@ msgstr ""
 "Kies een leesbare JPEG- of PNG-afbeelding van maximaal 20 MB. Je vorige "
 "afbeelding is bewaard."
 
-#: title/pc5_ui.c:4483 title/pc5_ui.c:4499
+#: title/pc5_ui.c:4497 title/pc5_ui.c:4513
 msgid "Loading screen saved"
 msgstr "Laadscherm opgeslagen"
 
-#: title/pc5_ui.c:4483
+#: title/pc5_ui.c:4497
 msgid "It shows the next time the game starts."
 msgstr "Het verschijnt de volgende keer dat het spel start."
 
-#: title/pc5_ui.c:4498
+#: title/pc5_ui.c:4512
 msgid "It has no background picture yet: choose one in Background first."
 msgstr "Het heeft nog geen achtergrond: kies er eerst een bij Achtergrond."
 
-#: title/pc5_ui.c:4499
+#: title/pc5_ui.c:4513
 msgid "Its background shows the next time the game starts."
 msgstr "De achtergrond verschijnt de volgende keer dat het spel start."
 
-#: title/pc5_ui.c:4509
+#: title/pc5_ui.c:4523
 msgid "It shows PC5's own loading screen again."
 msgstr "Het toont weer het eigen laadscherm van PC5."
 
-#: title/pc5_ui.c:4539
+#: title/pc5_ui.c:4553
 msgid "Phone uploads need a game with its own PC5 folder."
 msgstr ""
 "Uploaden vanaf de telefoon kan alleen voor een game met een eigen PC5-map."
 
-#: title/pc5_ui.c:4549 title/pc5_ui.c:4558 title/pc5_ui_gog.h:164
+#: title/pc5_ui.c:4563 title/pc5_ui.c:4572 title/pc5_ui_gog.h:164
 #: title/pc5_ui_gog.h:170
 msgid "Phone connection unavailable"
 msgstr "Verbinding met telefoon niet beschikbaar"
 
-#: title/pc5_ui.c:4558 title/pc5_ui_gog.h:171
+#: title/pc5_ui.c:4572 title/pc5_ui_gog.h:171
 msgid ""
 "Check the network, then try again. The phone and PS5 must share a network "
 "or phone hotspot."
@@ -2777,74 +2800,74 @@ msgstr ""
 "Controleer het netwerk en probeer het opnieuw. De telefoon en PS5 moeten "
 "op hetzelfde netwerk of dezelfde telefoonhotspot zitten."
 
-#: title/pc5_ui.c:4719 title/pc5_ui.c:9390
+#: title/pc5_ui.c:4733 title/pc5_ui.c:9409
 msgid "Choose an appearance backup"
 msgstr "Kies een back-up van de weergave"
 
-#: title/pc5_ui.c:4719
+#: title/pc5_ui.c:4733
 msgid "Choose a .pc5look backup made by PC5."
 msgstr "Kies een .pc5look-back-up die door PC5 is gemaakt."
 
-#: title/pc5_ui.c:4728
+#: title/pc5_ui.c:4742
 msgid "Choose a picture"
 msgstr "Kies een afbeelding"
 
-#: title/pc5_ui.c:4728
+#: title/pc5_ui.c:4742
 msgid "Choose a JPEG or PNG picture."
 msgstr "Kies een JPEG- of PNG-afbeelding."
 
-#: title/pc5_ui.c:4737 title/pc5_ui.c:9392
+#: title/pc5_ui.c:4751 title/pc5_ui.c:9411
 msgid "Choose a music file"
 msgstr "Kies een muziekbestand"
 
-#: title/pc5_ui.c:4737 title/pc5_ui.c:9393
+#: title/pc5_ui.c:4751 title/pc5_ui.c:9412
 msgid "Choose an MP3 or a 16-bit PCM WAV file."
 msgstr "Kies een MP3- of 16-bits PCM WAV-bestand."
 
-#: title/pc5_ui.c:4747 title/pc5_ui.c:9402
+#: title/pc5_ui.c:4761 title/pc5_ui.c:9421
 msgid "PC5 can't open this folder"
 msgstr "PC5 kan deze map niet openen"
 
-#: title/pc5_ui.c:4747
+#: title/pc5_ui.c:4761
 msgid "Its path is too long."
 msgstr "Het pad is te lang."
 
-#: title/pc5_ui.c:4803
+#: title/pc5_ui.c:4817
 msgid "Nothing was deleted"
 msgstr "Er is niets verwijderd"
 
-#: title/pc5_ui.c:4803
+#: title/pc5_ui.c:4817
 msgid "Nothing was moved"
 msgstr "Er is niets verplaatst"
 
-#: title/pc5_ui.c:4803
+#: title/pc5_ui.c:4817
 msgid "Nothing was copied"
 msgstr "Er is niets gekopieerd"
 
-#: title/pc5_ui.c:4849
+#: title/pc5_ui.c:4863
 msgid "Nothing was pasted"
 msgstr "Er is niets geplakt"
 
-#: title/pc5_ui.c:4849
+#: title/pc5_ui.c:4863
 msgid "Those items are here already, and were left as they were."
 msgstr "Die items staan hier al en zijn gelaten zoals ze waren."
 
-#: title/pc5_ui.c:4852
+#: title/pc5_ui.c:4866
 msgid "Stopped"
 msgstr "Gestopt"
 
-#: title/pc5_ui.c:4853
+#: title/pc5_ui.c:4867
 msgid "What was deleted so far is gone; the rest is still here."
 msgstr "Wat tot nu toe verwijderd is, is weg; de rest staat er nog."
 
-#: title/pc5_ui.c:4854
+#: title/pc5_ui.c:4868
 msgid ""
 "What was moved so far is here. Nothing was deleted from where it came from."
 msgstr ""
 "Wat tot nu toe verplaatst is, staat hier. Er is niets verwijderd op de "
 "oorspronkelijke plek."
 
-#: title/pc5_ui.c:4855
+#: title/pc5_ui.c:4869
 msgid ""
 "What was copied so far is here; the file being copied when it stopped was "
 "deleted."
@@ -2852,85 +2875,85 @@ msgstr ""
 "Wat tot nu toe gekopieerd is, staat hier; het bestand dat werd gekopieerd "
 "toen het stopte, is verwijderd."
 
-#: title/pc5_ui.c:4858
+#: title/pc5_ui.c:4872
 msgid "Not everything was deleted"
 msgstr "Niet alles is verwijderd"
 
-#: title/pc5_ui.c:4858
+#: title/pc5_ui.c:4872
 msgid "Not everything was moved"
 msgstr "Niet alles is verplaatst"
 
-#: title/pc5_ui.c:4858
+#: title/pc5_ui.c:4872
 msgid "Not everything was copied"
 msgstr "Niet alles is gekopieerd"
 
-#: title/pc5_ui.c:4870 title/pc5_ui.c:4874
+#: title/pc5_ui.c:4884 title/pc5_ui.c:4888
 msgid "That name can't be used"
 msgstr "Die naam kan niet"
 
-#: title/pc5_ui.c:4874
+#: title/pc5_ui.c:4888
 msgid "The path would be too long."
 msgstr "Het pad zou te lang worden."
 
-#: title/pc5_ui.c:4883 title/pc5_ui.c:4896
+#: title/pc5_ui.c:4897 title/pc5_ui.c:4910
 #, c-format
 msgid "This folder has %.200s already."
 msgstr "Deze map heeft al %.200s."
 
-#: title/pc5_ui.c:4884 title/pc5_ui.c:4897
+#: title/pc5_ui.c:4898 title/pc5_ui.c:4911
 msgid "That name is taken"
 msgstr "Die naam is al bezet"
 
-#: title/pc5_ui.c:4888 title/pc5_ui.c:4901
+#: title/pc5_ui.c:4902 title/pc5_ui.c:4915
 #, c-format
 msgid "%s."
 msgstr "%s."
 
-#: title/pc5_ui.c:4890
+#: title/pc5_ui.c:4904
 msgid "PC5 can't rename it"
 msgstr "PC5 kan de naam niet wijzigen"
 
-#: title/pc5_ui.c:4903
+#: title/pc5_ui.c:4917
 msgid "PC5 can't make the folder"
 msgstr "PC5 kan de map niet maken"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4937 title/pc5_ui.c:9425
+#: title/pc5_ui.c:4951 title/pc5_ui.c:9444
 msgid "Rename"
 msgstr "Naam wijzigen"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4937 title/pc5_ui.c:4939 title/pc5_ui.c:9426
+#: title/pc5_ui.c:4951 title/pc5_ui.c:4953 title/pc5_ui.c:9445
 msgid "New folder"
 msgstr "Nieuwe map"
 
-#: title/pc5_ui.c:4942 title/pc5_ui.c:5043 title/pc5_ui.c:5727
-#: title/pc5_ui.c:6351 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4956 title/pc5_ui.c:5057 title/pc5_ui.c:5741
+#: title/pc5_ui.c:6369 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The keyboard didn't open"
 msgstr "Het toetsenbord ging niet open"
 
-#: title/pc5_ui.c:4942 title/pc5_ui.c:5043 title/pc5_ui.c:5727
-#: title/pc5_ui.c:6351 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4956 title/pc5_ui.c:5057 title/pc5_ui.c:5741
+#: title/pc5_ui.c:6369 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The console's on-screen keyboard can't be used just now."
 msgstr "Het schermtoetsenbord van de console kan nu niet worden gebruikt."
 
-#: title/pc5_ui.c:4982
+#: title/pc5_ui.c:4996
 msgid "PC5 can't open it as text"
 msgstr "PC5 kan het niet als tekst openen"
 
-#: title/pc5_ui.c:5012
+#: title/pc5_ui.c:5026
 msgid "PC5 couldn't save it"
 msgstr "PC5 kon het niet opslaan"
 
-#: title/pc5_ui.c:5029
+#: title/pc5_ui.c:5043
 msgid "This line is too long to change here"
 msgstr "Deze regel is te lang om hier te wijzigen"
 
-#: title/pc5_ui.c:5030
+#: title/pc5_ui.c:5044
 msgid ""
 "The console's keyboard holds about 1000 characters. Change it from PC5's "
 "web page, or a computer over FTP."
@@ -2938,31 +2961,31 @@ msgstr ""
 "Het toetsenbord van de console kan ongeveer 1000 tekens aan. Wijzig het "
 "via de webpagina van PC5 of een computer via FTP."
 
-#: title/pc5_ui.c:5035 title/pc5_ui.c:9532
+#: title/pc5_ui.c:5049 title/pc5_ui.c:9551
 #, c-format
 msgid "Line %d"
 msgstr "Regel %d"
 
-#: title/pc5_ui.c:5037
+#: title/pc5_ui.c:5051
 msgid "New line"
 msgstr "Nieuwe regel"
 
-#: title/pc5_ui.c:5151
+#: title/pc5_ui.c:5165
 msgid "Choose a writable folder"
 msgstr "Kies een beschrijfbare map"
 
-#: title/pc5_ui.c:5151
+#: title/pc5_ui.c:5165
 msgid ""
 "Open a folder on internal storage or a USB drive, then choose Save here."
 msgstr ""
 "Open een map in de interne opslag of op een USB-schijf en kies dan Hier "
 "opslaan."
 
-#: title/pc5_ui.c:5161
+#: title/pc5_ui.c:5175
 msgid "Backup wasn't saved"
 msgstr "De back-up is niet opgeslagen"
 
-#: title/pc5_ui.c:5161
+#: title/pc5_ui.c:5175
 msgid ""
 "Choose another folder. The backup name is unavailable or its path is too "
 "long."
@@ -2970,26 +2993,26 @@ msgstr ""
 "Kies een andere map. De naam van de back-up is niet beschikbaar of het pad "
 "is te lang."
 
-#: title/pc5_ui.c:5343
+#: title/pc5_ui.c:5357
 #, c-format
 msgid "%s didn't start"
 msgstr "%s is niet gestart"
 
-#: title/pc5_ui.c:5345
+#: title/pc5_ui.c:5359
 msgid "The console refused to start it. Try again, or restart PC5."
 msgstr ""
 "De console weigerde hem te starten. Probeer het opnieuw of start PC5 "
 "opnieuw."
 
-#: title/pc5_ui.c:5477
+#: title/pc5_ui.c:5491
 msgid "This tile's game can't start"
 msgstr "De game van deze tegel kan niet starten"
 
-#: title/pc5_ui.c:5554
+#: title/pc5_ui.c:5568
 msgid "PC5 couldn't restart"
 msgstr "PC5 kon niet opnieuw starten"
 
-#: title/pc5_ui.c:5555
+#: title/pc5_ui.c:5569
 msgid ""
 "The new version is installed. Close PC5 from the PS button and open it "
 "again."
@@ -2997,29 +3020,29 @@ msgstr ""
 "De nieuwe versie is geïnstalleerd. Sluit PC5 via de PS-knop en open het "
 "opnieuw."
 
-#: title/pc5_ui.c:5565
+#: title/pc5_ui.c:5579
 msgid "The update was stopped"
 msgstr "De update is gestopt"
 
-#: title/pc5_ui.c:5565
+#: title/pc5_ui.c:5579
 msgid "PC5 is as it was, and what was downloaded is deleted."
 msgstr "PC5 is onveranderd, en wat gedownload was, is verwijderd."
 
-#: title/pc5_ui.c:5568
+#: title/pc5_ui.c:5582
 msgid "PC5's update isn't finished"
 msgstr "De update van PC5 is niet klaar"
 
-#: title/pc5_ui.c:5568
+#: title/pc5_ui.c:5582
 msgid "PC5 wasn't updated"
 msgstr "PC5 is niet geüpdatet"
 
-#: title/pc5_ui.c:5654 title/pc5_ui.c:6854 title/pc5_ui.c:6871
-#: title/pc5_ui.c:6951
+#: title/pc5_ui.c:5668 title/pc5_ui.c:6872 title/pc5_ui.c:6889
+#: title/pc5_ui.c:6969
 #, c-format
 msgid "%s can't start"
 msgstr "%s kan niet starten"
 
-#: title/pc5_ui.c:5655
+#: title/pc5_ui.c:5669
 #, c-format
 msgid ""
 "%s You can uninstall it from its menu (Triangle) and install it again."
@@ -3027,64 +3050,64 @@ msgstr ""
 "%s Je kunt hem deïnstalleren via zijn menu (Driehoek) en opnieuw "
 "installeren."
 
-#: title/pc5_ui.c:5656 title/pc5_ui.c:6259
+#: title/pc5_ui.c:5670 title/pc5_ui.c:6277
 msgid "Something it needs is missing."
 msgstr "Er ontbreekt iets wat hij nodig heeft."
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5722
+#: title/pc5_ui.c:5736
 msgid "Username (empty: any)"
 msgstr "Gebruikersnaam (leeg: elke)"
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5722
+#: title/pc5_ui.c:5736
 msgid "Password (empty: none)"
 msgstr "Wachtwoord (leeg: geen)"
 
-#: title/pc5_ui.c:5832
+#: title/pc5_ui.c:5846
 msgid "Appearance wasn't changed"
 msgstr "De weergave is niet veranderd"
 
-#: title/pc5_ui.c:5832
+#: title/pc5_ui.c:5846
 msgid "Appearance backup complete"
 msgstr "Back-up van de weergave voltooid"
 
-#: title/pc5_ui.c:5833
+#: title/pc5_ui.c:5847
 msgid "The saved appearance was restored. Game files and saves were kept."
 msgstr ""
 "De opgeslagen weergave is hersteld. De gamebestanden en opgeslagen "
 "gegevens zijn bewaard."
 
-#: title/pc5_ui.c:5893
+#: title/pc5_ui.c:5907
 msgid "Installers are unpacked one at a time"
 msgstr ""
 
-#: title/pc5_ui.c:5894
+#: title/pc5_ui.c:5908
 msgid ""
 "Choose it on its own: PC5 unpacks the installer, then installs the game."
 msgstr ""
 
-#: title/pc5_ui.c:5907 title/pc5_ui.c:6038
+#: title/pc5_ui.c:5921 title/pc5_ui.c:6052
 msgid "PC5 couldn't make room to read the folders."
 msgstr "PC5 kon geen ruimte maken om de mappen te lezen."
 
-#: title/pc5_ui.c:5919
+#: title/pc5_ui.c:5933
 msgid "PC5 can't read that folder"
 msgstr "PC5 kan die map niet lezen"
 
-#: title/pc5_ui.c:5919 title/pc5_ui_unpack.h:153
+#: title/pc5_ui.c:5933 title/pc5_ui_unpack.h:153
 msgid "Check that the USB drive is still plugged in."
 msgstr "Controleer of de USB-schijf nog is aangesloten."
 
-#: title/pc5_ui.c:5970
+#: title/pc5_ui.c:5984
 msgid "Nothing to install"
 msgstr "Niets om te installeren"
 
-#: title/pc5_ui.c:5970
+#: title/pc5_ui.c:5984
 msgid "None of these folders has a game PC5 can install."
 msgstr "Geen van deze mappen bevat een game die PC5 kan installeren."
 
-#: title/pc5_ui.c:5975
+#: title/pc5_ui.c:5989
 #, c-format
 msgid ""
 "Together they need %s and the console has %s free. Go back and untick some."
@@ -3092,74 +3115,74 @@ msgstr ""
 "Samen hebben ze %s nodig en de console heeft %s vrij. Ga terug en vink er "
 "een paar uit."
 
-#: title/pc5_ui.c:5977
+#: title/pc5_ui.c:5991
 msgid "Not enough space for all of them"
 msgstr "Niet genoeg ruimte voor allemaal"
 
-#: title/pc5_ui.c:6011
+#: title/pc5_ui.c:6025
 msgid "This folder can't be installed"
 msgstr "Deze map kan niet worden geïnstalleerd"
 
-#: title/pc5_ui.c:6066
+#: title/pc5_ui.c:6080
 #, c-format
 msgid "The update needs %s and the console has %s free."
 msgstr "De update heeft %s nodig en de console heeft %s vrij."
 
-#: title/pc5_ui.c:6099
+#: title/pc5_ui.c:6113
 #, c-format
 msgid "%s's program wasn't changed"
 msgstr "Het programma van %s is niet gewijzigd"
 
-#: title/pc5_ui.c:6103
+#: title/pc5_ui.c:6117
 #, c-format
 msgid "%s starts %s now"
 msgstr "%s start nu %s"
 
-#: title/pc5_ui.c:6104
+#: title/pc5_ui.c:6118
 #, c-format
 msgid "It runs as %d-bit %s."
 msgstr "Hij draait als %d-bit %s."
 
-#: title/pc5_ui.c:6123 title/pc5_ui.c:6259
+#: title/pc5_ui.c:6137 title/pc5_ui.c:6277
 msgid "This game can't start"
 msgstr "Deze game kan niet starten"
 
-#: title/pc5_ui.c:6283
+#: title/pc5_ui.c:6301
 msgid "Media settings need a game with its own PC5 folder."
 msgstr ""
 "Media-instellingen kunnen alleen voor een game met een eigen PC5-map."
 
-#: title/pc5_ui.c:6293
+#: title/pc5_ui.c:6311
 msgid "PC5 didn't install it, so its program can't be changed here."
 msgstr ""
 "PC5 heeft hem niet geïnstalleerd, dus zijn programma kan hier niet worden "
 "gewijzigd."
 
-#: title/pc5_ui.c:6345
+#: title/pc5_ui.c:6363
 msgid "Search for covers by name"
 msgstr "Covers zoeken op naam"
 
-#: title/pc5_ui.c:6346
+#: title/pc5_ui.c:6364
 msgid "Search for tile pictures by name"
 msgstr "Tegelafbeeldingen zoeken op naam"
 
-#: title/pc5_ui.c:6347
+#: title/pc5_ui.c:6365
 msgid "Search for backgrounds by name"
 msgstr "Achtergronden zoeken op naam"
 
-#: title/pc5_ui.c:6405
+#: title/pc5_ui.c:6423
 msgid "Your mapping wasn't saved"
 msgstr "Je toewijzing is niet opgeslagen"
 
-#: title/pc5_ui.c:6405
+#: title/pc5_ui.c:6423
 msgid "PC5 couldn't write it to the console's storage."
 msgstr "PC5 kon hem niet naar de opslag van de console schrijven."
 
-#: title/pc5_ui.c:6408
+#: title/pc5_ui.c:6426
 msgid "Saved as your mapping"
 msgstr "Opgeslagen als je toewijzing"
 
-#: title/pc5_ui.c:6409
+#: title/pc5_ui.c:6427
 msgid ""
 "Games set up from now on start with it, and Use my mapping puts it on any "
 "game."
@@ -3167,39 +3190,39 @@ msgstr ""
 "Games die je vanaf nu instelt, starten ermee, en Mijn toewijzing gebruiken "
 "zet hem op elke game."
 
-#: title/pc5_ui.c:6480
+#: title/pc5_ui.c:6498
 msgid "PC5 can't read the game's folder"
 msgstr "PC5 kan de map van de game niet lezen"
 
-#: title/pc5_ui.c:6485
+#: title/pc5_ui.c:6503
 msgid "This game has one program"
 msgstr "Deze game heeft één programma"
 
-#: title/pc5_ui.c:6485
+#: title/pc5_ui.c:6503
 msgid "There is no other program in its folder to start."
 msgstr "Er is geen ander programma in de map om te starten."
 
-#: title/pc5_ui.c:6579
+#: title/pc5_ui.c:6597
 #, c-format
 msgid "%s wasn't uninstalled"
 msgstr "%s is niet gedeïnstalleerd"
 
-#: title/pc5_ui.c:6634
+#: title/pc5_ui.c:6652
 #, fuzzy
 msgid "Not everything was cleaned up"
 msgstr "Niet alles is verwijderd"
 
-#: title/pc5_ui.c:6634
+#: title/pc5_ui.c:6652
 msgid "Cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:6635
+#: title/pc5_ui.c:6653
 #, c-format
 msgid ""
 "About %s is free now. Some files couldn't be deleted: try again later."
 msgstr ""
 
-#: title/pc5_ui.c:6636
+#: title/pc5_ui.c:6654
 #, c-format
 msgid ""
 "About %s is free now. Your games, their saves and settings are as they "
@@ -3208,7 +3231,7 @@ msgstr ""
 
 #. added after the sentence before it, hence the space at its start.
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:6646
+#: title/pc5_ui.c:6664
 msgid ""
 " Its home screen tile's folder was deleted: if the tile is still on the "
 "home screen, delete it there."
@@ -3216,38 +3239,38 @@ msgstr ""
 " De map van de tegel op het startscherm is verwijderd: staat de tegel nog "
 "op het startscherm, verwijder hem daar dan."
 
-#: title/pc5_ui.c:6649
+#: title/pc5_ui.c:6667
 #, c-format
 msgid "The saves of %s weren't fully deleted"
 msgstr "De opgeslagen gegevens van %s zijn niet helemaal verwijderd"
 
-#: title/pc5_ui.c:6649
+#: title/pc5_ui.c:6667
 #, c-format
 msgid "The saves of %s are deleted"
 msgstr "De opgeslagen gegevens van %s zijn verwijderd"
 
-#: title/pc5_ui.c:6651
+#: title/pc5_ui.c:6669
 #, c-format
 msgid "%s PC5 finishes deleting them the next time it starts."
 msgstr "%s PC5 verwijdert ze verder als het de volgende keer start."
 
-#: title/pc5_ui.c:6652
+#: title/pc5_ui.c:6670
 msgid "Its saves and settings, kept when it was uninstalled, are gone."
 msgstr ""
 "De opgeslagen gegevens en instellingen, bewaard bij het deïnstalleren, "
 "zijn weg."
 
-#: title/pc5_ui.c:6654
+#: title/pc5_ui.c:6672
 #, c-format
 msgid "%s wasn't fully uninstalled"
 msgstr "%s is niet helemaal gedeïnstalleerd"
 
-#: title/pc5_ui.c:6654
+#: title/pc5_ui.c:6672
 #, c-format
 msgid "%s is uninstalled"
 msgstr "%s is gedeïnstalleerd"
 
-#: title/pc5_ui.c:6657
+#: title/pc5_ui.c:6675
 #, c-format
 msgid ""
 "Its saves and settings are kept: installing it again puts them back. "
@@ -3257,13 +3280,13 @@ msgstr ""
 "installeert, komen ze terug. Instellingen › Gamebeheer › Game "
 "deïnstalleren verwijdert ze.%s"
 
-#: title/pc5_ui.c:6659
+#: title/pc5_ui.c:6677
 #, c-format
 msgid "The game, its saves and its settings were deleted.%s"
 msgstr ""
 "De game, zijn opgeslagen gegevens en zijn instellingen zijn verwijderd.%s"
 
-#: title/pc5_ui.c:6700
+#: title/pc5_ui.c:6718
 msgid ""
 "Choose a readable MP3 or 16-bit PCM WAV file. Protected or damaged files "
 "may not work."
@@ -3271,13 +3294,13 @@ msgstr ""
 "Kies een leesbaar MP3- of 16-bits PCM WAV-bestand. Beveiligde of "
 "beschadigde bestanden werken misschien niet."
 
-#: title/pc5_ui.c:6702
+#: title/pc5_ui.c:6720
 msgid "The prepared music exceeds the 2 GB limit. Choose a shorter track."
 msgstr ""
 "De voorbereide muziek is groter dan de limiet van 2 GB. Kies een korter "
 "nummer."
 
-#: title/pc5_ui.c:6703
+#: title/pc5_ui.c:6721
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous music was kept."
@@ -3285,11 +3308,11 @@ msgstr ""
 "Controleer de vrije ruimte en laat de bronschijf aangesloten tot het "
 "importeren klaar is. Je vorige muziek is bewaard."
 
-#: title/pc5_ui.c:6708 title/pc5_ui_enhancements_input.h:21
+#: title/pc5_ui.c:6726 title/pc5_ui_enhancements_input.h:21
 msgid "PC5 couldn't save the music selection. Try again."
 msgstr "PC5 kon de muziekkeuze niet opslaan. Probeer het opnieuw."
 
-#: title/pc5_ui.c:6728
+#: title/pc5_ui.c:6746
 msgid ""
 "Choose an H.264 video up to 1920x1080, 60 fps and 1 GB. MP4 is "
 "recommended. Audio is ignored."
@@ -3297,7 +3320,7 @@ msgstr ""
 "Kies een H.264-video tot 1920x1080, 60 fps en 1 GB. MP4 wordt aanbevolen. "
 "Geluid wordt genegeerd."
 
-#: title/pc5_ui.c:6729
+#: title/pc5_ui.c:6747
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous video was kept."
@@ -3305,66 +3328,66 @@ msgstr ""
 "Controleer de vrije ruimte en laat de bronschijf aangesloten tot het "
 "importeren klaar is. Je vorige video is bewaard."
 
-#: title/pc5_ui.c:6735
+#: title/pc5_ui.c:6753
 msgid "PC5 couldn't save the video selection. Try again."
 msgstr "PC5 kon de videokeuze niet opslaan. Probeer het opnieuw."
 
-#: title/pc5_ui.c:6927
+#: title/pc5_ui.c:6945
 #, c-format
 msgid "%s needs Steam"
 msgstr "%s heeft Steam nodig"
 
-#: title/pc5_ui.c:7562 title/pc5_ui.c:7572
+#: title/pc5_ui.c:7580 title/pc5_ui.c:7590
 msgid "Play Game"
 msgstr "Game spelen"
 
 #. a chip under the game's name: 64-bit or 32-bit. Keep it short.
-#: title/pc5_ui.c:7583
+#: title/pc5_ui.c:7601
 #, c-format
 msgid "%d-bit"
 msgstr "%d-bit"
 
-#: title/pc5_ui.c:7587
+#: title/pc5_ui.c:7605
 msgid "Frame gen"
 msgstr "Frame-gen"
 
-#: title/pc5_ui.c:7588
+#: title/pc5_ui.c:7606
 #, c-format
 msgid "Controller: %s"
 msgstr "Controller: %s"
 
-#: title/pc5_ui.c:7677
+#: title/pc5_ui.c:7695
 msgid "No games yet."
 msgstr "Nog geen games."
 
-#: title/pc5_ui.c:7677
+#: title/pc5_ui.c:7695
 msgid "Nothing played yet: games show here once you play them."
 msgstr "Nog niets gespeeld: games verschijnen hier zodra je ze speelt."
 
-#: title/pc5_ui.c:7678
+#: title/pc5_ui.c:7696
 msgid "No favourites yet: press Square on a game to add it."
 msgstr ""
 "Nog geen favorieten: druk op Vierkant bij een game om hem toe te voegen."
 
-#: title/pc5_ui.c:7679
+#: title/pc5_ui.c:7697
 msgid "No game is played from a USB drive."
 msgstr "Er wordt geen game vanaf een USB-schijf gespeeld."
 
-#: title/pc5_ui.c:7679
+#: title/pc5_ui.c:7697
 msgid "Every game can start."
 msgstr "Elke game kan starten."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7703 title/pc5_ui.c:7748 title/pc5_ui.c:7824
-#: title/pc5_ui.c:8310 title/pc5_ui.c:8341 title/pc5_ui.c:8442
-#: title/pc5_ui.c:8471 title/pc5_ui.c:8528 title/pc5_ui.c:8575
-#: title/pc5_ui.c:8810 title/pc5_ui.c:8819 title/pc5_ui.c:8836
-#: title/pc5_ui.c:9066 title/pc5_ui.c:9082 title/pc5_ui.c:9323
-#: title/pc5_ui.c:9382 title/pc5_ui.c:9384 title/pc5_ui.c:9385
-#: title/pc5_ui.c:9401 title/pc5_ui.c:9466 title/pc5_ui.c:9498
-#: title/pc5_ui.c:9500 title/pc5_ui.c:9543 title/pc5_ui.c:9756
-#: title/pc5_ui.c:9875 title/pc5_ui.c:9886 title/pc5_ui.c:9913
-#: title/pc5_ui.c:9919 title/pc5_ui_enhancements_draw.h:120
+#: title/pc5_ui.c:7721 title/pc5_ui.c:7766 title/pc5_ui.c:7842
+#: title/pc5_ui.c:8329 title/pc5_ui.c:8360 title/pc5_ui.c:8461
+#: title/pc5_ui.c:8490 title/pc5_ui.c:8547 title/pc5_ui.c:8594
+#: title/pc5_ui.c:8829 title/pc5_ui.c:8838 title/pc5_ui.c:8855
+#: title/pc5_ui.c:9085 title/pc5_ui.c:9101 title/pc5_ui.c:9342
+#: title/pc5_ui.c:9401 title/pc5_ui.c:9403 title/pc5_ui.c:9404
+#: title/pc5_ui.c:9420 title/pc5_ui.c:9485 title/pc5_ui.c:9517
+#: title/pc5_ui.c:9519 title/pc5_ui.c:9562 title/pc5_ui.c:9775
+#: title/pc5_ui.c:9894 title/pc5_ui.c:9905 title/pc5_ui.c:9932
+#: title/pc5_ui.c:9938 title/pc5_ui_enhancements_draw.h:120
 #: title/pc5_ui_enhancements_draw.h:132 title/pc5_ui_enhancements_draw.h:158
 #: title/pc5_ui_gog.h:415 title/pc5_ui_gog.h:425 title/pc5_ui_gog.h:494
 #: title/pc5_ui_gog.h:557 title/pc5_ui_steam.h:411 title/pc5_ui_steam.h:421
@@ -3374,16 +3397,16 @@ msgstr "Terug"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7703 title/pc5_ui.c:7727 title/pc5_ui.c:7733
-#: title/pc5_ui.c:7838 title/pc5_ui.c:9886
+#: title/pc5_ui.c:7721 title/pc5_ui.c:7745 title/pc5_ui.c:7751
+#: title/pc5_ui.c:7856 title/pc5_ui.c:9905
 msgid "Play"
 msgstr "Spelen"
 
-#: title/pc5_ui.c:7713 title/pc5_ui_steam.h:429
+#: title/pc5_ui.c:7731 title/pc5_ui_steam.h:429
 msgid "No games yet"
 msgstr "Nog geen games"
 
-#: title/pc5_ui.c:7715
+#: title/pc5_ui.c:7733
 msgid ""
 "Put a game's folder in PC5/INSTALL on a USB drive, then open Install › "
 "Install games from USB."
@@ -3391,7 +3414,7 @@ msgstr ""
 "Zet de map van een game in PC5/INSTALL op een USB-schijf en open dan "
 "Installeren › Games installeren vanaf USB."
 
-#: title/pc5_ui.c:7718
+#: title/pc5_ui.c:7736
 msgid ""
 "Or send it from a phone or PC: Settings › Network › Web page or FTP server."
 msgstr ""
@@ -3399,144 +3422,144 @@ msgstr ""
 "of FTP-server."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7719
+#: title/pc5_ui.c:7737
 msgid "Tabs"
 msgstr "Tabbladen"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7727 title/pc5_ui_enhancements_draw.h:56
+#: title/pc5_ui.c:7745 title/pc5_ui_enhancements_draw.h:56
 #: title/pc5_ui_enhancements_draw.h:101
 msgid "Filter"
 msgstr "Filter"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7727 title/pc5_ui.c:7733
+#: title/pc5_ui.c:7745 title/pc5_ui.c:7751
 msgid "Game options"
 msgstr "Game-opties"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7727 title/pc5_ui.c:7733
+#: title/pc5_ui.c:7745 title/pc5_ui.c:7751
 msgid "Favourite"
 msgstr "Favoriet"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7824 title/pc5_ui.c:8341 title/pc5_ui.c:8441
-#: title/pc5_ui.c:9499
+#: title/pc5_ui.c:7842 title/pc5_ui.c:8360 title/pc5_ui.c:8460
+#: title/pc5_ui.c:9518
 msgid "Change"
 msgstr "Wijzigen"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7824 title/pc5_ui.c:8341 title/pc5_ui.c:8471
-#: title/pc5_ui.c:8528 title/pc5_ui.c:8819 title/pc5_ui.c:9385
-#: title/pc5_ui.c:9466 title/pc5_ui.c:9543 title/pc5_ui.c:9875
+#: title/pc5_ui.c:7842 title/pc5_ui.c:8360 title/pc5_ui.c:8490
+#: title/pc5_ui.c:8547 title/pc5_ui.c:8838 title/pc5_ui.c:9404
+#: title/pc5_ui.c:9485 title/pc5_ui.c:9562 title/pc5_ui.c:9894
 #: title/pc5_ui_gog.h:421 title/pc5_ui_gog.h:557 title/pc5_ui_steam.h:417
 #: title/pc5_ui_steam.h:576
 msgid "Choose"
 msgstr "Kiezen"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7824
+#: title/pc5_ui.c:7842
 msgid "QR code"
 msgstr "QR-code"
 
-#: title/pc5_ui.c:7839
+#: title/pc5_ui.c:7857
 msgid "To leave it, hold the touchpad and OPTIONS for 2 s"
 msgstr "Houd het touchpad en OPTIONS 2 s ingedrukt om hem te verlaten"
 
-#: title/pc5_ui.c:7844
+#: title/pc5_ui.c:7862
 msgid "The game sees a DualSense, as one plugged into a PC"
 msgstr "De game ziet een DualSense, zoals een die op een pc is aangesloten"
 
-#: title/pc5_ui.c:7845
+#: title/pc5_ui.c:7863
 msgid "The game sees an Xbox controller, and a mod can use the DualSense"
 msgstr ""
 
-#: title/pc5_ui.c:7846
+#: title/pc5_ui.c:7864
 msgid "The buttons press keys, the sticks move the mouse"
 msgstr "De knoppen drukken toetsen in, de sticks bewegen de muis"
 
-#: title/pc5_ui.c:7847
+#: title/pc5_ui.c:7865
 msgid "Games with controller support see an Xbox controller"
 msgstr "Games met controllerondersteuning zien een Xbox-controller"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7851 title/pc5_ui.c:8362
+#: title/pc5_ui.c:7869 title/pc5_ui.c:8381
 msgid "Button mapping"
 msgstr "Knoppentoewijzing"
 
-#: title/pc5_ui.c:7852
+#: title/pc5_ui.c:7870
 msgid "The key or mouse button each one sends"
 msgstr "De toets of muisknop die elke knop stuurt"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7856
+#: title/pc5_ui.c:7874
 msgid "Create button"
 msgstr ""
 
-#: title/pc5_ui.c:7857
+#: title/pc5_ui.c:7875
 msgid "Kept from the game: safe for the PS5's screenshots"
 msgstr ""
 
-#: title/pc5_ui.c:7858
+#: title/pc5_ui.c:7876
 msgid "The game sees it, as a DualSense's Create"
 msgstr ""
 
-#: title/pc5_ui.c:7859
+#: title/pc5_ui.c:7877
 msgid "The game sees it as Back (Select)"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7860
+#: title/pc5_ui.c:7878
 msgid "Not sent"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7860
+#: title/pc5_ui.c:7878
 msgid "Sent"
 msgstr ""
 
-#: title/pc5_ui.c:7864
+#: title/pc5_ui.c:7882
 msgid "Hides when not moved or clicked for 5 s"
 msgstr "Verdwijnt als hij 5 s niet beweegt of klikt"
 
-#: title/pc5_ui.c:7864
+#: title/pc5_ui.c:7882
 msgid "Stays as the game shows it"
 msgstr "Blijft zoals de game hem toont"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7865
+#: title/pc5_ui.c:7883
 msgid "Auto-hide"
 msgstr "Auto-verbergen"
 
-#: title/pc5_ui.c:7869
+#: title/pc5_ui.c:7887
 msgid "Frames, resolution, aspect ratio, memory and CPU"
 msgstr "Frames, resolutie, beeldverhouding, geheugen en CPU"
 
-#: title/pc5_ui.c:7869
+#: title/pc5_ui.c:7887
 msgid "Frame generation, resolution, aspect ratio and CPU"
 msgstr "Framegeneratie, resolutie, beeldverhouding en CPU"
 
-#: title/pc5_ui.c:7869
+#: title/pc5_ui.c:7887
 msgid "Frame generation, aspect ratio, memory and CPU"
 msgstr "Framegeneratie, beeldverhouding, geheugen en CPU"
 
-#: title/pc5_ui.c:7869
+#: title/pc5_ui.c:7887
 msgid "Frame generation, aspect ratio and CPU"
 msgstr "Framegeneratie, beeldverhouding en CPU"
 
-#: title/pc5_ui.c:7874
+#: title/pc5_ui.c:7892
 msgid "Its cover, its background and a home screen tile"
 msgstr "De cover, de achtergrond en een tegel op het startscherm"
 
-#: title/pc5_ui.c:7879
+#: title/pc5_ui.c:7897
 msgid "Its program, updating it and uninstalling it"
 msgstr "Het programma, updaten en deïnstalleren"
 
-#: title/pc5_ui.c:7879
+#: title/pc5_ui.c:7897
 msgid "Its program and uninstalling it"
 msgstr "Het programma en deïnstalleren"
 
-#: title/pc5_ui.c:7886
+#: title/pc5_ui.c:7904
 msgid ""
 "The usual way for older games like this; change it only if the picture is "
 "wrong"
@@ -3544,7 +3567,7 @@ msgstr ""
 "De gewone manier voor oudere games zoals deze; wijzig alleen als het beeld "
 "niet klopt"
 
-#: title/pc5_ui.c:7887
+#: title/pc5_ui.c:7905
 msgid ""
 "Best for most games; change it only if the picture is wrong or it won't "
 "start"
@@ -3552,31 +3575,31 @@ msgstr ""
 "Het beste voor de meeste games; verander het alleen als het beeld niet "
 "klopt of hij niet start"
 
-#: title/pc5_ui.c:7888
+#: title/pc5_ui.c:7906
 msgid "Without OpenGL; set it back to Auto if it doesn't help"
 msgstr ""
 
-#: title/pc5_ui.c:7889
+#: title/pc5_ui.c:7907
 msgid "A slower way to draw it; set it back to Auto if it doesn't help"
 msgstr ""
 "Een tragere manier om te tekenen; zet terug op Auto als het niet helpt"
 
-#: title/pc5_ui.c:7890
+#: title/pc5_ui.c:7908
 msgid "Drawn in 2D only; set it back to Auto if it doesn't help"
 msgstr "Alleen in 2D getekend; zet terug op Auto als het niet helpt"
 
-#: title/pc5_ui.c:7891
+#: title/pc5_ui.c:7909
 msgid "Another way to draw it; set it back to Auto if it doesn't help"
 msgstr ""
 "Een andere manier om te tekenen; zet terug op Auto als het niet helpt"
 
-#: title/pc5_ui.c:7892
+#: title/pc5_ui.c:7910
 msgid ""
 "The slowest way, but it starts the most games; Auto if it doesn't help"
 msgstr ""
 "De traagste manier, maar start de meeste games; Auto als het niet helpt"
 
-#: title/pc5_ui.c:7903
+#: title/pc5_ui.c:7921
 msgid ""
 "Held at 40 fps, two frames made between each two: for a game that can't "
 "hold 60"
@@ -3584,33 +3607,33 @@ msgstr ""
 "Vastgehouden op 40 fps, twee frames gemaakt tussen elke twee: voor een "
 "game die geen 60 haalt"
 
-#: title/pc5_ui.c:7906
+#: title/pc5_ui.c:7924
 msgid ""
 "Held at 60 fps, a frame made between each two: smoother on a 120 Hz TV"
 msgstr ""
 "Vastgehouden op 60 fps, één frame gemaakt tussen elke twee: vloeiender op "
 "een 120 Hz-tv"
 
-#: title/pc5_ui.c:7907
+#: title/pc5_ui.c:7925
 msgid "Held at 30 fps and shown at 60: smoother where it runs below 60"
 msgstr ""
 "Op 30 fps gehouden en op 60 getoond: vloeiender waar hij onder 60 draait"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7908
+#: title/pc5_ui.c:7926
 msgid "60 → 120 fps"
 msgstr "60 → 120 fps"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7908
+#: title/pc5_ui.c:7926
 msgid "30 → 60 fps"
 msgstr "30 → 60 fps"
 
-#: title/pc5_ui.c:7910
+#: title/pc5_ui.c:7928
 msgid "Off. Left and right: 60 → 120 or 40 → 120 fps"
 msgstr "Uit. Links en rechts: 60 → 120 of 40 → 120 fps"
 
-#: title/pc5_ui.c:7911
+#: title/pc5_ui.c:7929
 msgid ""
 "Off. Left and right: 30 → 60 fps (with 120 Hz output on, 60 → 120 or 40 → "
 "120)"
@@ -3619,136 +3642,136 @@ msgstr ""
 "120)"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7920
+#: title/pc5_ui.c:7938
 msgid "Frame rate cap"
 msgstr ""
 
-#: title/pc5_ui.c:7922
+#: title/pc5_ui.c:7940
 msgid "Off while Frame generation is on, which sets the rate itself"
 msgstr ""
 
-#: title/pc5_ui.c:7925
+#: title/pc5_ui.c:7943
 msgid ""
 "Shown at most at this rate, evenly: steadier for a game that can't hold "
 "its full speed"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7926
+#: title/pc5_ui.c:7944
 msgid "30 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7926
+#: title/pc5_ui.c:7944
 msgid "40 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7926
+#: title/pc5_ui.c:7944
 msgid "60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7928
+#: title/pc5_ui.c:7946
 msgid "Off: as fast as the game draws. Left and right: 30, 40 or 60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7929
+#: title/pc5_ui.c:7947
 msgid ""
 "Off: as fast as the game draws. Left and right: 30 fps (with 120 Hz output "
 "on, 40 or 60 too)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7935
+#: title/pc5_ui.c:7953
 msgid "Resolution"
 msgstr "Resolutie"
 
-#: title/pc5_ui.c:7936
+#: title/pc5_ui.c:7954
 msgid "Drawn at 4K, as the console shows it; four times the work of 1080p"
 msgstr ""
 "Getekend in 4K, zoals de console het toont; vier keer zoveel werk als 1080p"
 
-#: title/pc5_ui.c:7936
+#: title/pc5_ui.c:7954
 msgid "Drawn at 1440p and shown at 4K; sharper than 1080p, slower"
 msgstr "Getekend in 1440p en getoond in 4K; scherper dan 1080p, trager"
 
-#: title/pc5_ui.c:7936
+#: title/pc5_ui.c:7954
 msgid "Drawn at 1080p and shown at 4K by the console"
 msgstr "Getekend in 1080p en door de console in 4K getoond"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7937
+#: title/pc5_ui.c:7955
 msgid "4K"
 msgstr "4K"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7940
+#: title/pc5_ui.c:7958
 msgid "Aspect ratio"
 msgstr "Beeldverhouding"
 
-#: title/pc5_ui.c:7941
+#: title/pc5_ui.c:7959
 msgid "Stretched to fill the screen: a 4:3 picture gets wider"
 msgstr "Uitgerekt over het hele scherm: een 4:3-beeld wordt breder"
 
-#: title/pc5_ui.c:7941
+#: title/pc5_ui.c:7959
 msgid "The picture's own shape, with bars beside a 4:3 one"
 msgstr "De eigen vorm van het beeld, met balken naast een 4:3-beeld"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7942 title/pc5_ui_enhancements_draw.h:145
+#: title/pc5_ui.c:7960 title/pc5_ui_enhancements_draw.h:145
 msgid "Stretch"
 msgstr "Uitrekken"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7942
+#: title/pc5_ui.c:7960
 msgid "Keep"
 msgstr "Behouden"
 
-#: title/pc5_ui.c:7946
+#: title/pc5_ui.c:7964
 msgid ""
 "4 GB even for a game not made for it: room for mods; Auto if it misbehaves"
 msgstr ""
 "4 GB, ook voor een game die er niet voor gemaakt is: ruimte voor mods; "
 "Auto als hij raar doet"
 
-#: title/pc5_ui.c:7947
+#: title/pc5_ui.c:7965
 msgid "2 GB, or 4 GB for a game made for it, as on Windows"
 msgstr "2 GB, of 4 GB voor een game die ervoor gemaakt is, zoals op Windows"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7955
+#: title/pc5_ui.c:7973
 msgid "Graphics memory"
 msgstr "Grafisch geheugen"
 
-#: title/pc5_ui.c:7957
+#: title/pc5_ui.c:7975
 msgid "All the console's; Auto if the game says there is too little"
 msgstr "Alles van de console; Auto als de game zegt dat er te weinig is"
 
-#: title/pc5_ui.c:7958
+#: title/pc5_ui.c:7976
 msgid "All 8 GB: the game may take memory the rest of it needs"
 msgstr "Alle 8 GB: de game kan geheugen nemen dat de rest nodig heeft"
 
-#: title/pc5_ui.c:7960
+#: title/pc5_ui.c:7978
 msgid "2 GB at most, so older games don't get confused"
 msgstr "Maximaal 2 GB, zodat oudere games niet in de war raken"
 
-#: title/pc5_ui.c:7961
+#: title/pc5_ui.c:7979
 msgid ""
 "4 GB, so the game leaves room for the rest: the console's memory is shared"
 msgstr ""
 "4 GB, zodat de game ruimte laat voor de rest: het geheugen van de console "
 "is gedeeld"
 
-#: title/pc5_ui.c:7963
+#: title/pc5_ui.c:7981
 msgid ""
 "Less for textures, more for the game: for one that runs out of memory"
 msgstr "Minder voor textures, meer voor het spel: als het geheugen opraakt"
 
-#: title/pc5_ui.c:7965
+#: title/pc5_ui.c:7983
 msgid "More for a game that says there is too little; Auto if it misbehaves"
 msgstr "Meer voor een spel dat te weinig ziet; Auto als het misgaat"
 
-#: title/pc5_ui.c:7966
+#: title/pc5_ui.c:7984
 msgid ""
 "More for the game's textures, less for the rest; Auto if it runs out of "
 "memory"
@@ -3757,117 +3780,117 @@ msgstr ""
 "geheugen opraakt"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7967
+#: title/pc5_ui.c:7985
 msgid "Maximum"
 msgstr "Maximaal"
 
-#: title/pc5_ui.c:7969
+#: title/pc5_ui.c:7987
 #, c-format
 msgid "%s (%s)"
 msgstr "%s (%s)"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7969 title/pc5_ui.c:7972
+#: title/pc5_ui.c:7987 title/pc5_ui.c:7990
 msgid "2 GB"
 msgstr "2 GB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7972
+#: title/pc5_ui.c:7990
 msgid "512 MB"
 msgstr "512 MB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7972
+#: title/pc5_ui.c:7990
 msgid "1 GB"
 msgstr "1 GB"
 
-#: title/pc5_ui.c:7973
+#: title/pc5_ui.c:7991
 msgid "3 GB"
 msgstr "3 GB"
 
-#: title/pc5_ui.c:7973
+#: title/pc5_ui.c:7991
 msgid "5 GB"
 msgstr "5 GB"
 
-#: title/pc5_ui.c:7973
+#: title/pc5_ui.c:7991
 msgid "6 GB"
 msgstr "6 GB"
 
-#: title/pc5_ui.c:7978
+#: title/pc5_ui.c:7996
 msgid ""
 "Each sound on its own speaker of a surround system; Stereo if it is silent"
 msgstr ""
 "Elk geluid op zijn eigen speaker van een surroundsysteem; Stereo als het "
 "stil is"
 
-#: title/pc5_ui.c:7979
+#: title/pc5_ui.c:7997
 msgid ""
 "Two speakers, for a TV or headphones; 5.1 or 7.1 for a surround system"
 msgstr ""
 "Twee speakers, voor tv of koptelefoon; 5.1 of 7.1 voor een surroundsysteem"
 
-#: title/pc5_ui.c:7984
+#: title/pc5_ui.c:8002
 msgid "The game's work takes turns, as on a PC: steadier for some games"
 msgstr ""
 "Het werk van de game gaat om de beurt, zoals op een pc: stabieler voor "
 "sommige games"
 
-#: title/pc5_ui.c:7984
+#: title/pc5_ui.c:8002
 msgid "Fastest for most games; turn on if it freezes or stutters"
 msgstr "Het snelst voor de meeste games; zet aan als hij vastloopt of hapert"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7988
+#: title/pc5_ui.c:8006
 msgid "CPU cores"
 msgstr ""
 
-#: title/pc5_ui.c:7989
+#: title/pc5_ui.c:8007
 msgid "Limits how many processor cores the game sees; All for most games"
 msgstr ""
 
-#: title/pc5_ui.c:7990
+#: title/pc5_ui.c:8008
 msgid "All of the console's cores; try 4 if a game hangs or won't start"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7994 title/pc5_ui.c:9144
+#: title/pc5_ui.c:8012 title/pc5_ui.c:9163
 msgid "Cover"
 msgstr "Cover"
 
-#: title/pc5_ui.c:7995
+#: title/pc5_ui.c:8013
 msgid "Another of those found, or search by another name"
 msgstr "Een andere van de gevonden, of zoek op een andere naam"
 
-#: title/pc5_ui.c:8000
+#: title/pc5_ui.c:8018
 msgid "Choose a background image or a silent video"
 msgstr "Een achtergrondafbeelding of een stille video kiezen"
 
-#: title/pc5_ui.c:8001
+#: title/pc5_ui.c:8019
 msgid "Another of those found, search by another name, or none"
 msgstr "Een andere van de gevonden, zoek op een andere naam, of geen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8005 title/pc5_ui.c:9144
+#: title/pc5_ui.c:8023 title/pc5_ui.c:9163
 msgid "Background image"
 msgstr "Achtergrondafbeelding"
 
-#: title/pc5_ui.c:8006
+#: title/pc5_ui.c:8024
 msgid ""
 "Choose a still image; it also appears when video playback is unavailable"
 msgstr ""
 "Een stilstaande afbeelding kiezen; die verschijnt ook als de video niet "
 "kan worden afgespeeld"
 
-#: title/pc5_ui.c:8011
+#: title/pc5_ui.c:8029
 msgid "Choose or remove this game's silent background video"
 msgstr "De stille achtergrondvideo van deze game kiezen of verwijderen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8015
+#: title/pc5_ui.c:8033
 msgid "Choose video file"
 msgstr "Videobestand kiezen"
 
-#: title/pc5_ui.c:8016
+#: title/pc5_ui.c:8034
 msgid ""
 "Import H.264 video to console storage; experimental 1080p/60, without audio"
 msgstr ""
@@ -3875,11 +3898,11 @@ msgstr ""
 "zonder geluid"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8020
+#: title/pc5_ui.c:8038
 msgid "Remove background video"
 msgstr "Achtergrondvideo verwijderen"
 
-#: title/pc5_ui.c:8021
+#: title/pc5_ui.c:8039
 msgid ""
 "Delete the imported video and return to the background image; keep the "
 "source file"
@@ -3887,101 +3910,96 @@ msgstr ""
 "De geïmporteerde video verwijderen en teruggaan naar de "
 "achtergrondafbeelding; het bronbestand blijft bewaard"
 
-#: title/pc5_ui.c:8026
+#: title/pc5_ui.c:8044
 msgid "Choose or remove the music that plays on this game's cover"
 msgstr "De muziek kiezen of verwijderen die op de cover van deze game speelt"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8030
+#: title/pc5_ui.c:8048
 msgid "Choose music file"
 msgstr "Muziekbestand kiezen"
 
-#: title/pc5_ui.c:8031
+#: title/pc5_ui.c:8049
 msgid ""
 "Import MP3 or WAV to console storage: plays on this cover, even without USB"
 msgstr ""
 "MP3 of WAV importeren naar de console-opslag: speelt op deze cover, ook "
 "zonder USB"
 
-#: title/pc5_ui.c:8036
+#: title/pc5_ui.c:8054
 msgid ""
 "Its cover, background and loading screen, and its music and video settings"
 msgstr "Hoes, achtergrond en laadscherm, en de muziek- en video-instellingen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8040
+#: title/pc5_ui.c:8058
 msgid "Music, video and backup"
 msgstr "Muziek, video en back-up"
 
-#: title/pc5_ui.c:8041
+#: title/pc5_ui.c:8059
 msgid ""
 "Music volume and start, video loop, framing, darkness and appearance backup"
 msgstr ""
 "Muziekvolume en -start, videolus, kadrering, verduistering en back-up van "
 "de weergave"
 
-#: title/pc5_ui.c:8047
+#: title/pc5_ui.c:8065
 msgid "The picture shown while it starts: PC5's own, or one of yours"
 msgstr "De afbeelding bij het starten: die van PC5 of een eigen"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8048
+#: title/pc5_ui.c:8066
 #, fuzzy
 msgid "Own"
 msgstr "Aan"
 
-#. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8048
-msgid "PC5's"
-msgstr "Van PC5"
-
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8052
+#: title/pc5_ui.c:8070
 #, fuzzy
 msgid "Choose image file"
 msgstr "Videobestand kiezen"
 
-#: title/pc5_ui.c:8053
+#: title/pc5_ui.c:8071
 msgid ""
 "A JPEG or PNG from a USB drive or the console; Square: from your phone"
 msgstr "Een JPEG of PNG van USB of de console; Vierkant: van je telefoon"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8057
+#: title/pc5_ui.c:8075
 #, fuzzy
 msgid "Use its background"
 msgstr "De achtergrond"
 
-#: title/pc5_ui.c:8058
+#: title/pc5_ui.c:8076
 msgid "Its background picture, as its loading screen"
 msgstr "De achtergrond als laadscherm"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8062
+#: title/pc5_ui.c:8080
 msgid "Use PC5's"
 msgstr "Die van PC5 gebruiken"
 
-#: title/pc5_ui.c:8063
+#: title/pc5_ui.c:8081
 msgid "Back to PC5's own loading screen for it"
 msgstr "Terug naar het laadscherm van PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8067
+#: title/pc5_ui.c:8085
 msgid "Remove library music"
 msgstr "Bibliotheekmuziek verwijderen"
 
-#: title/pc5_ui.c:8068
+#: title/pc5_ui.c:8086
 msgid "Delete this game's imported music; the original source file is kept"
 msgstr ""
 "De geïmporteerde muziek van deze game verwijderen; het oorspronkelijke "
 "bronbestand blijft bewaard"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8072 title/pc5_ui.c:9144
+#: title/pc5_ui.c:8090 title/pc5_ui.c:9163
 msgid "Tile picture"
 msgstr "Tegelafbeelding"
 
-#: title/pc5_ui.c:8073
+#: title/pc5_ui.c:8091
 msgid ""
 "Its home screen tile's picture: a square one found online, or one made "
 "from its cover"
@@ -3989,139 +4007,145 @@ msgstr ""
 "De afbeelding van de tegel op het startscherm: een vierkante van internet, "
 "of een gemaakt van de cover"
 
-#: title/pc5_ui.c:8077
+#: title/pc5_ui.c:8095
 #, c-format
 msgid "Its tile, %.40s, starts the game"
 msgstr "De tegel, %.40s, start de game"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8078
+#: title/pc5_ui.c:8096
 msgid "Home screen tile"
 msgstr "Tegel op startscherm"
 
-#: title/pc5_ui.c:8079
+#: title/pc5_ui.c:8097
 msgid "A tile on the PS5's home screen that starts it"
 msgstr "Een tegel op het startscherm van de PS5 die hem start"
 
-#: title/pc5_ui.c:8084
+#: title/pc5_ui.c:8102
 #, c-format
 msgid "Now: %.150s"
 msgstr "Nu: %.150s"
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8085 title/pc5_ui.c:8809
+#: title/pc5_ui.c:8103 title/pc5_ui.c:8828
 msgid "Change program"
 msgstr "Programma wijzigen"
 
-#: title/pc5_ui.c:8092
+#: title/pc5_ui.c:8110
 msgid "Steam's own library: the game won't find Steam on the console"
 msgstr ""
 "De eigen bibliotheek van Steam: de game vindt Steam niet op de console"
 
-#: title/pc5_ui.c:8093
+#: title/pc5_ui.c:8111
+msgid ""
+"PC5's in place of the game's own Steam files too, which are kept; Auto "
+"puts them back"
+msgstr ""
+
+#: title/pc5_ui.c:8112
 msgid "Stands in for Steam, which the game asks for; Off if it misbehaves"
 msgstr "Vervangt Steam, waar de game om vraagt; Uit als hij raar doet"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8097
+#: title/pc5_ui.c:8116
 msgid "Steam Online"
 msgstr ""
 
-#: title/pc5_ui.c:8098
+#: title/pc5_ui.c:8117
 msgid "Uses your signed-in Steam account for real Valve multiplayer tickets"
 msgstr ""
 
-#: title/pc5_ui.c:8099
+#: title/pc5_ui.c:8118
 msgid "Offline Steam emulator only; turn On for online Steam multiplayer"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8103
+#: title/pc5_ui.c:8122
 msgid "Direct system calls"
 msgstr ""
 
-#: title/pc5_ui.c:8104
+#: title/pc5_ui.c:8123
 msgid "Calls the game makes to the system reach Wine; the rest go slower"
 msgstr ""
 
-#: title/pc5_ui.c:8105
+#: title/pc5_ui.c:8124
 msgid "Off for most games; On for one that calls the system directly"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8109
+#: title/pc5_ui.c:8128
 msgid "Read data files"
 msgstr ""
 
-#: title/pc5_ui.c:8110
+#: title/pc5_ui.c:8129
 msgid "Its data files are copied into memory, not mapped"
 msgstr ""
 
-#: title/pc5_ui.c:8111
+#: title/pc5_ui.c:8130
 msgid "Off for most games; On for one that hangs while loading"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8115 title/pc5_ui.c:9360
+#: title/pc5_ui.c:8134 title/pc5_ui.c:9379
 msgid "Game files"
 msgstr "Gamebestanden"
 
-#: title/pc5_ui.c:8116
+#: title/pc5_ui.c:8135
 msgid "Its folder: copy, move, rename and delete its files"
 msgstr "De map: bestanden kopiëren, verplaatsen, hernoemen en verwijderen"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8120 title/pc5_ui.c:9813 title/pc5_ui_gog.h:492
+#: title/pc5_ui.c:8139 title/pc5_ui.c:9832 title/pc5_ui_gog.h:492
 #: title/pc5_ui_steam.h:510
 msgid "Update"
 msgstr "Updaten"
 
-#: title/pc5_ui.c:8121
+#: title/pc5_ui.c:8140
 msgid "A newer copy from USB; its saves and settings stay"
 msgstr ""
 "Een nieuwere kopie vanaf USB; opgeslagen gegevens en instellingen blijven"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8125
+#: title/pc5_ui.c:8144
 msgid "Report a problem"
 msgstr "Probleem melden"
 
-#: title/pc5_ui.c:8126
+#: title/pc5_ui.c:8145
 msgid "A QR code for GitHub's form, filled in from the game's newest log"
 msgstr ""
 "Een QR-code voor het formulier van GitHub, ingevuld vanuit het nieuwste "
 "log van de game"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8130
+#: title/pc5_ui.c:8149
 msgid "Report it works"
 msgstr ""
 
-#: title/pc5_ui.c:8131
+#: title/pc5_ui.c:8150
 msgid ""
 "A QR code for the game compatibility form, filled in: adds the game to the "
 "list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8135
+#: title/pc5_ui.c:8154
 #, fuzzy
 msgid "Settings that worked"
 msgstr "Instellingen die hielpen"
 
-#: title/pc5_ui.c:8136
+#: title/pc5_ui.c:8155
 msgid "A player's settings for it, from the game compatibility list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8140
+#: title/pc5_ui.c:8159
 msgid "Reset Windows"
 msgstr ""
 
-#: title/pc5_ui.c:8141
+#: title/pc5_ui.c:8160
 msgid ""
 "Makes its Windows new, as a fresh install's; its files, saves and settings "
 "stay"
@@ -4129,24 +4153,24 @@ msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8145 title/pc5_ui.c:9913 title/pc5_ui.c:9941
+#: title/pc5_ui.c:8164 title/pc5_ui.c:9932 title/pc5_ui.c:9960
 msgid "Uninstall"
 msgstr "Deïnstalleren"
 
-#: title/pc5_ui.c:8146
+#: title/pc5_ui.c:8165
 msgid "Deletes the game, or keeps its saves for later"
 msgstr "Verwijdert de game, of bewaart de opgeslagen gegevens voor later"
 
-#: title/pc5_ui.c:8159
+#: title/pc5_ui.c:8178
 msgid "What the game sees when you play with the controller."
 msgstr "Wat de game ziet als je met de controller speelt."
 
-#: title/pc5_ui.c:8160
+#: title/pc5_ui.c:8179
 msgid "Xbox controller: what most PC games expect. Try this first."
 msgstr ""
 "Xbox-controller: wat de meeste pc-games verwachten. Probeer deze eerst."
 
-#: title/pc5_ui.c:8161
+#: title/pc5_ui.c:8180
 msgid ""
 "DualSense: a PS5 controller plugged into a PC, with PlayStation buttons in "
 "games that support it."
@@ -4154,7 +4178,7 @@ msgstr ""
 "DualSense: een PS5-controller aangesloten op een pc, met "
 "PlayStation-knoppen in games die dat ondersteunen."
 
-#: title/pc5_ui.c:8162
+#: title/pc5_ui.c:8181
 msgid ""
 "Keyboard & mouse: for games with no controller support. The buttons press "
 "keys and the sticks move the mouse; Button mapping changes which key each "
@@ -4164,7 +4188,7 @@ msgstr ""
 "drukken toetsen in en de sticks bewegen de muis; met Knoppentoewijzing "
 "kies je welke toets elke knop stuurt."
 
-#: title/pc5_ui.c:8165
+#: title/pc5_ui.c:8184
 msgid ""
 "What each button, stick and the touchpad sends to the game with Keyboard & "
 "mouse."
@@ -4172,7 +4196,7 @@ msgstr ""
 "Wat elke knop, elke stick en de touchpad bij Toetsenbord & muis naar de "
 "game sturen."
 
-#: title/pc5_ui.c:8166
+#: title/pc5_ui.c:8185
 msgid ""
 "Touchpad: One button (a click sends one key), Halves and swipes (a key for "
 "each half's click and each quick swipe up, down, left or right), or Mouse "
@@ -4183,42 +4207,42 @@ msgstr ""
 "naar links of naar rechts) of Muis (een vinger beweegt de aanwijzer, zoals "
 "op een laptop)."
 
-#: title/pc5_ui.c:8167
+#: title/pc5_ui.c:8186
 msgid "Two-finger click: PC5's on-screen keyboard, or a key of its own."
 msgstr ""
 "Klik met twee vingers: het schermtoetsenbord van PC5, of een eigen toets."
 
-#: title/pc5_ui.c:8168
+#: title/pc5_ui.c:8187
 msgid "Save as my mapping keeps your layout for every game set up after it."
 msgstr ""
 "Opslaan als mijn toewijzing bewaart je indeling voor elke game die je "
 "daarna instelt."
 
-#: title/pc5_ui.c:8171
+#: title/pc5_ui.c:8190
 msgid "Whether the game sees the Create button."
 msgstr ""
 
-#: title/pc5_ui.c:8172
+#: title/pc5_ui.c:8191
 msgid ""
 "Sent: the game sees it, as Back (Select) on an Xbox controller or as "
 "Create on a DualSense."
 msgstr ""
 
-#: title/pc5_ui.c:8173
+#: title/pc5_ui.c:8192
 msgid ""
 "Not sent: the game never sees it, so taking a screenshot with the PS5's "
 "Create button doesn't press anything in the game."
 msgstr ""
 
-#: title/pc5_ui.c:8176
+#: title/pc5_ui.c:8195
 msgid "Whether the mouse pointer shows over the game."
 msgstr "Of de muisaanwijzer over de game wordt getoond."
 
-#: title/pc5_ui.c:8177
+#: title/pc5_ui.c:8196
 msgid "Normal: the game decides, as on a PC."
 msgstr "Normaal: de game beslist, zoals op een pc."
 
-#: title/pc5_ui.c:8178
+#: title/pc5_ui.c:8197
 msgid ""
 "Auto-hide: hidden after 5 seconds without moving or clicking, for a game "
 "that leaves it on the screen."
@@ -4226,7 +4250,7 @@ msgstr ""
 "Auto-verbergen: verborgen na 5 seconden zonder bewegen of klikken, voor "
 "een game die hem in beeld laat staan."
 
-#: title/pc5_ui.c:8181
+#: title/pc5_ui.c:8200
 msgid ""
 "How the game's pictures are made on the console. Auto is right for almost "
 "every game; the others are for a game that won't start or shows a wrong "
@@ -4236,7 +4260,7 @@ msgstr ""
 "bijna elke game; de andere zijn voor een game die niet start of een "
 "verkeerd beeld toont."
 
-#: title/pc5_ui.c:8183
+#: title/pc5_ui.c:8202
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto."
@@ -4244,14 +4268,14 @@ msgstr ""
 "Alternatief: een andere manier om de game te tekenen. Probeer het als het "
 "beeld met Auto niet klopt."
 
-#: title/pc5_ui.c:8184
+#: title/pc5_ui.c:8203
 msgid ""
 "2D only: for a 2D game that flickers or shows only part of its screen."
 msgstr ""
 "Alleen 2D: voor een 2D-game die flikkert of maar een deel van zijn scherm "
 "toont."
 
-#: title/pc5_ui.c:8186
+#: title/pc5_ui.c:8205
 msgid ""
 "Alternative: slower than Auto. Try it if the game won't start or its "
 "picture is wrong."
@@ -4259,18 +4283,18 @@ msgstr ""
 "Alternatief: trager dan Auto. Probeer het als de game niet start of het "
 "beeld niet klopt."
 
-#: title/pc5_ui.c:8188
+#: title/pc5_ui.c:8207
 msgid ""
 "Auto: OpenGL is ready for the game in case it asks for it while it runs."
 msgstr ""
 
-#: title/pc5_ui.c:8189
+#: title/pc5_ui.c:8208
 msgid ""
 "Windows only: without OpenGL. Try it if the game starts or draws worse "
 "with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8191
+#: title/pc5_ui.c:8210
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto. Some mods need it."
@@ -4278,15 +4302,15 @@ msgstr ""
 "Alternatief: een andere manier om de game te tekenen. Probeer het als het "
 "beeld met Auto niet klopt. Sommige mods hebben het nodig."
 
-#: title/pc5_ui.c:8192
+#: title/pc5_ui.c:8211
 msgid "Compatibility (slow): the slowest, but it starts the most games."
 msgstr "Compatibel (traag): het traagst, maar start de meeste games."
 
-#: title/pc5_ui.c:8194
+#: title/pc5_ui.c:8213
 msgid "Choose the row to see each one with what it does."
 msgstr "Kies de rij om elke optie te zien met wat die doet."
 
-#: title/pc5_ui.c:8197
+#: title/pc5_ui.c:8216
 msgid ""
 "Makes extra frames between the game's own, so movement looks smoother. It "
 "can add a little delay to the controls."
@@ -4294,11 +4318,11 @@ msgstr ""
 "Maakt extra frames tussen die van de game, zodat beweging vloeiender oogt. "
 "Het kan de besturing iets vertragen."
 
-#: title/pc5_ui.c:8198
+#: title/pc5_ui.c:8217
 msgid "30 → 60 fps: the game is held at 30 fps and shown at 60."
 msgstr "30 → 60 fps: de game wordt op 30 fps gehouden en op 60 getoond."
 
-#: title/pc5_ui.c:8199
+#: title/pc5_ui.c:8218
 msgid ""
 "60 → 120 fps: held at 60 and shown at 120, on a 120 Hz TV with 120 Hz "
 "output on in Settings."
@@ -4306,7 +4330,7 @@ msgstr ""
 "60 → 120 fps: op 60 gehouden en op 120 getoond, op een 120 Hz-tv met 120 "
 "Hz-uitvoer aan in Instellingen."
 
-#: title/pc5_ui.c:8200
+#: title/pc5_ui.c:8219
 msgid ""
 "40 → 120 fps: held at 40, two frames made between each two, for a game "
 "that can't hold 60."
@@ -4314,29 +4338,29 @@ msgstr ""
 "40 → 120 fps: op 40 gehouden, twee frames gemaakt tussen elke twee, voor "
 "een game die geen 60 haalt."
 
-#: title/pc5_ui.c:8203
+#: title/pc5_ui.c:8222
 msgid ""
 "Holds the game to a steady frame rate. A game that jumps between fast and "
 "slow feels smoother kept at a rate it can always reach."
 msgstr ""
 
-#: title/pc5_ui.c:8204
+#: title/pc5_ui.c:8223
 msgid "30 fps: for a demanding game that can't hold 60."
 msgstr ""
 
-#: title/pc5_ui.c:8205
+#: title/pc5_ui.c:8224
 msgid ""
 "40 or 60 fps: with 120 Hz output on in Settings and a TV that takes it, "
 "where 40 is shown evenly."
 msgstr ""
 
-#: title/pc5_ui.c:8206
+#: title/pc5_ui.c:8225
 msgid ""
 "It works on games drawn with DirectX, OpenGL or Vulkan. It is off while "
 "Frame generation is on."
 msgstr ""
 
-#: title/pc5_ui.c:8209
+#: title/pc5_ui.c:8228
 msgid ""
 "The size the game is drawn at. The console always shows 4K, so a smaller "
 "picture is scaled up."
@@ -4344,26 +4368,26 @@ msgstr ""
 "Het formaat waarop de game wordt getekend. De console toont altijd 4K, dus "
 "een kleiner beeld wordt opgeschaald."
 
-#: title/pc5_ui.c:8210
+#: title/pc5_ui.c:8229
 msgid "1080p: the fastest, and right for most games."
 msgstr "1080p: het snelst, en goed voor de meeste games."
 
-#: title/pc5_ui.c:8211
+#: title/pc5_ui.c:8230
 msgid "1440p: sharper, but slower."
 msgstr "1440p: scherper, maar trager."
 
-#: title/pc5_ui.c:8212
+#: title/pc5_ui.c:8231
 msgid ""
 "4K: the sharpest, four times the work of 1080p: only for light games."
 msgstr ""
 "4K: het scherpst, vier keer zoveel werk als 1080p: alleen voor lichte "
 "games."
 
-#: title/pc5_ui.c:8215
+#: title/pc5_ui.c:8234
 msgid "The shape of the picture on the TV."
 msgstr "De vorm van het beeld op de tv."
 
-#: title/pc5_ui.c:8216
+#: title/pc5_ui.c:8235
 msgid ""
 "Keep: the picture's own shape. An older 4:3 game gets black bars at the "
 "sides."
@@ -4371,21 +4395,21 @@ msgstr ""
 "Behouden: de eigen vorm van het beeld. Een oudere 4:3-game krijgt zwarte "
 "balken aan de zijkanten."
 
-#: title/pc5_ui.c:8217
+#: title/pc5_ui.c:8236
 msgid "Stretch: fills the whole screen, so a 4:3 picture gets wider."
 msgstr "Uitrekken: vult het hele scherm, dus een 4:3-beeld wordt breder."
 
-#: title/pc5_ui.c:8220
+#: title/pc5_ui.c:8239
 msgid "How much memory an older 32-bit game may use."
 msgstr "Hoeveel geheugen een oudere 32-bit-game mag gebruiken."
 
-#: title/pc5_ui.c:8221
+#: title/pc5_ui.c:8240
 msgid "Auto: as on Windows, 4 GB for a game made for it, otherwise 2 GB."
 msgstr ""
 "Auto: zoals op Windows, 4 GB voor een game die ervoor gemaakt is, anders 2 "
 "GB."
 
-#: title/pc5_ui.c:8222
+#: title/pc5_ui.c:8241
 msgid ""
 "4 GB: for a game that runs out of memory, often with big mods. Set it back "
 "to Auto if the game misbehaves."
@@ -4393,7 +4417,7 @@ msgstr ""
 "4 GB: voor een game die te weinig geheugen heeft, vaak met grote mods. Zet "
 "terug op Auto als de game raar doet."
 
-#: title/pc5_ui.c:8225
+#: title/pc5_ui.c:8244
 msgid ""
 "How much graphics memory the game is told the console has. The PS5's "
 "memory is shared by the game and its graphics, so more for graphics leaves "
@@ -4403,7 +4427,7 @@ msgstr ""
 "Het geheugen van de PS5 wordt gedeeld door de game en zijn graphics, dus "
 "meer voor graphics laat minder over voor de game."
 
-#: title/pc5_ui.c:8227
+#: title/pc5_ui.c:8246
 msgid ""
 "512 MB or 1 GB: less for textures, more for the game, for one that runs "
 "out of memory."
@@ -4411,14 +4435,14 @@ msgstr ""
 "512 MB of 1 GB: minder voor textures, meer voor het spel, als het geheugen "
 "opraakt."
 
-#: title/pc5_ui.c:8228
+#: title/pc5_ui.c:8247
 msgid ""
 "Auto: 2 GB at most, so older games don't get confused by a large number."
 msgstr ""
 "Auto: maximaal 2 GB, zodat oudere games niet in de war raken door een "
 "groot getal."
 
-#: title/pc5_ui.c:8229
+#: title/pc5_ui.c:8248
 msgid ""
 "3 GB or Maximum: for a game that says there is too little. Set it back to "
 "Auto if it misbehaves."
@@ -4426,7 +4450,7 @@ msgstr ""
 "3 GB of Maximaal: voor een spel dat te weinig ziet. Zet terug op Auto als "
 "het misgaat."
 
-#: title/pc5_ui.c:8231
+#: title/pc5_ui.c:8250
 msgid ""
 "2 GB or 3 GB: less for textures, more for the game, for one that runs out "
 "of memory."
@@ -4434,11 +4458,11 @@ msgstr ""
 "2 GB of 3 GB: minder voor textures, meer voor het spel, als het geheugen "
 "opraakt."
 
-#: title/pc5_ui.c:8232
+#: title/pc5_ui.c:8251
 msgid "Auto: 4 GB, room for both."
 msgstr "Auto: 4 GB, ruimte voor allebei."
 
-#: title/pc5_ui.c:8233
+#: title/pc5_ui.c:8252
 msgid ""
 "5 GB or 6 GB: more for textures. Set it back to Auto if the game runs out "
 "of memory."
@@ -4446,7 +4470,7 @@ msgstr ""
 "5 GB of 6 GB: meer voor textures. Zet terug op Auto als de game te weinig "
 "geheugen heeft."
 
-#: title/pc5_ui.c:8234
+#: title/pc5_ui.c:8253
 msgid ""
 "Maximum: all of it, only for a game that won't start because it sees too "
 "little."
@@ -4454,15 +4478,15 @@ msgstr ""
 "Maximaal: alles, alleen voor een game die niet start omdat hij te weinig "
 "ziet."
 
-#: title/pc5_ui.c:8238
+#: title/pc5_ui.c:8257
 msgid "How many speakers the game is told the console has."
 msgstr "Hoeveel speakers het spel denkt dat de console heeft."
 
-#: title/pc5_ui.c:8239
+#: title/pc5_ui.c:8258
 msgid "Stereo: two, right for a TV or headphones."
 msgstr "Stereo: twee, voor tv of koptelefoon."
 
-#: title/pc5_ui.c:8240
+#: title/pc5_ui.c:8259
 msgid ""
 "5.1 or 7.1: the game plays each sound on its own speaker of a surround "
 "system, and the PS5 sends it on as it does its own games' sound."
@@ -4471,25 +4495,25 @@ msgstr ""
 "surroundsysteem, en de PS5 stuurt het door zoals het geluid van zijn eigen "
 "games."
 
-#: title/pc5_ui.c:8241
+#: title/pc5_ui.c:8260
 msgid ""
 "If the game is silent or plays only from the front, set it back to Stereo."
 msgstr ""
 "Is het spel stil of klinkt het alleen van voren, zet het dan terug op "
 "Stereo."
 
-#: title/pc5_ui.c:8244
+#: title/pc5_ui.c:8263
 msgid ""
 "Changes how the game's work is shared out on the console's processor."
 msgstr ""
 "Verandert hoe het werk van de game over de processor van de console wordt "
 "verdeeld."
 
-#: title/pc5_ui.c:8245
+#: title/pc5_ui.c:8264
 msgid "Off: the fastest for most games."
 msgstr "Uit: het snelst voor de meeste games."
 
-#: title/pc5_ui.c:8246
+#: title/pc5_ui.c:8265
 msgid ""
 "On: the game's work takes turns, as on a PC. Try it if the game freezes, "
 "stutters or hangs while loading; it can be a little slower."
@@ -4498,59 +4522,59 @@ msgstr ""
 "als de game vastloopt, hapert of blijft hangen bij het laden; het kan iets "
 "trager zijn."
 
-#: title/pc5_ui.c:8249
+#: title/pc5_ui.c:8268
 msgid "Limits how many processor cores the game is told the console has."
 msgstr ""
 
-#: title/pc5_ui.c:8250
+#: title/pc5_ui.c:8269
 msgid "All: every core, right for most games."
 msgstr ""
 
-#: title/pc5_ui.c:8251
+#: title/pc5_ui.c:8270
 msgid ""
 "4, 6 or 8: try 4 for a game that hangs on a black screen or runs badly "
 "with all cores, such as SP Football Life 2027."
 msgstr ""
 
-#: title/pc5_ui.c:8254
+#: title/pc5_ui.c:8273
 msgid ""
 "A few games skip Windows' usual functions and call the system directly, as "
 "SP Football Life 2027 does. The console refuses those calls."
 msgstr ""
 
-#: title/pc5_ui.c:8255
+#: title/pc5_ui.c:8274
 msgid ""
 "On: PC5 passes them on, so such a game can start. It needs kstuff-ng with "
 "SUD; with other kstuff it changes nothing."
 msgstr ""
 
-#: title/pc5_ui.c:8256
+#: title/pc5_ui.c:8275
 msgid ""
 "It also sends the game's other calls a longer way, so leave it Off for a "
 "game that doesn't need it."
 msgstr ""
 
-#: title/pc5_ui.c:8259
+#: title/pc5_ui.c:8278
 msgid ""
 "A game opens its data files as if they were memory. On the console that "
 "can stall for minutes, and the game stays on its loading screen, as Path "
 "of Exile 2 did."
 msgstr ""
 
-#: title/pc5_ui.c:8260
+#: title/pc5_ui.c:8279
 msgid ""
 "On: its data files of up to 128 MB that it only reads are copied into "
 "memory instead. Path of Exile 2 needs it; try it for a game that hangs "
 "while loading."
 msgstr ""
 
-#: title/pc5_ui.c:8261
+#: title/pc5_ui.c:8280
 msgid ""
 "It uses more memory, and the copy doesn't see changes the game writes to a "
 "file later, so leave it Off for a game that runs."
 msgstr ""
 
-#: title/pc5_ui.c:8264
+#: title/pc5_ui.c:8283
 msgid ""
 "Many PC games need Steam running to start. The console has no Steam, so "
 "PC5 stands in for it."
@@ -4558,11 +4582,11 @@ msgstr ""
 "Veel pc-games starten alleen als Steam draait. De console heeft geen "
 "Steam, dus PC5 neemt die rol over."
 
-#: title/pc5_ui.c:8265
+#: title/pc5_ui.c:8284
 msgid "Auto: the game starts as if Steam were running, offline."
 msgstr "Auto: de game start alsof Steam draait, offline."
 
-#: title/pc5_ui.c:8266
+#: title/pc5_ui.c:8285
 msgid ""
 "Off: the game's own Steam files are used. It won't find Steam and may not "
 "start; only for a game that misbehaves with Auto."
@@ -4570,171 +4594,171 @@ msgstr ""
 "Uit: de eigen Steam-bestanden van de game worden gebruikt. Hij vindt Steam "
 "niet en start misschien niet; alleen voor een game die met Auto raar doet."
 
-#: title/pc5_ui.c:8269
+#: title/pc5_ui.c:8288
 msgid ""
 "Lets supported Steam multiplayer games sign in online using your Steam "
 "account in PC5, without running steam.exe."
 msgstr ""
 
-#: title/pc5_ui.c:8270
+#: title/pc5_ui.c:8289
 msgid ""
 "Off: stays offline with the Steam emulator (fastest startup, keeps offline "
 "saves untouched)."
 msgstr ""
 
-#: title/pc5_ui.c:8271
+#: title/pc5_ui.c:8290
 msgid ""
 "On: connects to Steam while the game runs and issues real Valve Auth "
 "Session Tickets. Requires Steam sign-in in PC5."
 msgstr ""
 
-#: title/pc5_ui.c:8274
+#: title/pc5_ui.c:8293
 msgid ""
 "A player who got this game running put their settings in the game "
 "compatibility list (Report it works)."
 msgstr ""
 
-#: title/pc5_ui.c:8275
+#: title/pc5_ui.c:8294
 msgid ""
 "Choose it to see what they changed, and use the same settings. The game's "
 "other settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:8278
+#: title/pc5_ui.c:8297
 msgid ""
 "Makes the game's Windows new, as a fresh install has it. Use it when a "
 "game that used to work stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:8279
+#: title/pc5_ui.c:8298
 msgid ""
 "What stays: the game's files, its saves in its Windows user folders "
 "(AppData, Documents, Saved Games) and PC5's settings for it."
 msgstr ""
 
-#: title/pc5_ui.c:8280
+#: title/pc5_ui.c:8299
 msgid ""
 "What goes back to its default: the Windows settings the game kept in the "
 "registry. Some games keep options or saves there; the old registry is kept "
 "in the game's pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:8342
+#: title/pc5_ui.c:8361
 msgid "About"
 msgstr "Info"
 
-#: title/pc5_ui.c:8342 title/pc5_ui.c:9149
+#: title/pc5_ui.c:8361 title/pc5_ui.c:9168
 msgid "Receive from phone"
 msgstr "Ontvangen van telefoon"
 
-#: title/pc5_ui.c:8370
+#: title/pc5_ui.c:8389
 msgid "Touchpad + OPTIONS for 2 s still leaves the game"
 msgstr "Touchpad + OPTIONS 2 s lang verlaat de game nog steeds"
 
-#: title/pc5_ui.c:8372
+#: title/pc5_ui.c:8391
 msgid "Two fingers: PC5's on-screen keyboard, or a key of its own"
 msgstr "Twee vingers: het schermtoetsenbord van PC5, of een eigen toets"
 
-#: title/pc5_ui.c:8375
+#: title/pc5_ui.c:8394
 msgid "A key for each half's click and each quick swipe"
 msgstr "Een toets voor de klik op elke helft en voor elke snelle veeg"
 
-#: title/pc5_ui.c:8376
+#: title/pc5_ui.c:8395
 msgid "A finger moves the pointer; a click sends its key"
 msgstr "Een vinger beweegt de aanwijzer; een klik stuurt zijn toets"
 
-#: title/pc5_ui.c:8377
+#: title/pc5_ui.c:8396
 msgid "The whole touchpad is one button"
 msgstr "De hele touchpad is één knop"
 
-#: title/pc5_ui.c:8387
+#: title/pc5_ui.c:8406
 msgid "Right stick"
 msgstr "Rechterstick"
 
-#: title/pc5_ui.c:8387
+#: title/pc5_ui.c:8406
 msgid "Left stick"
 msgstr "Linkerstick"
 
-#: title/pc5_ui.c:8395
+#: title/pc5_ui.c:8414
 msgid "Pointer speed"
 msgstr "Aanwijzersnelheid"
 
 #. which picture is shown: 3 of 12.
-#: title/pc5_ui.c:8396 title/pc5_ui.c:8590 title/pc5_ui.c:9287
+#: title/pc5_ui.c:8415 title/pc5_ui.c:8609 title/pc5_ui.c:9306
 #, c-format
 msgid "%d of %d"
 msgstr "%d van %d"
 
-#: title/pc5_ui.c:8399
+#: title/pc5_ui.c:8418
 msgid "Slow pointer button"
 msgstr "Knop voor trage aanwijzer"
 
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:8403
+#: title/pc5_ui.c:8422
 msgid "    Slower by"
 msgstr "    Trager met"
 
-#: title/pc5_ui.c:8408
+#: title/pc5_ui.c:8427
 msgid "Click"
 msgstr "Klik"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8411
+#: title/pc5_ui.c:8430
 msgid "Slows the pointer"
 msgstr "Remt aanwijzer"
 
-#: title/pc5_ui.c:8413
+#: title/pc5_ui.c:8432
 msgid "On-screen keyboard"
 msgstr "Schermtoetsenbord"
 
-#: title/pc5_ui.c:8421
+#: title/pc5_ui.c:8440
 msgid "Reset to default"
 msgstr "Standaard herstellen"
 
-#: title/pc5_ui.c:8424
+#: title/pc5_ui.c:8443
 msgid "Save as my mapping"
 msgstr "Opslaan als mijn toewijzing"
 
-#: title/pc5_ui.c:8427
+#: title/pc5_ui.c:8446
 msgid "Use my mapping"
 msgstr "Mijn toewijzing gebruiken"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8439
+#: title/pc5_ui.c:8458
 msgid "Choose a key"
 msgstr "Kies een toets"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8439 title/pc5_ui.c:10004
+#: title/pc5_ui.c:8458 title/pc5_ui.c:10023
 msgid "Reset"
 msgstr "Herstellen"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:8440 title/pc5_ui.c:9517 title/pc5_ui.c:9588
+#: title/pc5_ui.c:8459 title/pc5_ui.c:9536 title/pc5_ui.c:9607
 msgid "Save"
 msgstr "Opslaan"
 
-#: title/pc5_ui.c:8440
+#: title/pc5_ui.c:8459
 msgid "Use"
 msgstr "Gebruiken"
 
-#: title/pc5_ui.c:8461
+#: title/pc5_ui.c:8480
 #, c-format
 msgid "What %s sends"
 msgstr "Wat %s stuurt"
 
-#: title/pc5_ui.c:8479
+#: title/pc5_ui.c:8498
 msgid "The usual way for older games like this one, with their 2D and 3D."
 msgstr "De gewone manier voor oudere games zoals deze, met hun 2D en 3D."
 
-#: title/pc5_ui.c:8480
+#: title/pc5_ui.c:8499
 msgid ""
 "Draws as Windows programs do, with OpenGL ready in case the game asks for "
 "it. Leave it here unless the game won't start or its picture is wrong."
 msgstr ""
 
-#: title/pc5_ui.c:8481
+#: title/pc5_ui.c:8500
 msgid ""
 "The fastest, and what most games want. Leave it here unless the game won't "
 "start or its picture is wrong."
@@ -4742,13 +4766,13 @@ msgstr ""
 "Het snelst, en wat de meeste games willen. Laat het zo, tenzij de game "
 "niet start of het beeld niet klopt."
 
-#: title/pc5_ui.c:8483
+#: title/pc5_ui.c:8502
 msgid ""
 "Draws as Windows programs do, without OpenGL. For a game that starts or "
 "draws worse with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8485
+#: title/pc5_ui.c:8504
 msgid ""
 "Another way to draw the game, slower than Auto. Try it if the game won't "
 "start or its picture is wrong."
@@ -4756,7 +4780,7 @@ msgstr ""
 "Een andere manier om de game te tekenen, trager dan Auto. Probeer het als "
 "de game niet start of het beeld niet klopt."
 
-#: title/pc5_ui.c:8487
+#: title/pc5_ui.c:8506
 msgid ""
 "Draws everything in 2D, the way ordinary Windows programs are drawn. For a "
 "2D game that flickers or shows only part of its screen; a game with 3D "
@@ -4766,7 +4790,7 @@ msgstr ""
 "een 2D-game die flikkert of maar een deel van zijn scherm toont; een game "
 "met 3D-scènes start er niet mee."
 
-#: title/pc5_ui.c:8489
+#: title/pc5_ui.c:8508
 msgid ""
 "Another way to draw the game. Try it if the picture is wrong with Auto; "
 "faster than Compatibility. Some mods need it."
@@ -4774,7 +4798,7 @@ msgstr ""
 "Een andere manier om de game te tekenen. Probeer het als het beeld met "
 "Auto niet klopt; sneller dan Compatibel. Sommige mods hebben het nodig."
 
-#: title/pc5_ui.c:8490
+#: title/pc5_ui.c:8509
 msgid ""
 "The slowest, but it starts the most games. Try it if the game won't start "
 "with the others."
@@ -4782,16 +4806,16 @@ msgstr ""
 "Het traagst, maar start de meeste games. Probeer het als de game met de "
 "andere niet start."
 
-#: title/pc5_ui.c:8511
+#: title/pc5_ui.c:8530
 #, c-format
 msgid "The game uses %s"
 msgstr "De game gebruikt %s"
 
-#: title/pc5_ui.c:8523
+#: title/pc5_ui.c:8542
 msgid "In use"
 msgstr "In gebruik"
 
-#: title/pc5_ui.c:8543
+#: title/pc5_ui.c:8562
 msgid ""
 "PC5 runs your PC games with prospero-win: Wine, DXVK for Direct3D 8 to 11, "
 "VKD3D-Proton for Direct3D 12, and Mesa (RADV for Vulkan, Zink for OpenGL)."
@@ -4800,7 +4824,7 @@ msgstr ""
 "11, VKD3D-Proton voor Direct3D 12 en Mesa (RADV voor Vulkan, Zink voor "
 "OpenGL)."
 
-#: title/pc5_ui.c:8545
+#: title/pc5_ui.c:8564
 msgid ""
 "Covers come from Steam, GOG, PCGamingWiki and Wikidata, and SteamGridDB "
 "with your key. No game is part of PC5."
@@ -4808,232 +4832,232 @@ msgstr ""
 "Covers komen van Steam, GOG, PCGamingWiki en Wikidata, en van SteamGridDB "
 "met je sleutel. Er zit geen game in PC5."
 
-#: title/pc5_ui.c:8546
+#: title/pc5_ui.c:8565
 msgid "Free software under the GNU GPL 3.0 or later."
 msgstr "Vrije software onder de GNU GPL 3.0 of later."
 
 #. About PC5: the version (2.0.7 · PPSA11018).
-#: title/pc5_ui.c:8555
+#: title/pc5_ui.c:8574
 #, c-format
 msgid "version %s"
 msgstr "versie %s"
 
-#: title/pc5_ui.c:8561
+#: title/pc5_ui.c:8580
 msgid "Like PC5?"
 msgstr "Vind je PC5 leuk?"
 
-#: title/pc5_ui.c:8564
+#: title/pc5_ui.c:8583
 msgid "Buy me a coffee"
 msgstr "Trakteer me op een koffie"
 
-#: title/pc5_ui.c:8568
+#: title/pc5_ui.c:8587
 #, c-format
 msgid "Games are kept in %.150s"
 msgstr "Games staan in %.150s"
 
-#: title/pc5_ui.c:8572
+#: title/pc5_ui.c:8591
 #, c-format
 msgid "%s free on the console"
 msgstr "%s vrij op de console"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8638
+#: title/pc5_ui.c:8657
 msgid "Installer · INSTALL folder"
 msgstr ""
 
-#: title/pc5_ui.c:8638
+#: title/pc5_ui.c:8657
 msgid "INSTALL folder"
 msgstr "INSTALL-map"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8640
+#: title/pc5_ui.c:8659
 #, c-format
 msgid "Installer · INSTALL folder, %.20s"
 msgstr ""
 
-#: title/pc5_ui.c:8640
+#: title/pc5_ui.c:8659
 #, c-format
 msgid "INSTALL folder, %.20s"
 msgstr "INSTALL-map, %.20s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8641
+#: title/pc5_ui.c:8660
 #, c-format
 msgid "Installer · USB drive %d"
 msgstr ""
 
-#: title/pc5_ui.c:8656
+#: title/pc5_ui.c:8675
 msgid "No program found: it will be skipped"
 msgstr "Geen programma gevonden: hij wordt overgeslagen"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8660
+#: title/pc5_ui.c:8679
 #, c-format
 msgid "%s · %d-bit · %s · %s"
 msgstr "%s · %d-bit · %s · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8673
+#: title/pc5_ui.c:8692
 #, c-format
 msgid "%d-bit · %s · %s%s"
 msgstr "%d-bit · %s · %s%s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8674 title/pc5_ui.c:8692
+#: title/pc5_ui.c:8693 title/pc5_ui.c:8711
 msgid " · chosen"
 msgstr " · gekozen"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8675
+#: title/pc5_ui.c:8694
 msgid " · offered at Play"
 msgstr " · aangeboden bij Spelen"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8691 title/pc5_ui.c:8769
+#: title/pc5_ui.c:8710 title/pc5_ui.c:8788
 #, c-format
 msgid "%d-bit · %s"
 msgstr "%d-bit · %s"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8706
+#: title/pc5_ui.c:8725
 msgid "Jan"
 msgstr "jan"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8706
+#: title/pc5_ui.c:8725
 msgid "Feb"
 msgstr "feb"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8706
+#: title/pc5_ui.c:8725
 msgid "Mar"
 msgstr "mrt"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8706
+#: title/pc5_ui.c:8725
 msgid "Apr"
 msgstr "apr"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8706
+#: title/pc5_ui.c:8725
 msgid "May"
 msgstr "mei"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8706
+#: title/pc5_ui.c:8725
 msgid "Jun"
 msgstr "jun"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8726
 msgid "Jul"
 msgstr "jul"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8726
 msgid "Aug"
 msgstr "aug"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8726
 msgid "Sep"
 msgstr "sep"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8726
 msgid "Oct"
 msgstr "okt"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8726
 msgid "Nov"
 msgstr "nov"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8726
 msgid "Dec"
 msgstr "dec"
 
-#: title/pc5_ui.c:8709
+#: title/pc5_ui.c:8728
 #, c-format
 msgid "Saves of %s"
 msgstr "Opgeslagen gegevens van %s"
 
 #. the day, the month (Jan to Dec, translated on their own) and the year: put them in your order with %1$d, %2$s, %3$d.
-#: title/pc5_ui.c:8718
+#: title/pc5_ui.c:8737
 #, c-format
 msgid "Kept %d %s %d; installing it again puts them back"
 msgstr "Bewaard op %d %s %d; als je hem opnieuw installeert, komen ze terug"
 
-#: title/pc5_ui.c:8721
+#: title/pc5_ui.c:8740
 msgid "Kept when it was uninstalled; installing it again puts them back"
 msgstr ""
 "Bewaard bij het deïnstalleren; als je hem opnieuw installeert, komen ze "
 "terug"
 
-#: title/pc5_ui.c:8757
+#: title/pc5_ui.c:8776
 #, c-format
 msgid "Cover %d of %d"
 msgstr "Cover %d van %d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8758
+#: title/pc5_ui.c:8777
 #, c-format
 msgid "Made from the game's icon · %d of %d"
 msgstr "Gemaakt van het pictogram van de game · %d van %d"
 
-#: title/pc5_ui.c:8766
+#: title/pc5_ui.c:8785
 msgid "Program"
 msgstr "Programma"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8767
+#: title/pc5_ui.c:8786
 msgid "none found"
 msgstr "geen gevonden"
 
-#: title/pc5_ui.c:8768
+#: title/pc5_ui.c:8787
 msgid "Runs as"
 msgstr "Draait als"
 
-#: title/pc5_ui.c:8773
+#: title/pc5_ui.c:8792
 #, c-format
 msgid "%s in %u file"
 msgstr "%s in %u bestand"
 
-#: title/pc5_ui.c:8773
+#: title/pc5_ui.c:8792
 #, c-format
 msgid "%s in %u files"
 msgstr "%s in %u bestanden"
 
-#: title/pc5_ui.c:8774
+#: title/pc5_ui.c:8793
 msgid "Space"
 msgstr "Ruimte"
 
-#: title/pc5_ui.c:8778
+#: title/pc5_ui.c:8797
 #, c-format
 msgid "%s free after installing"
 msgstr "%s vrij na installatie"
 
-#: title/pc5_ui.c:8778
+#: title/pc5_ui.c:8797
 #, c-format
 msgid "not enough: %s free"
 msgstr "te weinig: %s vrij"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8780
+#: title/pc5_ui.c:8799
 msgid "unknown"
 msgstr "onbekend"
 
-#: title/pc5_ui.c:8793
+#: title/pc5_ui.c:8812
 #, c-format
 msgid ""
 "This copy has %s, which its store doesn't ship. Games with it often close "
 "before starting: try a copy as its store ships it."
 msgstr ""
 
-#: title/pc5_ui.c:8799
+#: title/pc5_ui.c:8818
 msgid ""
 "A .NET program: PC5 sets up what it needs the first time a .NET game "
 "starts."
@@ -5041,7 +5065,7 @@ msgstr ""
 "Een .NET-programma: PC5 stelt in wat het nodig heeft als er voor het eerst "
 "een .NET-game start."
 
-#: title/pc5_ui.c:8803
+#: title/pc5_ui.c:8822
 msgid ""
 "The game is copied once and checked, to the console or, with a USB drive "
 "plugged in, to its PC5 folder. Whether a game runs is only known by trying "
@@ -5052,36 +5076,36 @@ msgstr ""
 "werkt, weet je pas als je het probeert."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8807 title/pc5_ui.c:9116 title/pc5_ui.c:9135
+#: title/pc5_ui.c:8826 title/pc5_ui.c:9135 title/pc5_ui.c:9154
 msgid "Done"
 msgstr "Klaar"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8808 title/pc5_ui.c:9321
+#: title/pc5_ui.c:8827 title/pc5_ui.c:9340
 msgid "Other covers"
 msgstr "Andere covers"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8819 title/pc5_ui.c:8835
+#: title/pc5_ui.c:8838 title/pc5_ui.c:8854
 msgid "Look again"
 msgstr "Opnieuw zoeken"
 
-#: title/pc5_ui.c:8820
+#: title/pc5_ui.c:8839
 #, c-format
 msgid "Update %s from USB"
 msgstr "%s updaten vanaf USB"
 
-#: title/pc5_ui.c:8820 title/pc5_ui.c:9735 title/pc5_ui.c:9807
-#: title/pc5_ui.c:9922 title/pc5_ui.c:9957 title/pc5_ui.c:9998
-#: title/pc5_ui.c:10073
+#: title/pc5_ui.c:8839 title/pc5_ui.c:9754 title/pc5_ui.c:9826
+#: title/pc5_ui.c:9941 title/pc5_ui.c:9976 title/pc5_ui.c:10017
+#: title/pc5_ui.c:10092
 msgid "the game"
 msgstr "de game"
 
-#: title/pc5_ui.c:8821 title/pc5_ui.c:8838
+#: title/pc5_ui.c:8840 title/pc5_ui.c:8857
 msgid "No game folders found"
 msgstr "Geen gamemappen gevonden"
 
-#: title/pc5_ui.c:8822
+#: title/pc5_ui.c:8841
 msgid ""
 "Put the newer copy's folder (the one with the game's .exe in it) at the "
 "top of a USB drive formatted as exFAT, plug the drive into the PS5, then "
@@ -5091,26 +5115,26 @@ msgstr ""
 "bovenaan op een USB-schijf die als exFAT is geformatteerd, sluit de schijf "
 "aan op de PS5 en zoek dan opnieuw."
 
-#: title/pc5_ui.c:8829
+#: title/pc5_ui.c:8848
 #, c-format
 msgid "Install ticked (%d)"
 msgstr "Aangevinkte installeren (%d)"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8833
+#: title/pc5_ui.c:8852
 msgid "Install one"
 msgstr "Eén installeren"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8834 title/pc5_ui.c:9384
+#: title/pc5_ui.c:8853 title/pc5_ui.c:9403
 msgid "Tick"
 msgstr "Aanvinken"
 
-#: title/pc5_ui.c:8837
+#: title/pc5_ui.c:8856
 msgid "Install games from the INSTALL folder"
 msgstr "Games installeren uit de INSTALL-map"
 
-#: title/pc5_ui.c:8839
+#: title/pc5_ui.c:8858
 #, fuzzy
 msgid ""
 "Put each game's folder (the one with its .exe in it), or its installer "
@@ -5121,163 +5145,163 @@ msgstr ""
 "die als exFAT is geformatteerd, sluit de schijf aan op de PS5 en zoek dan "
 "opnieuw."
 
-#: title/pc5_ui.c:8854
+#: title/pc5_ui.c:8873
 msgid "Making a new Windows from PC5's template"
 msgstr ""
 
-#: title/pc5_ui.c:8855
+#: title/pc5_ui.c:8874
 #, fuzzy
 msgid "Deleting the old Windows"
 msgstr "De oude bestanden verwijderen"
 
-#: title/pc5_ui.c:8855
+#: title/pc5_ui.c:8874
 msgid "Moving the game's files, saves and settings into it"
 msgstr ""
 
-#: title/pc5_ui.c:8858
+#: title/pc5_ui.c:8877
 msgid "Putting back its saves and settings"
 msgstr "Opgeslagen gegevens en instellingen terugzetten"
 
-#: title/pc5_ui.c:8858
+#: title/pc5_ui.c:8877
 msgid "Setting up the game's Windows"
 msgstr "Windows voor de game instellen"
 
-#: title/pc5_ui.c:8861
+#: title/pc5_ui.c:8880
 msgid "Copying the newer version"
 msgstr "De nieuwere versie kopiëren"
 
-#: title/pc5_ui.c:8861
+#: title/pc5_ui.c:8880
 msgid "Copying the game"
 msgstr "De game kopiëren"
 
-#: title/pc5_ui.c:8862
+#: title/pc5_ui.c:8881
 msgid "Checking the copy against the USB drive"
 msgstr "De kopie controleren met de USB-schijf"
 
-#: title/pc5_ui.c:8863 title/pc5_ui.c:9196 title/pc5_ui_gog.h:520
+#: title/pc5_ui.c:8882 title/pc5_ui.c:9215 title/pc5_ui_gog.h:520
 #: title/pc5_ui_steam.h:538
 msgid "Putting the new files in place"
 msgstr "De nieuwe bestanden op hun plaats zetten"
 
-#: title/pc5_ui.c:8863 title/pc5_ui.c:8865 title/pc5_ui_gog.h:521
+#: title/pc5_ui.c:8882 title/pc5_ui.c:8884 title/pc5_ui_gog.h:521
 #: title/pc5_ui_steam.h:539
 msgid "Finishing"
 msgstr "Afronden"
 
-#: title/pc5_ui.c:8866
+#: title/pc5_ui.c:8885
 msgid "Stopping: deleting what was copied"
 msgstr "Stoppen: wat gekopieerd is, wordt verwijderd"
 
-#: title/pc5_ui.c:8866
+#: title/pc5_ui.c:8885
 msgid "Deleting what was copied"
 msgstr "Wat gekopieerd is, wordt verwijderd"
 
-#: title/pc5_ui.c:8871
+#: title/pc5_ui.c:8890
 #, c-format
 msgid "Game %d of %d"
 msgstr "Game %d van %d"
 
-#: title/pc5_ui.c:8874
+#: title/pc5_ui.c:8893
 #, c-format
 msgid "Resetting the Windows of %s"
 msgstr ""
 
-#: title/pc5_ui.c:8874
+#: title/pc5_ui.c:8893
 #, c-format
 msgid "Updating %s"
 msgstr "%s updaten"
 
-#: title/pc5_ui.c:8874
+#: title/pc5_ui.c:8893
 #, c-format
 msgid "Installing %s"
 msgstr "%s installeren"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8877
+#: title/pc5_ui.c:8896
 #, c-format, fuzzy
 msgid "Step %d of 2 · %s"
 msgstr "Stap %d van 3 · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8878 title/pc5_ui.c:9205
+#: title/pc5_ui.c:8897 title/pc5_ui.c:9224
 #, c-format
 msgid "Step %d of 3 · %s"
 msgstr "Stap %d van 3 · %s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8892 title/pc5_ui.c:9220 title/pc5_ui.c:10193
+#: title/pc5_ui.c:8911 title/pc5_ui.c:9239 title/pc5_ui.c:10212
 msgid " · under a minute left"
 msgstr " · nog minder dan een minuut"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8893 title/pc5_ui.c:9221 title/pc5_ui.c:10194
+#: title/pc5_ui.c:8912 title/pc5_ui.c:9240 title/pc5_ui.c:10213
 #, c-format
 msgid " · about %d min left"
 msgstr " · nog ongeveer %d min"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8895 title/pc5_ui.c:9223 title/pc5_ui.c:10196
+#: title/pc5_ui.c:8914 title/pc5_ui.c:9242 title/pc5_ui.c:10215
 #, c-format
 msgid "%s of %s · %s/s%s"
 msgstr "%s van %s · %s/s%s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8897 title/pc5_ui.c:9225 title/pc5_ui.c:10198
+#: title/pc5_ui.c:8916 title/pc5_ui.c:9244 title/pc5_ui.c:10217
 #, c-format
 msgid "%s of %s · measuring the speed"
 msgstr "%s van %s · snelheid meten"
 
-#: title/pc5_ui.c:8900 title/pc5_ui.c:10201
+#: title/pc5_ui.c:8919 title/pc5_ui.c:10220
 #, c-format
 msgid "%u of %u files"
 msgstr "%u van %u bestanden"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8904 title/pc5_ui.c:9236 title/pc5_ui.c:9573
-#: title/pc5_ui.c:9899 title/pc5_ui.c:9902 title/pc5_ui.c:9910
+#: title/pc5_ui.c:8923 title/pc5_ui.c:9255 title/pc5_ui.c:9592
+#: title/pc5_ui.c:9918 title/pc5_ui.c:9921 title/pc5_ui.c:9929
 #: title/pc5_ui_gog.h:533 title/pc5_ui_steam.h:551 title/pc5_ui_unpack.h:314
 msgid "Stop"
 msgstr "Stoppen"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9009 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:452
+#: title/pc5_ui.c:9028 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:452
 #: title/pc5_ui_steam.h:532 title/pc5_ui_unpack.h:289
 msgid "OK"
 msgstr "OK"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9009 title/pc5_ui.c:9048
+#: title/pc5_ui.c:9028 title/pc5_ui.c:9067
 msgid "Report on GitHub"
 msgstr "Melden op GitHub"
 
-#: title/pc5_ui.c:9055
+#: title/pc5_ui.c:9074
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's game compatibility form opens, "
 "filled in with %s, PC5's version and the game's settings."
 msgstr ""
 
-#: title/pc5_ui.c:9058
+#: title/pc5_ui.c:9077
 #, c-format
 msgid ""
 "1. On your phone or computer, open %s and start a new Game compatibility "
 "discussion."
 msgstr ""
 
-#: title/pc5_ui.c:9063
+#: title/pc5_ui.c:9082
 msgid ""
 "2. Say how well it runs and anything that helped, then post it. You need a "
 "GitHub account."
 msgstr ""
 
-#: title/pc5_ui.c:9065
+#: title/pc5_ui.c:9084
 msgid ""
 "3. The game compatibility list adds it, so other players know it runs."
 msgstr ""
 
-#: title/pc5_ui.c:9071
+#: title/pc5_ui.c:9090
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's form for a new issue opens, "
@@ -5286,19 +5310,19 @@ msgstr ""
 "1. Scan de code met je telefoon. Het formulier van GitHub voor een nieuwe "
 "issue opent, ingevuld met %s, de versie van PC5 en wat PC5 zag."
 
-#: title/pc5_ui.c:9074
+#: title/pc5_ui.c:9093
 #, c-format
 msgid "1. On your phone or computer, open %s and choose New issue."
 msgstr "1. Open %s op je telefoon of computer en kies New issue."
 
-#: title/pc5_ui.c:9077
+#: title/pc5_ui.c:9096
 #, c-format
 msgid "2. Copy %s off the console, from %s/logs, as you copy files to it."
 msgstr ""
 "2. Kopieer %s van de console, uit %s/logs, zoals je bestanden naar de "
 "console kopieert."
 
-#: title/pc5_ui.c:9081
+#: title/pc5_ui.c:9100
 msgid ""
 "3. Say what happened, attach the zip, and submit. You need a GitHub "
 "account."
@@ -5306,53 +5330,53 @@ msgstr ""
 "3. Vertel wat er gebeurde, voeg de zip toe en verstuur het. Je hebt een "
 "GitHub-account nodig."
 
-#: title/pc5_ui.c:9101
+#: title/pc5_ui.c:9120
 msgid ""
 "Scan the code with your phone, or open github.com/login/device on a PC, "
 "sign in and enter:"
 msgstr ""
 
-#: title/pc5_ui.c:9104
+#: title/pc5_ui.c:9123
 msgid ""
 "PC5 keeps only your account's name. Keep this window open until it says "
 "linked."
 msgstr ""
 
-#: title/pc5_ui.c:9106
+#: title/pc5_ui.c:9125
 #, fuzzy
 msgid "Asking GitHub..."
 msgstr "GitHub vragen"
 
-#: title/pc5_ui.c:9107
+#: title/pc5_ui.c:9126
 msgid "Unlinked: your results no longer name you."
 msgstr ""
 
-#: title/pc5_ui.c:9108
+#: title/pc5_ui.c:9127
 msgid "That didn't work: check the console's network and try again."
 msgstr ""
 
-#: title/pc5_ui.c:9110
+#: title/pc5_ui.c:9129
 #, c-format
 msgid "Linked as @%s. Issues your results open name you."
 msgstr ""
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9116 title/pc5_ui.c:9162 title/pc5_ui.c:9588
-#: title/pc5_ui.c:9624 title/pc5_ui.c:9771 title/pc5_ui.c:9774
-#: title/pc5_ui.c:9813 title/pc5_ui.c:9924 title/pc5_ui.c:9937
-#: title/pc5_ui.c:9941 title/pc5_ui.c:9987 title/pc5_ui.c:10004
+#: title/pc5_ui.c:9135 title/pc5_ui.c:9181 title/pc5_ui.c:9607
+#: title/pc5_ui.c:9643 title/pc5_ui.c:9790 title/pc5_ui.c:9793
+#: title/pc5_ui.c:9832 title/pc5_ui.c:9943 title/pc5_ui.c:9956
+#: title/pc5_ui.c:9960 title/pc5_ui.c:10006 title/pc5_ui.c:10023
 #: title/pc5_ui_gog.h:464 title/pc5_ui_gog.h:551 title/pc5_ui_steam.h:461
 #: title/pc5_ui_steam.h:476 title/pc5_ui_steam.h:480 title/pc5_ui_steam.h:570
 #: title/pc5_ui_unpack.h:337
 msgid "Cancel"
 msgstr "Annuleren"
 
-#: title/pc5_ui.c:9126
+#: title/pc5_ui.c:9145
 msgid "PC5's web page"
 msgstr "Webpagina van PC5"
 
-#: title/pc5_ui.c:9130
+#: title/pc5_ui.c:9149
 #, c-format
 msgid ""
 "Scan the code with your phone, or open %s in a browser on a PC on the same "
@@ -5361,7 +5385,7 @@ msgstr ""
 "Scan de code met je telefoon, of open %s in een browser op een pc in "
 "hetzelfde netwerk."
 
-#: title/pc5_ui.c:9133
+#: title/pc5_ui.c:9152
 msgid ""
 "From there: send a game's folder to install, report a problem with a game "
 "(its log and settings go with it), edit launch options and download logs. "
@@ -5371,7 +5395,7 @@ msgstr ""
 "met een game melden (het log en de instellingen gaan mee), startopties "
 "bewerken en logs downloaden. Het werkt zolang PC5 open is."
 
-#: title/pc5_ui.c:9154
+#: title/pc5_ui.c:9173
 msgid ""
 "Connect your phone and PS5 to the same network or phone hotspot. Scan this "
 "code and choose one file. Keep this screen open."
@@ -5379,7 +5403,7 @@ msgstr ""
 "Verbind je telefoon en PS5 met hetzelfde netwerk of de hotspot van je "
 "telefoon. Scan deze code en kies één bestand. Houd dit scherm open."
 
-#: title/pc5_ui.c:9157
+#: title/pc5_ui.c:9176
 msgid ""
 "This link expires after 10 minutes or when you leave. Your previous "
 "selection stays until import succeeds."
@@ -5387,21 +5411,21 @@ msgstr ""
 "Deze link verloopt na 10 minuten of als je weggaat. Je vorige keuze blijft "
 "staan tot het importeren lukt."
 
-#: title/pc5_ui.c:9158
+#: title/pc5_ui.c:9177
 #, c-format
 msgid "Receiving: %u%%"
 msgstr "Ontvangen: %u%%"
 
-#: title/pc5_ui.c:9159
+#: title/pc5_ui.c:9178
 msgid "Waiting for a file"
 msgstr "Wachten op een bestand"
 
-#: title/pc5_ui.c:9185
+#: title/pc5_ui.c:9204
 #, c-format
 msgid "PC5 %s is installed"
 msgstr "PC5 %s is geïnstalleerd"
 
-#: title/pc5_ui.c:9188
+#: title/pc5_ui.c:9207
 msgid ""
 "PC5 restarts now with the new version. Your games, saves and settings are "
 "as they were."
@@ -5410,112 +5434,112 @@ msgstr ""
 "en instellingen zijn onveranderd."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9189
+#: title/pc5_ui.c:9208
 msgid "Restart PC5"
 msgstr "PC5 herstarten"
 
-#: title/pc5_ui.c:9194
+#: title/pc5_ui.c:9213
 msgid "Downloading it from GitHub"
 msgstr "Downloaden van GitHub"
 
-#: title/pc5_ui.c:9195
+#: title/pc5_ui.c:9214
 msgid "Unpacking it and checking every file"
 msgstr "Uitpakken en elk bestand controleren"
 
-#: title/pc5_ui.c:9197
+#: title/pc5_ui.c:9216
 msgid "Deleting the old files"
 msgstr "De oude bestanden verwijderen"
 
-#: title/pc5_ui.c:9198
+#: title/pc5_ui.c:9217
 msgid "Asking GitHub and finding PC5's folder"
 msgstr "GitHub vragen en de map van PC5 zoeken"
 
-#: title/pc5_ui.c:9201 title/pc5_ui.c:9556
+#: title/pc5_ui.c:9220 title/pc5_ui.c:9575
 msgid "Stopping"
 msgstr "Stoppen"
 
-#: title/pc5_ui.c:9202
+#: title/pc5_ui.c:9221
 #, c-format
 msgid "Updating PC5 to %s"
 msgstr "PC5 updaten naar %s"
 
-#: title/pc5_ui.c:9203
+#: title/pc5_ui.c:9222
 msgid "Updating PC5"
 msgstr "PC5 updaten"
 
-#: title/pc5_ui.c:9210
+#: title/pc5_ui.c:9229
 #, c-format
 msgid "%llu of %llu files"
 msgstr "%llu van %llu bestanden"
 
-#: title/pc5_ui.c:9232
+#: title/pc5_ui.c:9251
 #, c-format
 msgid "Into %.280s"
 msgstr "Naar %.280s"
 
-#: title/pc5_ui.c:9240
+#: title/pc5_ui.c:9259
 msgid "Don't turn the console off now. This takes a moment."
 msgstr "Zet de console nu niet uit. Dit duurt even."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9253 title/pc5_ui.c:9603
+#: title/pc5_ui.c:9272 title/pc5_ui.c:9622
 msgid "Skip"
 msgstr "Overslaan"
 
-#: title/pc5_ui.c:9292
+#: title/pc5_ui.c:9311
 msgid "Its cover"
 msgstr "De cover"
 
-#: title/pc5_ui.c:9292
+#: title/pc5_ui.c:9311
 msgid "Its tile picture"
 msgstr "De tegelafbeelding"
 
-#: title/pc5_ui.c:9292
+#: title/pc5_ui.c:9311
 msgid "Its background"
 msgstr "De achtergrond"
 
-#: title/pc5_ui.c:9296
+#: title/pc5_ui.c:9315
 msgid "The cover it has now"
 msgstr "De huidige cover"
 
-#: title/pc5_ui.c:9296
+#: title/pc5_ui.c:9315
 msgid "The tile picture it has now"
 msgstr "De huidige tegelafbeelding"
 
-#: title/pc5_ui.c:9296
+#: title/pc5_ui.c:9315
 msgid "The background it has now"
 msgstr "De huidige achtergrond"
 
-#: title/pc5_ui.c:9298
+#: title/pc5_ui.c:9317
 msgid "A cover found online"
 msgstr "Een cover van internet"
 
-#: title/pc5_ui.c:9298
+#: title/pc5_ui.c:9317
 msgid "A square picture found online"
 msgstr "Een vierkante afbeelding van internet"
 
-#: title/pc5_ui.c:9298
+#: title/pc5_ui.c:9317
 msgid "A background found online"
 msgstr "Een achtergrond van internet"
 
-#: title/pc5_ui.c:9300
+#: title/pc5_ui.c:9319
 msgid "Made from the game's icon and name"
 msgstr "Gemaakt van het pictogram en de naam van de game"
 
-#: title/pc5_ui.c:9301
+#: title/pc5_ui.c:9320
 msgid "Made from its cover"
 msgstr "Gemaakt van de cover"
 
-#: title/pc5_ui.c:9301
+#: title/pc5_ui.c:9320
 msgid "None: a backdrop made from its cover"
 msgstr "Geen: een decor gemaakt van de cover"
 
-#: title/pc5_ui.c:9308
+#: title/pc5_ui.c:9327
 #, c-format
 msgid "Nothing found for “%s”."
 msgstr "Niets gevonden voor “%s”."
 
-#: title/pc5_ui.c:9310
+#: title/pc5_ui.c:9329
 msgid ""
 "Square pictures come from SteamGridDB: put your key in api_keys.txt "
 "(Covers on the wiki)."
@@ -5523,179 +5547,179 @@ msgstr ""
 "Vierkante afbeeldingen komen van SteamGridDB: zet je sleutel in "
 "api_keys.txt (Covers op de wiki)."
 
-#: title/pc5_ui.c:9312
+#: title/pc5_ui.c:9331
 msgid "Nothing found for its name."
 msgstr "Niets gevonden voor de naam."
 
-#: title/pc5_ui.c:9315
+#: title/pc5_ui.c:9334
 #, c-format
 msgid "Found for “%s”"
 msgstr "Gevonden voor “%s”"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9320
+#: title/pc5_ui.c:9339
 msgid "Use this"
 msgstr "Gebruiken"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9321
+#: title/pc5_ui.c:9340
 msgid "Other pictures"
 msgstr "Andere afbeeldingen"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9321
+#: title/pc5_ui.c:9340
 msgid "Other backgrounds"
 msgstr "Andere achtergronden"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9322
+#: title/pc5_ui.c:9341
 msgid "Search by name"
 msgstr "Zoeken op naam"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9336 title/pc5_ui.c:9376 title/pc5_ui.c:9496
+#: title/pc5_ui.c:9355 title/pc5_ui.c:9395 title/pc5_ui.c:9515
 msgid " · read-only"
 msgstr " · alleen-lezen"
 
-#: title/pc5_ui.c:9352
+#: title/pc5_ui.c:9371
 msgid "Folder"
 msgstr "Map"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9377
+#: title/pc5_ui.c:9396
 #, c-format
 msgid " · %d ticked"
 msgstr " · %d aangevinkt"
 
-#: title/pc5_ui.c:9379
+#: title/pc5_ui.c:9398
 msgid "△ Paste or New folder puts something in it."
 msgstr "△ Plakken of Nieuwe map zet er iets in."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9384 title/pc5_ui.c:9499
+#: title/pc5_ui.c:9403 title/pc5_ui.c:9518
 msgid "Actions"
 msgstr "Acties"
 
-#: title/pc5_ui.c:9388
+#: title/pc5_ui.c:9407
 msgid "Choose backup destination"
 msgstr "Kies waar de back-up komt"
 
-#: title/pc5_ui.c:9389
+#: title/pc5_ui.c:9408
 msgid "Open a folder, then press OPTIONS to save the backup here."
 msgstr "Open een map en druk dan op OPTIONS om de back-up hier op te slaan."
 
-#: title/pc5_ui.c:9396
+#: title/pc5_ui.c:9415
 msgid "Choose a background video"
 msgstr "Kies een achtergrondvideo"
 
-#: title/pc5_ui.c:9397
+#: title/pc5_ui.c:9416
 msgid "H.264 up to 1080p/60 and 1 GB; MP4 recommended. Playback is silent."
 msgstr "H.264 tot 1080p/60 en 1 GB; MP4 aanbevolen. Afspelen zonder geluid."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9401
+#: title/pc5_ui.c:9420
 msgid "Open folder"
 msgstr "Map openen"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9401
+#: title/pc5_ui.c:9420
 msgid "Save here"
 msgstr "Hier opslaan"
 
-#: title/pc5_ui.c:9402
+#: title/pc5_ui.c:9421
 msgid "This folder is empty"
 msgstr "Deze map is leeg"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9414
+#: title/pc5_ui.c:9433
 msgid "Copy"
 msgstr "Kopiëren"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9414
+#: title/pc5_ui.c:9433
 msgid "Then Paste puts a copy in another folder"
 msgstr "Plakken zet daarna een kopie in een andere map"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9415
+#: title/pc5_ui.c:9434
 msgid "Cut"
 msgstr "Knippen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9415
+#: title/pc5_ui.c:9434
 msgid "Then Paste moves it to another folder"
 msgstr "Plakken verplaatst het daarna naar een andere map"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9418
+#: title/pc5_ui.c:9437
 msgid "Paste"
 msgstr "Plakken"
 
-#: title/pc5_ui.c:9419
+#: title/pc5_ui.c:9438
 #, c-format
 msgid "Moves %d item from %.120s"
 msgstr "Verplaatst %d item uit %.120s"
 
-#: title/pc5_ui.c:9419
+#: title/pc5_ui.c:9438
 #, c-format
 msgid "Moves %d items from %.120s"
 msgstr "Verplaatst %d items uit %.120s"
 
-#: title/pc5_ui.c:9419
+#: title/pc5_ui.c:9438
 #, c-format
 msgid "Copies %d item from %.120s"
 msgstr "Kopieert %d item uit %.120s"
 
-#: title/pc5_ui.c:9419
+#: title/pc5_ui.c:9438
 #, c-format
 msgid "Copies %d items from %.120s"
 msgstr "Kopieert %d items uit %.120s"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9425
+#: title/pc5_ui.c:9444
 msgid "Type its new name"
 msgstr "Typ de nieuwe naam"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9426
+#: title/pc5_ui.c:9445
 msgid "An empty folder in this one"
 msgstr "Een lege map in deze map"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9427 title/pc5_ui.c:9624 title/pc5_ui.c:9771
-#: title/pc5_ui.c:9913 title/pc5_ui.c:9919 title/pc5_ui.c:9924
+#: title/pc5_ui.c:9446 title/pc5_ui.c:9643 title/pc5_ui.c:9790
+#: title/pc5_ui.c:9932 title/pc5_ui.c:9938 title/pc5_ui.c:9943
 msgid "Delete"
 msgstr "Verwijderen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9427
+#: title/pc5_ui.c:9446
 msgid "Deleted for good: there is no undo"
 msgstr "Voorgoed verwijderd: ongedaan maken kan niet"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9429
+#: title/pc5_ui.c:9448
 msgid "Untick all"
 msgstr "Alles uitvinken"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9429
+#: title/pc5_ui.c:9448
 msgid "Tick all"
 msgstr "Alles aanvinken"
 
-#: title/pc5_ui.c:9430
+#: title/pc5_ui.c:9449
 msgid "Every item in this folder"
 msgstr "Elk item in deze map"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9434
+#: title/pc5_ui.c:9453
 msgid "Edit"
 msgstr "Bewerken"
 
-#: title/pc5_ui.c:9435
+#: title/pc5_ui.c:9454
 msgid ""
 "A text file (.ini, .cfg, .txt and the like), changed a line at a time"
 msgstr ""
@@ -5703,157 +5727,157 @@ msgstr ""
 "gewijzigd"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9437
+#: title/pc5_ui.c:9456
 msgid "View"
 msgstr "Bekijken"
 
-#: title/pc5_ui.c:9438
+#: title/pc5_ui.c:9457
 msgid "A text file, shown: nothing here can be changed"
 msgstr "Een tekstbestand, alleen getoond: hier kan niets worden gewijzigd"
 
-#: title/pc5_ui.c:9451
+#: title/pc5_ui.c:9470
 #, c-format
 msgid "%d items"
 msgstr "%d items"
 
-#: title/pc5_ui.c:9453
+#: title/pc5_ui.c:9472
 msgid "This folder"
 msgstr "Deze map"
 
-#: title/pc5_ui.c:9457
+#: title/pc5_ui.c:9476
 msgid "Read-only: PC5 changes nothing here"
 msgstr "Alleen-lezen: PC5 verandert hier niets"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9497
+#: title/pc5_ui.c:9516
 msgid " · not saved"
 msgstr " · niet opgeslagen"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9498 title/pc5_ui.c:9500
+#: title/pc5_ui.c:9517 title/pc5_ui.c:9519
 msgid "Page"
 msgstr "Pagina"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9499
+#: title/pc5_ui.c:9518
 msgid "Add a line"
 msgstr "Regel toevoegen"
 
-#: title/pc5_ui.c:9503
+#: title/pc5_ui.c:9522
 msgid "This file is empty"
 msgstr "Dit bestand is leeg"
 
-#: title/pc5_ui.c:9504
+#: title/pc5_ui.c:9523
 msgid "There's nothing in it."
 msgstr "Er staat niets in."
 
-#: title/pc5_ui.c:9504
+#: title/pc5_ui.c:9523
 msgid "✕ puts a first line in it."
 msgstr "✕ zet er een eerste regel in."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9513
+#: title/pc5_ui.c:9532
 msgid "Add a line below"
 msgstr "Regel eronder toevoegen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9513
+#: title/pc5_ui.c:9532
 msgid "Typed with the keyboard, under the line chosen"
 msgstr "Getypt met het toetsenbord, onder de gekozen regel"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9514
+#: title/pc5_ui.c:9533
 msgid "Add a line above"
 msgstr "Regel erboven toevoegen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9514
+#: title/pc5_ui.c:9533
 msgid "Typed with the keyboard, over the line chosen"
 msgstr "Getypt met het toetsenbord, boven de gekozen regel"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9515
+#: title/pc5_ui.c:9534
 msgid "Delete line"
 msgstr "Regel verwijderen"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9515
+#: title/pc5_ui.c:9534
 msgid "The line chosen goes; nothing is saved until Save"
 msgstr "De gekozen regel verdwijnt; er wordt niets opgeslagen tot Opslaan"
 
-#: title/pc5_ui.c:9518
+#: title/pc5_ui.c:9537
 msgid "Written back as it was: UTF-16, with its line ends"
 msgstr "Teruggeschreven zoals het was: UTF-16, met zijn regeleinden"
 
-#: title/pc5_ui.c:9519
+#: title/pc5_ui.c:9538
 msgid "Written back as it was: one byte a letter, with its line ends"
 msgstr ""
 "Teruggeschreven zoals het was: één byte per letter, met zijn regeleinden"
 
-#: title/pc5_ui.c:9520
+#: title/pc5_ui.c:9539
 msgid "Written back as it was: UTF-8, with its line ends"
 msgstr "Teruggeschreven zoals het was: UTF-8, met zijn regeleinden"
 
-#: title/pc5_ui.c:9533
+#: title/pc5_ui.c:9552
 msgid "This file"
 msgstr "Dit bestand"
 
-#: title/pc5_ui.c:9557
+#: title/pc5_ui.c:9576
 msgid "Deleting"
 msgstr "Verwijderen"
 
-#: title/pc5_ui.c:9558
+#: title/pc5_ui.c:9577
 msgid "Moving"
 msgstr "Verplaatsen"
 
-#: title/pc5_ui.c:9558
+#: title/pc5_ui.c:9577
 msgid "Copying"
 msgstr "Kopiëren"
 
-#: title/pc5_ui.c:9560 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:383
+#: title/pc5_ui.c:9579 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:383
 msgid "Getting ready"
 msgstr "Voorbereiden"
 
-#: title/pc5_ui.c:9567
+#: title/pc5_ui.c:9586
 #, c-format
 msgid "%s of %s"
 msgstr "%s van %s"
 
-#: title/pc5_ui.c:9569
+#: title/pc5_ui.c:9588
 #, c-format
 msgid "%u of %u"
 msgstr "%u van %u"
 
-#: title/pc5_ui.c:9587
+#: title/pc5_ui.c:9606
 #, c-format
 msgid "Save the changes to %.200s?"
 msgstr "Wijzigingen in %.200s opslaan?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9588
+#: title/pc5_ui.c:9607
 msgid "Don't save leaves the file as it was before."
 msgstr "Niet opslaan laat het bestand zoals het was."
 
-#: title/pc5_ui.c:9589
+#: title/pc5_ui.c:9608
 msgid "Don't save"
 msgstr "Niet opslaan"
 
-#: title/pc5_ui.c:9598
+#: title/pc5_ui.c:9617
 #, c-format
 msgid "This folder has %.200s already"
 msgstr "Deze map heeft al %.200s"
 
-#: title/pc5_ui.c:9598 title/pc5_ui.c:9613
+#: title/pc5_ui.c:9617 title/pc5_ui.c:9632
 msgid "it"
 msgstr "het"
 
-#: title/pc5_ui.c:9599
+#: title/pc5_ui.c:9618
 #, c-format
 msgid "This folder has %d of the %d items already"
 msgstr "Deze map heeft al %d van de %d items"
 
-#: title/pc5_ui.c:9601
+#: title/pc5_ui.c:9620
 msgid ""
 "Skip leaves those as they are. Keep both gives the new ones a name like "
 "“name (2)”. Replace overwrites files and puts folders' contents together."
@@ -5862,50 +5886,50 @@ msgstr ""
 "als “naam (2)”. Vervangen overschrijft bestanden en voegt de inhoud van "
 "mappen samen."
 
-#: title/pc5_ui.c:9603
+#: title/pc5_ui.c:9622
 msgid "Keep both"
 msgstr "Beide houden"
 
-#: title/pc5_ui.c:9603
+#: title/pc5_ui.c:9622
 msgid "Replace"
 msgstr "Vervangen"
 
-#: title/pc5_ui.c:9608
+#: title/pc5_ui.c:9627
 #, c-format
 msgid "Delete %d items?"
 msgstr "%d items verwijderen?"
 
-#: title/pc5_ui.c:9613
+#: title/pc5_ui.c:9632
 #, c-format
 msgid "Delete %.200s?"
 msgstr "%.200s verwijderen?"
 
-#: title/pc5_ui.c:9614
+#: title/pc5_ui.c:9633
 msgid "Delete?"
 msgstr "Verwijderen?"
 
-#: title/pc5_ui.c:9616
+#: title/pc5_ui.c:9635
 #, c-format
 msgid "%u file"
 msgstr "%u bestand"
 
-#: title/pc5_ui.c:9616
+#: title/pc5_ui.c:9635
 #, c-format
 msgid "%u files"
 msgstr "%u bestanden"
 
-#: title/pc5_ui.c:9617
+#: title/pc5_ui.c:9636
 #, c-format
 msgid "%u folder"
 msgstr "%u map"
 
-#: title/pc5_ui.c:9617
+#: title/pc5_ui.c:9636
 #, c-format
 msgid "%u folders"
 msgstr "%u mappen"
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9620
+#: title/pc5_ui.c:9639
 #, c-format
 msgid ""
 "At least %s and %s, %s. They're deleted for good: there is no backup and "
@@ -5915,7 +5939,7 @@ msgstr ""
 "en ongedaan maken kan niet."
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9620
+#: title/pc5_ui.c:9639
 #, c-format
 msgid ""
 "%s and %s, %s. They're deleted for good: there is no backup and no undo."
@@ -5923,30 +5947,30 @@ msgstr ""
 "%s en %s, %s. Ze worden voorgoed verwijderd: er is geen back-up en "
 "ongedaan maken kan niet."
 
-#: title/pc5_ui.c:9687
+#: title/pc5_ui.c:9706
 msgid "Finishing an install or uninstall that was cut short"
 msgstr "Een onderbroken installatie of deïnstallatie afronden"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9690
+#: title/pc5_ui.c:9709
 #, c-format
 msgid "Getting covers · %d of %d"
 msgstr "Covers ophalen · %d van %d"
 
-#: title/pc5_ui.c:9694 title/pc5_ui.c:9710 title/pc5_ui.c:10059
+#: title/pc5_ui.c:9713 title/pc5_ui.c:9729 title/pc5_ui.c:10078
 msgid "Checking for a newer PC5"
 msgstr "Zoeken naar een nieuwere PC5"
 
-#: title/pc5_ui.c:9710
+#: title/pc5_ui.c:9729
 msgid "Asking GitHub"
 msgstr "GitHub vragen"
 
-#: title/pc5_ui.c:9714
+#: title/pc5_ui.c:9733
 #, c-format
 msgid "PC5 %s is available"
 msgstr "PC5 %s is beschikbaar"
 
-#: title/pc5_ui.c:9715
+#: title/pc5_ui.c:9734
 #, c-format
 msgid ""
 "%s, installs it and restarts. Your games, saves and settings stay. Later: "
@@ -5956,16 +5980,16 @@ msgstr ""
 "instellingen blijven. Later: Instellingen › Systeem."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9717 title/pc5_ui.c:10052
+#: title/pc5_ui.c:9736 title/pc5_ui.c:10071
 msgid "Later"
 msgstr "Later"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9722
+#: title/pc5_ui.c:9741
 msgid "Share game results?"
 msgstr ""
 
-#: title/pc5_ui.c:9723
+#: title/pc5_ui.c:9742
 msgid ""
 "PC5 can tell its compatibility list how each game runs: whether it starts, "
 "gets to its menu or can be played, and its log when it crashes, without "
@@ -5973,71 +5997,71 @@ msgid ""
 "Network."
 msgstr ""
 
-#: title/pc5_ui.c:9726 title/pc5_ui_enhancements_draw.h:102
+#: title/pc5_ui.c:9745 title/pc5_ui_enhancements_draw.h:102
 msgid "Share"
 msgstr "Delen"
 
-#: title/pc5_ui.c:9726
+#: title/pc5_ui.c:9745
 #, fuzzy
 msgid "Don't share"
 msgstr "Niet opslaan"
 
-#: title/pc5_ui.c:9735 title/pc5_ui.c:9802
+#: title/pc5_ui.c:9754 title/pc5_ui.c:9821
 #, c-format
 msgid "Reading %s"
 msgstr "%s lezen"
 
-#: title/pc5_ui.c:9736
+#: title/pc5_ui.c:9755
 msgid "Finding its programs"
 msgstr "De programma's zoeken"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9741
+#: title/pc5_ui.c:9760
 #, c-format
 msgid "Getting ready · %d of %d"
 msgstr "Voorbereiden · %d van %d"
 
-#: title/pc5_ui.c:9745
+#: title/pc5_ui.c:9764
 msgid "reading its files"
 msgstr "de bestanden lezen"
 
-#: title/pc5_ui.c:9745
+#: title/pc5_ui.c:9764
 msgid "looking for its cover"
 msgstr "de cover zoeken"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9754
+#: title/pc5_ui.c:9773
 #, c-format
 msgid "Install %d game · %s"
 msgstr "%d game installeren · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9754
+#: title/pc5_ui.c:9773
 #, c-format
 msgid "Install %d games · %s"
 msgstr "%d games installeren · %s"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9756
+#: title/pc5_ui.c:9775
 msgid "Install all"
 msgstr "Alles installeren"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9756
+#: title/pc5_ui.c:9775
 msgid "Review"
 msgstr "Bekijken"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9768
+#: title/pc5_ui.c:9787
 msgid "Remove background video?"
 msgstr "Achtergrondvideo verwijderen?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9768
+#: title/pc5_ui.c:9787
 msgid "Remove library music?"
 msgstr "Bibliotheekmuziek verwijderen?"
 
-#: title/pc5_ui.c:9769
+#: title/pc5_ui.c:9788
 msgid ""
 "Delete this game's imported video and return to the background image? The "
 "original source file is kept."
@@ -6045,19 +6069,19 @@ msgstr ""
 "De geïmporteerde video van deze game verwijderen en teruggaan naar de "
 "achtergrondafbeelding? Het oorspronkelijke bronbestand blijft bewaard."
 
-#: title/pc5_ui.c:9770
+#: title/pc5_ui.c:9789
 msgid "Delete this game's imported music? The original source file is kept."
 msgstr ""
 "De geïmporteerde muziek van deze game verwijderen? Het oorspronkelijke "
 "bronbestand blijft bewaard."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9774
+#: title/pc5_ui.c:9793
 msgid "Restore this appearance?"
 msgstr "Deze weergave herstellen?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9774
+#: title/pc5_ui.c:9793
 msgid ""
 "This replaces this game's pictures, music, video and media settings. Game "
 "files and saves are kept."
@@ -6066,36 +6090,36 @@ msgstr ""
 "game. Gamebestanden en opgeslagen gegevens blijven bewaard."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9774
+#: title/pc5_ui.c:9793
 msgid "Restore"
 msgstr "Herstellen"
 
-#: title/pc5_ui.c:9776
+#: title/pc5_ui.c:9795
 msgid "Restoring appearance"
 msgstr "Weergave herstellen"
 
-#: title/pc5_ui.c:9776
+#: title/pc5_ui.c:9795
 msgid "Exporting appearance"
 msgstr "Weergave exporteren"
 
-#: title/pc5_ui.c:9776
+#: title/pc5_ui.c:9795
 msgid "Keep the drive connected. Back cancels."
 msgstr "Houd de schijf aangesloten. Terug annuleert."
 
-#: title/pc5_ui.c:9799
+#: title/pc5_ui.c:9818
 msgid "Looking at the USB drives"
 msgstr "De USB-schijven bekijken"
 
-#: title/pc5_ui.c:9803
+#: title/pc5_ui.c:9822
 msgid "Counting its files and finding its program"
 msgstr "De bestanden tellen en het programma zoeken"
 
-#: title/pc5_ui.c:9810
+#: title/pc5_ui.c:9829
 #, c-format
 msgid "Update %s?"
 msgstr "%s updaten?"
 
-#: title/pc5_ui.c:9811
+#: title/pc5_ui.c:9830
 #, c-format
 msgid ""
 "PC5 copies %s (%s) from the USB drive over the game's folder: the files it "
@@ -6106,17 +6130,17 @@ msgstr ""
 "bestanden die erin staan vervangen die van de game, de rest blijft. "
 "Opgeslagen gegevens, instellingen en opties blijven ook."
 
-#: title/pc5_ui.c:9823
+#: title/pc5_ui.c:9842
 #, c-format
 msgid "Where should the %d games go?"
 msgstr "Waar moeten de %d games heen?"
 
-#: title/pc5_ui.c:9824
+#: title/pc5_ui.c:9843
 #, c-format
 msgid "Where should %s go?"
 msgstr "Waar moet %s heen?"
 
-#: title/pc5_ui.c:9828
+#: title/pc5_ui.c:9847
 #, c-format
 msgid ""
 "The console has %s free. Extended storage (%.40s) has %s free: a game "
@@ -6126,7 +6150,7 @@ msgstr ""
 "game daar speelt vanuit zijn PC5-map. Zijn opgeslagen spellen blijven hoe "
 "dan ook op de console."
 
-#: title/pc5_ui.c:9833
+#: title/pc5_ui.c:9852
 #, c-format
 msgid ""
 "The console has %s free. The USB drive (%.40s) has %s free: a game there "
@@ -6137,27 +6161,27 @@ msgstr ""
 "daarop wordt gespeeld vanuit de PC5-map, dus laat de schijf in een snelle "
 "poort zitten. De opgeslagen gegevens blijven hoe dan ook op de console."
 
-#: title/pc5_ui.c:9843
+#: title/pc5_ui.c:9862
 #, c-format
 msgid "Left and right choose among the %d drives a game can go on."
 msgstr "Links en rechts kiezen uit de %d schijven waarop een game kan."
 
-#: title/pc5_ui.c:9845
+#: title/pc5_ui.c:9864
 msgid "Extended storage"
 msgstr "Uitgebreide opslag"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9848
+#: title/pc5_ui.c:9867
 msgid "Console"
 msgstr "Console"
 
-#: title/pc5_ui.c:9853
+#: title/pc5_ui.c:9872
 #, c-format
 msgid "Put back the saves of %s?"
 msgstr "Opgeslagen gegevens van %s terugzetten?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9855
+#: title/pc5_ui.c:9874
 msgid ""
 "They were kept when it was uninstalled: its saves, settings and options "
 "come back with it. Start fresh: they stay kept, for later."
@@ -6166,81 +6190,81 @@ msgstr ""
 "en opties komen mee terug. Opnieuw beginnen: ze blijven bewaard, voor "
 "later."
 
-#: title/pc5_ui.c:9856
+#: title/pc5_ui.c:9875
 msgid "Start fresh"
 msgstr "Opnieuw beginnen"
 
-#: title/pc5_ui.c:9856
+#: title/pc5_ui.c:9875
 msgid "Put them back"
 msgstr "Terugzetten"
 
-#: title/pc5_ui.c:9860
+#: title/pc5_ui.c:9879
 msgid "Looking for the cover"
 msgstr "De cover zoeken"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9860 title/pc5_ui.c:9866
+#: title/pc5_ui.c:9879 title/pc5_ui.c:9885
 msgid "On Steam, GOG and others"
 msgstr "Op Steam, GOG en andere"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9865
+#: title/pc5_ui.c:9884
 #, c-format
 msgid "“%s”, %s"
 msgstr "“%s”, %s"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9865
+#: title/pc5_ui.c:9884
 msgid "on Steam, GOG and others"
 msgstr "op Steam, GOG en andere"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9867
+#: title/pc5_ui.c:9886
 msgid "Looking for covers"
 msgstr "Covers zoeken"
 
-#: title/pc5_ui.c:9868
+#: title/pc5_ui.c:9887
 msgid "Looking for tile pictures"
 msgstr "Tegelafbeeldingen zoeken"
 
-#: title/pc5_ui.c:9868
+#: title/pc5_ui.c:9887
 msgid "Looking for backgrounds"
 msgstr "Achtergronden zoeken"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9875
+#: title/pc5_ui.c:9894
 msgid "Offer at Play"
 msgstr "Aanbieden bij Spelen"
 
-#: title/pc5_ui.c:9878 title/pc5_ui.c:9881
+#: title/pc5_ui.c:9897 title/pc5_ui.c:9900
 msgid "Which program is the game?"
 msgstr "Welk programma is de game?"
 
-#: title/pc5_ui.c:9891
+#: title/pc5_ui.c:9910
 msgid "Which program?"
 msgstr "Welk programma?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9898
+#: title/pc5_ui.c:9917
 msgid "Stop resetting?"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9898
+#: title/pc5_ui.c:9917
 msgid "The new Windows made so far is deleted and the game stays as it was."
 msgstr ""
 
-#: title/pc5_ui.c:9899
+#: title/pc5_ui.c:9918
 msgid "Keep resetting"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9901
+#: title/pc5_ui.c:9920
 msgid "Stop updating?"
 msgstr "Updaten stoppen?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9901
+#: title/pc5_ui.c:9920
 msgid ""
 "The copy made so far is deleted and the game stays as it was. The USB "
 "drive isn't changed."
@@ -6248,16 +6272,16 @@ msgstr ""
 "De kopie tot nu toe wordt verwijderd en de game blijft zoals hij was. Er "
 "verandert niets op de USB-schijf."
 
-#: title/pc5_ui.c:9902
+#: title/pc5_ui.c:9921
 msgid "Keep updating"
 msgstr "Doorgaan met updaten"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9904 title/pc5_ui.c:9909
+#: title/pc5_ui.c:9923 title/pc5_ui.c:9928
 msgid "Stop installing?"
 msgstr "Installeren stoppen?"
 
-#: title/pc5_ui.c:9905
+#: title/pc5_ui.c:9924
 msgid ""
 "What this game copied so far is deleted; games already installed stay. The "
 "USB drive isn't changed. Press the back button to keep installing."
@@ -6266,36 +6290,36 @@ msgstr ""
 "geïnstalleerd zijn, blijven. Er verandert niets op de USB-schijf. Druk op "
 "de terugknop om door te gaan met installeren."
 
-#: title/pc5_ui.c:9907
+#: title/pc5_ui.c:9926
 msgid "Stop this game"
 msgstr "Deze game stoppen"
 
-#: title/pc5_ui.c:9907
+#: title/pc5_ui.c:9926
 msgid "Stop all"
 msgstr "Alles stoppen"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9909
+#: title/pc5_ui.c:9928
 msgid "Everything copied so far is deleted. The USB drive isn't changed."
 msgstr ""
 "Alles wat tot nu toe gekopieerd is, wordt verwijderd. Er verandert niets "
 "op de USB-schijf."
 
-#: title/pc5_ui.c:9910
+#: title/pc5_ui.c:9929
 msgid "Keep installing"
 msgstr "Doorgaan met installeren"
 
-#: title/pc5_ui.c:9914
+#: title/pc5_ui.c:9933
 msgid "There are no games to uninstall"
 msgstr "Er zijn geen games om te deïnstalleren"
 
-#: title/pc5_ui.c:9922
+#: title/pc5_ui.c:9941
 #, c-format
 msgid "Delete the saves of %s?"
 msgstr "Opgeslagen gegevens van %s verwijderen?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9923
+#: title/pc5_ui.c:9942
 msgid ""
 "Its saves and settings, kept when it was uninstalled, are deleted. There "
 "is no backup and no undo."
@@ -6303,12 +6327,12 @@ msgstr ""
 "De opgeslagen gegevens en instellingen, bewaard bij het deïnstalleren, "
 "worden verwijderd. Er is geen back-up en ongedaan maken kan niet."
 
-#: title/pc5_ui.c:9932
+#: title/pc5_ui.c:9951
 #, c-format
 msgid "Uninstall %s?"
 msgstr "%s deïnstalleren?"
 
-#: title/pc5_ui.c:9935
+#: title/pc5_ui.c:9954
 msgid ""
 "Keep saves: the game goes, its saves and settings stay, and installing it "
 "again puts them back. Delete all: the game, its saves and settings go, "
@@ -6319,15 +6343,15 @@ msgstr ""
 "de opgeslagen gegevens en instellingen gaan weg, zonder back-up en zonder "
 "ongedaan maken."
 
-#: title/pc5_ui.c:9937
+#: title/pc5_ui.c:9956
 msgid "Keep saves"
 msgstr "Gegevens bewaren"
 
-#: title/pc5_ui.c:9937
+#: title/pc5_ui.c:9956
 msgid "Delete all"
 msgstr "Alles verwijderen"
 
-#: title/pc5_ui.c:9940
+#: title/pc5_ui.c:9959
 msgid ""
 "This deletes the game and all its saves and settings. There is no backup "
 "and no undo."
@@ -6335,19 +6359,19 @@ msgstr ""
 "Dit verwijdert de game en al zijn opgeslagen gegevens en instellingen. Er "
 "is geen back-up en ongedaan maken kan niet."
 
-#: title/pc5_ui.c:9957
+#: title/pc5_ui.c:9976
 #, c-format
 msgid "Settings that worked for %s"
 msgstr ""
 
-#: title/pc5_ui.c:9959
+#: title/pc5_ui.c:9978
 #, c-format
 msgid ""
 "A player got it running with PC5 %s with these settings: %s. Its other "
 "settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:9962
+#: title/pc5_ui.c:9981
 #, c-format
 msgid ""
 "A player got it running with these settings: %s. Its other settings stay "
@@ -6355,54 +6379,54 @@ msgid ""
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9963
+#: title/pc5_ui.c:9982
 msgid "Not now"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9963
+#: title/pc5_ui.c:9982
 msgid "Use them"
 msgstr ""
 
-#: title/pc5_ui.c:9973
+#: title/pc5_ui.c:9992
 #, c-format
 msgid "Frees about %s."
 msgstr ""
 
-#: title/pc5_ui.c:9975
+#: title/pc5_ui.c:9994
 #, c-format
 msgid "The games' Temp folders: %s."
 msgstr ""
 
 #. the first %s is a list of file names ("Neon Drift.jpg, Old Game.png"), the second a size.
-#: title/pc5_ui.c:9981
+#: title/pc5_ui.c:10000
 #, c-format
 msgid "Your own pictures of games no longer installed: %s (%s)."
 msgstr ""
 
-#: title/pc5_ui.c:9986
+#: title/pc5_ui.c:10005
 msgid "Your games, their saves and settings stay."
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9987
+#: title/pc5_ui.c:10006
 msgid "Clean up?"
 msgstr ""
 
-#: title/pc5_ui.c:9992
+#: title/pc5_ui.c:10011
 msgid "Cleaning up"
 msgstr ""
 
-#: title/pc5_ui.c:9992
+#: title/pc5_ui.c:10011
 msgid "Deleting temporary files and pictures no game uses"
 msgstr ""
 
-#: title/pc5_ui.c:9998
+#: title/pc5_ui.c:10017
 #, c-format
 msgid "Reset the Windows of %s?"
 msgstr ""
 
-#: title/pc5_ui.c:10000
+#: title/pc5_ui.c:10019
 msgid ""
 "Its Windows is made new, like a fresh install. The game's files, its saves "
 "(its Windows user folders) and PC5's settings for it stay. Windows "
@@ -6411,26 +6435,26 @@ msgid ""
 "stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:10008
+#: title/pc5_ui.c:10027
 #, c-format
 msgid "Deleting the saves of %s"
 msgstr "Opgeslagen gegevens van %s verwijderen"
 
-#: title/pc5_ui.c:10008
+#: title/pc5_ui.c:10027
 #, c-format
 msgid "Uninstalling %s"
 msgstr "%s deïnstalleren"
 
-#: title/pc5_ui.c:10011
+#: title/pc5_ui.c:10030
 #, c-format
 msgid "%u files and folders deleted"
 msgstr "%u bestanden en mappen verwijderd"
 
-#: title/pc5_ui.c:10017
+#: title/pc5_ui.c:10036
 msgid "Importing library music"
 msgstr "Bibliotheekmuziek importeren"
 
-#: title/pc5_ui.c:10018
+#: title/pc5_ui.c:10037
 msgid ""
 "Preparing a copy on the console. Keep the source drive connected until "
 "this finishes."
@@ -6438,11 +6462,11 @@ msgstr ""
 "Er wordt een kopie op de console voorbereid. Houd de bronschijf "
 "aangesloten tot dit klaar is."
 
-#: title/pc5_ui.c:10021
+#: title/pc5_ui.c:10040
 msgid "Importing background video"
 msgstr "Achtergrondvideo importeren"
 
-#: title/pc5_ui.c:10022
+#: title/pc5_ui.c:10041
 msgid ""
 "Copying video to the console. Keep the source drive connected until this "
 "finishes."
@@ -6450,7 +6474,7 @@ msgstr ""
 "De video wordt naar de console gekopieerd. Houd de bronschijf aangesloten "
 "tot dit klaar is."
 
-#: title/pc5_ui.c:10040
+#: title/pc5_ui.c:10059
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6462,7 +6486,7 @@ msgstr ""
 "geïnstalleerd, wordt naar de bibliotheek van PC5 verplaatst, uit de "
 "INSTALL-map."
 
-#: title/pc5_ui.c:10040
+#: title/pc5_ui.c:10059
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6474,7 +6498,7 @@ msgstr ""
 "geïnstalleerd, wordt naar de bibliotheek van PC5 verplaatst, uit de "
 "INSTALL-map."
 
-#: title/pc5_ui.c:10040
+#: title/pc5_ui.c:10059
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folder. Install it now? A game "
@@ -6485,7 +6509,7 @@ msgstr ""
 "daaruit wordt geïnstalleerd, wordt naar de bibliotheek van PC5 verplaatst, "
 "uit de INSTALL-map."
 
-#: title/pc5_ui.c:10040
+#: title/pc5_ui.c:10059
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folder. Install them now? A game "
@@ -6497,33 +6521,33 @@ msgstr ""
 "verplaatst, uit de INSTALL-map."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:10052
+#: title/pc5_ui.c:10071
 msgid "Games in PC5's INSTALL folder"
 msgstr "Games in de INSTALL-map van PC5"
 
-#: title/pc5_ui.c:10057
+#: title/pc5_ui.c:10076
 msgid "Updating the home screen tile"
 msgstr "De tegel op het startscherm bijwerken"
 
-#: title/pc5_ui.c:10057
+#: title/pc5_ui.c:10076
 msgid "Its picture and background"
 msgstr "De afbeelding en achtergrond"
 
-#: title/pc5_ui.c:10059
+#: title/pc5_ui.c:10078
 msgid "A newer one may have fixed it"
 msgstr "Een nieuwere versie heeft het misschien opgelost"
 
-#: title/pc5_ui.c:10062
+#: title/pc5_ui.c:10081
 #, c-format
 msgid "Update to PC5 %s first?"
 msgstr "Eerst updaten naar PC5 %s?"
 
-#: title/pc5_ui.c:10064
+#: title/pc5_ui.c:10083
 #, c-format
 msgid "You have %s"
 msgstr "Je hebt %s"
 
-#: title/pc5_ui.c:10065
+#: title/pc5_ui.c:10084
 #, c-format
 msgid ""
 "This may already be fixed in it. Update, try the game again, and report it "
@@ -6533,21 +6557,21 @@ msgstr ""
 "meld het als het nog steeds gebeurt. %s."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:10068
+#: title/pc5_ui.c:10087
 msgid "Report anyway"
 msgstr "Toch melden"
 
-#: title/pc5_ui.c:10073
+#: title/pc5_ui.c:10092
 #, c-format
 msgid "Starting %s"
 msgstr "%s starten"
 
-#: title/pc5_ui.c:10076
+#: title/pc5_ui.c:10095
 #, c-format
 msgid "Installing %.80s for it, once"
 msgstr "%.80s ervoor installeren, één keer"
 
-#: title/pc5_ui.c:10080
+#: title/pc5_ui.c:10099
 #, c-format
 msgid "Setting up .NET for your games, once: %u of %u"
 msgstr ".NET instellen voor je games, één keer: %u van %u"

@@ -483,7 +483,7 @@ static void game_settings(const Pc5Game *g, Pc5Controls *controls, char *out, si
     snprintf(out, size, "%d-bit, draws with %s; Graphics mode %s; Controller %s; Frame generation %s; Memory %s; CPU sharing %s%s%s",
              g->bits, pc5_api_name((Pc5Api)g->api), pc5_graphics_tech_name(k.graphics, g->api), pc5_pad_mode_name(k.mode),
              k.frame_generation == 2 ? "40 -> 120" : k.frame_generation ? "on" : "off", k.memory_4gb ? "4 GB" : "Auto", k.cpu_sharing ? "on" : "off",
-             k.steam_off ? "; Steam emulator off" : "", k.surround == 2 ? "; Sound 7.1" : k.surround == 1 ? "; Sound 5.1" : "");
+             k.steam_off ? "; Steam emulator off" : k.steam_replace ? "; Steam emulator PC5's" : "", k.surround == 2 ? "; Sound 7.1" : k.surround == 1 ? "; Sound 5.1" : "");
     char options[300];
     size_t n = strlen(out);
     if (!pc5_game_launch_options(web.root, g->id, options, sizeof(options)) && options[0] && n < size)

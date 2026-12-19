@@ -59,10 +59,23 @@ def closed_before_keeps_the_row() -> None:
     c.urllib.request.urlopen = real
 
 
+def name_splits_from_its_version() -> None:
+    split = compatibility_list.name_and_version
+    # A version after the name goes to "Store and version" (#973), beside what the report says there.
+    assert split("ScummVM 2026.4.0") == ("ScummVM", "2026.4.0")
+    assert split("Mina the Hollower v1.06", "Steam") == ("Mina the Hollower", "Steam, v1.06")
+    assert split("Mina the Hollower v1.06", "GOG v1.06") == ("Mina the Hollower", "GOG v1.06")
+    # A number that is part of the name stays: no dot in it, or nothing before it.
+    assert split("Gears of War 4") == ("Gears of War 4", "") and split("1.5") == ("1.5", "")
+    assert split("Castle.in.the.Darkness.v527685") == ("Castle.in.the.Darkness.v527685", "")
+
+
 def main() -> int:
     assert callable(compatibility_list.issue_reports) and "keep open" in no_reply.KEEP
     closed_before_keeps_the_row()
-    print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is labelled")
+    name_splits_from_its_version()
+    print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is "
+          "labelled; a version after a game's name goes to its own column")
     return 0
 
 if __name__ == "__main__":
