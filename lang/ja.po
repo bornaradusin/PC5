@@ -92,7 +92,7 @@ msgstr "左矢印キー"
 msgid "Right arrow"
 msgstr "右矢印キー"
 
-#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8472
+#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8439
 msgid "Nothing"
 msgstr "なし"
 
@@ -140,7 +140,7 @@ msgstr "方向キー右"
 msgid "Create"
 msgstr "クリエイト"
 
-#: title/pc5_controls.c:44 title/pc5_ui.c:8447
+#: title/pc5_controls.c:44 title/pc5_ui.c:8414
 msgid "Touchpad"
 msgstr "タッチパッド"
 
@@ -233,14 +233,14 @@ msgid "Keys"
 msgstr "キー"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_controls.c:65 title/pc5_ui.c:7892
+#: title/pc5_controls.c:65 title/pc5_ui.c:7859
 msgid "Mouse pointer"
 msgstr "マウスポインター"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_controls.c:101 title/pc5_ui.c:2758 title/pc5_ui.c:3309
-#: title/pc5_ui.c:3312 title/pc5_ui.c:7977 title/pc5_ui.c:7998
-#: title/pc5_ui.c:8124
+#: title/pc5_controls.c:101 title/pc5_ui.c:2756 title/pc5_ui.c:3296
+#: title/pc5_ui.c:3299 title/pc5_ui.c:7944 title/pc5_ui.c:7965
+#: title/pc5_ui.c:8091
 msgid "Auto"
 msgstr "自動"
 
@@ -380,7 +380,7 @@ msgstr "%sの削除中にメモリーが不足しました。"
 msgid "There's no network here."
 msgstr "ネットワークに接続されていません。"
 
-#: title/pc5_ftp.c:643 title/pc5_ui.c:3012 title/pc5_ui_gog.h:205
+#: title/pc5_ftp.c:643 title/pc5_ui.c:3003 title/pc5_ui_gog.h:205
 #: title/pc5_ui_steam.h:196 title/pc5_ui_unpack.h:217
 msgid "PC5's INSTALL folder isn't there."
 msgstr "PC5のINSTALLフォルダーがありません。"
@@ -447,7 +447,7 @@ msgstr ""
 #: title/pc5_inno.c:1671 title/pc5_inno.c:2279 title/pc5_inno.c:2294
 #: title/pc5_inno.c:2335 title/pc5_inno.c:2337 title/pc5_inno.c:2440
 #: title/pc5_inno.c:2455 title/pc5_inno.c:2481 title/pc5_inno.c:2570
-#: title/pc5_inno.c:2635 title/pc5_ui.c:5932 title/pc5_ui.c:6063
+#: title/pc5_inno.c:2635 title/pc5_ui.c:5899 title/pc5_ui.c:6030
 msgid "Out of memory"
 msgstr "メモリー不足"
 
@@ -753,7 +753,7 @@ msgstr "%sを残せません：%s。"
 #: title/pc5_library.c:2431 title/pc5_library.c:2481 title/pc5_library.c:2489
 #: title/pc5_library.c:2520 title/pc5_library.c:2540 title/pc5_library.c:3137
 #: title/pc5_library.c:3227 title/pc5_library.c:3263 title/pc5_library.c:3540
-#: title/pc5_library.c:3808 title/pc5_library.c:3862 title/pc5_ui.c:3418
+#: title/pc5_library.c:3808 title/pc5_library.c:3862 title/pc5_ui.c:3405
 msgid "Out of memory."
 msgstr "メモリーが不足しています。"
 
@@ -1064,7 +1064,7 @@ msgid "Console's colour"
 msgstr "本体の色"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:17 title/pc5_ui.c:7894
+#: title/pc5_settings.c:17 title/pc5_ui.c:7861
 msgid "Normal"
 msgstr "標準"
 
@@ -1077,17 +1077,16 @@ msgid "Extra large"
 msgstr "特大"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:19 title/pc5_settings.c:21 title/pc5_ui.c:381
-#: title/pc5_ui.c:2745 title/pc5_ui.c:2752 title/pc5_ui.c:2775
-#: title/pc5_ui.c:2802 title/pc5_ui.c:2815 title/pc5_ui.c:2828
-#: title/pc5_ui.c:2860 title/pc5_ui.c:2865 title/pc5_ui.c:2870
-#: title/pc5_ui.c:2875 title/pc5_ui.c:2880 title/pc5_ui.c:2885
-#: title/pc5_ui.c:2890 title/pc5_ui.c:2941 title/pc5_ui.c:2954
-#: title/pc5_ui.c:2993 title/pc5_ui.c:3308 title/pc5_ui.c:3310
-#: title/pc5_ui.c:3312 title/pc5_ui.c:7941 title/pc5_ui.c:7952
-#: title/pc5_ui.c:7959 title/pc5_ui.c:8014 title/pc5_ui.c:8109
-#: title/pc5_ui.c:8124 title/pc5_ui.c:8130 title/pc5_ui.c:8136
-#: title/pc5_ui.c:8142
+#: title/pc5_settings.c:19 title/pc5_settings.c:21 title/pc5_ui.c:380
+#: title/pc5_ui.c:2743 title/pc5_ui.c:2750 title/pc5_ui.c:2773
+#: title/pc5_ui.c:2806 title/pc5_ui.c:2819 title/pc5_ui.c:2851
+#: title/pc5_ui.c:2856 title/pc5_ui.c:2861 title/pc5_ui.c:2866
+#: title/pc5_ui.c:2871 title/pc5_ui.c:2876 title/pc5_ui.c:2881
+#: title/pc5_ui.c:2932 title/pc5_ui.c:2945 title/pc5_ui.c:2984
+#: title/pc5_ui.c:3295 title/pc5_ui.c:3297 title/pc5_ui.c:3299
+#: title/pc5_ui.c:7908 title/pc5_ui.c:7919 title/pc5_ui.c:7926
+#: title/pc5_ui.c:7981 title/pc5_ui.c:8076 title/pc5_ui.c:8091
+#: title/pc5_ui.c:8097 title/pc5_ui.c:8103 title/pc5_ui.c:8109
 msgid "Off"
 msgstr "オフ"
 
@@ -1278,13 +1277,13 @@ msgstr "タイルを置き換えられません：%s。"
 msgid "PC5 can't put the tile in place: %s."
 msgstr "タイルを配置できません：%s。"
 
-#: title/pc5_tile.c:639 title/pc5_ui.c:5500
+#: title/pc5_tile.c:639 title/pc5_ui.c:5476
 msgid ""
 "It isn't in PC5 any more. Take the tile off the home screen, or install "
 "the game again."
 msgstr "このゲームはもうPC5にありません。ホーム画面からタイルを削除するか、ゲームをもう一度インストールしてください。"
 
-#: title/pc5_tile.c:702 title/pc5_ui.c:6959
+#: title/pc5_tile.c:702 title/pc5_ui.c:6926
 msgid ""
 "Its program is wrapped in Steam's DRM (SteamStub), which starts only with "
 "Steam running, and Steam doesn't run on the console. A copy of the game "
@@ -1314,20 +1313,20 @@ msgstr "互換性"
 #. One of the tabs along the top of the screen: one short word.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:74 title/pc5_ui.c:8842 title/pc5_ui.c:10087
+#: title/pc5_ui.c:74 title/pc5_ui.c:8809 title/pc5_ui.c:10047
 msgid "Install"
 msgstr "インストール"
 
 #. One of the tabs along the top of the screen: one short word.
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:74 title/pc5_ui.c:147 title/pc5_ui.c:7748 title/pc5_ui.c:7762
+#: title/pc5_ui.c:74 title/pc5_ui.c:147 title/pc5_ui.c:7715 title/pc5_ui.c:7729
 msgid "Settings"
 msgstr "設定"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:77 title/pc5_ui.c:8020 title/pc5_ui_enhancements_draw.h:57
+#: title/pc5_ui.c:77 title/pc5_ui.c:7987 title/pc5_ui_enhancements_draw.h:57
 msgid "All"
 msgstr "すべて"
 
@@ -1342,7 +1341,7 @@ msgid "Favourites"
 msgstr "お気に入り"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:77 title/pc5_ui.c:7620 title/pc5_ui.c:9880
+#: title/pc5_ui.c:77 title/pc5_ui.c:7587 title/pc5_ui.c:9840
 msgid "USB drive"
 msgstr "USBドライブ"
 
@@ -1353,377 +1352,377 @@ msgstr "要確認"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:147 title/pc5_ui.c:2718
+#: title/pc5_ui.c:147 title/pc5_ui.c:2716
 msgid "In games"
 msgstr "ゲーム中"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:147 title/pc5_ui.c:2728
+#: title/pc5_ui.c:147 title/pc5_ui.c:2726
 msgid "System"
 msgstr "システム"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:147 title/pc5_ui.c:2723
+#: title/pc5_ui.c:147 title/pc5_ui.c:2721
 msgid "Overlay"
 msgstr "オーバーレイ"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:147 title/pc5_ui.c:2736
+#: title/pc5_ui.c:147 title/pc5_ui.c:2734
 msgid "Picture sources"
 msgstr "画像の取得元"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:148 title/pc5_ui.c:2713
+#: title/pc5_ui.c:148 title/pc5_ui.c:2711
 msgid "Game maintenance"
 msgstr "ゲームのメンテナンス"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:148 title/pc5_ui.c:2832
+#: title/pc5_ui.c:148 title/pc5_ui.c:2823
 msgid "Network"
 msgstr "ネットワーク"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:233 title/pc5_ui.c:7897
+#: title/pc5_ui.c:232 title/pc5_ui.c:7864
 msgid "Graphics"
 msgstr "グラフィックス"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:233 title/pc5_ui.c:7902
+#: title/pc5_ui.c:232 title/pc5_ui.c:7869
 msgid "Appearance"
 msgstr "外観"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:233 title/pc5_ui.c:7907
+#: title/pc5_ui.c:232 title/pc5_ui.c:7874
 msgid "Manage"
 msgstr "管理"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:233 title/pc5_ui.c:8028
+#: title/pc5_ui.c:232 title/pc5_ui.c:7995
 msgid "Background"
 msgstr "背景"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:234 title/pc5_ui.c:8054 title/pc5_ui.c:9179
+#: title/pc5_ui.c:233 title/pc5_ui.c:8021 title/pc5_ui.c:9146
 msgid "Library music"
 msgstr "ライブラリーの音楽"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:234 title/pc5_ui.c:8039 title/pc5_ui.c:9179
+#: title/pc5_ui.c:233 title/pc5_ui.c:8006 title/pc5_ui.c:9146
 msgid "Background video"
 msgstr "背景動画"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:235 title/pc5_ui.c:8064
+#: title/pc5_ui.c:234 title/pc5_ui.c:8031
 msgid "Media settings and backup"
 msgstr "メディア設定とバックアップ"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:235 title/pc5_ui.c:4529 title/pc5_ui.c:8075
-#: title/pc5_ui.c:9180
+#: title/pc5_ui.c:234 title/pc5_ui.c:4505 title/pc5_ui.c:8042
+#: title/pc5_ui.c:9147
 msgid "Loading screen"
 msgstr "ロード画面"
 
 #. a percentage (Vibration 50%); put a space before % where your language does.
-#: title/pc5_ui.c:383 title/pc5_ui.c:8434
+#: title/pc5_ui.c:382 title/pc5_ui.c:8401
 #, c-format
 msgid "%d%%"
 msgstr "%d%%"
 
-#: title/pc5_ui.c:1156
+#: title/pc5_ui.c:1154
 #, c-format
 msgid ""
 "You have %s, the version before: PC5 downloads only what changed (%s)"
 msgstr "現在のバージョンは1つ前の%sです。変更部分だけをダウンロードします（%s）"
 
-#: title/pc5_ui.c:1161
+#: title/pc5_ui.c:1159
 #, c-format
 msgid ""
 "You have %s, more than one version behind: PC5 downloads the whole app (%s)"
 msgstr "現在のバージョンは2つ以上前の%sです。アプリ全体をダウンロードします（%s）"
 
-#: title/pc5_ui.c:1164
+#: title/pc5_ui.c:1162
 #, c-format
 msgid "You have %s: PC5 downloads the whole app (%s)"
 msgstr "現在のバージョンは%sです。アプリ全体をダウンロードします（%s）"
 
-#: title/pc5_ui.c:1836 title/pc5_ui.c:4559 title/pc5_ui.c:6312
-#: title/pc5_ui.c:6321
+#: title/pc5_ui.c:1834 title/pc5_ui.c:4535 title/pc5_ui.c:6279
+#: title/pc5_ui.c:6288
 msgid "PC5 didn't install this game"
 msgstr "このゲームはPC5でインストールしていません"
 
-#: title/pc5_ui.c:1837
+#: title/pc5_ui.c:1835
 msgid ""
 "Its cover can only be changed as in Covers on the wiki: a picture of your "
 "own."
 msgstr "このゲームのカバーは、WikiのCoversにある方法でしか変更できません（自分で用意した画像を使います）。"
 
-#: title/pc5_ui.c:1838
+#: title/pc5_ui.c:1836
 msgid "Only a game PC5 installed has a tile picture."
 msgstr "タイル画像があるのは、PC5でインストールしたゲームだけです。"
 
-#: title/pc5_ui.c:1839
+#: title/pc5_ui.c:1837
 msgid ""
 "Its background can only be changed as in Covers on the wiki: a picture of "
 "your own."
 msgstr "このゲームの背景は、WikiのCoversにある方法でしか変更できません（自分で用意した画像を使います）。"
 
-#: title/pc5_ui.c:1845
+#: title/pc5_ui.c:1843
 msgid "PC5 ran out of memory"
 msgstr "メモリーが不足しました"
 
-#: title/pc5_ui.c:1845
+#: title/pc5_ui.c:1843
 msgid "Close PC5 and open it again."
 msgstr "PC5を閉じて、もう一度開いてください。"
 
-#: title/pc5_ui.c:2019
+#: title/pc5_ui.c:2017
 msgid "The cover wasn't changed"
 msgstr "カバーは変更されませんでした"
 
-#: title/pc5_ui.c:2020
+#: title/pc5_ui.c:2018
 msgid "The tile picture wasn't changed"
 msgstr "タイル画像は変更されませんでした"
 
-#: title/pc5_ui.c:2020
+#: title/pc5_ui.c:2018
 msgid "The background wasn't changed"
 msgstr "背景は変更されませんでした"
 
-#: title/pc5_ui.c:2022
+#: title/pc5_ui.c:2020
 msgid "PC5 can't write to the game's folder in /data/prospero-win/prefixes."
 msgstr "/data/prospero-win/prefixes内のゲームのフォルダーに書き込めません。"
 
-#: title/pc5_ui.c:2023
+#: title/pc5_ui.c:2021
 msgid "PC5 couldn't make the card from the game's icon and name."
 msgstr "ゲームのアイコンと名前からカードを作成できませんでした。"
 
-#: title/pc5_ui.c:2096 title/pc5_ui.c:8676
+#: title/pc5_ui.c:2094 title/pc5_ui.c:8643
 #, c-format
 msgid "USB drive %d"
 msgstr "USBドライブ %d"
 
-#: title/pc5_ui.c:2098
+#: title/pc5_ui.c:2096
 #, c-format
 msgid "Extended storage %d"
 msgstr "拡張ストレージ %d"
 
-#: title/pc5_ui.c:2100
+#: title/pc5_ui.c:2098
 msgid "Console storage"
 msgstr "本体ストレージ"
 
-#: title/pc5_ui.c:2125
+#: title/pc5_ui.c:2123
 #, c-format
 msgid "%s can't be installed"
 msgstr "%sをインストールできません"
 
-#: title/pc5_ui.c:2175
+#: title/pc5_ui.c:2173
 #, c-format
 msgid "%s can't be updated"
 msgstr "%sをアップデートできません"
 
-#: title/pc5_ui.c:2175 title/pc5_ui.c:3547 title/pc5_ui.c:5363
-#: title/pc5_ui.c:6121 title/pc5_ui.c:6900 title/pc5_ui.c:9087
+#: title/pc5_ui.c:2173 title/pc5_ui.c:3534 title/pc5_ui.c:5339
+#: title/pc5_ui.c:6088 title/pc5_ui.c:6867 title/pc5_ui.c:9054
 msgid "The game"
 msgstr "ゲーム"
 
-#: title/pc5_ui.c:2203 title/pc5_ui.c:2400
+#: title/pc5_ui.c:2201 title/pc5_ui.c:2398
 #, c-format
 msgid "The Windows of %s wasn't reset"
 msgstr ""
 
-#: title/pc5_ui.c:2204 title/pc5_ui.c:2401 title/pc5_ui.c:6609
+#: title/pc5_ui.c:2202 title/pc5_ui.c:2399 title/pc5_ui.c:6576
 #, c-format
 msgid "%s Nothing was changed."
 msgstr "%s 何も変更していません。"
 
-#: title/pc5_ui.c:2274
+#: title/pc5_ui.c:2272
 #, c-format
 msgid "Its Windows needs %s and the console has %s free."
 msgstr "Windows環境には%s必要ですが、本体の空きは%sです。"
 
-#: title/pc5_ui.c:2274
+#: title/pc5_ui.c:2272
 #, c-format
 msgid "The game needs %s and the console has %s free."
 msgstr "ゲームには%s必要ですが、本体の空きは%sです。"
 
-#: title/pc5_ui.c:2276 title/pc5_ui.c:6092 title/pc5_ui_unpack.h:241
+#: title/pc5_ui.c:2274 title/pc5_ui.c:6059 title/pc5_ui_unpack.h:241
 msgid "Not enough space"
 msgstr "空き容量が足りません"
 
-#: title/pc5_ui.c:2296
+#: title/pc5_ui.c:2294
 msgid "It has no program to start."
 msgstr "起動するプログラムがありません。"
 
-#: title/pc5_ui.c:2391
+#: title/pc5_ui.c:2389
 #, c-format
 msgid "The Windows of %s is reset"
 msgstr ""
 
-#: title/pc5_ui.c:2392
+#: title/pc5_ui.c:2390
 msgid ""
 "It is a new Windows, as a fresh install has. The game's files, its saves "
 "and PC5's settings for it are as they were; its old registry is kept in "
 "its pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:2396
+#: title/pc5_ui.c:2394
 msgid "Reset stopped"
 msgstr ""
 
-#: title/pc5_ui.c:2397
+#: title/pc5_ui.c:2395
 msgid "The new Windows made so far was deleted: the game is as it was."
 msgstr ""
 
-#: title/pc5_ui.c:2401 title/pc5_ui.c:6684
+#: title/pc5_ui.c:2399 title/pc5_ui.c:6651
 #, c-format
 msgid "%s PC5 finishes it the next time it starts."
 msgstr "%s 次回PC5を起動したときに完了します。"
 
-#: title/pc5_ui.c:2418
+#: title/pc5_ui.c:2416
 #, c-format
 msgid "%s is partly updated"
 msgstr "%sは一部だけアップデートされました"
 
-#: title/pc5_ui.c:2419
+#: title/pc5_ui.c:2417
 #, c-format
 msgid ""
 "%u of its files couldn't be put in place. %s Update it again; its saves, "
 "settings and options are as they were."
 msgstr "%u個のファイルを配置できませんでした。%s もう一度アップデートしてください。セーブデータ、設定、オプションは元のままです。"
 
-#: title/pc5_ui.c:2423
+#: title/pc5_ui.c:2421
 #, c-format
 msgid "%s is updated"
 msgstr "%sをアップデートしました"
 
-#: title/pc5_ui.c:2424
+#: title/pc5_ui.c:2422
 msgid "Its saves, settings and options are as they were."
 msgstr "セーブデータ、設定、オプションは元のままです。"
 
-#: title/pc5_ui.c:2427
+#: title/pc5_ui.c:2425
 msgid "Update stopped"
 msgstr "アップデートを中止しました"
 
-#: title/pc5_ui.c:2428
+#: title/pc5_ui.c:2426
 msgid ""
 "The copy made so far was deleted: the game is as it was. The USB drive "
 "wasn't changed."
 msgstr "それまでにコピーした分は削除しました。ゲームは元のままです。USBドライブは変更していません。"
 
-#: title/pc5_ui.c:2431
+#: title/pc5_ui.c:2429
 #, c-format
 msgid "%s wasn't updated"
 msgstr "%sはアップデートされませんでした"
 
-#: title/pc5_ui.c:2432
+#: title/pc5_ui.c:2430
 #, c-format
 msgid "%s PC5 finishes the update the next time it starts."
 msgstr "%s 次回PC5を起動したときに、アップデートを完了します。"
 
-#: title/pc5_ui.c:2432
+#: title/pc5_ui.c:2430
 #, c-format
 msgid "%s The game is as it was."
 msgstr "%s ゲームは元のままです。"
 
-#: title/pc5_ui.c:2448
+#: title/pc5_ui.c:2446
 #, c-format
 msgid "%s is installed"
 msgstr "%sをインストールしました"
 
-#: title/pc5_ui.c:2453
+#: title/pc5_ui.c:2451
 msgid "It's in your library, with the saves and settings it had before."
 msgstr "以前のセーブデータと設定のまま、ライブラリーに追加されました。"
 
-#: title/pc5_ui.c:2454
+#: title/pc5_ui.c:2452
 msgid "It's in your library. Press the button to play it from there."
 msgstr "ライブラリーに追加されました。ボタンを押すと、そこからプレイできます。"
 
-#: title/pc5_ui.c:2458
+#: title/pc5_ui.c:2456
 msgid "Install stopped"
 msgstr "インストールを中止しました"
 
-#: title/pc5_ui.c:2458
+#: title/pc5_ui.c:2456
 #, c-format
 msgid "%s wasn't installed"
 msgstr "%sはインストールされませんでした"
 
-#: title/pc5_ui.c:2459
+#: title/pc5_ui.c:2457
 msgid "Everything copied so far was deleted. The USB drive wasn't changed."
 msgstr "それまでにコピーしたものはすべて削除しました。USBドライブは変更していません。"
 
-#: title/pc5_ui.c:2461
+#: title/pc5_ui.c:2459
 #, c-format
 msgid "%s Nothing was kept."
 msgstr "%s 何も残していません。"
 
-#: title/pc5_ui.c:2462
+#: title/pc5_ui.c:2460
 #, c-format
 msgid "%s PC5 tries again the next time it starts."
 msgstr "%s 次回PC5を起動したときに、もう一度試します。"
 
-#: title/pc5_ui.c:2516
+#: title/pc5_ui.c:2514
 msgid "PC5 can't read this folder."
 msgstr "このフォルダーを読み込めません。"
 
-#: title/pc5_ui.c:2600
+#: title/pc5_ui.c:2598
 msgid "stopped, nothing kept."
 msgstr "中止しました（何も残していません）。"
 
-#: title/pc5_ui.c:2600
+#: title/pc5_ui.c:2598
 msgid "not installed."
 msgstr "インストールされていません。"
 
-#: title/pc5_ui.c:2606
+#: title/pc5_ui.c:2604
 msgid "1 game is installed"
 msgstr "1本のゲームをインストールしました"
 
-#: title/pc5_ui.c:2606
+#: title/pc5_ui.c:2604
 #, c-format
 msgid "%d games are installed"
 msgstr "%d本のゲームをインストールしました"
 
-#: title/pc5_ui.c:2608
+#: title/pc5_ui.c:2606
 #, c-format
 msgid "%d of %d games are installed"
 msgstr "%2$d本中%1$d本のゲームをインストールしました"
 
-#: title/pc5_ui.c:2610
+#: title/pc5_ui.c:2608
 msgid "No game was installed"
 msgstr "ゲームはインストールされませんでした"
 
-#: title/pc5_ui.c:2611
+#: title/pc5_ui.c:2609
 msgid "They're in your library. The USB drive wasn't changed."
 msgstr "ライブラリーに追加されました。USBドライブは変更していません。"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2668 title/pc5_ui.c:8872
+#: title/pc5_ui.c:2666 title/pc5_ui.c:8839
 msgid "Install games from USB"
 msgstr "USBからゲームをインストール"
 
-#: title/pc5_ui.c:2669
+#: title/pc5_ui.c:2667
 msgid "Copies one game, or several in a row, to the console"
 msgstr "ゲームを1本、または複数本続けて本体にコピーします"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2672 title/pc5_ui.c:9949 title/pc5_ui.c:9956
+#: title/pc5_ui.c:2670 title/pc5_ui.c:9909 title/pc5_ui.c:9916
 msgid "Uninstall game"
 msgstr "ゲームをアンインストール"
 
-#: title/pc5_ui.c:2673
+#: title/pc5_ui.c:2671
 msgid "Deletes a game (its saves can be kept), or saves kept from before"
 msgstr "ゲーム（セーブデータは残せます）、または以前に残したセーブデータを削除します"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2676 title/pc5_ui.c:9180 title/pc5_ui.c:9187
+#: title/pc5_ui.c:2674 title/pc5_ui.c:9147 title/pc5_ui.c:9154
 msgid "Library appearance from phone"
 msgstr "スマートフォンから外観を送る"
 
-#: title/pc5_ui.c:2677
+#: title/pc5_ui.c:2675
 msgid ""
 "One QR code to choose any installed game and send its pictures, music or "
 "video"
@@ -1731,535 +1730,518 @@ msgstr "1つのQRコードで、インストール済みのゲームを選び、
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:2678 title/pc5_ui.c:9417 title/pc5_ui.c:9419
+#: title/pc5_ui.c:2676 title/pc5_ui.c:9384 title/pc5_ui.c:9386
 msgid "Open"
 msgstr "開く"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2682 title/pc5_ui_gog.h:410 title/pc5_ui_gog.h:434
+#: title/pc5_ui.c:2680 title/pc5_ui_gog.h:410 title/pc5_ui_gog.h:434
 msgid "GOG games"
 msgstr ""
 
-#: title/pc5_ui.c:2683 title/pc5_ui.c:2691
+#: title/pc5_ui.c:2681 title/pc5_ui.c:2689
 #, c-format
 msgid "Signed in as %s: install and update the games you own"
 msgstr ""
 
-#: title/pc5_ui.c:2684
+#: title/pc5_ui.c:2682
 msgid "Sign in with your GOG account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2690 title/pc5_ui_steam.h:399 title/pc5_ui_steam.h:426
+#: title/pc5_ui.c:2688 title/pc5_ui_steam.h:399 title/pc5_ui_steam.h:426
 msgid "Steam games"
 msgstr ""
 
-#: title/pc5_ui.c:2692
+#: title/pc5_ui.c:2690
 msgid "Sign in with your Steam account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2698
+#: title/pc5_ui.c:2696
 msgid "Epic Games"
 msgstr ""
 
-#: title/pc5_ui.c:2699
+#: title/pc5_ui.c:2697
 #, c-format
 msgid "Signed in as %s: install the Windows games you own"
 msgstr ""
 
-#: title/pc5_ui.c:2700
+#: title/pc5_ui.c:2698
 msgid "Sign in with your Epic Games account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2705 title/pc5_ui.c:10022
+#: title/pc5_ui.c:2703 title/pc5_ui.c:9982
 msgid "Clean up"
 msgstr ""
 
-#: title/pc5_ui.c:2706
+#: title/pc5_ui.c:2704
 msgid ""
 "Empties the games' Temp folders and deletes your own pictures of games no "
 "longer installed"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2709
+#: title/pc5_ui.c:2707
 msgid "Game compatibility list"
 msgstr "ゲーム互換性リスト"
 
-#: title/pc5_ui.c:2710
+#: title/pc5_ui.c:2708
 msgid "Browse community reports, settings and saved offline results"
 msgstr "コミュニティーのレポート、設定、保存済みのオフライン結果を見る"
 
-#: title/pc5_ui.c:2714
+#: title/pc5_ui.c:2712
 msgid "Installing, uninstalling and the compatibility list"
 msgstr "インストール、アンインストール、互換性リスト"
 
-#: title/pc5_ui.c:2719
+#: title/pc5_ui.c:2717
 msgid "Vibration, light bar, triggers and 120 Hz output"
 msgstr "振動、ライトバー、トリガー、120Hz出力"
 
-#: title/pc5_ui.c:2724
+#: title/pc5_ui.c:2722
 msgid "FPS, frame time, CPU and GPU use, temperatures and memory"
 msgstr "FPS、フレームタイム、CPU・GPU使用率、温度、メモリー"
 
-#: title/pc5_ui.c:2730
+#: title/pc5_ui.c:2728
 msgid "Startup sound, logs, picture sources, updates and language"
 msgstr "起動音、ログ、画像の取得元、アップデート、言語"
 
-#: title/pc5_ui.c:2737
+#: title/pc5_ui.c:2735
 msgid "Where covers and backgrounds are looked for"
 msgstr "カバーと背景を探す場所"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2738
+#: title/pc5_ui.c:2736
 #, c-format
 msgid "%d of %d ›"
 msgstr "%d/%d ›"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2742
+#: title/pc5_ui.c:2740
 msgid "120 Hz output"
 msgstr "120Hz出力"
 
-#: title/pc5_ui.c:2743
+#: title/pc5_ui.c:2741
 msgid ""
 "Up to 120 fps on a TV that takes it; turn on the PS5's 120 Hz output and "
 "turn VRR off"
 msgstr "対応テレビでは最大120fps。PS5の120Hz出力をオンにし、VRRをオフにしてください"
 
-#: title/pc5_ui.c:2744
+#: title/pc5_ui.c:2742
 msgid "Off: games show up to 60 fps"
 msgstr "オフ：ゲームは最大60fpsで表示されます"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2745 title/pc5_ui.c:2775 title/pc5_ui.c:2802
-#: title/pc5_ui.c:2815 title/pc5_ui.c:2828 title/pc5_ui.c:2860
-#: title/pc5_ui.c:2865 title/pc5_ui.c:2870 title/pc5_ui.c:2875
-#: title/pc5_ui.c:2880 title/pc5_ui.c:2885 title/pc5_ui.c:2890
-#: title/pc5_ui.c:2941 title/pc5_ui.c:2993 title/pc5_ui.c:3308
-#: title/pc5_ui.c:3310 title/pc5_ui.c:8014 title/pc5_ui.c:8109
-#: title/pc5_ui.c:8130 title/pc5_ui.c:8136 title/pc5_ui.c:8142
+#: title/pc5_ui.c:2743 title/pc5_ui.c:2773 title/pc5_ui.c:2806
+#: title/pc5_ui.c:2819 title/pc5_ui.c:2851 title/pc5_ui.c:2856
+#: title/pc5_ui.c:2861 title/pc5_ui.c:2866 title/pc5_ui.c:2871
+#: title/pc5_ui.c:2876 title/pc5_ui.c:2881 title/pc5_ui.c:2932
+#: title/pc5_ui.c:2984 title/pc5_ui.c:3295 title/pc5_ui.c:3297
+#: title/pc5_ui.c:7981 title/pc5_ui.c:8076 title/pc5_ui.c:8097
+#: title/pc5_ui.c:8103 title/pc5_ui.c:8109
 msgid "On"
 msgstr "オン"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2748
+#: title/pc5_ui.c:2746
 msgid "Programs a game starts"
 msgstr ""
 
-#: title/pc5_ui.c:2750
+#: title/pc5_ui.c:2748
 msgid ""
 "New: a game's setups and built-in browser run hidden. If a game waits for "
 "one forever, turn it off"
 msgstr ""
 
-#: title/pc5_ui.c:2751
+#: title/pc5_ui.c:2749
 msgid "Off: a game can't start its setups or other programs, as before"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2752
+#: title/pc5_ui.c:2750
 msgid "On (new)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2755
+#: title/pc5_ui.c:2753
 msgid "Keyboard layout"
 msgstr "キーボード配列"
 
-#: title/pc5_ui.c:2756
+#: title/pc5_ui.c:2754
 msgid "A USB keyboard types as a US one in games"
 msgstr "USBキーボードはゲームで米国配列として入力します"
 
-#: title/pc5_ui.c:2757
+#: title/pc5_ui.c:2755
 msgid "A USB keyboard types as your language's in games"
 msgstr "USBキーボードはゲームで言語の配列で入力します"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2758
+#: title/pc5_ui.c:2756
 msgid "US"
 msgstr "US"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2761
+#: title/pc5_ui.c:2759
 msgid "Check copied games"
 msgstr ""
 
-#: title/pc5_ui.c:2763
+#: title/pc5_ui.c:2761
 msgid ""
 "Every install is read back and compared with the USB drive: it takes about "
 "twice as long"
 msgstr ""
 
-#: title/pc5_ui.c:2765
+#: title/pc5_ui.c:2763
 #, c-format
 msgid ""
 "Installs over %d GB are read back and compared with the USB drive, "
 "catching a bad drive or cable"
 msgstr ""
 
-#: title/pc5_ui.c:2768
+#: title/pc5_ui.c:2766
 msgid ""
 "Installs aren't read back: fastest. Turn on for a drive or cable you don't "
 "trust"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2772
+#: title/pc5_ui.c:2770
 msgid "Keep all logs"
 msgstr "すべてのログを残す"
 
-#: title/pc5_ui.c:2773
+#: title/pc5_ui.c:2771
 msgid "Every session's log is kept for 7 days"
 msgstr "すべてのセッションのログを7日間残します"
 
-#: title/pc5_ui.c:2774
+#: title/pc5_ui.c:2772
 msgid "Problem sessions and each game's newest; turn on when testing a game"
 msgstr "問題のあったセッションと各ゲームの最新分だけ。ゲームのテスト時はオンに"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2778
+#: title/pc5_ui.c:2776
 #, fuzzy
 msgid "Compatibility tab"
 msgstr "互換性"
 
-#: title/pc5_ui.c:2780
+#: title/pc5_ui.c:2778
 msgid "Shown at the top beside Library"
 msgstr ""
 
-#: title/pc5_ui.c:2781
+#: title/pc5_ui.c:2779
 msgid "Hidden: the list stays in Settings › Game maintenance"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2782
+#: title/pc5_ui.c:2780
 msgid "Shown"
 msgstr "表示"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2782
+#: title/pc5_ui.c:2780
 msgid "Hidden"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2787 title/pc5_ui.c:9131
+#: title/pc5_ui.c:2785 title/pc5_ui.c:9098
 msgid "GitHub account"
 msgstr ""
 
-#: title/pc5_ui.c:2789
+#: title/pc5_ui.c:2787
 #, c-format
 msgid "Linked: your results say @%s reported them. Press to unlink"
 msgstr ""
 
-#: title/pc5_ui.c:2792
+#: title/pc5_ui.c:2790
 msgid ""
 "Link it and the issues your results open name you, so you hear when a game "
 "is fixed"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2793
+#: title/pc5_ui.c:2791
 msgid "Link"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #: title/pc5_ui.c:2798
-msgid "Share game results"
-msgstr ""
-
-#: title/pc5_ui.c:2800
-msgid ""
-"How each game runs goes to PC5's compatibility list, without your name or "
-"console's serial"
-msgstr ""
-
-#: title/pc5_ui.c:2801
-msgid ""
-"Help the compatibility list: how each game runs, without your name or "
-"console's serial"
-msgstr ""
-
-#. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2807
 msgid "FTP server"
 msgstr "FTPサーバー"
 
-#: title/pc5_ui.c:2809
+#: title/pc5_ui.c:2800
 #, c-format
 msgid ""
 "ftp://%s from a PC (FileZilla): the INSTALL folder, while PC5 is open"
 msgstr "PCから ftp://%s（FileZilla）：PC5を開いている間のINSTALLフォルダー"
 
-#: title/pc5_ui.c:2812 title/pc5_ui.c:2825
+#: title/pc5_ui.c:2803 title/pc5_ui.c:2816
 #, c-format
 msgid "Not started: %.150s"
 msgstr "開始できませんでした：%.150s"
 
-#: title/pc5_ui.c:2814
+#: title/pc5_ui.c:2805
 msgid "Send games from a PC to PC5's INSTALL folder, then install them here"
 msgstr "PCからPC5のINSTALLフォルダーにゲームを送り、ここでインストールします"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2821
+#: title/pc5_ui.c:2812
 msgid "Web page"
 msgstr "Webページ"
 
-#: title/pc5_ui.c:2823
+#: title/pc5_ui.c:2814
 #, c-format
 msgid ""
 "http://%s in a browser on a phone or a PC; Triangle: a QR code for it"
 msgstr "スマートフォンやPCのブラウザーで http://%s。△ボタン：QRコード"
 
-#: title/pc5_ui.c:2827
+#: title/pc5_ui.c:2818
 msgid "PC5 from a browser: send games, launch options, logs"
 msgstr "ブラウザーからPC5を操作：ゲームの送信、起動オプション、ログ"
 
-#: title/pc5_ui.c:2833
+#: title/pc5_ui.c:2824
 msgid ""
 "From a PC or a phone: the FTP server, the web page, a username and password"
 msgstr "PCやスマートフォンから：FTPサーバー、Webページ、ユーザー名とパスワード"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2837
+#: title/pc5_ui.c:2828
 msgid "Username"
 msgstr "ユーザー名"
 
-#: title/pc5_ui.c:2838
+#: title/pc5_ui.c:2829
 msgid "The username the FTP server and the web page ask for"
 msgstr "FTPサーバーとWebページで求められるユーザー名"
 
-#: title/pc5_ui.c:2839
+#: title/pc5_ui.c:2830
 msgid "None set: any username will do"
 msgstr "未設定：どのユーザー名でも使えます"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2840
+#: title/pc5_ui.c:2831
 msgid "Any"
 msgstr "任意"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2843
+#: title/pc5_ui.c:2834
 msgid "Password"
 msgstr "パスワード"
 
-#: title/pc5_ui.c:2844
+#: title/pc5_ui.c:2835
 msgid "The password the FTP server and the web page ask for"
 msgstr "FTPサーバーとWebページで求められるパスワード"
 
-#: title/pc5_ui.c:2845
+#: title/pc5_ui.c:2836
 msgid "Optional: none set, no password is asked for"
 msgstr "任意：未設定のため、パスワードは求められません"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2846 title/pc5_ui.c:8430
+#: title/pc5_ui.c:2837 title/pc5_ui.c:8397
 msgid "None"
 msgstr "なし"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2849 title/pc5_ui.c:9401
+#: title/pc5_ui.c:2840 title/pc5_ui.c:9368
 msgid "File manager"
 msgstr "ファイルマネージャー"
 
-#: title/pc5_ui.c:2850
+#: title/pc5_ui.c:2841
 msgid "Copy, move, rename and delete files on the console and its drives"
 msgstr "本体とドライブのファイルをコピー、移動、名前変更、削除します"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2854
+#: title/pc5_ui.c:2845
 msgid "About PC5"
 msgstr "PC5について"
 
-#: title/pc5_ui.c:2855
+#: title/pc5_ui.c:2846
 msgid "Version, free space and credits"
 msgstr "バージョン、空き容量、クレジット"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2858
+#: title/pc5_ui.c:2849
 msgid "Show FPS"
 msgstr "FPSを表示"
 
-#: title/pc5_ui.c:2859
+#: title/pc5_ui.c:2850
 msgid "Frames shown each second"
 msgstr "1秒間に表示されるフレーム数"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2863
+#: title/pc5_ui.c:2854
 msgid "Frame time"
 msgstr "フレームタイム"
 
-#: title/pc5_ui.c:2864
+#: title/pc5_ui.c:2855
 msgid "How long a frame takes, on average, in milliseconds"
 msgstr "1フレームにかかる平均時間（ミリ秒）"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2868
+#: title/pc5_ui.c:2859
 msgid "CPU usage"
 msgstr "CPU使用率"
 
-#: title/pc5_ui.c:2869
+#: title/pc5_ui.c:2860
 msgid "How busy the console's CPU is, with everything it runs"
 msgstr "本体のCPUの使用状況（実行中のすべてを含む）"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2873
+#: title/pc5_ui.c:2864
 msgid "GPU usage"
 msgstr "GPU使用率"
 
-#: title/pc5_ui.c:2874
+#: title/pc5_ui.c:2865
 msgid "How busy the console's GPU is"
 msgstr "本体のGPUの使用状況"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2878
+#: title/pc5_ui.c:2869
 msgid "CPU temperature"
 msgstr "CPU温度"
 
-#: title/pc5_ui.c:2879
+#: title/pc5_ui.c:2870
 msgid "In degrees Celsius"
 msgstr "摂氏で表示"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2883
+#: title/pc5_ui.c:2874
 msgid "Chip temperature"
 msgstr "チップ温度"
 
-#: title/pc5_ui.c:2884
+#: title/pc5_ui.c:2875
 msgid "The console chip's, in degrees Celsius"
 msgstr "本体のチップの温度（摂氏）"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2888
+#: title/pc5_ui.c:2879
 msgid "Memory"
 msgstr "メモリー"
 
-#: title/pc5_ui.c:2889
+#: title/pc5_ui.c:2880
 msgid "What the game uses, of what it has, in GB"
 msgstr "ゲームの使用量と使用可能量（GB）"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2893
+#: title/pc5_ui.c:2884
 msgid "Corner"
 msgstr "表示位置"
 
-#: title/pc5_ui.c:2894
+#: title/pc5_ui.c:2885
 msgid "Where the overlay sits on the screen"
 msgstr "画面上のオーバーレイの位置"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2898 title/pc5_ui.c:8807
+#: title/pc5_ui.c:2889 title/pc5_ui.c:8774
 msgid "Size"
 msgstr "サイズ"
 
-#: title/pc5_ui.c:2900
+#: title/pc5_ui.c:2891
 msgid "Every line at once, twice the size, by the console"
 msgstr "すべての行を一度に2倍のサイズで表示（本体の機能を使用）"
 
-#: title/pc5_ui.c:2901
+#: title/pc5_ui.c:2892
 msgid "Twice the size, two lines at a time, taking turns"
 msgstr "2倍のサイズで、2行ずつ交互に表示"
 
-#: title/pc5_ui.c:2902
+#: title/pc5_ui.c:2893
 msgid "Every line at once, in small text"
 msgstr "すべての行を一度に小さな文字で表示"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2906
+#: title/pc5_ui.c:2897
 msgid "Vibration"
 msgstr "振動"
 
-#: title/pc5_ui.c:2907
+#: title/pc5_ui.c:2898
 msgid "How strongly the controller rumbles with the game"
 msgstr "ゲームに合わせたコントローラーの振動の強さ"
 
-#: title/pc5_ui.c:2908
+#: title/pc5_ui.c:2899
 msgid "The game's rumble on the controller"
 msgstr "ゲームの振動をコントローラーで再現"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2912
+#: title/pc5_ui.c:2903
 msgid "Light bar"
 msgstr "ライトバー"
 
-#: title/pc5_ui.c:2913
+#: title/pc5_ui.c:2904
 msgid "The colour of what is on screen"
 msgstr "画面に表示されている色"
 
-#: title/pc5_ui.c:2914
+#: title/pc5_ui.c:2905
 msgid "The main colour of the game's cover"
 msgstr "ゲームのカバーのメインカラー"
 
-#: title/pc5_ui.c:2915
+#: title/pc5_ui.c:2906
 msgid "PC5 leaves the console's colour"
 msgstr "本体の色のまま変更しません"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2919
+#: title/pc5_ui.c:2910
 msgid "Adaptive triggers"
 msgstr "アダプティブトリガー"
 
-#: title/pc5_ui.c:2920
+#: title/pc5_ui.c:2911
 msgid "L2 and R2 vibrate with the game's rumble"
 msgstr "ゲームの振動に合わせてL2とR2が振動します"
 
-#: title/pc5_ui.c:2921
+#: title/pc5_ui.c:2912
 msgid "L2 and R2 push back as you press them"
 msgstr "L2とR2を押すと抵抗がかかります"
 
-#: title/pc5_ui.c:2922
+#: title/pc5_ui.c:2913
 msgid "L2 and R2 push back, and buzz with the rumble"
 msgstr "L2とR2に抵抗がかかり、振動に合わせて震えます"
 
-#: title/pc5_ui.c:2923
+#: title/pc5_ui.c:2914
 msgid "Rumble, resistance or both on L2 and R2"
 msgstr "L2とR2の振動、抵抗、またはその両方"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2927
+#: title/pc5_ui.c:2918
 msgid "Trigger rumble"
 msgstr "トリガーの振動"
 
-#: title/pc5_ui.c:2928
+#: title/pc5_ui.c:2919
 msgid "How strongly L2 and R2 vibrate"
 msgstr "L2とR2の振動の強さ"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2932
+#: title/pc5_ui.c:2923
 msgid "Trigger resistance"
 msgstr "トリガーの抵抗"
 
-#: title/pc5_ui.c:2933
+#: title/pc5_ui.c:2924
 msgid "How firmly L2 and R2 push back"
 msgstr "L2とR2の抵抗の強さ"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2937
+#: title/pc5_ui.c:2928
 msgid "Check when PC5 opens"
 msgstr "PC5起動時に確認"
 
-#: title/pc5_ui.c:2939
+#: title/pc5_ui.c:2930
 msgid ""
 "Test versions too: fixes to try before everyone gets them, which may have "
 "new problems"
 msgstr ""
 
-#: title/pc5_ui.c:2940
+#: title/pc5_ui.c:2931
 msgid "Asks GitHub for a newer PC5 each time you open PC5, and offers it"
 msgstr "PC5を開くたびに新しいPC5があるかGitHubで確認し、あれば案内します"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2941
+#: title/pc5_ui.c:2932
 msgid "Test versions too"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2944
+#: title/pc5_ui.c:2935
 msgid "Check now"
 msgstr "今すぐ確認"
 
-#: title/pc5_ui.c:2946
+#: title/pc5_ui.c:2937
 #, c-format
 msgid ""
 "PC5 %s is out: copy it over this one from github.com/bornaradusin/PC5"
@@ -2267,180 +2249,180 @@ msgstr ""
 "PC5 %sが公開されています。github.com/bornaradusin/PC5 から入手して、今のPC5に上書きコピーしてください"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2952
+#: title/pc5_ui.c:2943
 msgid "Startup sound"
 msgstr "起動音"
 
-#: title/pc5_ui.c:2953
+#: title/pc5_ui.c:2944
 msgid "On the controller's speaker when PC5 opens"
 msgstr "PC5を開いたときにコントローラーのスピーカーから鳴ります"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2957
+#: title/pc5_ui.c:2948
 msgid "Startup sound volume"
 msgstr "起動音の音量"
 
-#: title/pc5_ui.c:2958
+#: title/pc5_ui.c:2949
 msgid "How loud the startup sound plays"
 msgstr "起動音の大きさ"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2964
+#: title/pc5_ui.c:2955
 msgid "Language"
 msgstr "言語"
 
-#: title/pc5_ui.c:2966
+#: title/pc5_ui.c:2957
 msgid "PC5's screens and web page; System default follows the console"
 msgstr "PC5の画面とWebページの言語。「システム標準」では本体に合わせます"
 
-#: title/pc5_ui.c:2969
+#: title/pc5_ui.c:2960
 #, c-format
 msgid "As the console: %s"
 msgstr "本体と同じ：%s"
 
 #. the Language setting's value when PC5 follows the console's language.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2971
+#: title/pc5_ui.c:2962
 msgid "System default"
 msgstr "システム標準"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2976 title/pc5_ui.c:9752 title/pc5_ui.c:10103
+#: title/pc5_ui.c:2967 title/pc5_ui.c:9719 title/pc5_ui.c:10063
 msgid "Update now"
 msgstr "今すぐアップデート"
 
-#: title/pc5_ui.c:2980
+#: title/pc5_ui.c:2971
 #, c-format
 msgid "%.160s, installs it and restarts PC5"
 msgstr "%.160s。インストールしてPC5を再起動します"
 
-#: title/pc5_ui.c:2986
+#: title/pc5_ui.c:2977
 msgid "Its store's covers and backgrounds"
 msgstr "ストアのカバーと背景"
 
-#: title/pc5_ui.c:2986
+#: title/pc5_ui.c:2977
 msgid "Covers and backgrounds its members made, with your key"
 msgstr "メンバーが作ったカバーと背景（自分のキーを使用）"
 
-#: title/pc5_ui.c:2987
+#: title/pc5_ui.c:2978
 msgid "Its catalogue's covers and backgrounds"
 msgstr "カタログのカバーと背景"
 
-#: title/pc5_ui.c:2987
+#: title/pc5_ui.c:2978
 msgid "The cover on the game's page, and its Steam background"
 msgstr "ゲームのページのカバーと、Steamの背景"
 
-#: title/pc5_ui.c:2988
+#: title/pc5_ui.c:2979
 msgid "Steam's pictures for a game Steam's search misses"
 msgstr "Steamの検索で見つからないゲームのSteamの画像"
 
-#: title/pc5_ui.c:2996
+#: title/pc5_ui.c:2987
 #, c-format
 msgid "Needs your key, in %s"
 msgstr "%sにキーが必要です"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2997
+#: title/pc5_ui.c:2988
 msgid "No key"
 msgstr "キーなし"
 
-#: title/pc5_ui.c:2999
+#: title/pc5_ui.c:2990
 #, c-format
 msgid "It refused the key in %s: check it there"
 msgstr "%sのキーが拒否されました。確認してください"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3305 title/pc5_ui.c:7922 title/pc5_ui.c:8540
+#: title/pc5_ui.c:3292 title/pc5_ui.c:7889 title/pc5_ui.c:8507
 msgid "Graphics mode"
 msgstr "グラフィックスモード"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3306 title/pc5_ui.c:7872 title/pc5_ui_enhancements_draw.h:110
+#: title/pc5_ui.c:3293 title/pc5_ui.c:7839 title/pc5_ui_enhancements_draw.h:110
 msgid "Controller"
 msgstr "コントローラー"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3308 title/pc5_ui.c:7928
+#: title/pc5_ui.c:3295 title/pc5_ui.c:7895
 msgid "Frame generation"
 msgstr "フレーム生成"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3308 title/pc5_ui.c:7933
+#: title/pc5_ui.c:3295 title/pc5_ui.c:7900
 msgid "40 → 120 fps"
 msgstr "40 → 120 fps"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3309 title/pc5_ui.c:7974
+#: title/pc5_ui.c:3296 title/pc5_ui.c:7941
 msgid "Game memory"
 msgstr "ゲームのメモリー"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3309 title/pc5_ui.c:7977 title/pc5_ui.c:7998
+#: title/pc5_ui.c:3296 title/pc5_ui.c:7944 title/pc5_ui.c:7965
 msgid "4 GB"
 msgstr "4 GB"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3310 title/pc5_ui.c:8012
+#: title/pc5_ui.c:3297 title/pc5_ui.c:7979
 msgid "Stutter fix"
 msgstr "カクつき対策"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3312 title/pc5_ui.c:8120
+#: title/pc5_ui.c:3299 title/pc5_ui.c:8087
 msgid "Steam emulator"
 msgstr "Steamエミュレーター"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3312 title/pc5_ui.c:8077 title/pc5_ui.c:8124
+#: title/pc5_ui.c:3299 title/pc5_ui.c:8044 title/pc5_ui.c:8091
 msgid "PC5's"
 msgstr "PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3313 title/pc5_ui.c:8006
+#: title/pc5_ui.c:3300 title/pc5_ui.c:7973
 msgid "Sound output"
 msgstr "サウンド出力"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3313 title/pc5_ui.c:8009
+#: title/pc5_ui.c:3300 title/pc5_ui.c:7976
 msgid "Stereo"
 msgstr "ステレオ"
 
-#: title/pc5_ui.c:3314
+#: title/pc5_ui.c:3301
 msgid "Launch options"
 msgstr ""
 
-#: title/pc5_ui.c:3348
+#: title/pc5_ui.c:3335
 msgid "Home screen tiles aren't available"
 msgstr "ホーム画面のタイルは使えません"
 
-#: title/pc5_ui.c:3348
+#: title/pc5_ui.c:3335
 msgid "This copy of PC5 has no tile program."
 msgstr "このPC5にはタイルのプログラムがありません。"
 
-#: title/pc5_ui.c:3355
+#: title/pc5_ui.c:3342
 #, c-format
 msgid "PC5 can't delete its folder, %s/%s."
 msgstr "フォルダー（%s/%s）を削除できません。"
 
-#: title/pc5_ui.c:3356
+#: title/pc5_ui.c:3343
 msgid "The tile wasn't taken away"
 msgstr "タイルは削除されませんでした"
 
-#: title/pc5_ui.c:3360
+#: title/pc5_ui.c:3347
 msgid "Taken off the home screen"
 msgstr "ホーム画面から削除しました"
 
-#: title/pc5_ui.c:3361
+#: title/pc5_ui.c:3348
 msgid ""
 "The tile's folder is deleted. If the tile is still on the home screen, "
 "delete it there."
 msgstr "タイルのフォルダーを削除しました。ホーム画面にまだタイルがある場合は、そこで削除してください。"
 
-#: title/pc5_ui.c:3378 title/pc5_ui.c:3394
+#: title/pc5_ui.c:3365 title/pc5_ui.c:3381
 msgid "The tile wasn't made"
 msgstr "タイルは作成されませんでした"
 
-#: title/pc5_ui.c:3381
+#: title/pc5_ui.c:3368
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once you close PC5 and "
@@ -2450,11 +2432,11 @@ msgid ""
 msgstr ""
 "タイル（%s）は、PC5を閉じてShadowMountPlusが%sで見つけると、ホーム画面に表示されます。ゲーム専用のアプリで、すぐにゲームが始まり、ゲームを終了するとホーム画面に戻ります。PC5のフォルダー（%s）から起動するので、PC5はそこから動かさないでください。"
 
-#: title/pc5_ui.c:3386 title/pc5_ui.c:3401
+#: title/pc5_ui.c:3373 title/pc5_ui.c:3388
 msgid "Added to the home screen"
 msgstr "ホーム画面に追加しました"
 
-#: title/pc5_ui.c:3398
+#: title/pc5_ui.c:3385
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once ShadowMountPlus finds it in "
@@ -2463,47 +2445,47 @@ msgid ""
 msgstr ""
 "タイル（%s）は、ShadowMountPlusが%sで見つけると、ホーム画面に表示されます。すぐにゲームが始まり、ゲームを終了するとホーム画面に戻ります。"
 
-#: title/pc5_ui.c:3418
+#: title/pc5_ui.c:3405
 msgid "Nothing was cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:3425
+#: title/pc5_ui.c:3412
 msgid "Nothing to clean up"
 msgstr ""
 
-#: title/pc5_ui.c:3426
+#: title/pc5_ui.c:3413
 msgid ""
 "The games' Temp folders are empty, and each of your own pictures belongs "
 "to a game that is installed."
 msgstr ""
 
-#: title/pc5_ui.c:3520
+#: title/pc5_ui.c:3507
 #, c-format
 msgid "PC5 %s is available on GitHub (you have %s)."
 msgstr "GitHubでPC5 %sが公開されています（現在のバージョン：%s）。"
 
-#: title/pc5_ui.c:3556
+#: title/pc5_ui.c:3543
 #, c-format
 msgid "It tried to start %s, an installer, which can't run on the console."
 msgstr ""
 
-#: title/pc5_ui.c:3559
+#: title/pc5_ui.c:3546
 #, c-format
 msgid ""
 "Its copy has %s, which isn't one of the game's files as its store ships "
 "it: it is likely what closed it."
 msgstr ""
 
-#: title/pc5_ui.c:3563
+#: title/pc5_ui.c:3550
 msgid "Its OpenGL drawing never started."
 msgstr ""
 
-#: title/pc5_ui.c:3566
+#: title/pc5_ui.c:3553
 #, c-format
 msgid "Its own crash report says: %.200s"
 msgstr ""
 
-#: title/pc5_ui.c:3578
+#: title/pc5_ui.c:3565
 #, c-format
 msgid ""
 "It needs %s, part of %s, which the console doesn't have. Copy it from %s "
@@ -2511,7 +2493,7 @@ msgid ""
 "program."
 msgstr ""
 
-#: title/pc5_ui.c:3582
+#: title/pc5_ui.c:3569
 #, c-format
 msgid ""
 "It needs %s, which isn't in its folder or the console's Windows. If the "
@@ -2519,7 +2501,7 @@ msgid ""
 "the game it is in %s."
 msgstr ""
 
-#: title/pc5_ui.c:3588
+#: title/pc5_ui.c:3575
 #, c-format
 msgid ""
 "%s beside the game is of the other kind: a 64-bit game needs the 64-bit "
@@ -2528,7 +2510,7 @@ msgid ""
 msgstr ""
 
 #. %s is the anti-cheat's name (Easy Anti-Cheat, BattlEye).
-#: title/pc5_ui.c:3594
+#: title/pc5_ui.c:3581
 #, c-format
 msgid ""
 "It runs %s, an anti-cheat that needs Windows' own kernel, which the "
@@ -2536,20 +2518,20 @@ msgid ""
 msgstr ""
 
 #. %s is the store's app (Ubisoft Connect, the EA app).
-#: title/pc5_ui.c:3599
+#: title/pc5_ui.c:3586
 #, c-format
 msgid ""
 "It needs %s running beside it, which can't run on the console. A copy of "
 "the game from a store that doesn't need its app may run."
 msgstr ""
 
-#: title/pc5_ui.c:3603
+#: title/pc5_ui.c:3590
 msgid ""
 "The console ran out of memory. Close other games and apps first, and try "
 "lower graphics settings in the game (textures, resolution, shadows)."
 msgstr ""
 
-#: title/pc5_ui.c:3607
+#: title/pc5_ui.c:3594
 msgid ""
 "Direct system calls is on for this game, but the kstuff running on the "
 "console can't handle them, so the console may close the game. Load "
@@ -2558,7 +2540,7 @@ msgid ""
 msgstr ""
 
 #. %s is the game's Steam library (steam_api64.dll). "PC5's" is the Steam emulator setting's value, as the menu shows it.
-#: title/pc5_ui.c:3614
+#: title/pc5_ui.c:3601
 #, c-format
 msgid ""
 "Its Steam library (%s) crashed as it loaded, before the game started. If "
@@ -2567,22 +2549,22 @@ msgid ""
 "then start the game again."
 msgstr ""
 
-#: title/pc5_ui.c:3623
+#: title/pc5_ui.c:3610
 #, c-format
 msgid "%s stopped with an error"
 msgstr "%sがエラーで停止しました"
 
-#: title/pc5_ui.c:3624
+#: title/pc5_ui.c:3611
 #, c-format
 msgid "Wine reported a crash. Its log is kept as %.120s in %.120s."
 msgstr "Wineがクラッシュを報告しました。ログは%2$.120sの中に%1$.120sとして保存されています。"
 
-#: title/pc5_ui.c:3627
+#: title/pc5_ui.c:3614
 #, c-format
 msgid "%s closed before showing anything"
 msgstr "%sは何も表示せずに終了しました"
 
-#: title/pc5_ui.c:3628
+#: title/pc5_ui.c:3615
 #, c-format
 msgid ""
 "If PC5 started the wrong program, choose Change program in the game's menu "
@@ -2590,54 +2572,54 @@ msgid ""
 msgstr ""
 "PC5が違うプログラムを起動した場合は、ゲームのメニュー（△ボタン）で「プログラムを変更」を選んでください。ログは%2$.120sの中に%1$.120sとして保存されています。"
 
-#: title/pc5_ui.c:3632
+#: title/pc5_ui.c:3619
 #, c-format
 msgid "%s had to be closed"
 msgstr "%sを強制終了しました"
 
-#: title/pc5_ui.c:3633
+#: title/pc5_ui.c:3620
 #, c-format
 msgid ""
 "It didn't close when asked, so PC5 ended it. Its log is kept as %.120s in "
 "%.120s."
 msgstr "終了の要求に応じなかったため、PC5が強制終了しました。ログは%2$.120sの中に%1$.120sとして保存されています。"
 
-#: title/pc5_ui.c:3637
+#: title/pc5_ui.c:3624
 #, c-format
 msgid "%s closed soon after starting"
 msgstr ""
 
-#: title/pc5_ui.c:3638 title/pc5_ui.c:3643
+#: title/pc5_ui.c:3625 title/pc5_ui.c:3630
 #, c-format
 msgid "Its log is kept as %.120s in %.120s."
 msgstr "ログは%2$.120sの中に%1$.120sとして保存されています。"
 
-#: title/pc5_ui.c:3641
+#: title/pc5_ui.c:3628
 #, c-format
 msgid "%s ended unexpectedly"
 msgstr "%sが予期せず終了しました"
 
-#: title/pc5_ui.c:3642
+#: title/pc5_ui.c:3629
 msgid "PC5 ended unexpectedly last time"
 msgstr "前回、PC5が予期せず終了しました"
 
-#: title/pc5_ui.c:3670
+#: title/pc5_ui.c:3657
 #, c-format
 msgid "No log of %s yet"
 msgstr "%sのログはまだありません"
 
-#: title/pc5_ui.c:3671
+#: title/pc5_ui.c:3658
 msgid ""
 "Play it once until the problem happens, then come back here: its log goes "
 "with the report."
 msgstr "問題が起きるまで一度プレイしてから、ここに戻ってきてください。そのログが報告に添付されます。"
 
-#: title/pc5_ui.c:3685
+#: title/pc5_ui.c:3672
 #, c-format
 msgid "Report a problem with %s"
 msgstr "%sの問題を報告"
 
-#: title/pc5_ui.c:3686
+#: title/pc5_ui.c:3673
 #, c-format
 msgid ""
 "Its newest log, %.120s, is in %.120s/logs. Press Triangle for a QR code "
@@ -2646,516 +2628,516 @@ msgid ""
 msgstr ""
 "最新のログ（%.120s）は%.120s/logsにあります。△ボタンを押すとQRコードが表示され、ゲーム、PC5、ゲームの設定が入力済みのGitHubのフォームが開きます。そこにそのzipを添付してください。"
 
-#: title/pc5_ui.c:4189
+#: title/pc5_ui.c:4165
 msgid "Internal storage"
 msgstr "本体ストレージ"
 
-#: title/pc5_ui.c:4202
+#: title/pc5_ui.c:4178
 msgid "PC5's INSTALL folder"
 msgstr "PC5のINSTALLフォルダー"
 
-#: title/pc5_ui.c:4208
+#: title/pc5_ui.c:4184
 msgid "PC5's app"
 msgstr "PC5のアプリ"
 
-#: title/pc5_ui.c:4213
+#: title/pc5_ui.c:4189
 msgid "Whole console"
 msgstr "本体全体"
 
-#: title/pc5_ui.c:4291 title/pc5_ui.c:4298 title/pc5_ui.c:6733
-#: title/pc5_ui.c:6737 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4267 title/pc5_ui.c:4274 title/pc5_ui.c:6700
+#: title/pc5_ui.c:6704 title/pc5_ui_enhancements_input.h:19
 msgid "Music wasn't saved"
 msgstr "音楽を保存できませんでした"
 
-#: title/pc5_ui.c:4291
+#: title/pc5_ui.c:4267
 msgid "PC5 couldn't create the game's music folder. Check free space."
 msgstr "PC5でゲームの音楽フォルダーを作成できませんでした。空き容量を確認してください。"
 
-#: title/pc5_ui.c:4298
+#: title/pc5_ui.c:4274
 msgid "PC5 couldn't start importing the music. Try again."
 msgstr "PC5で音楽の取り込みを開始できませんでした。もう一度試してください。"
 
-#: title/pc5_ui.c:4335 title/pc5_ui.c:4342 title/pc5_ui.c:6760
-#: title/pc5_ui.c:6764 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4311 title/pc5_ui.c:4318 title/pc5_ui.c:6727
+#: title/pc5_ui.c:6731 title/pc5_ui_enhancements_input.h:19
 msgid "Video wasn't saved"
 msgstr "動画を保存できませんでした"
 
-#: title/pc5_ui.c:4335
+#: title/pc5_ui.c:4311
 msgid "PC5 couldn't create the game's video folder. Check free space."
 msgstr "PC5でゲームの動画フォルダーを作成できませんでした。空き容量を確認してください。"
 
-#: title/pc5_ui.c:4342
+#: title/pc5_ui.c:4318
 msgid "This build couldn't start the video importer."
 msgstr "このビルドでは動画の取り込みを開始できませんでした。"
 
-#: title/pc5_ui.c:4450
+#: title/pc5_ui.c:4426
 msgid "Plug in the game's USB drive"
 msgstr "ゲームのUSBドライブをつないでください"
 
-#: title/pc5_ui.c:4450
+#: title/pc5_ui.c:4426
 msgid "Its files are on the USB drive it plays from."
 msgstr "このゲームのファイルは、プレイに使うUSBドライブにあります。"
 
-#: title/pc5_ui.c:4452
+#: title/pc5_ui.c:4428
 msgid "PC5 can't find the game's folder"
 msgstr "ゲームのフォルダーが見つかりません"
 
-#: title/pc5_ui.c:4452 title/pc5_ui.c:6509
+#: title/pc5_ui.c:4428 title/pc5_ui.c:6476
 msgid "Its files may be missing: uninstall it and install it again."
 msgstr "ファイルが欠けているかもしれません。アンインストールしてから、もう一度インストールしてください。"
 
-#: title/pc5_ui.c:4497 title/pc5_ui.c:4518 title/pc5_ui.c:4602
+#: title/pc5_ui.c:4473 title/pc5_ui.c:4494 title/pc5_ui.c:4578
 msgid "Picture wasn't saved"
 msgstr "画像を保存できませんでした"
 
-#: title/pc5_ui.c:4497 title/pc5_ui.c:4602
+#: title/pc5_ui.c:4473 title/pc5_ui.c:4578
 msgid ""
 "Choose a readable JPEG or PNG image, at most 20 MB. Your previous picture "
 "was kept."
 msgstr "読み込めるJPEGまたはPNG画像（20 MB以下）を選んでください。前の画像はそのまま残っています。"
 
-#: title/pc5_ui.c:4503 title/pc5_ui.c:4519
+#: title/pc5_ui.c:4479 title/pc5_ui.c:4495
 msgid "Loading screen saved"
 msgstr "ロード画面を保存しました"
 
-#: title/pc5_ui.c:4503
+#: title/pc5_ui.c:4479
 msgid "It shows the next time the game starts."
 msgstr "次にゲームを起動するときに表示されます。"
 
-#: title/pc5_ui.c:4518
+#: title/pc5_ui.c:4494
 msgid "It has no background picture yet: choose one in Background first."
 msgstr "まだ背景画像がありません。先に背景で選んでください。"
 
-#: title/pc5_ui.c:4519
+#: title/pc5_ui.c:4495
 msgid "Its background shows the next time the game starts."
 msgstr "次の起動時に背景が表示されます。"
 
-#: title/pc5_ui.c:4529
+#: title/pc5_ui.c:4505
 msgid "It shows PC5's own loading screen again."
 msgstr "PC5のロード画面に戻りました。"
 
-#: title/pc5_ui.c:4559
+#: title/pc5_ui.c:4535
 msgid "Phone uploads need a game with its own PC5 folder."
 msgstr "スマートフォンからのアップロードには、専用のPC5フォルダーがあるゲームが必要です。"
 
-#: title/pc5_ui.c:4569 title/pc5_ui.c:4578 title/pc5_ui_gog.h:164
+#: title/pc5_ui.c:4545 title/pc5_ui.c:4554 title/pc5_ui_gog.h:164
 #: title/pc5_ui_gog.h:170
 msgid "Phone connection unavailable"
 msgstr "スマートフォンと接続できません"
 
-#: title/pc5_ui.c:4578 title/pc5_ui_gog.h:171
+#: title/pc5_ui.c:4554 title/pc5_ui_gog.h:171
 msgid ""
 "Check the network, then try again. The phone and PS5 must share a network "
 "or phone hotspot."
 msgstr ""
 "ネットワークを確認して、もう一度試してください。スマートフォンとPS5を同じネットワークかスマートフォンのテザリングにつなぐ必要があります。"
 
-#: title/pc5_ui.c:4739 title/pc5_ui.c:9425
+#: title/pc5_ui.c:4715 title/pc5_ui.c:9392
 msgid "Choose an appearance backup"
 msgstr "外観のバックアップを選ぶ"
 
-#: title/pc5_ui.c:4739
+#: title/pc5_ui.c:4715
 msgid "Choose a .pc5look backup made by PC5."
 msgstr "PC5で作成した.pc5lookバックアップを選んでください。"
 
-#: title/pc5_ui.c:4748
+#: title/pc5_ui.c:4724
 msgid "Choose a picture"
 msgstr "画像を選ぶ"
 
-#: title/pc5_ui.c:4748
+#: title/pc5_ui.c:4724
 msgid "Choose a JPEG or PNG picture."
 msgstr "JPEGかPNGの画像を選んでください。"
 
-#: title/pc5_ui.c:4757 title/pc5_ui.c:9427
+#: title/pc5_ui.c:4733 title/pc5_ui.c:9394
 msgid "Choose a music file"
 msgstr "音楽ファイルを選ぶ"
 
-#: title/pc5_ui.c:4757 title/pc5_ui.c:9428
+#: title/pc5_ui.c:4733 title/pc5_ui.c:9395
 msgid "Choose an MP3 or a 16-bit PCM WAV file."
 msgstr "MP3または16ビットPCMのWAVファイルを選んでください。"
 
-#: title/pc5_ui.c:4767 title/pc5_ui.c:9437
+#: title/pc5_ui.c:4743 title/pc5_ui.c:9404
 msgid "PC5 can't open this folder"
 msgstr "このフォルダーを開けません"
 
-#: title/pc5_ui.c:4767
+#: title/pc5_ui.c:4743
 msgid "Its path is too long."
 msgstr "パスが長すぎます。"
 
-#: title/pc5_ui.c:4823
+#: title/pc5_ui.c:4799
 msgid "Nothing was deleted"
 msgstr "何も削除されませんでした"
 
-#: title/pc5_ui.c:4823
+#: title/pc5_ui.c:4799
 msgid "Nothing was moved"
 msgstr "何も移動されませんでした"
 
-#: title/pc5_ui.c:4823
+#: title/pc5_ui.c:4799
 msgid "Nothing was copied"
 msgstr "何もコピーされませんでした"
 
-#: title/pc5_ui.c:4869
+#: title/pc5_ui.c:4845
 msgid "Nothing was pasted"
 msgstr "何も貼り付けられませんでした"
 
-#: title/pc5_ui.c:4869
+#: title/pc5_ui.c:4845
 msgid "Those items are here already, and were left as they were."
 msgstr "それらの項目はすでにここにあるため、そのままにしました。"
 
-#: title/pc5_ui.c:4872
+#: title/pc5_ui.c:4848
 msgid "Stopped"
 msgstr "中止しました"
 
-#: title/pc5_ui.c:4873
+#: title/pc5_ui.c:4849
 msgid "What was deleted so far is gone; the rest is still here."
 msgstr "それまでに削除したものは消えました。残りはまだここにあります。"
 
-#: title/pc5_ui.c:4874
+#: title/pc5_ui.c:4850
 msgid ""
 "What was moved so far is here. Nothing was deleted from where it came from."
 msgstr "それまでに移動したものはここにあります。移動元からは何も削除していません。"
 
-#: title/pc5_ui.c:4875
+#: title/pc5_ui.c:4851
 msgid ""
 "What was copied so far is here; the file being copied when it stopped was "
 "deleted."
 msgstr "それまでにコピーしたものはここにあります。中止したときにコピー中だったファイルは削除しました。"
 
-#: title/pc5_ui.c:4878
+#: title/pc5_ui.c:4854
 msgid "Not everything was deleted"
 msgstr "一部を削除できませんでした"
 
-#: title/pc5_ui.c:4878
+#: title/pc5_ui.c:4854
 msgid "Not everything was moved"
 msgstr "一部を移動できませんでした"
 
-#: title/pc5_ui.c:4878
+#: title/pc5_ui.c:4854
 msgid "Not everything was copied"
 msgstr "一部をコピーできませんでした"
 
-#: title/pc5_ui.c:4890 title/pc5_ui.c:4894
+#: title/pc5_ui.c:4866 title/pc5_ui.c:4870
 msgid "That name can't be used"
 msgstr "その名前は使えません"
 
-#: title/pc5_ui.c:4894
+#: title/pc5_ui.c:4870
 msgid "The path would be too long."
 msgstr "パスが長くなりすぎます。"
 
-#: title/pc5_ui.c:4903 title/pc5_ui.c:4916
+#: title/pc5_ui.c:4879 title/pc5_ui.c:4892
 #, c-format
 msgid "This folder has %.200s already."
 msgstr "このフォルダーにはすでに%.200sがあります。"
 
-#: title/pc5_ui.c:4904 title/pc5_ui.c:4917
+#: title/pc5_ui.c:4880 title/pc5_ui.c:4893
 msgid "That name is taken"
 msgstr "その名前はすでに使われています"
 
-#: title/pc5_ui.c:4908 title/pc5_ui.c:4921
+#: title/pc5_ui.c:4884 title/pc5_ui.c:4897
 #, c-format
 msgid "%s."
 msgstr "%s。"
 
-#: title/pc5_ui.c:4910
+#: title/pc5_ui.c:4886
 msgid "PC5 can't rename it"
 msgstr "名前を変更できません"
 
-#: title/pc5_ui.c:4923
+#: title/pc5_ui.c:4899
 msgid "PC5 can't make the folder"
 msgstr "フォルダーを作成できません"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4957 title/pc5_ui.c:9460
+#: title/pc5_ui.c:4933 title/pc5_ui.c:9427
 msgid "Rename"
 msgstr "名前を変更"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4957 title/pc5_ui.c:4959 title/pc5_ui.c:9461
+#: title/pc5_ui.c:4933 title/pc5_ui.c:4935 title/pc5_ui.c:9428
 msgid "New folder"
 msgstr "新しいフォルダー"
 
-#: title/pc5_ui.c:4962 title/pc5_ui.c:5063 title/pc5_ui.c:5749
-#: title/pc5_ui.c:6380 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4938 title/pc5_ui.c:5039 title/pc5_ui.c:5716
+#: title/pc5_ui.c:6347 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The keyboard didn't open"
 msgstr "キーボードが開きませんでした"
 
-#: title/pc5_ui.c:4962 title/pc5_ui.c:5063 title/pc5_ui.c:5749
-#: title/pc5_ui.c:6380 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4938 title/pc5_ui.c:5039 title/pc5_ui.c:5716
+#: title/pc5_ui.c:6347 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The console's on-screen keyboard can't be used just now."
 msgstr "現在、本体のオンスクリーンキーボードは使えません。"
 
-#: title/pc5_ui.c:5002
+#: title/pc5_ui.c:4978
 msgid "PC5 can't open it as text"
 msgstr "PC5ではテキストとして開けません"
 
-#: title/pc5_ui.c:5032
+#: title/pc5_ui.c:5008
 msgid "PC5 couldn't save it"
 msgstr "PC5で保存できませんでした"
 
-#: title/pc5_ui.c:5049
+#: title/pc5_ui.c:5025
 msgid "This line is too long to change here"
 msgstr "この行は長すぎてここでは変更できません"
 
-#: title/pc5_ui.c:5050
+#: title/pc5_ui.c:5026
 msgid ""
 "The console's keyboard holds about 1000 characters. Change it from PC5's "
 "web page, or a computer over FTP."
 msgstr "本体のキーボードに入るのは約1000文字です。PC5のWebページか、FTPでつないだパソコンから変更してください。"
 
-#: title/pc5_ui.c:5055 title/pc5_ui.c:9567
+#: title/pc5_ui.c:5031 title/pc5_ui.c:9534
 #, c-format
 msgid "Line %d"
 msgstr "%d行目"
 
-#: title/pc5_ui.c:5057
+#: title/pc5_ui.c:5033
 msgid "New line"
 msgstr "新しい行"
 
-#: title/pc5_ui.c:5171
+#: title/pc5_ui.c:5147
 msgid "Choose a writable folder"
 msgstr "書き込めるフォルダーを選ぶ"
 
-#: title/pc5_ui.c:5171
+#: title/pc5_ui.c:5147
 msgid ""
 "Open a folder on internal storage or a USB drive, then choose Save here."
 msgstr "本体ストレージかUSBドライブのフォルダーを開き、「ここに保存」を選んでください。"
 
-#: title/pc5_ui.c:5181
+#: title/pc5_ui.c:5157
 msgid "Backup wasn't saved"
 msgstr "バックアップを保存できませんでした"
 
-#: title/pc5_ui.c:5181
+#: title/pc5_ui.c:5157
 msgid ""
 "Choose another folder. The backup name is unavailable or its path is too "
 "long."
 msgstr "別のフォルダーを選んでください。バックアップ名が使えないか、パスが長すぎます。"
 
-#: title/pc5_ui.c:5363
+#: title/pc5_ui.c:5339
 #, c-format
 msgid "%s didn't start"
 msgstr "%sが起動しませんでした"
 
-#: title/pc5_ui.c:5365
+#: title/pc5_ui.c:5341
 msgid "The console refused to start it. Try again, or restart PC5."
 msgstr "本体が起動を拒否しました。もう一度試すか、PC5を再起動してください。"
 
-#: title/pc5_ui.c:5499
+#: title/pc5_ui.c:5475
 msgid "This tile's game can't start"
 msgstr "このタイルのゲームを起動できません"
 
-#: title/pc5_ui.c:5576
+#: title/pc5_ui.c:5543
 msgid "PC5 couldn't restart"
 msgstr "PC5を再起動できませんでした"
 
-#: title/pc5_ui.c:5577
+#: title/pc5_ui.c:5544
 msgid ""
 "The new version is installed. Close PC5 from the PS button and open it "
 "again."
 msgstr "新しいバージョンをインストールしました。PSボタンからPC5を閉じて、もう一度開いてください。"
 
-#: title/pc5_ui.c:5587
+#: title/pc5_ui.c:5554
 msgid "The update was stopped"
 msgstr "アップデートを中止しました"
 
-#: title/pc5_ui.c:5587
+#: title/pc5_ui.c:5554
 msgid "PC5 is as it was, and what was downloaded is deleted."
 msgstr "PC5は元のままで、ダウンロードしたものは削除しました。"
 
-#: title/pc5_ui.c:5590
+#: title/pc5_ui.c:5557
 msgid "PC5's update isn't finished"
 msgstr "PC5のアップデートが完了していません"
 
-#: title/pc5_ui.c:5590
+#: title/pc5_ui.c:5557
 msgid "PC5 wasn't updated"
 msgstr "PC5はアップデートされませんでした"
 
-#: title/pc5_ui.c:5676 title/pc5_ui.c:6883 title/pc5_ui.c:6900
-#: title/pc5_ui.c:6980
+#: title/pc5_ui.c:5643 title/pc5_ui.c:6850 title/pc5_ui.c:6867
+#: title/pc5_ui.c:6947
 #, c-format
 msgid "%s can't start"
 msgstr "%sを起動できません"
 
-#: title/pc5_ui.c:5677
+#: title/pc5_ui.c:5644
 #, c-format
 msgid ""
 "%s You can uninstall it from its menu (Triangle) and install it again."
 msgstr "%s ゲームのメニュー（△ボタン）からアンインストールして、もう一度インストールできます。"
 
-#: title/pc5_ui.c:5678 title/pc5_ui.c:6288
+#: title/pc5_ui.c:5645 title/pc5_ui.c:6255
 msgid "Something it needs is missing."
 msgstr "必要なものが欠けています。"
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5744
+#: title/pc5_ui.c:5711
 msgid "Username (empty: any)"
 msgstr "ユーザー名（空欄：任意）"
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5744
+#: title/pc5_ui.c:5711
 msgid "Password (empty: none)"
 msgstr "パスワード（空欄：なし）"
 
-#: title/pc5_ui.c:5854
+#: title/pc5_ui.c:5821
 msgid "Appearance wasn't changed"
 msgstr "外観は変更されませんでした"
 
-#: title/pc5_ui.c:5854
+#: title/pc5_ui.c:5821
 msgid "Appearance backup complete"
 msgstr "外観のバックアップが完了しました"
 
-#: title/pc5_ui.c:5855
+#: title/pc5_ui.c:5822
 msgid "The saved appearance was restored. Game files and saves were kept."
 msgstr "保存した外観を復元しました。ゲームのファイルとセーブデータはそのままです。"
 
-#: title/pc5_ui.c:5915
+#: title/pc5_ui.c:5882
 msgid "Zips are unpacked one at a time"
 msgstr ""
 
-#: title/pc5_ui.c:5916
+#: title/pc5_ui.c:5883
 msgid "Choose it on its own: PC5 unpacks the zip, then installs the game."
 msgstr ""
 
-#: title/pc5_ui.c:5918
+#: title/pc5_ui.c:5885
 msgid "Installers are unpacked one at a time"
 msgstr ""
 
-#: title/pc5_ui.c:5919
+#: title/pc5_ui.c:5886
 msgid ""
 "Choose it on its own: PC5 unpacks the installer, then installs the game."
 msgstr ""
 
-#: title/pc5_ui.c:5932 title/pc5_ui.c:6063
+#: title/pc5_ui.c:5899 title/pc5_ui.c:6030
 msgid "PC5 couldn't make room to read the folders."
 msgstr "フォルダーを読み込むためのメモリーを確保できませんでした。"
 
-#: title/pc5_ui.c:5944
+#: title/pc5_ui.c:5911
 msgid "PC5 can't read that folder"
 msgstr "そのフォルダーを読み込めません"
 
-#: title/pc5_ui.c:5944 title/pc5_ui_unpack.h:190
+#: title/pc5_ui.c:5911 title/pc5_ui_unpack.h:190
 msgid "Check that the USB drive is still plugged in."
 msgstr "USBドライブがつながったままか確認してください。"
 
-#: title/pc5_ui.c:5995
+#: title/pc5_ui.c:5962
 msgid "Nothing to install"
 msgstr "インストールするものがありません"
 
-#: title/pc5_ui.c:5995
+#: title/pc5_ui.c:5962
 msgid "None of these folders has a game PC5 can install."
 msgstr "これらのフォルダーには、PC5でインストールできるゲームがありません。"
 
-#: title/pc5_ui.c:6000
+#: title/pc5_ui.c:5967
 #, c-format
 msgid ""
 "Together they need %s and the console has %s free. Go back and untick some."
 msgstr "合計で%s必要ですが、本体の空きは%sです。戻って、いくつかのチェックを外してください。"
 
-#: title/pc5_ui.c:6002
+#: title/pc5_ui.c:5969
 msgid "Not enough space for all of them"
 msgstr "すべてをインストールする空き容量がありません"
 
-#: title/pc5_ui.c:6036
+#: title/pc5_ui.c:6003
 msgid "This folder can't be installed"
 msgstr "このフォルダーはインストールできません"
 
-#: title/pc5_ui.c:6091
+#: title/pc5_ui.c:6058
 #, c-format
 msgid "The update needs %s and the console has %s free."
 msgstr "アップデートには%s必要ですが、本体の空きは%sです。"
 
-#: title/pc5_ui.c:6124
+#: title/pc5_ui.c:6091
 #, c-format
 msgid "%s's program wasn't changed"
 msgstr "%sのプログラムは変更されませんでした"
 
-#: title/pc5_ui.c:6128
+#: title/pc5_ui.c:6095
 #, c-format
 msgid "%s starts %s now"
 msgstr "%sは今後%sを起動します"
 
-#: title/pc5_ui.c:6129
+#: title/pc5_ui.c:6096
 #, c-format
 msgid "It runs as %d-bit %s."
 msgstr "%dビットの%sで動作します。"
 
-#: title/pc5_ui.c:6148 title/pc5_ui.c:6288
+#: title/pc5_ui.c:6115 title/pc5_ui.c:6255
 msgid "This game can't start"
 msgstr "このゲームは起動できません"
 
-#: title/pc5_ui.c:6312
+#: title/pc5_ui.c:6279
 msgid "Media settings need a game with its own PC5 folder."
 msgstr "メディア設定には、専用のPC5フォルダーがあるゲームが必要です。"
 
-#: title/pc5_ui.c:6322
+#: title/pc5_ui.c:6289
 msgid "PC5 didn't install it, so its program can't be changed here."
 msgstr "PC5でインストールしていないため、ここではプログラムを変更できません。"
 
-#: title/pc5_ui.c:6374
+#: title/pc5_ui.c:6341
 msgid "Search for covers by name"
 msgstr "名前でカバーを検索"
 
-#: title/pc5_ui.c:6375
+#: title/pc5_ui.c:6342
 msgid "Search for tile pictures by name"
 msgstr "名前でタイル画像を検索"
 
-#: title/pc5_ui.c:6376
+#: title/pc5_ui.c:6343
 msgid "Search for backgrounds by name"
 msgstr "名前で背景を検索"
 
-#: title/pc5_ui.c:6434
+#: title/pc5_ui.c:6401
 msgid "Your mapping wasn't saved"
 msgstr "自分の割り当ては保存されませんでした"
 
-#: title/pc5_ui.c:6434
+#: title/pc5_ui.c:6401
 msgid "PC5 couldn't write it to the console's storage."
 msgstr "本体ストレージに書き込めませんでした。"
 
-#: title/pc5_ui.c:6437
+#: title/pc5_ui.c:6404
 msgid "Saved as your mapping"
 msgstr "自分の割り当てとして保存しました"
 
-#: title/pc5_ui.c:6438
+#: title/pc5_ui.c:6405
 msgid ""
 "Games set up from now on start with it, and Use my mapping puts it on any "
 "game."
 msgstr "これから設定するゲームはこの割り当てで始まります。「自分の割り当てを使う」で、どのゲームにも適用できます。"
 
-#: title/pc5_ui.c:6509
+#: title/pc5_ui.c:6476
 msgid "PC5 can't read the game's folder"
 msgstr "ゲームのフォルダーを読み込めません"
 
-#: title/pc5_ui.c:6514
+#: title/pc5_ui.c:6481
 msgid "This game has one program"
 msgstr "このゲームのプログラムは1つだけです"
 
-#: title/pc5_ui.c:6514
+#: title/pc5_ui.c:6481
 msgid "There is no other program in its folder to start."
 msgstr "フォルダーに起動できるほかのプログラムがありません。"
 
-#: title/pc5_ui.c:6608
+#: title/pc5_ui.c:6575
 #, c-format
 msgid "%s wasn't uninstalled"
 msgstr "%sはアンインストールされませんでした"
 
-#: title/pc5_ui.c:6663
+#: title/pc5_ui.c:6630
 #, fuzzy
 msgid "Not everything was cleaned up"
 msgstr "一部を削除できませんでした"
 
-#: title/pc5_ui.c:6663
+#: title/pc5_ui.c:6630
 msgid "Cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:6664
+#: title/pc5_ui.c:6631
 #, c-format
 msgid ""
 "About %s is free now. Some files couldn't be deleted: try again later."
 msgstr ""
 
-#: title/pc5_ui.c:6665
+#: title/pc5_ui.c:6632
 #, c-format
 msgid ""
 "About %s is free now. Your games, their saves and settings are as they "
@@ -3164,42 +3146,42 @@ msgstr ""
 
 #. added after the sentence before it, hence the space at its start.
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:6675
+#: title/pc5_ui.c:6642
 msgid ""
 " Its home screen tile's folder was deleted: if the tile is still on the "
 "home screen, delete it there."
 msgstr " ホーム画面のタイルのフォルダーを削除しました。ホーム画面にまだタイルがある場合は、そこで削除してください。"
 
-#: title/pc5_ui.c:6678
+#: title/pc5_ui.c:6645
 #, c-format
 msgid "The saves of %s weren't fully deleted"
 msgstr "%sのセーブデータを完全には削除できませんでした"
 
-#: title/pc5_ui.c:6678
+#: title/pc5_ui.c:6645
 #, c-format
 msgid "The saves of %s are deleted"
 msgstr "%sのセーブデータを削除しました"
 
-#: title/pc5_ui.c:6680
+#: title/pc5_ui.c:6647
 #, c-format
 msgid "%s PC5 finishes deleting them the next time it starts."
 msgstr "%s 次回PC5を起動したときに、削除を完了します。"
 
-#: title/pc5_ui.c:6681
+#: title/pc5_ui.c:6648
 msgid "Its saves and settings, kept when it was uninstalled, are gone."
 msgstr "アンインストール時に残しておいたセーブデータと設定は削除されました。"
 
-#: title/pc5_ui.c:6683
+#: title/pc5_ui.c:6650
 #, c-format
 msgid "%s wasn't fully uninstalled"
 msgstr "%sを完全にはアンインストールできませんでした"
 
-#: title/pc5_ui.c:6683
+#: title/pc5_ui.c:6650
 #, c-format
 msgid "%s is uninstalled"
 msgstr "%sをアンインストールしました"
 
-#: title/pc5_ui.c:6686
+#: title/pc5_ui.c:6653
 #, c-format
 msgid ""
 "Its saves and settings are kept: installing it again puts them back. "
@@ -3208,102 +3190,102 @@ msgstr ""
 "セーブデータと設定は残してあります。もう一度インストールすると元に戻ります。削除するには「設定 › ゲームのメンテナンス › "
 "ゲームをアンインストール」を使います。%s"
 
-#: title/pc5_ui.c:6688
+#: title/pc5_ui.c:6655
 #, c-format
 msgid "The game, its saves and its settings were deleted.%s"
 msgstr "ゲーム、セーブデータ、設定を削除しました。%s"
 
-#: title/pc5_ui.c:6729
+#: title/pc5_ui.c:6696
 msgid ""
 "Choose a readable MP3 or 16-bit PCM WAV file. Protected or damaged files "
 "may not work."
 msgstr "読み込めるMP3または16ビットPCMのWAVファイルを選んでください。保護されたファイルや破損したファイルは使えないことがあります。"
 
-#: title/pc5_ui.c:6731
+#: title/pc5_ui.c:6698
 msgid "The prepared music exceeds the 2 GB limit. Choose a shorter track."
 msgstr "変換した音楽が2 GBの上限を超えています。もっと短い曲を選んでください。"
 
-#: title/pc5_ui.c:6732
+#: title/pc5_ui.c:6699
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous music was kept."
 msgstr "空き容量を確認し、取り込みが終わるまで元のドライブをつないだままにしてください。前の音楽はそのまま残っています。"
 
-#: title/pc5_ui.c:6737 title/pc5_ui_enhancements_input.h:21
+#: title/pc5_ui.c:6704 title/pc5_ui_enhancements_input.h:21
 msgid "PC5 couldn't save the music selection. Try again."
 msgstr "PC5で音楽の選択を保存できませんでした。もう一度試してください。"
 
-#: title/pc5_ui.c:6757
+#: title/pc5_ui.c:6724
 msgid ""
 "Choose an H.264 video up to 1920x1080, 60 fps and 1 GB. MP4 is "
 "recommended. Audio is ignored."
 msgstr "1920x1080、60 fps、1 GB以下のH.264動画を選んでください。MP4がおすすめです。音声は使われません。"
 
-#: title/pc5_ui.c:6758
+#: title/pc5_ui.c:6725
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous video was kept."
 msgstr "空き容量を確認し、取り込みが終わるまで元のドライブをつないだままにしてください。前の動画はそのまま残っています。"
 
-#: title/pc5_ui.c:6764
+#: title/pc5_ui.c:6731
 msgid "PC5 couldn't save the video selection. Try again."
 msgstr "PC5で動画の選択を保存できませんでした。もう一度試してください。"
 
-#: title/pc5_ui.c:6956
+#: title/pc5_ui.c:6923
 #, c-format
 msgid "%s needs Steam"
 msgstr "%sにはSteamが必要です"
 
-#: title/pc5_ui.c:7591 title/pc5_ui.c:7601
+#: title/pc5_ui.c:7558 title/pc5_ui.c:7568
 msgid "Play Game"
 msgstr "ゲームをプレイ"
 
 #. a chip under the game's name: 64-bit or 32-bit. Keep it short.
-#: title/pc5_ui.c:7612
+#: title/pc5_ui.c:7579
 #, c-format
 msgid "%d-bit"
 msgstr "%dビット"
 
-#: title/pc5_ui.c:7616
+#: title/pc5_ui.c:7583
 msgid "Frame gen"
 msgstr "フレーム生成"
 
-#: title/pc5_ui.c:7617
+#: title/pc5_ui.c:7584
 #, c-format
 msgid "Controller: %s"
 msgstr "コントローラー：%s"
 
-#: title/pc5_ui.c:7706
+#: title/pc5_ui.c:7673
 msgid "No games yet."
 msgstr "まだゲームがありません。"
 
-#: title/pc5_ui.c:7706
+#: title/pc5_ui.c:7673
 msgid "Nothing played yet: games show here once you play them."
 msgstr "まだプレイしたゲームはありません。プレイするとここに表示されます。"
 
-#: title/pc5_ui.c:7707
+#: title/pc5_ui.c:7674
 msgid "No favourites yet: press Square on a game to add it."
 msgstr "まだお気に入りはありません。ゲームで□ボタンを押すと追加できます。"
 
-#: title/pc5_ui.c:7708
+#: title/pc5_ui.c:7675
 msgid "No game is played from a USB drive."
 msgstr "USBドライブからプレイしているゲームはありません。"
 
-#: title/pc5_ui.c:7708
+#: title/pc5_ui.c:7675
 msgid "Every game can start."
 msgstr "すべてのゲームを起動できます。"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7732 title/pc5_ui.c:7777 title/pc5_ui.c:7853
-#: title/pc5_ui.c:8340 title/pc5_ui.c:8371 title/pc5_ui.c:8472
-#: title/pc5_ui.c:8501 title/pc5_ui.c:8558 title/pc5_ui.c:8605
-#: title/pc5_ui.c:8845 title/pc5_ui.c:8854 title/pc5_ui.c:8871
-#: title/pc5_ui.c:9101 title/pc5_ui.c:9117 title/pc5_ui.c:9358
-#: title/pc5_ui.c:9417 title/pc5_ui.c:9419 title/pc5_ui.c:9420
-#: title/pc5_ui.c:9436 title/pc5_ui.c:9501 title/pc5_ui.c:9533
-#: title/pc5_ui.c:9535 title/pc5_ui.c:9578 title/pc5_ui.c:9791
-#: title/pc5_ui.c:9910 title/pc5_ui.c:9921 title/pc5_ui.c:9948
-#: title/pc5_ui.c:9954 title/pc5_ui_enhancements_draw.h:120
+#: title/pc5_ui.c:7699 title/pc5_ui.c:7744 title/pc5_ui.c:7820
+#: title/pc5_ui.c:8307 title/pc5_ui.c:8338 title/pc5_ui.c:8439
+#: title/pc5_ui.c:8468 title/pc5_ui.c:8525 title/pc5_ui.c:8572
+#: title/pc5_ui.c:8812 title/pc5_ui.c:8821 title/pc5_ui.c:8838
+#: title/pc5_ui.c:9068 title/pc5_ui.c:9084 title/pc5_ui.c:9325
+#: title/pc5_ui.c:9384 title/pc5_ui.c:9386 title/pc5_ui.c:9387
+#: title/pc5_ui.c:9403 title/pc5_ui.c:9468 title/pc5_ui.c:9500
+#: title/pc5_ui.c:9502 title/pc5_ui.c:9545 title/pc5_ui.c:9751
+#: title/pc5_ui.c:9870 title/pc5_ui.c:9881 title/pc5_ui.c:9908
+#: title/pc5_ui.c:9914 title/pc5_ui_enhancements_draw.h:120
 #: title/pc5_ui_enhancements_draw.h:132 title/pc5_ui_enhancements_draw.h:158
 #: title/pc5_ui_gog.h:415 title/pc5_ui_gog.h:425 title/pc5_ui_gog.h:494
 #: title/pc5_ui_gog.h:557 title/pc5_ui_steam.h:411 title/pc5_ui_steam.h:421
@@ -3313,708 +3295,708 @@ msgstr "戻る"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7732 title/pc5_ui.c:7756 title/pc5_ui.c:7762
-#: title/pc5_ui.c:7867 title/pc5_ui.c:9921
+#: title/pc5_ui.c:7699 title/pc5_ui.c:7723 title/pc5_ui.c:7729
+#: title/pc5_ui.c:7834 title/pc5_ui.c:9881
 msgid "Play"
 msgstr "プレイ"
 
-#: title/pc5_ui.c:7742 title/pc5_ui_steam.h:429
+#: title/pc5_ui.c:7709 title/pc5_ui_steam.h:429
 msgid "No games yet"
 msgstr "まだゲームがありません"
 
-#: title/pc5_ui.c:7744
+#: title/pc5_ui.c:7711
 msgid ""
 "Put a game's folder in PC5/INSTALL on a USB drive, then open Install › "
 "Install games from USB."
 msgstr ""
 "USBドライブのPC5/INSTALLにゲームのフォルダーを入れて、「インストール › USBからゲームをインストール」を開いてください。"
 
-#: title/pc5_ui.c:7747
+#: title/pc5_ui.c:7714
 msgid ""
 "Or send it from a phone or PC: Settings › Network › Web page or FTP server."
 msgstr "または、スマートフォンやPCから送ってください：「設定 › ネットワーク › Webページ」または「FTPサーバー」。"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7748
+#: title/pc5_ui.c:7715
 msgid "Tabs"
 msgstr "タブ"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7756 title/pc5_ui_enhancements_draw.h:56
+#: title/pc5_ui.c:7723 title/pc5_ui_enhancements_draw.h:56
 #: title/pc5_ui_enhancements_draw.h:101
 msgid "Filter"
 msgstr "フィルター"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7756 title/pc5_ui.c:7762
+#: title/pc5_ui.c:7723 title/pc5_ui.c:7729
 msgid "Game options"
 msgstr "ゲームオプション"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7756 title/pc5_ui.c:7762
+#: title/pc5_ui.c:7723 title/pc5_ui.c:7729
 msgid "Favourite"
 msgstr "お気に入り"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7853 title/pc5_ui.c:8371 title/pc5_ui.c:8471
-#: title/pc5_ui.c:9534
+#: title/pc5_ui.c:7820 title/pc5_ui.c:8338 title/pc5_ui.c:8438
+#: title/pc5_ui.c:9501
 msgid "Change"
 msgstr "変更"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7853 title/pc5_ui.c:8371 title/pc5_ui.c:8501
-#: title/pc5_ui.c:8558 title/pc5_ui.c:8854 title/pc5_ui.c:9420
-#: title/pc5_ui.c:9501 title/pc5_ui.c:9578 title/pc5_ui.c:9910
+#: title/pc5_ui.c:7820 title/pc5_ui.c:8338 title/pc5_ui.c:8468
+#: title/pc5_ui.c:8525 title/pc5_ui.c:8821 title/pc5_ui.c:9387
+#: title/pc5_ui.c:9468 title/pc5_ui.c:9545 title/pc5_ui.c:9870
 #: title/pc5_ui_gog.h:421 title/pc5_ui_gog.h:557 title/pc5_ui_steam.h:417
 #: title/pc5_ui_steam.h:576
 msgid "Choose"
 msgstr "選択"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7853
+#: title/pc5_ui.c:7820
 msgid "QR code"
 msgstr "QRコード"
 
-#: title/pc5_ui.c:7868
+#: title/pc5_ui.c:7835
 msgid "To leave it, hold the touchpad and OPTIONS for 2 s"
 msgstr "終了するには、タッチパッドとOPTIONSを2秒間押し続けます"
 
-#: title/pc5_ui.c:7873
+#: title/pc5_ui.c:7840
 msgid "The game sees a DualSense, as one plugged into a PC"
 msgstr "PCにつないだときと同じように、ゲームからはDualSenseに見えます"
 
-#: title/pc5_ui.c:7874
+#: title/pc5_ui.c:7841
 msgid "The game sees an Xbox controller, and a mod can use the DualSense"
 msgstr ""
 
-#: title/pc5_ui.c:7875
+#: title/pc5_ui.c:7842
 msgid "The buttons press keys, the sticks move the mouse"
 msgstr "ボタンでキーを押し、スティックでマウスを動かします"
 
-#: title/pc5_ui.c:7876
+#: title/pc5_ui.c:7843
 msgid "Games with controller support see an Xbox controller"
 msgstr "コントローラーに対応したゲームからはXboxコントローラーに見えます"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7880 title/pc5_ui.c:8392
+#: title/pc5_ui.c:7847 title/pc5_ui.c:8359
 msgid "Button mapping"
 msgstr "ボタン割り当て"
 
-#: title/pc5_ui.c:7881
+#: title/pc5_ui.c:7848
 msgid "The key or mouse button each one sends"
 msgstr "各ボタンが送るキーやマウスボタン"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7885
+#: title/pc5_ui.c:7852
 msgid "Create button"
 msgstr ""
 
-#: title/pc5_ui.c:7886
+#: title/pc5_ui.c:7853
 msgid "Kept from the game: safe for the PS5's screenshots"
 msgstr ""
 
-#: title/pc5_ui.c:7887
+#: title/pc5_ui.c:7854
 msgid "The game sees it, as a DualSense's Create"
 msgstr ""
 
-#: title/pc5_ui.c:7888
+#: title/pc5_ui.c:7855
 msgid "The game sees it as Back (Select)"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7889
+#: title/pc5_ui.c:7856
 msgid "Not sent"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7889
+#: title/pc5_ui.c:7856
 msgid "Sent"
 msgstr ""
 
-#: title/pc5_ui.c:7893
+#: title/pc5_ui.c:7860
 msgid "Hides when not moved or clicked for 5 s"
 msgstr "5秒間動かさずクリックもしないと隠れます"
 
-#: title/pc5_ui.c:7893
+#: title/pc5_ui.c:7860
 msgid "Stays as the game shows it"
 msgstr "ゲームの表示のまま"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7894
+#: title/pc5_ui.c:7861
 msgid "Auto-hide"
 msgstr "自動で隠す"
 
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7865
 msgid "Frames, resolution, aspect ratio, memory and CPU"
 msgstr "フレーム、解像度、アスペクト比、メモリー、CPU"
 
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7865
 msgid "Frame generation, resolution, aspect ratio and CPU"
 msgstr "フレーム生成、解像度、アスペクト比、CPU"
 
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7865
 msgid "Frame generation, aspect ratio, memory and CPU"
 msgstr "フレーム生成、アスペクト比、メモリー、CPU"
 
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7865
 msgid "Frame generation, aspect ratio and CPU"
 msgstr "フレーム生成、アスペクト比、CPU"
 
-#: title/pc5_ui.c:7903
+#: title/pc5_ui.c:7870
 msgid "Its cover, its background and a home screen tile"
 msgstr "カバー、背景、ホーム画面のタイル"
 
-#: title/pc5_ui.c:7908
+#: title/pc5_ui.c:7875
 msgid "Its program, updating it and uninstalling it"
 msgstr "プログラム、アップデート、アンインストール"
 
-#: title/pc5_ui.c:7908
+#: title/pc5_ui.c:7875
 msgid "Its program and uninstalling it"
 msgstr "プログラム、アンインストール"
 
-#: title/pc5_ui.c:7915
+#: title/pc5_ui.c:7882
 msgid ""
 "The usual way for older games like this; change it only if the picture is "
 "wrong"
 msgstr "このような古いゲームでの標準の方法です。画面がおかしいときだけ変更してください"
 
-#: title/pc5_ui.c:7916
+#: title/pc5_ui.c:7883
 msgid ""
 "Best for most games; change it only if the picture is wrong or it won't "
 "start"
 msgstr "ほとんどのゲームに最適です。画面がおかしいときや起動しないときだけ変更してください"
 
-#: title/pc5_ui.c:7917
+#: title/pc5_ui.c:7884
 msgid "Without OpenGL; set it back to Auto if it doesn't help"
 msgstr ""
 
-#: title/pc5_ui.c:7918
+#: title/pc5_ui.c:7885
 msgid "A slower way to draw it; set it back to Auto if it doesn't help"
 msgstr "より遅い描画方法です。改善しなければ「自動」に戻してください"
 
-#: title/pc5_ui.c:7919
+#: title/pc5_ui.c:7886
 msgid "Drawn in 2D only; set it back to Auto if it doesn't help"
 msgstr "2Dのみで描画します。改善しなければ「自動」に戻してください"
 
-#: title/pc5_ui.c:7920
+#: title/pc5_ui.c:7887
 msgid "Another way to draw it; set it back to Auto if it doesn't help"
 msgstr "別の描画方法です。改善しなければ「自動」に戻してください"
 
-#: title/pc5_ui.c:7921
+#: title/pc5_ui.c:7888
 msgid ""
 "The slowest way, but it starts the most games; Auto if it doesn't help"
 msgstr "最も遅い方法ですが、最も多くのゲームが起動します。改善しなければ「自動」に"
 
-#: title/pc5_ui.c:7932
+#: title/pc5_ui.c:7899
 msgid ""
 "Held at 40 fps, two frames made between each two: for a game that can't "
 "hold 60"
 msgstr "40fpsに固定し、2フレームごとに間へ2フレームを生成：60を保てないゲーム向け"
 
-#: title/pc5_ui.c:7935
+#: title/pc5_ui.c:7902
 msgid ""
 "Held at 60 fps, a frame made between each two: smoother on a 120 Hz TV"
 msgstr "60fpsに固定し、2フレームごとに間へ1フレームを生成：120Hzテレビでより滑らかに"
 
-#: title/pc5_ui.c:7936
+#: title/pc5_ui.c:7903
 msgid "Held at 30 fps and shown at 60: smoother where it runs below 60"
 msgstr "30 fpsに固定して60で表示します。60を下回るゲームが滑らかになります"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7937
+#: title/pc5_ui.c:7904
 msgid "60 → 120 fps"
 msgstr "60 → 120 fps"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7937
+#: title/pc5_ui.c:7904
 msgid "30 → 60 fps"
 msgstr "30 → 60 fps"
 
-#: title/pc5_ui.c:7939
+#: title/pc5_ui.c:7906
 msgid "Off. Left and right: 60 → 120 or 40 → 120 fps"
 msgstr "オフ。左右で60 → 120または40 → 120 fps"
 
-#: title/pc5_ui.c:7940
+#: title/pc5_ui.c:7907
 msgid ""
 "Off. Left and right: 30 → 60 fps (with 120 Hz output on, 60 → 120 or 40 → "
 "120)"
 msgstr "オフ。左右で30 → 60 fps（120Hz出力がオンなら60 → 120または40 → 120）"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7949
+#: title/pc5_ui.c:7916
 msgid "Frame rate cap"
 msgstr ""
 
-#: title/pc5_ui.c:7951
+#: title/pc5_ui.c:7918
 msgid "Off while Frame generation is on, which sets the rate itself"
 msgstr ""
 
-#: title/pc5_ui.c:7954
+#: title/pc5_ui.c:7921
 msgid ""
 "Shown at most at this rate, evenly: steadier for a game that can't hold "
 "its full speed"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7955
+#: title/pc5_ui.c:7922
 msgid "30 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7955
+#: title/pc5_ui.c:7922
 msgid "40 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7955
+#: title/pc5_ui.c:7922
 msgid "60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7957
+#: title/pc5_ui.c:7924
 msgid "Off: as fast as the game draws. Left and right: 30, 40 or 60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7958
+#: title/pc5_ui.c:7925
 msgid ""
 "Off: as fast as the game draws. Left and right: 30 fps (with 120 Hz output "
 "on, 40 or 60 too)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7964
+#: title/pc5_ui.c:7931
 msgid "Resolution"
 msgstr "解像度"
 
-#: title/pc5_ui.c:7965
+#: title/pc5_ui.c:7932
 msgid "Drawn at 4K, as the console shows it; four times the work of 1080p"
 msgstr "本体の表示どおり4Kで描画します。1080pの4倍の処理が必要です"
 
-#: title/pc5_ui.c:7965
+#: title/pc5_ui.c:7932
 msgid "Drawn at 1440p and shown at 4K; sharper than 1080p, slower"
 msgstr "1440pで描画して4Kで表示します。1080pより鮮明ですが、遅くなります"
 
-#: title/pc5_ui.c:7965
+#: title/pc5_ui.c:7932
 msgid "Drawn at 1080p and shown at 4K by the console"
 msgstr "1080pで描画し、本体が4Kで表示します"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7966
+#: title/pc5_ui.c:7933
 msgid "4K"
 msgstr "4K"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7969
+#: title/pc5_ui.c:7936
 msgid "Aspect ratio"
 msgstr "アスペクト比"
 
-#: title/pc5_ui.c:7970
+#: title/pc5_ui.c:7937
 msgid "Stretched to fill the screen: a 4:3 picture gets wider"
 msgstr "画面いっぱいに引き伸ばします。4:3の画面は横に広がります"
 
-#: title/pc5_ui.c:7970
+#: title/pc5_ui.c:7937
 msgid "The picture's own shape, with bars beside a 4:3 one"
 msgstr "元の比率のまま表示します。4:3の画面では左右に帯が出ます"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7971 title/pc5_ui_enhancements_draw.h:145
+#: title/pc5_ui.c:7938 title/pc5_ui_enhancements_draw.h:145
 msgid "Stretch"
 msgstr "引き伸ばす"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7971
+#: title/pc5_ui.c:7938
 msgid "Keep"
 msgstr "維持"
 
-#: title/pc5_ui.c:7975
+#: title/pc5_ui.c:7942
 msgid ""
 "4 GB even for a game not made for it: room for mods; Auto if it misbehaves"
 msgstr "対応していないゲームでも4 GB。MOD用の余裕ができます。不具合があれば「自動」に"
 
-#: title/pc5_ui.c:7976
+#: title/pc5_ui.c:7943
 msgid "2 GB, or 4 GB for a game made for it, as on Windows"
 msgstr "2 GB、または対応ゲームなら4 GB（Windowsと同じ）"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7984
+#: title/pc5_ui.c:7951
 msgid "Graphics memory"
 msgstr "グラフィックスメモリー"
 
-#: title/pc5_ui.c:7986
+#: title/pc5_ui.c:7953
 msgid "All the console's; Auto if the game says there is too little"
 msgstr "本体のメモリーすべて。ゲームが不足と表示するときは「自動」に"
 
-#: title/pc5_ui.c:7987
+#: title/pc5_ui.c:7954
 msgid "All 8 GB: the game may take memory the rest of it needs"
 msgstr "8 GBすべて。ほかの部分に必要なメモリーまでゲームが使ってしまうことがあります"
 
-#: title/pc5_ui.c:7989
+#: title/pc5_ui.c:7956
 msgid "2 GB at most, so older games don't get confused"
 msgstr "最大2 GB。古いゲームが混乱しないようにします"
 
-#: title/pc5_ui.c:7990
+#: title/pc5_ui.c:7957
 msgid ""
 "4 GB, so the game leaves room for the rest: the console's memory is shared"
 msgstr "4 GB。本体のメモリーは共有なので、ほかの部分のための余裕を残します"
 
-#: title/pc5_ui.c:7992
+#: title/pc5_ui.c:7959
 msgid ""
 "Less for textures, more for the game: for one that runs out of memory"
 msgstr "テクスチャを減らしゲームに回す：メモリ不足になるゲーム向け"
 
-#: title/pc5_ui.c:7994
+#: title/pc5_ui.c:7961
 msgid "More for a game that says there is too little; Auto if it misbehaves"
 msgstr "少なすぎると言うゲーム向け。不具合なら自動に"
 
-#: title/pc5_ui.c:7995
+#: title/pc5_ui.c:7962
 msgid ""
 "More for the game's textures, less for the rest; Auto if it runs out of "
 "memory"
 msgstr "ゲームのテクスチャ用を増やし、残りを減らします。メモリが足りなくなったら自動に"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7996
+#: title/pc5_ui.c:7963
 msgid "Maximum"
 msgstr "最大"
 
-#: title/pc5_ui.c:7998
+#: title/pc5_ui.c:7965
 #, c-format
 msgid "%s (%s)"
 msgstr "%s (%s)"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7998 title/pc5_ui.c:8001
+#: title/pc5_ui.c:7965 title/pc5_ui.c:7968
 msgid "2 GB"
 msgstr "2 GB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8001
+#: title/pc5_ui.c:7968
 msgid "512 MB"
 msgstr "512 MB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8001
+#: title/pc5_ui.c:7968
 msgid "1 GB"
 msgstr "1 GB"
 
-#: title/pc5_ui.c:8002
+#: title/pc5_ui.c:7969
 msgid "3 GB"
 msgstr "3 GB"
 
-#: title/pc5_ui.c:8002
+#: title/pc5_ui.c:7969
 msgid "5 GB"
 msgstr "5 GB"
 
-#: title/pc5_ui.c:8002
+#: title/pc5_ui.c:7969
 msgid "6 GB"
 msgstr "6 GB"
 
-#: title/pc5_ui.c:8007
+#: title/pc5_ui.c:7974
 msgid ""
 "Each sound on its own speaker of a surround system; Stereo if it is silent"
 msgstr "各音をサラウンドの各スピーカーから。音が出なければステレオに"
 
-#: title/pc5_ui.c:8008
+#: title/pc5_ui.c:7975
 msgid ""
 "Two speakers, for a TV or headphones; 5.1 or 7.1 for a surround system"
 msgstr "スピーカー2つ、テレビやヘッドホン向け。サラウンドは5.1か7.1"
 
-#: title/pc5_ui.c:8013
+#: title/pc5_ui.c:7980
 msgid "The game's work takes turns, as on a PC: steadier for some games"
 msgstr "PCと同じようにゲームの処理が交代で動きます：一部のゲームで安定します"
 
-#: title/pc5_ui.c:8013
+#: title/pc5_ui.c:7980
 msgid "Fastest for most games; turn on if it freezes or stutters"
 msgstr "ほとんどのゲームで最速です。フリーズしたりカクついたりするときはオンに"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8017
+#: title/pc5_ui.c:7984
 msgid "CPU cores"
 msgstr ""
 
-#: title/pc5_ui.c:8018
+#: title/pc5_ui.c:7985
 msgid "Limits how many processor cores the game sees; All for most games"
 msgstr ""
 
-#: title/pc5_ui.c:8019
+#: title/pc5_ui.c:7986
 msgid "All of the console's cores; try 4 if a game hangs or won't start"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8023 title/pc5_ui.c:9179
+#: title/pc5_ui.c:7990 title/pc5_ui.c:9146
 msgid "Cover"
 msgstr "カバー"
 
-#: title/pc5_ui.c:8024
+#: title/pc5_ui.c:7991
 msgid "Another of those found, or search by another name"
 msgstr "見つかったほかの画像を選ぶか、別の名前で検索します"
 
-#: title/pc5_ui.c:8029
+#: title/pc5_ui.c:7996
 msgid "Choose a background image or a silent video"
 msgstr "背景画像か無音の動画を選びます"
 
-#: title/pc5_ui.c:8030
+#: title/pc5_ui.c:7997
 msgid "Another of those found, search by another name, or none"
 msgstr "見つかったほかの画像、別の名前での検索、またはなし"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8034 title/pc5_ui.c:9179
+#: title/pc5_ui.c:8001 title/pc5_ui.c:9146
 msgid "Background image"
 msgstr "背景画像"
 
-#: title/pc5_ui.c:8035
+#: title/pc5_ui.c:8002
 msgid ""
 "Choose a still image; it also appears when video playback is unavailable"
 msgstr "静止画を選びます。動画を再生できないときにも表示されます"
 
-#: title/pc5_ui.c:8040
+#: title/pc5_ui.c:8007
 msgid "Choose or remove this game's silent background video"
 msgstr "このゲームの無音の背景動画を選ぶか削除します"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8044
+#: title/pc5_ui.c:8011
 msgid "Choose video file"
 msgstr "動画ファイルを選ぶ"
 
-#: title/pc5_ui.c:8045
+#: title/pc5_ui.c:8012
 msgid ""
 "Import H.264 video to console storage; experimental 1080p/60, without audio"
 msgstr "H.264動画を本体ストレージに取り込みます。1080p/60は試験的、音声なし"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8049
+#: title/pc5_ui.c:8016
 msgid "Remove background video"
 msgstr "背景動画を削除"
 
-#: title/pc5_ui.c:8050
+#: title/pc5_ui.c:8017
 msgid ""
 "Delete the imported video and return to the background image; keep the "
 "source file"
 msgstr "取り込んだ動画を削除して背景画像に戻します。元のファイルは残ります"
 
-#: title/pc5_ui.c:8055
+#: title/pc5_ui.c:8022
 msgid "Choose or remove the music that plays on this game's cover"
 msgstr "このゲームのカバーで流れる音楽を選ぶか削除します"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8059
+#: title/pc5_ui.c:8026
 msgid "Choose music file"
 msgstr "音楽ファイルを選ぶ"
 
-#: title/pc5_ui.c:8060
+#: title/pc5_ui.c:8027
 msgid ""
 "Import MP3 or WAV to console storage: plays on this cover, even without USB"
 msgstr "MP3またはWAVを本体ストレージに取り込みます。USBなしでもこのカバーで流れます"
 
-#: title/pc5_ui.c:8065
+#: title/pc5_ui.c:8032
 msgid ""
 "Its cover, background and loading screen, and its music and video settings"
 msgstr "カバー、背景、ロード画面と音楽・動画の設定"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8069
+#: title/pc5_ui.c:8036
 msgid "Music, video and backup"
 msgstr "音楽、動画、バックアップ"
 
-#: title/pc5_ui.c:8070
+#: title/pc5_ui.c:8037
 msgid ""
 "Music volume and start, video loop, framing, darkness and appearance backup"
 msgstr "音楽の音量と開始位置、動画のループ、フレーミング、暗さ、外観のバックアップ"
 
-#: title/pc5_ui.c:8076
+#: title/pc5_ui.c:8043
 msgid "The picture shown while it starts: PC5's own, or one of yours"
 msgstr "起動中の画像：PC5のものか自分のもの"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8077
+#: title/pc5_ui.c:8044
 #, fuzzy
 msgid "Own"
 msgstr "オン"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8081
+#: title/pc5_ui.c:8048
 #, fuzzy
 msgid "Choose image file"
 msgstr "動画ファイルを選ぶ"
 
-#: title/pc5_ui.c:8082
+#: title/pc5_ui.c:8049
 msgid ""
 "A JPEG or PNG from a USB drive or the console; Square: from your phone"
 msgstr "USBか本体のJPEG/PNG。□：スマホから"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8086
+#: title/pc5_ui.c:8053
 #, fuzzy
 msgid "Use its background"
 msgstr "背景"
 
-#: title/pc5_ui.c:8087
+#: title/pc5_ui.c:8054
 msgid "Its background picture, as its loading screen"
 msgstr "背景画像をロード画面に"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8091
+#: title/pc5_ui.c:8058
 msgid "Use PC5's"
 msgstr "PC5のものを使う"
 
-#: title/pc5_ui.c:8092
+#: title/pc5_ui.c:8059
 msgid "Back to PC5's own loading screen for it"
 msgstr "PC5のロード画面に戻す"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8096
+#: title/pc5_ui.c:8063
 msgid "Remove library music"
 msgstr "ライブラリーの音楽を削除"
 
-#: title/pc5_ui.c:8097
+#: title/pc5_ui.c:8064
 msgid "Delete this game's imported music; the original source file is kept"
 msgstr "このゲームに取り込んだ音楽を削除します。元のファイルは残ります"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8101 title/pc5_ui.c:9179
+#: title/pc5_ui.c:8068 title/pc5_ui.c:9146
 msgid "Tile picture"
 msgstr "タイル画像"
 
-#: title/pc5_ui.c:8102
+#: title/pc5_ui.c:8069
 msgid ""
 "Its home screen tile's picture: a square one found online, or one made "
 "from its cover"
 msgstr "ホーム画面のタイルの画像。オンラインで見つけた正方形の画像か、カバーから作った画像"
 
-#: title/pc5_ui.c:8106
+#: title/pc5_ui.c:8073
 #, c-format
 msgid "Its tile, %.40s, starts the game"
 msgstr "タイル（%.40s）からゲームを起動できます"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8107
+#: title/pc5_ui.c:8074
 msgid "Home screen tile"
 msgstr "ホーム画面のタイル"
 
-#: title/pc5_ui.c:8108
+#: title/pc5_ui.c:8075
 msgid "A tile on the PS5's home screen that starts it"
 msgstr "このゲームを起動する、PS5のホーム画面のタイル"
 
-#: title/pc5_ui.c:8113
+#: title/pc5_ui.c:8080
 #, c-format
 msgid "Now: %.150s"
 msgstr "現在：%.150s"
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8114 title/pc5_ui.c:8844
+#: title/pc5_ui.c:8081 title/pc5_ui.c:8811
 msgid "Change program"
 msgstr "プログラムを変更"
 
-#: title/pc5_ui.c:8121
+#: title/pc5_ui.c:8088
 msgid "Steam's own library: the game won't find Steam on the console"
 msgstr "Steam純正のライブラリー。本体ではゲームからSteamは見つかりません"
 
-#: title/pc5_ui.c:8122
+#: title/pc5_ui.c:8089
 msgid ""
 "PC5's in place of the game's own Steam files too, which are kept; Auto "
 "puts them back"
 msgstr ""
 
-#: title/pc5_ui.c:8123
+#: title/pc5_ui.c:8090
 msgid "Stands in for Steam, which the game asks for; Off if it misbehaves"
 msgstr "ゲームが必要とするSteamの代わりをします。不具合があれば「オフ」に"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8127
+#: title/pc5_ui.c:8094
 msgid "Steam Online"
 msgstr ""
 
-#: title/pc5_ui.c:8128
+#: title/pc5_ui.c:8095
 msgid "Uses your signed-in Steam account for real Valve multiplayer tickets"
 msgstr ""
 
-#: title/pc5_ui.c:8129
+#: title/pc5_ui.c:8096
 msgid "Offline Steam emulator only; turn On for online Steam multiplayer"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8133
+#: title/pc5_ui.c:8100
 msgid "Direct system calls"
 msgstr ""
 
-#: title/pc5_ui.c:8134
+#: title/pc5_ui.c:8101
 msgid "Calls the game makes to the system reach Wine; the rest go slower"
 msgstr ""
 
-#: title/pc5_ui.c:8135
+#: title/pc5_ui.c:8102
 msgid "Off for most games; On for one that calls the system directly"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8139
+#: title/pc5_ui.c:8106
 msgid "Read data files"
 msgstr ""
 
-#: title/pc5_ui.c:8140
+#: title/pc5_ui.c:8107
 msgid "Its data files are copied into memory, not mapped"
 msgstr ""
 
-#: title/pc5_ui.c:8141
+#: title/pc5_ui.c:8108
 msgid "Off for most games; On for one that hangs while loading"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8145 title/pc5_ui.c:9395
+#: title/pc5_ui.c:8112 title/pc5_ui.c:9362
 msgid "Game files"
 msgstr "ゲームのファイル"
 
-#: title/pc5_ui.c:8146
+#: title/pc5_ui.c:8113
 msgid "Its folder: copy, move, rename and delete its files"
 msgstr "ゲームのフォルダー：ファイルのコピー、移動、名前変更、削除"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8150 title/pc5_ui.c:9848 title/pc5_ui_gog.h:492
+#: title/pc5_ui.c:8117 title/pc5_ui.c:9808 title/pc5_ui_gog.h:492
 #: title/pc5_ui_steam.h:510
 msgid "Update"
 msgstr "アップデート"
 
-#: title/pc5_ui.c:8151
+#: title/pc5_ui.c:8118
 msgid "A newer copy from USB; its saves and settings stay"
 msgstr "USBから新しいコピーを入れます。セーブデータと設定はそのままです"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8155
+#: title/pc5_ui.c:8122
 msgid "Report a problem"
 msgstr "問題を報告"
 
-#: title/pc5_ui.c:8156
+#: title/pc5_ui.c:8123
 msgid "A QR code for GitHub's form, filled in from the game's newest log"
 msgstr "ゲームの最新のログから入力された、GitHubのフォームのQRコード"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8160
+#: title/pc5_ui.c:8127
 msgid "Report it works"
 msgstr ""
 
-#: title/pc5_ui.c:8161
+#: title/pc5_ui.c:8128
 msgid ""
 "A QR code for the game compatibility form, filled in: adds the game to the "
 "list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8165
+#: title/pc5_ui.c:8132
 #, fuzzy
 msgid "Settings that worked"
 msgstr "効果があった設定"
 
-#: title/pc5_ui.c:8166
+#: title/pc5_ui.c:8133
 msgid "A player's settings for it, from the game compatibility list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8170
+#: title/pc5_ui.c:8137
 msgid "Reset Windows"
 msgstr ""
 
-#: title/pc5_ui.c:8171
+#: title/pc5_ui.c:8138
 msgid ""
 "Makes its Windows new, as a fresh install's; its files, saves and settings "
 "stay"
@@ -4022,29 +4004,29 @@ msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8175 title/pc5_ui.c:9948 title/pc5_ui.c:9976
+#: title/pc5_ui.c:8142 title/pc5_ui.c:9908 title/pc5_ui.c:9936
 msgid "Uninstall"
 msgstr "アンインストール"
 
-#: title/pc5_ui.c:8176
+#: title/pc5_ui.c:8143
 msgid "Deletes the game, or keeps its saves for later"
 msgstr "ゲームを削除します。セーブデータを残しておくこともできます"
 
-#: title/pc5_ui.c:8189
+#: title/pc5_ui.c:8156
 msgid "What the game sees when you play with the controller."
 msgstr "コントローラーで遊ぶときに、ゲームから何に見えるかです。"
 
-#: title/pc5_ui.c:8190
+#: title/pc5_ui.c:8157
 msgid "Xbox controller: what most PC games expect. Try this first."
 msgstr "Xboxコントローラー：ほとんどのPCゲームが想定しているものです。まずこれを試してください。"
 
-#: title/pc5_ui.c:8191
+#: title/pc5_ui.c:8158
 msgid ""
 "DualSense: a PS5 controller plugged into a PC, with PlayStation buttons in "
 "games that support it."
 msgstr "DualSense：PCにつないだPS5コントローラーとして見え、対応ゲームではPlayStationのボタン表示になります。"
 
-#: title/pc5_ui.c:8192
+#: title/pc5_ui.c:8159
 msgid ""
 "Keyboard & mouse: for games with no controller support. The buttons press "
 "keys and the sticks move the mouse; Button mapping changes which key each "
@@ -4052,13 +4034,13 @@ msgid ""
 msgstr ""
 "キーボードとマウス：コントローラーに対応していないゲーム向けです。ボタンでキーを押し、スティックでマウスを動かします。各ボタンが送るキーは「ボタン割り当て」で変更できます。"
 
-#: title/pc5_ui.c:8195
+#: title/pc5_ui.c:8162
 msgid ""
 "What each button, stick and the touchpad sends to the game with Keyboard & "
 "mouse."
 msgstr "「キーボードとマウス」で、各ボタン、スティック、タッチパッドがゲームに送るものです。"
 
-#: title/pc5_ui.c:8196
+#: title/pc5_ui.c:8163
 msgid ""
 "Touchpad: One button (a click sends one key), Halves and swipes (a key for "
 "each half's click and each quick swipe up, down, left or right), or Mouse "
@@ -4066,45 +4048,45 @@ msgid ""
 msgstr ""
 "タッチパッド：「1つのボタン」（クリックで1つのキーを送ります）、「左右半分とスワイプ」（左右それぞれのクリックと、上下左右への素早いスワイプごとにキーを割り当てます）、「マウス」（ノートパソコンのように、指でポインターを動かします）から選べます。"
 
-#: title/pc5_ui.c:8197
+#: title/pc5_ui.c:8164
 msgid "Two-finger click: PC5's on-screen keyboard, or a key of its own."
 msgstr "2本指クリック：PC5のオンスクリーンキーボードか、専用のキーです。"
 
-#: title/pc5_ui.c:8198
+#: title/pc5_ui.c:8165
 msgid "Save as my mapping keeps your layout for every game set up after it."
 msgstr "「自分の割り当てとして保存」すると、その後に設定するすべてのゲームでこの配置が使われます。"
 
-#: title/pc5_ui.c:8201
+#: title/pc5_ui.c:8168
 msgid "Whether the game sees the Create button."
 msgstr ""
 
-#: title/pc5_ui.c:8202
+#: title/pc5_ui.c:8169
 msgid ""
 "Sent: the game sees it, as Back (Select) on an Xbox controller or as "
 "Create on a DualSense."
 msgstr ""
 
-#: title/pc5_ui.c:8203
+#: title/pc5_ui.c:8170
 msgid ""
 "Not sent: the game never sees it, so taking a screenshot with the PS5's "
 "Create button doesn't press anything in the game."
 msgstr ""
 
-#: title/pc5_ui.c:8206
+#: title/pc5_ui.c:8173
 msgid "Whether the mouse pointer shows over the game."
 msgstr "ゲームの上にマウスポインターを表示するかどうかです。"
 
-#: title/pc5_ui.c:8207
+#: title/pc5_ui.c:8174
 msgid "Normal: the game decides, as on a PC."
 msgstr "標準：PCと同じように、ゲームが決めます。"
 
-#: title/pc5_ui.c:8208
+#: title/pc5_ui.c:8175
 msgid ""
 "Auto-hide: hidden after 5 seconds without moving or clicking, for a game "
 "that leaves it on the screen."
 msgstr "自動で隠す：5秒間動かさずクリックもしないと隠れます。ポインターを画面に残したままにするゲーム向けです。"
 
-#: title/pc5_ui.c:8211
+#: title/pc5_ui.c:8178
 msgid ""
 "How the game's pictures are made on the console. Auto is right for almost "
 "every game; the others are for a game that won't start or shows a wrong "
@@ -4112,141 +4094,141 @@ msgid ""
 msgstr ""
 "本体でゲームの画面をどう作るかです。ほとんどのゲームは「自動」で問題ありません。ほかの方法は、ゲームが起動しないときや画面がおかしいとき用です。"
 
-#: title/pc5_ui.c:8213
+#: title/pc5_ui.c:8180
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto."
 msgstr "代替：ゲームを描画する別の方法です。「自動」で画面がおかしいときに試してください。"
 
-#: title/pc5_ui.c:8214
+#: title/pc5_ui.c:8181
 msgid ""
 "2D only: for a 2D game that flickers or shows only part of its screen."
 msgstr "2Dのみ：ちらついたり、画面の一部しか表示されなかったりする2Dゲーム向けです。"
 
-#: title/pc5_ui.c:8216
+#: title/pc5_ui.c:8183
 msgid ""
 "Alternative: slower than Auto. Try it if the game won't start or its "
 "picture is wrong."
 msgstr "代替：「自動」より遅くなります。ゲームが起動しないときや画面がおかしいときに試してください。"
 
-#: title/pc5_ui.c:8218
+#: title/pc5_ui.c:8185
 msgid ""
 "Auto: OpenGL is ready for the game in case it asks for it while it runs."
 msgstr ""
 
-#: title/pc5_ui.c:8219
+#: title/pc5_ui.c:8186
 msgid ""
 "Windows only: without OpenGL. Try it if the game starts or draws worse "
 "with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8221
+#: title/pc5_ui.c:8188
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto. Some mods need it."
 msgstr "代替：ゲームを描画する別の方法です。「自動」で画面がおかしいときに試してください。これが必要なMODもあります。"
 
-#: title/pc5_ui.c:8222
+#: title/pc5_ui.c:8189
 msgid "Compatibility (slow): the slowest, but it starts the most games."
 msgstr "互換性（低速）：最も遅いですが、最も多くのゲームが起動します。"
 
-#: title/pc5_ui.c:8224
+#: title/pc5_ui.c:8191
 msgid "Choose the row to see each one with what it does."
 msgstr "この行を選ぶと、それぞれの選択肢と効果を確認できます。"
 
-#: title/pc5_ui.c:8227
+#: title/pc5_ui.c:8194
 msgid ""
 "Makes extra frames between the game's own, so movement looks smoother. It "
 "can add a little delay to the controls."
 msgstr "ゲーム本来のフレームの間に追加のフレームを作り、動きを滑らかに見せます。操作がわずかに遅れることがあります。"
 
-#: title/pc5_ui.c:8228
+#: title/pc5_ui.c:8195
 msgid "30 → 60 fps: the game is held at 30 fps and shown at 60."
 msgstr "30 → 60 fps：ゲームを30 fpsに固定して、60で表示します。"
 
-#: title/pc5_ui.c:8229
+#: title/pc5_ui.c:8196
 msgid ""
 "60 → 120 fps: held at 60 and shown at 120, on a 120 Hz TV with 120 Hz "
 "output on in Settings."
 msgstr "60 → 120 fps：60に固定して120で表示します。120Hzテレビで、「設定」の「120Hz出力」がオンのときに使えます。"
 
-#: title/pc5_ui.c:8230
+#: title/pc5_ui.c:8197
 msgid ""
 "40 → 120 fps: held at 40, two frames made between each two, for a game "
 "that can't hold 60."
 msgstr "40 → 120 fps：40に固定し、2フレームごとに間へ2フレームを作ります。60を保てないゲーム向けです。"
 
-#: title/pc5_ui.c:8233
+#: title/pc5_ui.c:8200
 msgid ""
 "Holds the game to a steady frame rate. A game that jumps between fast and "
 "slow feels smoother kept at a rate it can always reach."
 msgstr ""
 
-#: title/pc5_ui.c:8234
+#: title/pc5_ui.c:8201
 msgid "30 fps: for a demanding game that can't hold 60."
 msgstr ""
 
-#: title/pc5_ui.c:8235
+#: title/pc5_ui.c:8202
 msgid ""
 "40 or 60 fps: with 120 Hz output on in Settings and a TV that takes it, "
 "where 40 is shown evenly."
 msgstr ""
 
-#: title/pc5_ui.c:8236
+#: title/pc5_ui.c:8203
 msgid ""
 "It works on games drawn with DirectX, OpenGL or Vulkan. It is off while "
 "Frame generation is on."
 msgstr ""
 
-#: title/pc5_ui.c:8239
+#: title/pc5_ui.c:8206
 msgid ""
 "The size the game is drawn at. The console always shows 4K, so a smaller "
 "picture is scaled up."
 msgstr "ゲームを描画するサイズです。本体は常に4Kで表示するため、小さい画面は拡大されます。"
 
-#: title/pc5_ui.c:8240
+#: title/pc5_ui.c:8207
 msgid "1080p: the fastest, and right for most games."
 msgstr "1080p：最も速く、ほとんどのゲームに適しています。"
 
-#: title/pc5_ui.c:8241
+#: title/pc5_ui.c:8208
 msgid "1440p: sharper, but slower."
 msgstr "1440p：よりくっきりしますが、遅くなります。"
 
-#: title/pc5_ui.c:8242
+#: title/pc5_ui.c:8209
 msgid ""
 "4K: the sharpest, four times the work of 1080p: only for light games."
 msgstr "4K：最もくっきりしますが、1080pの4倍の処理が必要です。軽いゲーム向けです。"
 
-#: title/pc5_ui.c:8245
+#: title/pc5_ui.c:8212
 msgid "The shape of the picture on the TV."
 msgstr "テレビでの画面の形です。"
 
-#: title/pc5_ui.c:8246
+#: title/pc5_ui.c:8213
 msgid ""
 "Keep: the picture's own shape. An older 4:3 game gets black bars at the "
 "sides."
 msgstr "維持：画面本来の形です。古い4:3のゲームでは左右に黒い帯が出ます。"
 
-#: title/pc5_ui.c:8247
+#: title/pc5_ui.c:8214
 msgid "Stretch: fills the whole screen, so a 4:3 picture gets wider."
 msgstr "引き伸ばす：画面全体を埋めるため、4:3の画面は横に広がります。"
 
-#: title/pc5_ui.c:8250
+#: title/pc5_ui.c:8217
 msgid "How much memory an older 32-bit game may use."
 msgstr "古い32ビットのゲームが使えるメモリーの量です。"
 
-#: title/pc5_ui.c:8251
+#: title/pc5_ui.c:8218
 msgid "Auto: as on Windows, 4 GB for a game made for it, otherwise 2 GB."
 msgstr "自動：Windowsと同じく、対応ゲームなら4 GB、それ以外は2 GBです。"
 
-#: title/pc5_ui.c:8252
+#: title/pc5_ui.c:8219
 msgid ""
 "4 GB: for a game that runs out of memory, often with big mods. Set it back "
 "to Auto if the game misbehaves."
 msgstr ""
 "4 GB：メモリーが足りなくなるゲーム向けで、大きなMODを入れたときによく必要になります。ゲームの調子が悪いときは「自動」に戻してください。"
 
-#: title/pc5_ui.c:8255
+#: title/pc5_ui.c:8222
 msgid ""
 "How much graphics memory the game is told the console has. The PS5's "
 "memory is shared by the game and its graphics, so more for graphics leaves "
@@ -4254,332 +4236,332 @@ msgid ""
 msgstr ""
 "本体にあるグラフィックスメモリーとしてゲームに伝える量です。PS5のメモリーはゲームとそのグラフィックスで共有されるため、グラフィックスを増やすとゲーム用が減ります。"
 
-#: title/pc5_ui.c:8257
+#: title/pc5_ui.c:8224
 msgid ""
 "512 MB or 1 GB: less for textures, more for the game, for one that runs "
 "out of memory."
 msgstr "512 MBか1 GB：テクスチャを減らしゲームに回す。メモリ不足になるゲーム向け。"
 
-#: title/pc5_ui.c:8258
+#: title/pc5_ui.c:8225
 msgid ""
 "Auto: 2 GB at most, so older games don't get confused by a large number."
 msgstr "自動：最大2 GBです。古いゲームが大きな数字で混乱しないようにします。"
 
-#: title/pc5_ui.c:8259
+#: title/pc5_ui.c:8226
 msgid ""
 "3 GB or Maximum: for a game that says there is too little. Set it back to "
 "Auto if it misbehaves."
 msgstr "3 GBか最大：少なすぎると言うゲーム向け。不具合なら自動に戻してください。"
 
-#: title/pc5_ui.c:8261
+#: title/pc5_ui.c:8228
 msgid ""
 "2 GB or 3 GB: less for textures, more for the game, for one that runs out "
 "of memory."
 msgstr "2 GBか3 GB：テクスチャを減らしゲームに回す。メモリ不足になるゲーム向け。"
 
-#: title/pc5_ui.c:8262
+#: title/pc5_ui.c:8229
 msgid "Auto: 4 GB, room for both."
 msgstr "自動：4 GBで、両方に余裕があります。"
 
-#: title/pc5_ui.c:8263
+#: title/pc5_ui.c:8230
 msgid ""
 "5 GB or 6 GB: more for textures. Set it back to Auto if the game runs out "
 "of memory."
 msgstr "5 GBまたは6 GB：テクスチャー用に増やします。ゲームのメモリーが足りなくなったら「自動」に戻してください。"
 
-#: title/pc5_ui.c:8264
+#: title/pc5_ui.c:8231
 msgid ""
 "Maximum: all of it, only for a game that won't start because it sees too "
 "little."
 msgstr "最大：すべてです。メモリーが少なすぎて起動しないゲームのみに使ってください。"
 
-#: title/pc5_ui.c:8268
+#: title/pc5_ui.c:8235
 msgid "How many speakers the game is told the console has."
 msgstr "ゲームに伝えるスピーカーの数です。"
 
-#: title/pc5_ui.c:8269
+#: title/pc5_ui.c:8236
 msgid "Stereo: two, right for a TV or headphones."
 msgstr "ステレオ：2つ。テレビやヘッドホン向けです。"
 
-#: title/pc5_ui.c:8270
+#: title/pc5_ui.c:8237
 msgid ""
 "5.1 or 7.1: the game plays each sound on its own speaker of a surround "
 "system, and the PS5 sends it on as it does its own games' sound."
 msgstr "5.1または7.1：ゲームは各音をサラウンドシステムのそれぞれのスピーカーで鳴らし、PS5は自分のゲームの音と同じように送ります。"
 
-#: title/pc5_ui.c:8271
+#: title/pc5_ui.c:8238
 msgid ""
 "If the game is silent or plays only from the front, set it back to Stereo."
 msgstr "ゲームの音が出ない、または前からしか聞こえない場合は、ステレオに戻してください。"
 
-#: title/pc5_ui.c:8274
+#: title/pc5_ui.c:8241
 msgid ""
 "Changes how the game's work is shared out on the console's processor."
 msgstr "本体のプロセッサーでゲームの処理をどう分担するかを変えます。"
 
-#: title/pc5_ui.c:8275
+#: title/pc5_ui.c:8242
 msgid "Off: the fastest for most games."
 msgstr "オフ：ほとんどのゲームで最速です。"
 
-#: title/pc5_ui.c:8276
+#: title/pc5_ui.c:8243
 msgid ""
 "On: the game's work takes turns, as on a PC. Try it if the game freezes, "
 "stutters or hangs while loading; it can be a little slower."
 msgstr ""
 "オン：PCと同じように、ゲームの処理が交代で動きます。ゲームがフリーズしたり、カクついたり、読み込み中に止まったりするときに試してください。少し遅くなることがあります。"
 
-#: title/pc5_ui.c:8279
+#: title/pc5_ui.c:8246
 msgid "Limits how many processor cores the game is told the console has."
 msgstr ""
 
-#: title/pc5_ui.c:8280
+#: title/pc5_ui.c:8247
 msgid "All: every core, right for most games."
 msgstr ""
 
-#: title/pc5_ui.c:8281
+#: title/pc5_ui.c:8248
 msgid ""
 "4, 6 or 8: try 4 for a game that hangs on a black screen or runs badly "
 "with all cores, such as SP Football Life 2027."
 msgstr ""
 
-#: title/pc5_ui.c:8284
+#: title/pc5_ui.c:8251
 msgid ""
 "A few games skip Windows' usual functions and call the system directly, as "
 "SP Football Life 2027 does. The console refuses those calls."
 msgstr ""
 
-#: title/pc5_ui.c:8285
+#: title/pc5_ui.c:8252
 msgid ""
 "On: PC5 passes them on, so such a game can start. It needs kstuff-ng with "
 "SUD; with other kstuff it changes nothing."
 msgstr ""
 
-#: title/pc5_ui.c:8286
+#: title/pc5_ui.c:8253
 msgid ""
 "It also sends the game's other calls a longer way, so leave it Off for a "
 "game that doesn't need it."
 msgstr ""
 
-#: title/pc5_ui.c:8289
+#: title/pc5_ui.c:8256
 msgid ""
 "A game opens its data files as if they were memory. On the console that "
 "can stall for minutes, and the game stays on its loading screen, as Path "
 "of Exile 2 did."
 msgstr ""
 
-#: title/pc5_ui.c:8290
+#: title/pc5_ui.c:8257
 msgid ""
 "On: its data files of up to 128 MB that it only reads are copied into "
 "memory instead. Path of Exile 2 needs it; try it for a game that hangs "
 "while loading."
 msgstr ""
 
-#: title/pc5_ui.c:8291
+#: title/pc5_ui.c:8258
 msgid ""
 "It uses more memory, and the copy doesn't see changes the game writes to a "
 "file later, so leave it Off for a game that runs."
 msgstr ""
 
-#: title/pc5_ui.c:8294
+#: title/pc5_ui.c:8261
 msgid ""
 "Many PC games need Steam running to start. The console has no Steam, so "
 "PC5 stands in for it."
 msgstr "多くのPCゲームは、起動するのにSteamが動いている必要があります。本体にはSteamがないので、PC5がその代わりをします。"
 
-#: title/pc5_ui.c:8295
+#: title/pc5_ui.c:8262
 msgid "Auto: the game starts as if Steam were running, offline."
 msgstr "自動：Steamがオフラインで動いているかのように、ゲームが起動します。"
 
-#: title/pc5_ui.c:8296
+#: title/pc5_ui.c:8263
 msgid ""
 "Off: the game's own Steam files are used. It won't find Steam and may not "
 "start; only for a game that misbehaves with Auto."
 msgstr ""
 "オフ：ゲーム自身のSteamファイルを使います。Steamが見つからず、起動しないこともあります。「自動」で調子が悪いゲームのみに使ってください。"
 
-#: title/pc5_ui.c:8299
+#: title/pc5_ui.c:8266
 msgid ""
 "Lets supported Steam multiplayer games sign in online using your Steam "
 "account in PC5, without running steam.exe."
 msgstr ""
 
-#: title/pc5_ui.c:8300
+#: title/pc5_ui.c:8267
 msgid ""
 "Off: stays offline with the Steam emulator (fastest startup, keeps offline "
 "saves untouched)."
 msgstr ""
 
-#: title/pc5_ui.c:8301
+#: title/pc5_ui.c:8268
 msgid ""
 "On: connects to Steam while the game runs and issues real Valve Auth "
 "Session Tickets. Requires Steam sign-in in PC5."
 msgstr ""
 
-#: title/pc5_ui.c:8304
+#: title/pc5_ui.c:8271
 msgid ""
 "A player who got this game running put their settings in the game "
 "compatibility list (Report it works)."
 msgstr ""
 
-#: title/pc5_ui.c:8305
+#: title/pc5_ui.c:8272
 msgid ""
 "Choose it to see what they changed, and use the same settings. The game's "
 "other settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:8308
+#: title/pc5_ui.c:8275
 msgid ""
 "Makes the game's Windows new, as a fresh install has it. Use it when a "
 "game that used to work stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:8309
+#: title/pc5_ui.c:8276
 msgid ""
 "What stays: the game's files, its saves in its Windows user folders "
 "(AppData, Documents, Saved Games) and PC5's settings for it."
 msgstr ""
 
-#: title/pc5_ui.c:8310
+#: title/pc5_ui.c:8277
 msgid ""
 "What goes back to its default: the Windows settings the game kept in the "
 "registry. Some games keep options or saves there; the old registry is kept "
 "in the game's pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:8372
+#: title/pc5_ui.c:8339
 msgid "About"
 msgstr "説明"
 
-#: title/pc5_ui.c:8372 title/pc5_ui.c:9184
+#: title/pc5_ui.c:8339 title/pc5_ui.c:9151
 msgid "Receive from phone"
 msgstr "スマートフォンから受け取る"
 
-#: title/pc5_ui.c:8400
+#: title/pc5_ui.c:8367
 msgid "Touchpad + OPTIONS for 2 s still leaves the game"
 msgstr "タッチパッド＋OPTIONSを2秒押せば、いつでもゲームを終了できます"
 
-#: title/pc5_ui.c:8402
+#: title/pc5_ui.c:8369
 msgid "Two fingers: PC5's on-screen keyboard, or a key of its own"
 msgstr "2本指：PC5のオンスクリーンキーボードか、専用のキー"
 
-#: title/pc5_ui.c:8405
+#: title/pc5_ui.c:8372
 msgid "A key for each half's click and each quick swipe"
 msgstr "左右それぞれのクリックと素早いスワイプごとにキーを割り当てます"
 
-#: title/pc5_ui.c:8406
+#: title/pc5_ui.c:8373
 msgid "A finger moves the pointer; a click sends its key"
 msgstr "指でポインターを動かし、クリックでそのキーを送ります"
 
-#: title/pc5_ui.c:8407
+#: title/pc5_ui.c:8374
 msgid "The whole touchpad is one button"
 msgstr "タッチパッド全体が1つのボタンになります"
 
-#: title/pc5_ui.c:8417
+#: title/pc5_ui.c:8384
 msgid "Right stick"
 msgstr "右スティック"
 
-#: title/pc5_ui.c:8417
+#: title/pc5_ui.c:8384
 msgid "Left stick"
 msgstr "左スティック"
 
-#: title/pc5_ui.c:8425
+#: title/pc5_ui.c:8392
 msgid "Pointer speed"
 msgstr "ポインターの速度"
 
 #. which picture is shown: 3 of 12.
-#: title/pc5_ui.c:8426 title/pc5_ui.c:8620 title/pc5_ui.c:9322
+#: title/pc5_ui.c:8393 title/pc5_ui.c:8587 title/pc5_ui.c:9289
 #, c-format
 msgid "%d of %d"
 msgstr "%d/%d"
 
-#: title/pc5_ui.c:8429
+#: title/pc5_ui.c:8396
 msgid "Slow pointer button"
 msgstr "ポインター減速ボタン"
 
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:8433
+#: title/pc5_ui.c:8400
 msgid "    Slower by"
 msgstr "    減速の度合い"
 
-#: title/pc5_ui.c:8438
+#: title/pc5_ui.c:8405
 msgid "Click"
 msgstr "クリック"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8441
+#: title/pc5_ui.c:8408
 msgid "Slows the pointer"
 msgstr "ポインターを減速"
 
-#: title/pc5_ui.c:8443
+#: title/pc5_ui.c:8410
 msgid "On-screen keyboard"
 msgstr "オンスクリーンキーボード"
 
-#: title/pc5_ui.c:8451
+#: title/pc5_ui.c:8418
 msgid "Reset to default"
 msgstr "初期設定に戻す"
 
-#: title/pc5_ui.c:8454
+#: title/pc5_ui.c:8421
 msgid "Save as my mapping"
 msgstr "自分の割り当てとして保存"
 
-#: title/pc5_ui.c:8457
+#: title/pc5_ui.c:8424
 msgid "Use my mapping"
 msgstr "自分の割り当てを使う"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8469
+#: title/pc5_ui.c:8436
 msgid "Choose a key"
 msgstr "キーを選ぶ"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8469 title/pc5_ui.c:10039
+#: title/pc5_ui.c:8436 title/pc5_ui.c:9999
 msgid "Reset"
 msgstr "リセット"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:8470 title/pc5_ui.c:9552 title/pc5_ui.c:9623
+#: title/pc5_ui.c:8437 title/pc5_ui.c:9519 title/pc5_ui.c:9590
 msgid "Save"
 msgstr "保存"
 
-#: title/pc5_ui.c:8470
+#: title/pc5_ui.c:8437
 msgid "Use"
 msgstr "適用"
 
-#: title/pc5_ui.c:8491
+#: title/pc5_ui.c:8458
 #, c-format
 msgid "What %s sends"
 msgstr "%sが送る入力"
 
-#: title/pc5_ui.c:8509
+#: title/pc5_ui.c:8476
 msgid "The usual way for older games like this one, with their 2D and 3D."
 msgstr "このような古いゲームでの標準の方法で、2Dと3Dの両方を描画します。"
 
-#: title/pc5_ui.c:8510
+#: title/pc5_ui.c:8477
 msgid ""
 "Draws as Windows programs do, with OpenGL ready in case the game asks for "
 "it. Leave it here unless the game won't start or its picture is wrong."
 msgstr ""
 
-#: title/pc5_ui.c:8511
+#: title/pc5_ui.c:8478
 msgid ""
 "The fastest, and what most games want. Leave it here unless the game won't "
 "start or its picture is wrong."
 msgstr "最も速く、ほとんどのゲームに合っています。ゲームが起動しないときや画面がおかしいとき以外は、このままにしてください。"
 
-#: title/pc5_ui.c:8513
+#: title/pc5_ui.c:8480
 msgid ""
 "Draws as Windows programs do, without OpenGL. For a game that starts or "
 "draws worse with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8515
+#: title/pc5_ui.c:8482
 msgid ""
 "Another way to draw the game, slower than Auto. Try it if the game won't "
 "start or its picture is wrong."
 msgstr "ゲームを描画する別の方法で、「自動」より遅くなります。ゲームが起動しないときや画面がおかしいときに試してください。"
 
-#: title/pc5_ui.c:8517
+#: title/pc5_ui.c:8484
 msgid ""
 "Draws everything in 2D, the way ordinary Windows programs are drawn. For a "
 "2D game that flickers or shows only part of its screen; a game with 3D "
@@ -4587,28 +4569,28 @@ msgid ""
 msgstr ""
 "普通のWindowsのプログラムと同じように、すべてを2Dで描画します。ちらついたり、画面の一部しか表示されなかったりする2Dゲーム向けです。3Dの場面があるゲームはこれでは起動しません。"
 
-#: title/pc5_ui.c:8519
+#: title/pc5_ui.c:8486
 msgid ""
 "Another way to draw the game. Try it if the picture is wrong with Auto; "
 "faster than Compatibility. Some mods need it."
 msgstr "ゲームを描画する別の方法です。「自動」で画面がおかしいときに試してください。「互換性」より速く、これが必要なMODもあります。"
 
-#: title/pc5_ui.c:8520
+#: title/pc5_ui.c:8487
 msgid ""
 "The slowest, but it starts the most games. Try it if the game won't start "
 "with the others."
 msgstr "最も遅いですが、最も多くのゲームが起動します。ほかの方法でゲームが起動しないときに試してください。"
 
-#: title/pc5_ui.c:8541
+#: title/pc5_ui.c:8508
 #, c-format
 msgid "The game uses %s"
 msgstr "このゲームは%sを使用"
 
-#: title/pc5_ui.c:8553
+#: title/pc5_ui.c:8520
 msgid "In use"
 msgstr "使用中"
 
-#: title/pc5_ui.c:8573
+#: title/pc5_ui.c:8540
 msgid ""
 "PC5 runs your PC games with prospero-win: Wine, DXVK for Direct3D 8 to 11, "
 "VKD3D-Proton for Direct3D 12, and Mesa (RADV for Vulkan, Zink for OpenGL)."
@@ -4616,261 +4598,261 @@ msgstr ""
 "PC5は、prospero-winでPCゲームを動かします：Wine、Direct3D 8から11用のDXVK、Direct3D "
 "12用のVKD3D-Proton、そしてMesa（Vulkan用のRADV、OpenGL用のZink）。"
 
-#: title/pc5_ui.c:8575
+#: title/pc5_ui.c:8542
 msgid ""
 "Covers come from Steam, GOG, PCGamingWiki and Wikidata, and SteamGridDB "
 "with your key. No game is part of PC5."
 msgstr ""
 "カバーはSteam、GOG、PCGamingWiki、Wikidata、そして自分のキーを使ったSteamGridDBから取得します。PC5にゲームは含まれていません。"
 
-#: title/pc5_ui.c:8576
+#: title/pc5_ui.c:8543
 msgid "Free software under the GNU GPL 3.0 or later."
 msgstr "GNU GPL 3.0以降で提供されるフリーソフトウェアです。"
 
 #. About PC5: the version (2.0.7 · PPSA11018).
-#: title/pc5_ui.c:8585
+#: title/pc5_ui.c:8552
 #, c-format
 msgid "version %s"
 msgstr "バージョン %s"
 
-#: title/pc5_ui.c:8591
+#: title/pc5_ui.c:8558
 msgid "Like PC5?"
 msgstr "PC5が気に入りましたか？"
 
-#: title/pc5_ui.c:8594
+#: title/pc5_ui.c:8561
 msgid "Buy me a coffee"
 msgstr "コーヒーをおごってください"
 
-#: title/pc5_ui.c:8598
+#: title/pc5_ui.c:8565
 #, c-format
 msgid "Games are kept in %.150s"
 msgstr "ゲームの保存先：%.150s"
 
-#: title/pc5_ui.c:8602
+#: title/pc5_ui.c:8569
 #, c-format
 msgid "%s free on the console"
 msgstr "本体の空き容量：%s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8669
+#: title/pc5_ui.c:8636
 #, fuzzy
 msgid "Zip · INSTALL folder"
 msgstr "INSTALLフォルダー"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8671
+#: title/pc5_ui.c:8638
 #, c-format, fuzzy
 msgid "Zip · INSTALL folder, %.20s"
 msgstr "INSTALLフォルダー（%.20s）"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8672
+#: title/pc5_ui.c:8639
 #, c-format, fuzzy
 msgid "Zip · USB drive %d"
 msgstr "USBドライブ %d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8673
+#: title/pc5_ui.c:8640
 msgid "Installer · INSTALL folder"
 msgstr ""
 
-#: title/pc5_ui.c:8673
+#: title/pc5_ui.c:8640
 msgid "INSTALL folder"
 msgstr "INSTALLフォルダー"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8675
+#: title/pc5_ui.c:8642
 #, c-format
 msgid "Installer · INSTALL folder, %.20s"
 msgstr ""
 
-#: title/pc5_ui.c:8675
+#: title/pc5_ui.c:8642
 #, c-format
 msgid "INSTALL folder, %.20s"
 msgstr "INSTALLフォルダー（%.20s）"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8676
+#: title/pc5_ui.c:8643
 #, c-format
 msgid "Installer · USB drive %d"
 msgstr ""
 
-#: title/pc5_ui.c:8691
+#: title/pc5_ui.c:8658
 msgid "No program found: it will be skipped"
 msgstr "プログラムが見つかりません。スキップします"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8695
+#: title/pc5_ui.c:8662
 #, c-format
 msgid "%s · %d-bit · %s · %s"
 msgstr "%s · %dビット · %s · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8708
+#: title/pc5_ui.c:8675
 #, c-format
 msgid "%d-bit · %s · %s%s"
 msgstr "%dビット · %s · %s%s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8709 title/pc5_ui.c:8727
+#: title/pc5_ui.c:8676 title/pc5_ui.c:8694
 msgid " · chosen"
 msgstr " · 選択中"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8710
+#: title/pc5_ui.c:8677
 msgid " · offered at Play"
 msgstr "・プレイ時に選択可"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8726 title/pc5_ui.c:8804
+#: title/pc5_ui.c:8693 title/pc5_ui.c:8771
 #, c-format
 msgid "%d-bit · %s"
 msgstr "%dビット · %s"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "Jan"
 msgstr "1月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "Feb"
 msgstr "2月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "Mar"
 msgstr "3月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "Apr"
 msgstr "4月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "May"
 msgstr "5月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "Jun"
 msgstr "6月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Jul"
 msgstr "7月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Aug"
 msgstr "8月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Sep"
 msgstr "9月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Oct"
 msgstr "10月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Nov"
 msgstr "11月"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Dec"
 msgstr "12月"
 
-#: title/pc5_ui.c:8744
+#: title/pc5_ui.c:8711
 #, c-format
 msgid "Saves of %s"
 msgstr "%sのセーブデータ"
 
 #. the day, the month (Jan to Dec, translated on their own) and the year: put them in your order with %1$d, %2$s, %3$d.
-#: title/pc5_ui.c:8753
+#: title/pc5_ui.c:8720
 #, c-format
 msgid "Kept %d %s %d; installing it again puts them back"
 msgstr "%3$d年%2$s%1$d日に保管。もう一度インストールすると元に戻ります"
 
-#: title/pc5_ui.c:8756
+#: title/pc5_ui.c:8723
 msgid "Kept when it was uninstalled; installing it again puts them back"
 msgstr "アンインストール時に保管。もう一度インストールすると元に戻ります"
 
-#: title/pc5_ui.c:8792
+#: title/pc5_ui.c:8759
 #, c-format
 msgid "Cover %d of %d"
 msgstr "カバー %d/%d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8793
+#: title/pc5_ui.c:8760
 #, c-format
 msgid "Made from the game's icon · %d of %d"
 msgstr "ゲームのアイコンから作成 · %d/%d"
 
-#: title/pc5_ui.c:8801
+#: title/pc5_ui.c:8768
 msgid "Program"
 msgstr "プログラム"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8802
+#: title/pc5_ui.c:8769
 msgid "none found"
 msgstr "見つかりません"
 
-#: title/pc5_ui.c:8803
+#: title/pc5_ui.c:8770
 msgid "Runs as"
 msgstr "動作形式"
 
-#: title/pc5_ui.c:8808
+#: title/pc5_ui.c:8775
 #, c-format
 msgid "%s in %u file"
 msgstr "%s（%u個のファイル）"
 
-#: title/pc5_ui.c:8808
+#: title/pc5_ui.c:8775
 #, c-format
 msgid "%s in %u files"
 msgstr "%s（%u個のファイル）"
 
-#: title/pc5_ui.c:8809
+#: title/pc5_ui.c:8776
 msgid "Space"
 msgstr "容量"
 
-#: title/pc5_ui.c:8813
+#: title/pc5_ui.c:8780
 #, c-format
 msgid "%s free after installing"
 msgstr "インストール後の空き：%s"
 
-#: title/pc5_ui.c:8813
+#: title/pc5_ui.c:8780
 #, c-format
 msgid "not enough: %s free"
 msgstr "不足（空き：%s）"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8815
+#: title/pc5_ui.c:8782
 msgid "unknown"
 msgstr "不明"
 
-#: title/pc5_ui.c:8828
+#: title/pc5_ui.c:8795
 #, c-format
 msgid ""
 "This copy has %s, which its store doesn't ship. Games with it often close "
 "before starting: try a copy as its store ships it."
 msgstr ""
 
-#: title/pc5_ui.c:8834
+#: title/pc5_ui.c:8801
 msgid ""
 "A .NET program: PC5 sets up what it needs the first time a .NET game "
 "starts."
 msgstr ".NETのプログラムです。.NETのゲームを初めて起動したときに、PC5が必要なものを準備します。"
 
-#: title/pc5_ui.c:8838
+#: title/pc5_ui.c:8805
 msgid ""
 "The game is copied once and checked, to the console or, with a USB drive "
 "plugged in, to its PC5 folder. Whether a game runs is only known by trying "
@@ -4879,36 +4861,36 @@ msgstr ""
 "ゲームは一度コピーされて確認されます。コピー先は本体、またはUSBドライブをつないでいればそのPC5フォルダーです。ゲームが動くかどうかは、試してみるまでわかりません。"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8842 title/pc5_ui.c:9151 title/pc5_ui.c:9170
+#: title/pc5_ui.c:8809 title/pc5_ui.c:9118 title/pc5_ui.c:9137
 msgid "Done"
 msgstr "完了"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8843 title/pc5_ui.c:9356
+#: title/pc5_ui.c:8810 title/pc5_ui.c:9323
 msgid "Other covers"
 msgstr "ほかのカバー"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8854 title/pc5_ui.c:8870
+#: title/pc5_ui.c:8821 title/pc5_ui.c:8837
 msgid "Look again"
 msgstr "再検索"
 
-#: title/pc5_ui.c:8855
+#: title/pc5_ui.c:8822
 #, c-format
 msgid "Update %s from USB"
 msgstr "USBから%sをアップデート"
 
-#: title/pc5_ui.c:8855 title/pc5_ui.c:9770 title/pc5_ui.c:9842
-#: title/pc5_ui.c:9957 title/pc5_ui.c:9992 title/pc5_ui.c:10033
-#: title/pc5_ui.c:10108
+#: title/pc5_ui.c:8822 title/pc5_ui.c:9730 title/pc5_ui.c:9802
+#: title/pc5_ui.c:9917 title/pc5_ui.c:9952 title/pc5_ui.c:9993
+#: title/pc5_ui.c:10068
 msgid "the game"
 msgstr "このゲーム"
 
-#: title/pc5_ui.c:8856 title/pc5_ui.c:8873
+#: title/pc5_ui.c:8823 title/pc5_ui.c:8840
 msgid "No game folders found"
 msgstr "ゲームのフォルダーが見つかりません"
 
-#: title/pc5_ui.c:8857
+#: title/pc5_ui.c:8824
 msgid ""
 "Put the newer copy's folder (the one with the game's .exe in it) at the "
 "top of a USB drive formatted as exFAT, plug the drive into the PS5, then "
@@ -4916,26 +4898,26 @@ msgid ""
 msgstr ""
 "新しいコピーのフォルダー（ゲームの.exeが入っているフォルダー）を、exFATでフォーマットしたUSBドライブの一番上の階層に置き、ドライブをPS5につないでから、もう一度探してください。"
 
-#: title/pc5_ui.c:8864
+#: title/pc5_ui.c:8831
 #, c-format
 msgid "Install ticked (%d)"
 msgstr "チェックした項目をインストール（%d）"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8868
+#: title/pc5_ui.c:8835
 msgid "Install one"
 msgstr "1本インストール"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8869 title/pc5_ui.c:9419
+#: title/pc5_ui.c:8836 title/pc5_ui.c:9386
 msgid "Tick"
 msgstr "チェック"
 
-#: title/pc5_ui.c:8872
+#: title/pc5_ui.c:8839
 msgid "Install games from the INSTALL folder"
 msgstr "INSTALLフォルダーからゲームをインストール"
 
-#: title/pc5_ui.c:8874
+#: title/pc5_ui.c:8841
 #, fuzzy
 msgid ""
 "Put each game's folder (the one with its .exe in it), or its installer "
@@ -4944,163 +4926,163 @@ msgid ""
 msgstr ""
 "各ゲームのフォルダー（.exeが入っているフォルダー）を、exFATでフォーマットしたUSBドライブの一番上の階層に置き、ドライブをPS5につないでから、もう一度探してください。"
 
-#: title/pc5_ui.c:8889
+#: title/pc5_ui.c:8856
 msgid "Making a new Windows from PC5's template"
 msgstr ""
 
-#: title/pc5_ui.c:8890
+#: title/pc5_ui.c:8857
 #, fuzzy
 msgid "Deleting the old Windows"
 msgstr "古いファイルを削除しています"
 
-#: title/pc5_ui.c:8890
+#: title/pc5_ui.c:8857
 msgid "Moving the game's files, saves and settings into it"
 msgstr ""
 
-#: title/pc5_ui.c:8893
+#: title/pc5_ui.c:8860
 msgid "Putting back its saves and settings"
 msgstr "セーブデータと設定を戻しています"
 
-#: title/pc5_ui.c:8893
+#: title/pc5_ui.c:8860
 msgid "Setting up the game's Windows"
 msgstr "ゲームのWindows環境を準備しています"
 
-#: title/pc5_ui.c:8896
+#: title/pc5_ui.c:8863
 msgid "Copying the newer version"
 msgstr "新しいバージョンをコピーしています"
 
-#: title/pc5_ui.c:8896
+#: title/pc5_ui.c:8863
 msgid "Copying the game"
 msgstr "ゲームをコピーしています"
 
-#: title/pc5_ui.c:8897
+#: title/pc5_ui.c:8864
 msgid "Checking the copy against the USB drive"
 msgstr "コピーをUSBドライブと照合しています"
 
-#: title/pc5_ui.c:8898 title/pc5_ui.c:9231 title/pc5_ui_gog.h:520
+#: title/pc5_ui.c:8865 title/pc5_ui.c:9198 title/pc5_ui_gog.h:520
 #: title/pc5_ui_steam.h:538
 msgid "Putting the new files in place"
 msgstr "新しいファイルを配置しています"
 
-#: title/pc5_ui.c:8898 title/pc5_ui.c:8900 title/pc5_ui_gog.h:521
+#: title/pc5_ui.c:8865 title/pc5_ui.c:8867 title/pc5_ui_gog.h:521
 #: title/pc5_ui_steam.h:539
 msgid "Finishing"
 msgstr "仕上げています"
 
-#: title/pc5_ui.c:8901
+#: title/pc5_ui.c:8868
 msgid "Stopping: deleting what was copied"
 msgstr "中止中：コピーしたものを削除しています"
 
-#: title/pc5_ui.c:8901
+#: title/pc5_ui.c:8868
 msgid "Deleting what was copied"
 msgstr "コピーしたものを削除しています"
 
-#: title/pc5_ui.c:8906
+#: title/pc5_ui.c:8873
 #, c-format
 msgid "Game %d of %d"
 msgstr "ゲーム %d/%d"
 
-#: title/pc5_ui.c:8909
+#: title/pc5_ui.c:8876
 #, c-format
 msgid "Resetting the Windows of %s"
 msgstr ""
 
-#: title/pc5_ui.c:8909
+#: title/pc5_ui.c:8876
 #, c-format
 msgid "Updating %s"
 msgstr "%sをアップデート中"
 
-#: title/pc5_ui.c:8909
+#: title/pc5_ui.c:8876
 #, c-format
 msgid "Installing %s"
 msgstr "%sをインストール中"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8912
+#: title/pc5_ui.c:8879
 #, c-format, fuzzy
 msgid "Step %d of 2 · %s"
 msgstr "ステップ %d/3 · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8913 title/pc5_ui.c:9240
+#: title/pc5_ui.c:8880 title/pc5_ui.c:9207
 #, c-format
 msgid "Step %d of 3 · %s"
 msgstr "ステップ %d/3 · %s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8927 title/pc5_ui.c:9255 title/pc5_ui.c:10228
+#: title/pc5_ui.c:8894 title/pc5_ui.c:9222 title/pc5_ui.c:10188
 msgid " · under a minute left"
 msgstr " · 残り1分未満"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8928 title/pc5_ui.c:9256 title/pc5_ui.c:10229
+#: title/pc5_ui.c:8895 title/pc5_ui.c:9223 title/pc5_ui.c:10189
 #, c-format
 msgid " · about %d min left"
 msgstr " · 残り約%d分"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8930 title/pc5_ui.c:9258 title/pc5_ui.c:10231
+#: title/pc5_ui.c:8897 title/pc5_ui.c:9225 title/pc5_ui.c:10191
 #, c-format
 msgid "%s of %s · %s/s%s"
 msgstr "%s / %s · %s/s%s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8932 title/pc5_ui.c:9260 title/pc5_ui.c:10233
+#: title/pc5_ui.c:8899 title/pc5_ui.c:9227 title/pc5_ui.c:10193
 #, c-format
 msgid "%s of %s · measuring the speed"
 msgstr "%s / %s · 速度を測定中"
 
-#: title/pc5_ui.c:8935 title/pc5_ui.c:10236
+#: title/pc5_ui.c:8902 title/pc5_ui.c:10196
 #, c-format
 msgid "%u of %u files"
 msgstr "ファイル %u/%u"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8939 title/pc5_ui.c:9271 title/pc5_ui.c:9608
-#: title/pc5_ui.c:9934 title/pc5_ui.c:9937 title/pc5_ui.c:9945
+#: title/pc5_ui.c:8906 title/pc5_ui.c:9238 title/pc5_ui.c:9575
+#: title/pc5_ui.c:9894 title/pc5_ui.c:9897 title/pc5_ui.c:9905
 #: title/pc5_ui_gog.h:533 title/pc5_ui_steam.h:551 title/pc5_ui_unpack.h:381
 msgid "Stop"
 msgstr "中止"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9044 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:452
+#: title/pc5_ui.c:9011 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:452
 #: title/pc5_ui_steam.h:532 title/pc5_ui_unpack.h:353
 msgid "OK"
 msgstr "OK"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9044 title/pc5_ui.c:9083
+#: title/pc5_ui.c:9011 title/pc5_ui.c:9050
 msgid "Report on GitHub"
 msgstr "GitHubで報告"
 
-#: title/pc5_ui.c:9090
+#: title/pc5_ui.c:9057
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's game compatibility form opens, "
 "filled in with %s, PC5's version and the game's settings."
 msgstr ""
 
-#: title/pc5_ui.c:9093
+#: title/pc5_ui.c:9060
 #, c-format
 msgid ""
 "1. On your phone or computer, open %s and start a new Game compatibility "
 "discussion."
 msgstr ""
 
-#: title/pc5_ui.c:9098
+#: title/pc5_ui.c:9065
 msgid ""
 "2. Say how well it runs and anything that helped, then post it. You need a "
 "GitHub account."
 msgstr ""
 
-#: title/pc5_ui.c:9100
+#: title/pc5_ui.c:9067
 msgid ""
 "3. The game compatibility list adds it, so other players know it runs."
 msgstr ""
 
-#: title/pc5_ui.c:9106
+#: title/pc5_ui.c:9073
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's form for a new issue opens, "
@@ -5109,76 +5091,76 @@ msgstr ""
 "1. "
 "スマートフォンでコードを読み取ります。%s、PC5のバージョン、PC5が検出した内容が入力された、GitHubの新しいIssueのフォームが開きます。"
 
-#: title/pc5_ui.c:9109
+#: title/pc5_ui.c:9076
 #, c-format
 msgid "1. On your phone or computer, open %s and choose New issue."
 msgstr "1. スマートフォンかパソコンで%sを開き、「New issue」を選びます。"
 
-#: title/pc5_ui.c:9112
+#: title/pc5_ui.c:9079
 #, c-format
 msgid "2. Copy %s off the console, from %s/logs, as you copy files to it."
 msgstr "2. 本体にファイルをコピーするときと同じ方法で、%2$s/logsから%1$sを取り出します。"
 
-#: title/pc5_ui.c:9116
+#: title/pc5_ui.c:9083
 msgid ""
 "3. Say what happened, attach the zip, and submit. You need a GitHub "
 "account."
 msgstr "3. 何が起きたかを書いてzipを添付し、送信します。GitHubのアカウントが必要です。"
 
-#: title/pc5_ui.c:9136
+#: title/pc5_ui.c:9103
 msgid ""
 "Scan the code with your phone, or open github.com/login/device on a PC, "
 "sign in and enter:"
 msgstr ""
 
-#: title/pc5_ui.c:9139
+#: title/pc5_ui.c:9106
 msgid ""
 "PC5 keeps only your account's name. Keep this window open until it says "
 "linked."
 msgstr ""
 
-#: title/pc5_ui.c:9141
+#: title/pc5_ui.c:9108
 #, fuzzy
 msgid "Asking GitHub..."
 msgstr "GitHubに問い合わせています"
 
-#: title/pc5_ui.c:9142
+#: title/pc5_ui.c:9109
 msgid "Unlinked: your results no longer name you."
 msgstr ""
 
-#: title/pc5_ui.c:9143
+#: title/pc5_ui.c:9110
 msgid "That didn't work: check the console's network and try again."
 msgstr ""
 
-#: title/pc5_ui.c:9145
+#: title/pc5_ui.c:9112
 #, c-format
 msgid "Linked as @%s. Issues your results open name you."
 msgstr ""
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9151 title/pc5_ui.c:9197 title/pc5_ui.c:9623
-#: title/pc5_ui.c:9659 title/pc5_ui.c:9806 title/pc5_ui.c:9809
-#: title/pc5_ui.c:9848 title/pc5_ui.c:9959 title/pc5_ui.c:9972
-#: title/pc5_ui.c:9976 title/pc5_ui.c:10022 title/pc5_ui.c:10039
+#: title/pc5_ui.c:9118 title/pc5_ui.c:9164 title/pc5_ui.c:9590
+#: title/pc5_ui.c:9626 title/pc5_ui.c:9766 title/pc5_ui.c:9769
+#: title/pc5_ui.c:9808 title/pc5_ui.c:9919 title/pc5_ui.c:9932
+#: title/pc5_ui.c:9936 title/pc5_ui.c:9982 title/pc5_ui.c:9999
 #: title/pc5_ui_gog.h:464 title/pc5_ui_gog.h:551 title/pc5_ui_steam.h:461
 #: title/pc5_ui_steam.h:476 title/pc5_ui_steam.h:480 title/pc5_ui_steam.h:570
 #: title/pc5_ui_unpack.h:409
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: title/pc5_ui.c:9161
+#: title/pc5_ui.c:9128
 msgid "PC5's web page"
 msgstr "PC5のWebページ"
 
-#: title/pc5_ui.c:9165
+#: title/pc5_ui.c:9132
 #, c-format
 msgid ""
 "Scan the code with your phone, or open %s in a browser on a PC on the same "
 "network."
 msgstr "スマートフォンでコードを読み取るか、同じネットワーク上のPCのブラウザーで%sを開いてください。"
 
-#: title/pc5_ui.c:9168
+#: title/pc5_ui.c:9135
 msgid ""
 "From there: send a game's folder to install, report a problem with a game "
 "(its log and settings go with it), edit launch options and download logs. "
@@ -5186,479 +5168,479 @@ msgid ""
 msgstr ""
 "そこからできること：インストールするゲームのフォルダーの送信、ゲームの問題の報告（ログと設定も一緒に送られます）、起動オプションの編集、ログのダウンロード。PC5を開いている間に使えます。"
 
-#: title/pc5_ui.c:9189
+#: title/pc5_ui.c:9156
 msgid ""
 "Connect your phone and PS5 to the same network or phone hotspot. Scan this "
 "code and choose one file. Keep this screen open."
 msgstr ""
 "スマートフォンとPS5を同じネットワークかスマートフォンのテザリングにつないでください。このコードを読み取ってファイルを1つ選びます。この画面は開いたままにしてください。"
 
-#: title/pc5_ui.c:9192
+#: title/pc5_ui.c:9159
 msgid ""
 "This link expires after 10 minutes or when you leave. Your previous "
 "selection stays until import succeeds."
 msgstr "このリンクは10分後か、この画面を離れると無効になります。取り込みが成功するまで、前の選択はそのまま残ります。"
 
-#: title/pc5_ui.c:9193
+#: title/pc5_ui.c:9160
 #, c-format
 msgid "Receiving: %u%%"
 msgstr "受信中：%u%%"
 
-#: title/pc5_ui.c:9194
+#: title/pc5_ui.c:9161
 msgid "Waiting for a file"
 msgstr "ファイルを待っています"
 
-#: title/pc5_ui.c:9220
+#: title/pc5_ui.c:9187
 #, c-format
 msgid "PC5 %s is installed"
 msgstr "PC5 %sをインストールしました"
 
-#: title/pc5_ui.c:9223
+#: title/pc5_ui.c:9190
 msgid ""
 "PC5 restarts now with the new version. Your games, saves and settings are "
 "as they were."
 msgstr "新しいバージョンでPC5を再起動します。ゲーム、セーブデータ、設定は元のままです。"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9224
+#: title/pc5_ui.c:9191
 msgid "Restart PC5"
 msgstr "PC5を再起動"
 
-#: title/pc5_ui.c:9229
+#: title/pc5_ui.c:9196
 msgid "Downloading it from GitHub"
 msgstr "GitHubからダウンロードしています"
 
-#: title/pc5_ui.c:9230
+#: title/pc5_ui.c:9197
 msgid "Unpacking it and checking every file"
 msgstr "展開して、すべてのファイルを確認しています"
 
-#: title/pc5_ui.c:9232
+#: title/pc5_ui.c:9199
 msgid "Deleting the old files"
 msgstr "古いファイルを削除しています"
 
-#: title/pc5_ui.c:9233
+#: title/pc5_ui.c:9200
 msgid "Asking GitHub and finding PC5's folder"
 msgstr "GitHubに問い合わせて、PC5のフォルダーを探しています"
 
-#: title/pc5_ui.c:9236 title/pc5_ui.c:9591
+#: title/pc5_ui.c:9203 title/pc5_ui.c:9558
 msgid "Stopping"
 msgstr "中止しています"
 
-#: title/pc5_ui.c:9237
+#: title/pc5_ui.c:9204
 #, c-format
 msgid "Updating PC5 to %s"
 msgstr "PC5を%sにアップデート中"
 
-#: title/pc5_ui.c:9238
+#: title/pc5_ui.c:9205
 msgid "Updating PC5"
 msgstr "PC5をアップデート中"
 
-#: title/pc5_ui.c:9245
+#: title/pc5_ui.c:9212
 #, c-format
 msgid "%llu of %llu files"
 msgstr "ファイル %llu/%llu"
 
-#: title/pc5_ui.c:9267
+#: title/pc5_ui.c:9234
 #, c-format
 msgid "Into %.280s"
 msgstr "コピー先：%.280s"
 
-#: title/pc5_ui.c:9275
+#: title/pc5_ui.c:9242
 msgid "Don't turn the console off now. This takes a moment."
 msgstr "本体の電源を切らないでください。しばらくかかります。"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9288 title/pc5_ui.c:9638
+#: title/pc5_ui.c:9255 title/pc5_ui.c:9605
 msgid "Skip"
 msgstr "スキップ"
 
-#: title/pc5_ui.c:9327
+#: title/pc5_ui.c:9294
 msgid "Its cover"
 msgstr "カバー"
 
-#: title/pc5_ui.c:9327
+#: title/pc5_ui.c:9294
 msgid "Its tile picture"
 msgstr "タイル画像"
 
-#: title/pc5_ui.c:9327
+#: title/pc5_ui.c:9294
 msgid "Its background"
 msgstr "背景"
 
-#: title/pc5_ui.c:9331
+#: title/pc5_ui.c:9298
 msgid "The cover it has now"
 msgstr "現在のカバー"
 
-#: title/pc5_ui.c:9331
+#: title/pc5_ui.c:9298
 msgid "The tile picture it has now"
 msgstr "現在のタイル画像"
 
-#: title/pc5_ui.c:9331
+#: title/pc5_ui.c:9298
 msgid "The background it has now"
 msgstr "現在の背景"
 
-#: title/pc5_ui.c:9333
+#: title/pc5_ui.c:9300
 msgid "A cover found online"
 msgstr "オンラインで見つけたカバー"
 
-#: title/pc5_ui.c:9333
+#: title/pc5_ui.c:9300
 msgid "A square picture found online"
 msgstr "オンラインで見つけた正方形の画像"
 
-#: title/pc5_ui.c:9333
+#: title/pc5_ui.c:9300
 msgid "A background found online"
 msgstr "オンラインで見つけた背景"
 
-#: title/pc5_ui.c:9335
+#: title/pc5_ui.c:9302
 msgid "Made from the game's icon and name"
 msgstr "ゲームのアイコンと名前から作成"
 
-#: title/pc5_ui.c:9336
+#: title/pc5_ui.c:9303
 msgid "Made from its cover"
 msgstr "カバーから作成"
 
-#: title/pc5_ui.c:9336
+#: title/pc5_ui.c:9303
 msgid "None: a backdrop made from its cover"
 msgstr "なし：カバーから作った背景"
 
-#: title/pc5_ui.c:9343
+#: title/pc5_ui.c:9310
 #, c-format
 msgid "Nothing found for “%s”."
 msgstr "「%s」の検索結果はありません。"
 
-#: title/pc5_ui.c:9345
+#: title/pc5_ui.c:9312
 msgid ""
 "Square pictures come from SteamGridDB: put your key in api_keys.txt "
 "(Covers on the wiki)."
 msgstr "正方形の画像はSteamGridDBから取得します。api_keys.txtにキーを入れてください（WikiのCovers）。"
 
-#: title/pc5_ui.c:9347
+#: title/pc5_ui.c:9314
 msgid "Nothing found for its name."
 msgstr "名前で検索しましたが、見つかりませんでした。"
 
-#: title/pc5_ui.c:9350
+#: title/pc5_ui.c:9317
 #, c-format
 msgid "Found for “%s”"
 msgstr "「%s」の検索結果"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9355
+#: title/pc5_ui.c:9322
 msgid "Use this"
 msgstr "これを使う"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9356
+#: title/pc5_ui.c:9323
 msgid "Other pictures"
 msgstr "ほかの画像"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9356
+#: title/pc5_ui.c:9323
 msgid "Other backgrounds"
 msgstr "ほかの背景"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9357
+#: title/pc5_ui.c:9324
 msgid "Search by name"
 msgstr "名前で検索"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9371 title/pc5_ui.c:9411 title/pc5_ui.c:9531
+#: title/pc5_ui.c:9338 title/pc5_ui.c:9378 title/pc5_ui.c:9498
 msgid " · read-only"
 msgstr " · 読み取り専用"
 
-#: title/pc5_ui.c:9387
+#: title/pc5_ui.c:9354
 msgid "Folder"
 msgstr "フォルダー"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9412
+#: title/pc5_ui.c:9379
 #, c-format
 msgid " · %d ticked"
 msgstr " · %d個を選択"
 
-#: title/pc5_ui.c:9414
+#: title/pc5_ui.c:9381
 msgid "△ Paste or New folder puts something in it."
 msgstr "△ボタンの「貼り付け」か「新しいフォルダー」で、ここに追加できます。"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9419 title/pc5_ui.c:9534
+#: title/pc5_ui.c:9386 title/pc5_ui.c:9501
 msgid "Actions"
 msgstr "操作"
 
-#: title/pc5_ui.c:9423
+#: title/pc5_ui.c:9390
 msgid "Choose backup destination"
 msgstr "バックアップの保存先を選ぶ"
 
-#: title/pc5_ui.c:9424
+#: title/pc5_ui.c:9391
 msgid "Open a folder, then press OPTIONS to save the backup here."
 msgstr "フォルダーを開き、OPTIONSを押してここにバックアップを保存します。"
 
-#: title/pc5_ui.c:9431
+#: title/pc5_ui.c:9398
 msgid "Choose a background video"
 msgstr "背景動画を選ぶ"
 
-#: title/pc5_ui.c:9432
+#: title/pc5_ui.c:9399
 msgid "H.264 up to 1080p/60 and 1 GB; MP4 recommended. Playback is silent."
 msgstr "H.264、1080p/60・1 GBまで。MP4がおすすめです。再生は無音です。"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9436
+#: title/pc5_ui.c:9403
 msgid "Open folder"
 msgstr "フォルダーを開く"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9436
+#: title/pc5_ui.c:9403
 msgid "Save here"
 msgstr "ここに保存"
 
-#: title/pc5_ui.c:9437
+#: title/pc5_ui.c:9404
 msgid "This folder is empty"
 msgstr "このフォルダーは空です"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9449
+#: title/pc5_ui.c:9416
 msgid "Copy"
 msgstr "コピー"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9449
+#: title/pc5_ui.c:9416
 msgid "Then Paste puts a copy in another folder"
 msgstr "そのあと「貼り付け」で別のフォルダーにコピーします"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9450
+#: title/pc5_ui.c:9417
 msgid "Cut"
 msgstr "切り取り"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9450
+#: title/pc5_ui.c:9417
 msgid "Then Paste moves it to another folder"
 msgstr "そのあと「貼り付け」で別のフォルダーに移動します"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9453
+#: title/pc5_ui.c:9420
 msgid "Paste"
 msgstr "貼り付け"
 
-#: title/pc5_ui.c:9454
+#: title/pc5_ui.c:9421
 #, c-format
 msgid "Moves %d item from %.120s"
 msgstr "%2$.120sから%1$d個の項目を移動します"
 
-#: title/pc5_ui.c:9454
+#: title/pc5_ui.c:9421
 #, c-format
 msgid "Moves %d items from %.120s"
 msgstr "%2$.120sから%1$d個の項目を移動します"
 
-#: title/pc5_ui.c:9454
+#: title/pc5_ui.c:9421
 #, c-format
 msgid "Copies %d item from %.120s"
 msgstr "%2$.120sから%1$d個の項目をコピーします"
 
-#: title/pc5_ui.c:9454
+#: title/pc5_ui.c:9421
 #, c-format
 msgid "Copies %d items from %.120s"
 msgstr "%2$.120sから%1$d個の項目をコピーします"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9460
+#: title/pc5_ui.c:9427
 msgid "Type its new name"
 msgstr "新しい名前を入力"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9461
+#: title/pc5_ui.c:9428
 msgid "An empty folder in this one"
 msgstr "このフォルダー内に空のフォルダーを作成"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9462 title/pc5_ui.c:9659 title/pc5_ui.c:9806
-#: title/pc5_ui.c:9948 title/pc5_ui.c:9954 title/pc5_ui.c:9959
+#: title/pc5_ui.c:9429 title/pc5_ui.c:9626 title/pc5_ui.c:9766
+#: title/pc5_ui.c:9908 title/pc5_ui.c:9914 title/pc5_ui.c:9919
 msgid "Delete"
 msgstr "削除"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9462
+#: title/pc5_ui.c:9429
 msgid "Deleted for good: there is no undo"
 msgstr "完全に削除され、元に戻せません"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9464
+#: title/pc5_ui.c:9431
 msgid "Untick all"
 msgstr "すべてのチェックを外す"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9464
+#: title/pc5_ui.c:9431
 msgid "Tick all"
 msgstr "すべてチェック"
 
-#: title/pc5_ui.c:9465
+#: title/pc5_ui.c:9432
 msgid "Every item in this folder"
 msgstr "このフォルダー内のすべての項目"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9469
+#: title/pc5_ui.c:9436
 msgid "Edit"
 msgstr "編集"
 
-#: title/pc5_ui.c:9470
+#: title/pc5_ui.c:9437
 msgid ""
 "A text file (.ini, .cfg, .txt and the like), changed a line at a time"
 msgstr "テキストファイル（.ini、.cfg、.txtなど）を1行ずつ変更します"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9472
+#: title/pc5_ui.c:9439
 msgid "View"
 msgstr "表示"
 
-#: title/pc5_ui.c:9473
+#: title/pc5_ui.c:9440
 msgid "A text file, shown: nothing here can be changed"
 msgstr "テキストファイルを表示します。ここでは何も変更できません"
 
-#: title/pc5_ui.c:9486
+#: title/pc5_ui.c:9453
 #, c-format
 msgid "%d items"
 msgstr "%d個の項目"
 
-#: title/pc5_ui.c:9488
+#: title/pc5_ui.c:9455
 msgid "This folder"
 msgstr "このフォルダー"
 
-#: title/pc5_ui.c:9492
+#: title/pc5_ui.c:9459
 msgid "Read-only: PC5 changes nothing here"
 msgstr "読み取り専用：PC5はここでは何も変更しません"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9532
+#: title/pc5_ui.c:9499
 msgid " · not saved"
 msgstr "・未保存"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9533 title/pc5_ui.c:9535
+#: title/pc5_ui.c:9500 title/pc5_ui.c:9502
 msgid "Page"
 msgstr "ページ"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9534
+#: title/pc5_ui.c:9501
 msgid "Add a line"
 msgstr "行を追加"
 
-#: title/pc5_ui.c:9538
+#: title/pc5_ui.c:9505
 msgid "This file is empty"
 msgstr "このファイルは空です"
 
-#: title/pc5_ui.c:9539
+#: title/pc5_ui.c:9506
 msgid "There's nothing in it."
 msgstr "何も入っていません。"
 
-#: title/pc5_ui.c:9539
+#: title/pc5_ui.c:9506
 msgid "✕ puts a first line in it."
 msgstr "✕で最初の行を入れます。"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9548
+#: title/pc5_ui.c:9515
 msgid "Add a line below"
 msgstr "下に行を追加"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9548
+#: title/pc5_ui.c:9515
 msgid "Typed with the keyboard, under the line chosen"
 msgstr "キーボードで入力し、選んだ行の下に入れます"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9549
+#: title/pc5_ui.c:9516
 msgid "Add a line above"
 msgstr "上に行を追加"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9549
+#: title/pc5_ui.c:9516
 msgid "Typed with the keyboard, over the line chosen"
 msgstr "キーボードで入力し、選んだ行の上に入れます"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9550
+#: title/pc5_ui.c:9517
 msgid "Delete line"
 msgstr "行を削除"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9550
+#: title/pc5_ui.c:9517
 msgid "The line chosen goes; nothing is saved until Save"
 msgstr "選んだ行がなくなります。「保存」するまで何も保存されません"
 
-#: title/pc5_ui.c:9553
+#: title/pc5_ui.c:9520
 msgid "Written back as it was: UTF-16, with its line ends"
 msgstr "元のまま書き戻します：UTF-16、改行もそのまま"
 
-#: title/pc5_ui.c:9554
+#: title/pc5_ui.c:9521
 msgid "Written back as it was: one byte a letter, with its line ends"
 msgstr "元のまま書き戻します：1文字1バイト、改行もそのまま"
 
-#: title/pc5_ui.c:9555
+#: title/pc5_ui.c:9522
 msgid "Written back as it was: UTF-8, with its line ends"
 msgstr "元のまま書き戻します：UTF-8、改行もそのまま"
 
-#: title/pc5_ui.c:9568
+#: title/pc5_ui.c:9535
 msgid "This file"
 msgstr "このファイル"
 
-#: title/pc5_ui.c:9592
+#: title/pc5_ui.c:9559
 msgid "Deleting"
 msgstr "削除しています"
 
-#: title/pc5_ui.c:9593
+#: title/pc5_ui.c:9560
 msgid "Moving"
 msgstr "移動しています"
 
-#: title/pc5_ui.c:9593
+#: title/pc5_ui.c:9560
 msgid "Copying"
 msgstr "コピーしています"
 
-#: title/pc5_ui.c:9595 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:383
+#: title/pc5_ui.c:9562 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:383
 msgid "Getting ready"
 msgstr "準備しています"
 
-#: title/pc5_ui.c:9602
+#: title/pc5_ui.c:9569
 #, c-format
 msgid "%s of %s"
 msgstr "%s / %s"
 
-#: title/pc5_ui.c:9604
+#: title/pc5_ui.c:9571
 #, c-format
 msgid "%u of %u"
 msgstr "%u/%u"
 
-#: title/pc5_ui.c:9622
+#: title/pc5_ui.c:9589
 #, c-format
 msgid "Save the changes to %.200s?"
 msgstr "%.200sへの変更を保存しますか？"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9623
+#: title/pc5_ui.c:9590
 msgid "Don't save leaves the file as it was before."
 msgstr "「保存しない」ではファイルは元のままです。"
 
-#: title/pc5_ui.c:9624
+#: title/pc5_ui.c:9591
 msgid "Don't save"
 msgstr "保存しない"
 
-#: title/pc5_ui.c:9633
+#: title/pc5_ui.c:9600
 #, c-format
 msgid "This folder has %.200s already"
 msgstr "このフォルダーにはすでに%.200sがあります"
 
-#: title/pc5_ui.c:9633 title/pc5_ui.c:9648
+#: title/pc5_ui.c:9600 title/pc5_ui.c:9615
 msgid "it"
 msgstr "それ"
 
-#: title/pc5_ui.c:9634
+#: title/pc5_ui.c:9601
 #, c-format
 msgid "This folder has %d of the %d items already"
 msgstr "このフォルダーには、%2$d個の項目のうち%1$d個がすでにあります"
 
-#: title/pc5_ui.c:9636
+#: title/pc5_ui.c:9603
 msgid ""
 "Skip leaves those as they are. Keep both gives the new ones a name like "
 "“name (2)”. Replace overwrites files and puts folders' contents together."
@@ -5666,50 +5648,50 @@ msgstr ""
 "「スキップ」はそのままにします。「両方を残す」は新しいほうに「名前 "
 "(2)」のような名前を付けます。「置き換え」はファイルを上書きし、フォルダーの中身をまとめます。"
 
-#: title/pc5_ui.c:9638
+#: title/pc5_ui.c:9605
 msgid "Keep both"
 msgstr "両方を残す"
 
-#: title/pc5_ui.c:9638
+#: title/pc5_ui.c:9605
 msgid "Replace"
 msgstr "置き換え"
 
-#: title/pc5_ui.c:9643
+#: title/pc5_ui.c:9610
 #, c-format
 msgid "Delete %d items?"
 msgstr "%d個の項目を削除しますか？"
 
-#: title/pc5_ui.c:9648
+#: title/pc5_ui.c:9615
 #, c-format
 msgid "Delete %.200s?"
 msgstr "%.200sを削除しますか？"
 
-#: title/pc5_ui.c:9649
+#: title/pc5_ui.c:9616
 msgid "Delete?"
 msgstr "削除しますか？"
 
-#: title/pc5_ui.c:9651
+#: title/pc5_ui.c:9618
 #, c-format
 msgid "%u file"
 msgstr "ファイル%u個"
 
-#: title/pc5_ui.c:9651
+#: title/pc5_ui.c:9618
 #, c-format
 msgid "%u files"
 msgstr "ファイル%u個"
 
-#: title/pc5_ui.c:9652
+#: title/pc5_ui.c:9619
 #, c-format
 msgid "%u folder"
 msgstr "フォルダー%u個"
 
-#: title/pc5_ui.c:9652
+#: title/pc5_ui.c:9619
 #, c-format
 msgid "%u folders"
 msgstr "フォルダー%u個"
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9655
+#: title/pc5_ui.c:9622
 #, c-format
 msgid ""
 "At least %s and %s, %s. They're deleted for good: there is no backup and "
@@ -5717,36 +5699,36 @@ msgid ""
 msgstr "少なくとも%sと%s（%s）。完全に削除されます。バックアップはなく、元に戻せません。"
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9655
+#: title/pc5_ui.c:9622
 #, c-format
 msgid ""
 "%s and %s, %s. They're deleted for good: there is no backup and no undo."
 msgstr "%sと%s（%s）。完全に削除されます。バックアップはなく、元に戻せません。"
 
-#: title/pc5_ui.c:9722
+#: title/pc5_ui.c:9689
 msgid "Finishing an install or uninstall that was cut short"
 msgstr "中断されたインストールまたはアンインストールを完了しています"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9725
+#: title/pc5_ui.c:9692
 #, c-format
 msgid "Getting covers · %d of %d"
 msgstr "カバーを取得中 · %d/%d"
 
-#: title/pc5_ui.c:9729 title/pc5_ui.c:9745 title/pc5_ui.c:10094
+#: title/pc5_ui.c:9696 title/pc5_ui.c:9712 title/pc5_ui.c:10054
 msgid "Checking for a newer PC5"
 msgstr "新しいPC5を確認しています"
 
-#: title/pc5_ui.c:9745
+#: title/pc5_ui.c:9712
 msgid "Asking GitHub"
 msgstr "GitHubに問い合わせています"
 
-#: title/pc5_ui.c:9749
+#: title/pc5_ui.c:9716
 #, c-format
 msgid "PC5 %s is available"
 msgstr "PC5 %sが公開されています"
 
-#: title/pc5_ui.c:9750
+#: title/pc5_ui.c:9717
 #, c-format
 msgid ""
 "%s, installs it and restarts. Your games, saves and settings stay. Later: "
@@ -5754,140 +5736,118 @@ msgid ""
 msgstr "%s。インストールして再起動します。ゲーム、セーブデータ、設定はそのままです。あとで行うには：「設定 › システム」。"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9752 title/pc5_ui.c:10087
+#: title/pc5_ui.c:9719 title/pc5_ui.c:10047
 msgid "Later"
 msgstr "あとで"
 
-#. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9757
-msgid "Share game results?"
-msgstr ""
-
-#: title/pc5_ui.c:9758
-msgid ""
-"PC5 can tell its compatibility list how each game runs: whether it starts, "
-"gets to its menu or can be played, and its log when it crashes, without "
-"your name, account or console's serial. Change it any time: Settings › "
-"Network."
-msgstr ""
-
-#: title/pc5_ui.c:9761 title/pc5_ui_enhancements_draw.h:102
-msgid "Share"
-msgstr "共有"
-
-#: title/pc5_ui.c:9761
-#, fuzzy
-msgid "Don't share"
-msgstr "保存しない"
-
-#: title/pc5_ui.c:9770 title/pc5_ui.c:9837
+#: title/pc5_ui.c:9730 title/pc5_ui.c:9797
 #, c-format
 msgid "Reading %s"
 msgstr "%sを読み込んでいます"
 
-#: title/pc5_ui.c:9771
+#: title/pc5_ui.c:9731
 msgid "Finding its programs"
 msgstr "プログラムを探しています"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9776
+#: title/pc5_ui.c:9736
 #, c-format
 msgid "Getting ready · %d of %d"
 msgstr "準備中 · %d/%d"
 
-#: title/pc5_ui.c:9780
+#: title/pc5_ui.c:9740
 msgid "reading its files"
 msgstr "ファイルを読み込み中"
 
-#: title/pc5_ui.c:9780
+#: title/pc5_ui.c:9740
 msgid "looking for its cover"
 msgstr "カバーを検索中"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9789
+#: title/pc5_ui.c:9749
 #, c-format
 msgid "Install %d game · %s"
 msgstr "%d本のゲームをインストール · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9789
+#: title/pc5_ui.c:9749
 #, c-format
 msgid "Install %d games · %s"
 msgstr "%d本のゲームをインストール · %s"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9791
+#: title/pc5_ui.c:9751
 msgid "Install all"
 msgstr "すべてインストール"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9791
+#: title/pc5_ui.c:9751
 msgid "Review"
 msgstr "確認"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9803
+#: title/pc5_ui.c:9763
 msgid "Remove background video?"
 msgstr "背景動画を削除しますか？"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9803
+#: title/pc5_ui.c:9763
 msgid "Remove library music?"
 msgstr "ライブラリーの音楽を削除しますか？"
 
-#: title/pc5_ui.c:9804
+#: title/pc5_ui.c:9764
 msgid ""
 "Delete this game's imported video and return to the background image? The "
 "original source file is kept."
 msgstr "このゲームに取り込んだ動画を削除して、背景画像に戻しますか？元のファイルは残ります。"
 
-#: title/pc5_ui.c:9805
+#: title/pc5_ui.c:9765
 msgid "Delete this game's imported music? The original source file is kept."
 msgstr "このゲームに取り込んだ音楽を削除しますか？元のファイルは残ります。"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9809
+#: title/pc5_ui.c:9769
 msgid "Restore this appearance?"
 msgstr "この外観を復元しますか？"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9809
+#: title/pc5_ui.c:9769
 msgid ""
 "This replaces this game's pictures, music, video and media settings. Game "
 "files and saves are kept."
 msgstr "このゲームの画像、音楽、動画、メディア設定が置き換わります。ゲームのファイルとセーブデータは残ります。"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9809
+#: title/pc5_ui.c:9769
 msgid "Restore"
 msgstr "復元"
 
-#: title/pc5_ui.c:9811
+#: title/pc5_ui.c:9771
 msgid "Restoring appearance"
 msgstr "外観を復元しています"
 
-#: title/pc5_ui.c:9811
+#: title/pc5_ui.c:9771
 msgid "Exporting appearance"
 msgstr "外観を書き出しています"
 
-#: title/pc5_ui.c:9811
+#: title/pc5_ui.c:9771
 msgid "Keep the drive connected. Back cancels."
 msgstr "ドライブはつないだままにしてください。「戻る」で中止します。"
 
-#: title/pc5_ui.c:9834
+#: title/pc5_ui.c:9794
 msgid "Looking at the USB drives"
 msgstr "USBドライブを確認しています"
 
-#: title/pc5_ui.c:9838
+#: title/pc5_ui.c:9798
 msgid "Counting its files and finding its program"
 msgstr "ファイルを数えて、プログラムを探しています"
 
-#: title/pc5_ui.c:9845
+#: title/pc5_ui.c:9805
 #, c-format
 msgid "Update %s?"
 msgstr "%sをアップデートしますか？"
 
-#: title/pc5_ui.c:9846
+#: title/pc5_ui.c:9806
 #, c-format
 msgid ""
 "PC5 copies %s (%s) from the USB drive over the game's folder: the files it "
@@ -5896,17 +5856,17 @@ msgid ""
 msgstr ""
 "USBドライブの%s（%s）をゲームのフォルダーに上書きコピーします。含まれているファイルはゲームのファイルと置き換わり、それ以外はそのまま残ります。セーブデータ、設定、オプションもそのままです。"
 
-#: title/pc5_ui.c:9858
+#: title/pc5_ui.c:9818
 #, c-format
 msgid "Where should the %d games go?"
 msgstr "%d本のゲームをどこにインストールしますか？"
 
-#: title/pc5_ui.c:9859
+#: title/pc5_ui.c:9819
 #, c-format
 msgid "Where should %s go?"
 msgstr "%sをどこにインストールしますか？"
 
-#: title/pc5_ui.c:9863
+#: title/pc5_ui.c:9823
 #, c-format
 msgid ""
 "The console has %s free. Extended storage (%.40s) has %s free: a game "
@@ -5914,7 +5874,7 @@ msgid ""
 msgstr ""
 "本体の空きは%sです。拡張ストレージ（%.40s）の空きは%sです。そこにあるゲームはそのPC5フォルダーから起動します。セーブデータはどちらの場合も本体に残ります。"
 
-#: title/pc5_ui.c:9868
+#: title/pc5_ui.c:9828
 #, c-format
 msgid ""
 "The console has %s free. The USB drive (%.40s) has %s free: a game there "
@@ -5923,168 +5883,168 @@ msgid ""
 msgstr ""
 "本体の空きは%sです。USBドライブ（%.40s）の空きは%sです。USBドライブに入れたゲームはそのPC5フォルダーからプレイするので、ドライブは高速なポートにつないだままにしてください。どちらの場合も、セーブデータは本体に保存されます。"
 
-#: title/pc5_ui.c:9878
+#: title/pc5_ui.c:9838
 #, c-format
 msgid "Left and right choose among the %d drives a game can go on."
 msgstr "左右で、ゲームを入れられる%d台のドライブから選びます。"
 
-#: title/pc5_ui.c:9880
+#: title/pc5_ui.c:9840
 msgid "Extended storage"
 msgstr "拡張ストレージ"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9883
+#: title/pc5_ui.c:9843
 msgid "Console"
 msgstr "本体"
 
-#: title/pc5_ui.c:9888
+#: title/pc5_ui.c:9848
 #, c-format
 msgid "Put back the saves of %s?"
 msgstr "%sのセーブデータを戻しますか？"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9890
+#: title/pc5_ui.c:9850
 msgid ""
 "They were kept when it was uninstalled: its saves, settings and options "
 "come back with it. Start fresh: they stay kept, for later."
 msgstr ""
 "アンインストール時に残しておいたものです。セーブデータ、設定、オプションがゲームと一緒に戻ります。「最初から始める」を選ぶと、あとのために残したままにします。"
 
-#: title/pc5_ui.c:9891
+#: title/pc5_ui.c:9851
 msgid "Start fresh"
 msgstr "最初から始める"
 
-#: title/pc5_ui.c:9891
+#: title/pc5_ui.c:9851
 msgid "Put them back"
 msgstr "戻す"
 
-#: title/pc5_ui.c:9895
+#: title/pc5_ui.c:9855
 msgid "Looking for the cover"
 msgstr "カバーを探しています"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9895 title/pc5_ui.c:9901
+#: title/pc5_ui.c:9855 title/pc5_ui.c:9861
 msgid "On Steam, GOG and others"
 msgstr "Steam、GOGなどで"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9900
+#: title/pc5_ui.c:9860
 #, c-format
 msgid "“%s”, %s"
 msgstr "「%s」、%s"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9900
+#: title/pc5_ui.c:9860
 msgid "on Steam, GOG and others"
 msgstr "Steam、GOGなどで"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9902
+#: title/pc5_ui.c:9862
 msgid "Looking for covers"
 msgstr "カバーを探しています"
 
-#: title/pc5_ui.c:9903
+#: title/pc5_ui.c:9863
 msgid "Looking for tile pictures"
 msgstr "タイル画像を探しています"
 
-#: title/pc5_ui.c:9903
+#: title/pc5_ui.c:9863
 msgid "Looking for backgrounds"
 msgstr "背景を探しています"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9910
+#: title/pc5_ui.c:9870
 msgid "Offer at Play"
 msgstr "プレイ時に選択肢にする"
 
-#: title/pc5_ui.c:9913 title/pc5_ui.c:9916
+#: title/pc5_ui.c:9873 title/pc5_ui.c:9876
 msgid "Which program is the game?"
 msgstr "どのプログラムがゲームですか？"
 
-#: title/pc5_ui.c:9926
+#: title/pc5_ui.c:9886
 msgid "Which program?"
 msgstr "どのプログラム？"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9933
+#: title/pc5_ui.c:9893
 msgid "Stop resetting?"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9933
+#: title/pc5_ui.c:9893
 msgid "The new Windows made so far is deleted and the game stays as it was."
 msgstr ""
 
-#: title/pc5_ui.c:9934
+#: title/pc5_ui.c:9894
 msgid "Keep resetting"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9936
+#: title/pc5_ui.c:9896
 msgid "Stop updating?"
 msgstr "アップデートを中止しますか？"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9936
+#: title/pc5_ui.c:9896
 msgid ""
 "The copy made so far is deleted and the game stays as it was. The USB "
 "drive isn't changed."
 msgstr "それまでにコピーした分は削除され、ゲームは元のままです。USBドライブは変更されません。"
 
-#: title/pc5_ui.c:9937
+#: title/pc5_ui.c:9897
 msgid "Keep updating"
 msgstr "アップデートを続ける"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9939 title/pc5_ui.c:9944
+#: title/pc5_ui.c:9899 title/pc5_ui.c:9904
 msgid "Stop installing?"
 msgstr "インストールを中止しますか？"
 
-#: title/pc5_ui.c:9940
+#: title/pc5_ui.c:9900
 msgid ""
 "What this game copied so far is deleted; games already installed stay. The "
 "USB drive isn't changed. Press the back button to keep installing."
 msgstr ""
 "このゲームでそれまでにコピーした分は削除されます。インストール済みのゲームはそのままです。USBドライブは変更されません。インストールを続けるには、戻るボタンを押してください。"
 
-#: title/pc5_ui.c:9942
+#: title/pc5_ui.c:9902
 msgid "Stop this game"
 msgstr "このゲームを中止"
 
-#: title/pc5_ui.c:9942
+#: title/pc5_ui.c:9902
 msgid "Stop all"
 msgstr "すべて中止"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9944
+#: title/pc5_ui.c:9904
 msgid "Everything copied so far is deleted. The USB drive isn't changed."
 msgstr "それまでにコピーしたものはすべて削除されます。USBドライブは変更されません。"
 
-#: title/pc5_ui.c:9945
+#: title/pc5_ui.c:9905
 msgid "Keep installing"
 msgstr "インストールを続ける"
 
-#: title/pc5_ui.c:9949
+#: title/pc5_ui.c:9909
 msgid "There are no games to uninstall"
 msgstr "アンインストールできるゲームがありません"
 
-#: title/pc5_ui.c:9957
+#: title/pc5_ui.c:9917
 #, c-format
 msgid "Delete the saves of %s?"
 msgstr "%sのセーブデータを削除しますか？"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9958
+#: title/pc5_ui.c:9918
 msgid ""
 "Its saves and settings, kept when it was uninstalled, are deleted. There "
 "is no backup and no undo."
 msgstr "アンインストール時に残しておいたセーブデータと設定が削除されます。バックアップはなく、元に戻せません。"
 
-#: title/pc5_ui.c:9967
+#: title/pc5_ui.c:9927
 #, c-format
 msgid "Uninstall %s?"
 msgstr "%sをアンインストールしますか？"
 
-#: title/pc5_ui.c:9970
+#: title/pc5_ui.c:9930
 msgid ""
 "Keep saves: the game goes, its saves and settings stay, and installing it "
 "again puts them back. Delete all: the game, its saves and settings go, "
@@ -6092,33 +6052,33 @@ msgid ""
 msgstr ""
 "「セーブデータを残す」：ゲームは削除されますが、セーブデータと設定は残り、もう一度インストールすると元に戻ります。「すべて削除」：ゲーム、セーブデータ、設定が削除されます。バックアップはなく、元に戻せません。"
 
-#: title/pc5_ui.c:9972
+#: title/pc5_ui.c:9932
 msgid "Keep saves"
 msgstr "セーブデータを残す"
 
-#: title/pc5_ui.c:9972
+#: title/pc5_ui.c:9932
 msgid "Delete all"
 msgstr "すべて削除"
 
-#: title/pc5_ui.c:9975
+#: title/pc5_ui.c:9935
 msgid ""
 "This deletes the game and all its saves and settings. There is no backup "
 "and no undo."
 msgstr "ゲームと、そのセーブデータと設定をすべて削除します。バックアップはなく、元に戻せません。"
 
-#: title/pc5_ui.c:9992
+#: title/pc5_ui.c:9952
 #, c-format
 msgid "Settings that worked for %s"
 msgstr ""
 
-#: title/pc5_ui.c:9994
+#: title/pc5_ui.c:9954
 #, c-format
 msgid ""
 "A player got it running with PC5 %s with these settings: %s. Its other "
 "settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:9997
+#: title/pc5_ui.c:9957
 #, c-format
 msgid ""
 "A player got it running with these settings: %s. Its other settings stay "
@@ -6126,54 +6086,54 @@ msgid ""
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9998
+#: title/pc5_ui.c:9958
 msgid "Not now"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9998
+#: title/pc5_ui.c:9958
 msgid "Use them"
 msgstr ""
 
-#: title/pc5_ui.c:10008
+#: title/pc5_ui.c:9968
 #, c-format
 msgid "Frees about %s."
 msgstr ""
 
-#: title/pc5_ui.c:10010
+#: title/pc5_ui.c:9970
 #, c-format
 msgid "The games' Temp folders: %s."
 msgstr ""
 
 #. the first %s is a list of file names ("Neon Drift.jpg, Old Game.png"), the second a size.
-#: title/pc5_ui.c:10016
+#: title/pc5_ui.c:9976
 #, c-format
 msgid "Your own pictures of games no longer installed: %s (%s)."
 msgstr ""
 
-#: title/pc5_ui.c:10021
+#: title/pc5_ui.c:9981
 msgid "Your games, their saves and settings stay."
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:10022
+#: title/pc5_ui.c:9982
 msgid "Clean up?"
 msgstr ""
 
-#: title/pc5_ui.c:10027
+#: title/pc5_ui.c:9987
 msgid "Cleaning up"
 msgstr ""
 
-#: title/pc5_ui.c:10027
+#: title/pc5_ui.c:9987
 msgid "Deleting temporary files and pictures no game uses"
 msgstr ""
 
-#: title/pc5_ui.c:10033
+#: title/pc5_ui.c:9993
 #, c-format
 msgid "Reset the Windows of %s?"
 msgstr ""
 
-#: title/pc5_ui.c:10035
+#: title/pc5_ui.c:9995
 msgid ""
 "Its Windows is made new, like a fresh install. The game's files, its saves "
 "(its Windows user folders) and PC5's settings for it stay. Windows "
@@ -6182,42 +6142,42 @@ msgid ""
 "stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:10043
+#: title/pc5_ui.c:10003
 #, c-format
 msgid "Deleting the saves of %s"
 msgstr "%sのセーブデータを削除しています"
 
-#: title/pc5_ui.c:10043
+#: title/pc5_ui.c:10003
 #, c-format
 msgid "Uninstalling %s"
 msgstr "%sをアンインストールしています"
 
-#: title/pc5_ui.c:10046
+#: title/pc5_ui.c:10006
 #, c-format
 msgid "%u files and folders deleted"
 msgstr "%u個のファイルとフォルダーを削除しました"
 
-#: title/pc5_ui.c:10052
+#: title/pc5_ui.c:10012
 msgid "Importing library music"
 msgstr "ライブラリーの音楽を取り込んでいます"
 
-#: title/pc5_ui.c:10053
+#: title/pc5_ui.c:10013
 msgid ""
 "Preparing a copy on the console. Keep the source drive connected until "
 "this finishes."
 msgstr "本体にコピーを準備しています。終わるまで元のドライブをつないだままにしてください。"
 
-#: title/pc5_ui.c:10056
+#: title/pc5_ui.c:10016
 msgid "Importing background video"
 msgstr "背景動画を取り込んでいます"
 
-#: title/pc5_ui.c:10057
+#: title/pc5_ui.c:10017
 msgid ""
 "Copying video to the console. Keep the source drive connected until this "
 "finishes."
 msgstr "動画を本体にコピーしています。終わるまで元のドライブをつないだままにしてください。"
 
-#: title/pc5_ui.c:10075
+#: title/pc5_ui.c:10035
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6226,7 +6186,7 @@ msgid ""
 msgstr ""
 "PC5のINSTALLフォルダー（PC5自身のものと、USBドライブのPC5/INSTALL）に%d本のゲームがあります。今すぐインストールしますか？そこからインストールしたゲームは、INSTALLフォルダーからPC5のライブラリーに移動します。"
 
-#: title/pc5_ui.c:10075
+#: title/pc5_ui.c:10035
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6235,7 +6195,7 @@ msgid ""
 msgstr ""
 "PC5のINSTALLフォルダー（PC5自身のものと、USBドライブのPC5/INSTALL）に%d本のゲームがあります。今すぐインストールしますか？そこからインストールしたゲームは、INSTALLフォルダーからPC5のライブラリーに移動します。"
 
-#: title/pc5_ui.c:10075
+#: title/pc5_ui.c:10035
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folder. Install it now? A game "
@@ -6244,7 +6204,7 @@ msgid ""
 msgstr ""
 "PC5のINSTALLフォルダーに%d本のゲームがあります。今すぐインストールしますか？そこからインストールしたゲームは、INSTALLフォルダーからPC5のライブラリーに移動します。"
 
-#: title/pc5_ui.c:10075
+#: title/pc5_ui.c:10035
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folder. Install them now? A game "
@@ -6254,33 +6214,33 @@ msgstr ""
 "PC5のINSTALLフォルダーに%d本のゲームがあります。今すぐインストールしますか？そこからインストールしたゲームは、INSTALLフォルダーからPC5のライブラリーに移動します。"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:10087
+#: title/pc5_ui.c:10047
 msgid "Games in PC5's INSTALL folder"
 msgstr "PC5のINSTALLフォルダーのゲーム"
 
-#: title/pc5_ui.c:10092
+#: title/pc5_ui.c:10052
 msgid "Updating the home screen tile"
 msgstr "ホーム画面のタイルを更新しています"
 
-#: title/pc5_ui.c:10092
+#: title/pc5_ui.c:10052
 msgid "Its picture and background"
 msgstr "画像と背景"
 
-#: title/pc5_ui.c:10094
+#: title/pc5_ui.c:10054
 msgid "A newer one may have fixed it"
 msgstr "新しいバージョンで直っているかもしれません"
 
-#: title/pc5_ui.c:10097
+#: title/pc5_ui.c:10057
 #, c-format
 msgid "Update to PC5 %s first?"
 msgstr "先にPC5 %sにアップデートしますか？"
 
-#: title/pc5_ui.c:10099
+#: title/pc5_ui.c:10059
 #, c-format
 msgid "You have %s"
 msgstr "現在のバージョン：%s"
 
-#: title/pc5_ui.c:10100
+#: title/pc5_ui.c:10060
 #, c-format
 msgid ""
 "This may already be fixed in it. Update, try the game again, and report it "
@@ -6288,21 +6248,21 @@ msgid ""
 msgstr "新しいバージョンですでに直っているかもしれません。アップデートしてもう一度ゲームを試し、それでも起きる場合は報告してください。%s。"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:10103
+#: title/pc5_ui.c:10063
 msgid "Report anyway"
 msgstr "このまま報告"
 
-#: title/pc5_ui.c:10108
+#: title/pc5_ui.c:10068
 #, c-format
 msgid "Starting %s"
 msgstr "%sを起動しています"
 
-#: title/pc5_ui.c:10111
+#: title/pc5_ui.c:10071
 #, c-format
 msgid "Installing %.80s for it, once"
 msgstr "このゲーム用に%.80sをインストールしています（初回のみ）"
 
-#: title/pc5_ui.c:10115
+#: title/pc5_ui.c:10075
 #, c-format
 msgid "Setting up .NET for your games, once: %u of %u"
 msgstr "ゲーム用の.NETを準備しています（初回のみ）：%u/%u"
@@ -6592,6 +6552,10 @@ msgstr "検索をクリア"
 #: title/pc5_ui_steam.h:418
 msgid "Refresh"
 msgstr "更新"
+
+#: title/pc5_ui_enhancements_draw.h:102
+msgid "Share"
+msgstr "共有"
 
 #: title/pc5_ui_enhancements_draw.h:110
 msgid "Store and version"
@@ -7981,6 +7945,9 @@ msgstr "%d個のファイルを送信しました（%s）。まもなくPC5で�
 msgctxt "web"
 msgid "Type the game's folder name first (no / or \\)."
 msgstr "先にゲームのフォルダー名を入力してください（/や\\は使えません）。"
+
+#~ msgid "Don't share"
+#~ msgstr "保存しない"
 
 #~ msgid ""
 #~ "Put each game's folder (the one with its .exe in it) at the top of a USB "

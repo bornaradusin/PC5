@@ -32,7 +32,6 @@ void pc5_settings_default(Pc5Settings *settings)
     settings->trigger_resistance = 50;
     settings->check_updates = 1;
     settings->keep_logs = 0;
-    settings->share_results = -1;
     settings->compatibility_tab = 1;
     pc5_copy(settings->startup_sound, sizeof(settings->startup_sound), PC5_SOUND_DEFAULT);
     settings->startup_volume = 100;
@@ -167,8 +166,7 @@ int pc5_settings_load(const char *root, Pc5Settings *settings)
         else if (!strcmp(name, "keep_logs")) settings->keep_logs = on_off(value, settings->keep_logs);
         else if (!strcmp(name, "compatibility_tab"))
             settings->compatibility_tab = on_off(value, settings->compatibility_tab);
-        else if (!strcmp(name, "share_results"))
-            settings->share_results = !strcmp(value, "ask") ? -1 : on_off(value, settings->share_results > 0);
+        /* "share_results" (gone: results are always shared now) is ignored, like any name PC5 no longer knows. */
         else if (!strcmp(name, "high_refresh")) settings->high_refresh = on_off(value, settings->high_refresh);
         else if (!strcmp(name, "other_programs")) settings->other_programs = on_off(value, settings->other_programs);
         else if (!strcmp(name, "check_copies"))
@@ -204,7 +202,7 @@ int pc5_settings_save(const char *root, const Pc5Settings *settings)
                       "trigger_rumble = %d\ntrigger_resistance = %d\ncheck_updates = %s\nkeep_logs = %s\nstartup_sound = %s\n"
                       "startup_volume = %d\nftp_server = %s\nweb_page = %s\nremote_user = %s\nremote_password = %s\nlanguage = %s\n"
                       "keyboard = %s\nhigh_refresh = %s\ncheck_copies = %s\ntest_versions = %s\nother_programs = %s\n"
-                      "share_results = %s\ncompatibility_tab = %s\n",
+                      "compatibility_tab = %s\n",
                       settings->fps ? "on" : "off", settings->frame_time ? "on" : "off",
                       settings->cpu_usage ? "on" : "off", settings->gpu_usage ? "on" : "off",
                       settings->cpu_temperature ? "on" : "off",
@@ -219,7 +217,6 @@ int pc5_settings_save(const char *root, const Pc5Settings *settings)
                       settings->keyboard_us ? "us" : "auto", settings->high_refresh ? "on" : "off",
                       check_keys[settings->copy_check % PC5_CHECKS], settings->test_versions ? "on" : "off",
                       settings->other_programs ? "on" : "off",
-                      settings->share_results < 0 ? "ask" : settings->share_results ? "on" : "off",
                       settings->compatibility_tab ? "on" : "off");
     for (int i = 0; i < PC5_PICTURE_SOURCES && length > 0 && (size_t)length < sizeof(text); i++)
         length += snprintf(text + length, sizeof(text) - (size_t)length, "pictures_%s = %s\n", pc5_picture_source_key(i),

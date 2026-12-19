@@ -65,10 +65,9 @@ typedef struct Pc5Settings {
      * PC5 asks for a newer one (pc5_update_track); 0, the default: only releases. */
     int test_versions;
     int keep_logs;            /* every session's log, not only those with a problem */
-    /* Share game results (Settings › Network, pc5_play.h): how each game ran, sent to PC5's
-     * compatibility list. -1 not asked yet (asked once, after a game), 0 off, 1 on.
-     * "share_results = ask|on|off". */
-    int share_results;
+    /* How each game ran is always sent to PC5's compatibility list (pc5_play.h), anonymously (a
+     * random console id, never the serial; paths and ids scrubbed). There is no setting: an old
+     * "share_results = off" in settings.txt is ignored. */
     /* The Compatibility tab at the top (Settings › Game maintenance): 1, the default, shown; 0 hidden (the
      * list stays in Settings › Game maintenance). "compatibility_tab = on|off". */
     int compatibility_tab;

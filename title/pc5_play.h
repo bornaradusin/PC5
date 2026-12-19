@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* PC5: how a game's session went, worked out from its log, and the report PC5 sends about it
- * when the player shares results (Settings › Network › Share game results).
+/* PC5: how a game's session went, worked out from its log, and the report PC5 sends about it.
+ * Every console sends these, anonymously (a random console id, never the serial; paths and ids
+ * scrubbed); there is no setting to turn it off.
  *
  * The game's runner writes a "PW_WINE64 play" line every 30 seconds (the seconds the game ran,
  * the minutes in which the player gave input and in which the game drew; cumulative), so the

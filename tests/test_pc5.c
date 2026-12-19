@@ -3393,8 +3393,7 @@ static void test_settings(void)
     set.pictures_off = PC5_PICTURES_GOG | PC5_PICTURES_WIKIDATA;
     CHECK(set.copy_check == PC5_CHECK_OFF, "copies not checked by default");
     set.copy_check = PC5_CHECK_BIG;
-    CHECK(set.share_results == -1 && set.compatibility_tab == 1, "results not shared until asked, the tab shown");
-    set.share_results = 1;
+    CHECK(set.compatibility_tab == 1, "the compatibility tab is shown by default");
     set.compatibility_tab = 0;
     CHECK(!pc5_settings_save(dir, &set), "saved");
     CHECK(!pc5_settings_load(dir, &back) && !memcmp(&set, &back, sizeof(set)), "read back the same");
@@ -3408,10 +3407,10 @@ static void test_settings(void)
     write_text(file, "pictures_steam = maybe\npictures_steamgriddb = off\npictures_wikipedia = off\npictures_bing = off\n");
     CHECK(!pc5_settings_load(dir, &back) && back.pictures_off == PC5_PICTURES_STEAMGRIDDB, "picture sources: %#x",
           (unsigned)back.pictures_off);
+    /* "share_results" is gone (results are always shared): an old "off" is ignored, not an error,
+     * and the rest of the file still loads. */
     write_text(file, "share_results = off\ncompatibility_tab = off\n");
-    CHECK(!pc5_settings_load(dir, &back) && back.share_results == 0 && back.compatibility_tab == 0, "results and the tab off");
-    write_text(file, "share_results = ask\n");
-    CHECK(!pc5_settings_load(dir, &back) && back.share_results == -1 && back.compatibility_tab == 1, "asked again");
+    CHECK(!pc5_settings_load(dir, &back) && back.compatibility_tab == 0, "an old share_results line is ignored");
     write_text(file, "check_copies = always\n");
     CHECK(!pc5_settings_load(dir, &back) && back.copy_check == PC5_CHECK_ALWAYS, "copies checked always");
     write_text(file, "check_copies = sometimes\n");

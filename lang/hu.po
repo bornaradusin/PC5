@@ -92,7 +92,7 @@ msgstr "Balra nyíl"
 msgid "Right arrow"
 msgstr "Jobbra nyíl"
 
-#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8472
+#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8439
 msgid "Nothing"
 msgstr "Semmi"
 
@@ -140,7 +140,7 @@ msgstr "Iránygomb jobbra"
 msgid "Create"
 msgstr "Create"
 
-#: title/pc5_controls.c:44 title/pc5_ui.c:8447
+#: title/pc5_controls.c:44 title/pc5_ui.c:8414
 msgid "Touchpad"
 msgstr "Érintőpad"
 
@@ -233,14 +233,14 @@ msgid "Keys"
 msgstr "Billentyűk"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_controls.c:65 title/pc5_ui.c:7892
+#: title/pc5_controls.c:65 title/pc5_ui.c:7859
 msgid "Mouse pointer"
 msgstr "Egérmutató"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_controls.c:101 title/pc5_ui.c:2758 title/pc5_ui.c:3309
-#: title/pc5_ui.c:3312 title/pc5_ui.c:7977 title/pc5_ui.c:7998
-#: title/pc5_ui.c:8124
+#: title/pc5_controls.c:101 title/pc5_ui.c:2756 title/pc5_ui.c:3296
+#: title/pc5_ui.c:3299 title/pc5_ui.c:7944 title/pc5_ui.c:7965
+#: title/pc5_ui.c:8091
 msgid "Auto"
 msgstr "Automatikus"
 
@@ -380,7 +380,7 @@ msgstr "A PC5-nek elfogyott a memóriája törlés közben: %s."
 msgid "There's no network here."
 msgstr "Itt nincs hálózat."
 
-#: title/pc5_ftp.c:643 title/pc5_ui.c:3012 title/pc5_ui_gog.h:205
+#: title/pc5_ftp.c:643 title/pc5_ui.c:3003 title/pc5_ui_gog.h:205
 #: title/pc5_ui_steam.h:196 title/pc5_ui_unpack.h:217
 msgid "PC5's INSTALL folder isn't there."
 msgstr "A PC5 INSTALL mappája nem létezik."
@@ -452,7 +452,7 @@ msgstr ""
 #: title/pc5_inno.c:1671 title/pc5_inno.c:2279 title/pc5_inno.c:2294
 #: title/pc5_inno.c:2335 title/pc5_inno.c:2337 title/pc5_inno.c:2440
 #: title/pc5_inno.c:2455 title/pc5_inno.c:2481 title/pc5_inno.c:2570
-#: title/pc5_inno.c:2635 title/pc5_ui.c:5932 title/pc5_ui.c:6063
+#: title/pc5_inno.c:2635 title/pc5_ui.c:5899 title/pc5_ui.c:6030
 msgid "Out of memory"
 msgstr "Elfogyott a memória"
 
@@ -762,7 +762,7 @@ msgstr "A PC5 nem tudja megtartani: %s (%s)."
 #: title/pc5_library.c:2431 title/pc5_library.c:2481 title/pc5_library.c:2489
 #: title/pc5_library.c:2520 title/pc5_library.c:2540 title/pc5_library.c:3137
 #: title/pc5_library.c:3227 title/pc5_library.c:3263 title/pc5_library.c:3540
-#: title/pc5_library.c:3808 title/pc5_library.c:3862 title/pc5_ui.c:3418
+#: title/pc5_library.c:3808 title/pc5_library.c:3862 title/pc5_ui.c:3405
 msgid "Out of memory."
 msgstr "Elfogyott a memória."
 
@@ -1093,7 +1093,7 @@ msgid "Console's colour"
 msgstr "A konzol színe"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:17 title/pc5_ui.c:7894
+#: title/pc5_settings.c:17 title/pc5_ui.c:7861
 msgid "Normal"
 msgstr "Normál"
 
@@ -1106,17 +1106,16 @@ msgid "Extra large"
 msgstr "Extra nagy"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:19 title/pc5_settings.c:21 title/pc5_ui.c:381
-#: title/pc5_ui.c:2745 title/pc5_ui.c:2752 title/pc5_ui.c:2775
-#: title/pc5_ui.c:2802 title/pc5_ui.c:2815 title/pc5_ui.c:2828
-#: title/pc5_ui.c:2860 title/pc5_ui.c:2865 title/pc5_ui.c:2870
-#: title/pc5_ui.c:2875 title/pc5_ui.c:2880 title/pc5_ui.c:2885
-#: title/pc5_ui.c:2890 title/pc5_ui.c:2941 title/pc5_ui.c:2954
-#: title/pc5_ui.c:2993 title/pc5_ui.c:3308 title/pc5_ui.c:3310
-#: title/pc5_ui.c:3312 title/pc5_ui.c:7941 title/pc5_ui.c:7952
-#: title/pc5_ui.c:7959 title/pc5_ui.c:8014 title/pc5_ui.c:8109
-#: title/pc5_ui.c:8124 title/pc5_ui.c:8130 title/pc5_ui.c:8136
-#: title/pc5_ui.c:8142
+#: title/pc5_settings.c:19 title/pc5_settings.c:21 title/pc5_ui.c:380
+#: title/pc5_ui.c:2743 title/pc5_ui.c:2750 title/pc5_ui.c:2773
+#: title/pc5_ui.c:2806 title/pc5_ui.c:2819 title/pc5_ui.c:2851
+#: title/pc5_ui.c:2856 title/pc5_ui.c:2861 title/pc5_ui.c:2866
+#: title/pc5_ui.c:2871 title/pc5_ui.c:2876 title/pc5_ui.c:2881
+#: title/pc5_ui.c:2932 title/pc5_ui.c:2945 title/pc5_ui.c:2984
+#: title/pc5_ui.c:3295 title/pc5_ui.c:3297 title/pc5_ui.c:3299
+#: title/pc5_ui.c:7908 title/pc5_ui.c:7919 title/pc5_ui.c:7926
+#: title/pc5_ui.c:7981 title/pc5_ui.c:8076 title/pc5_ui.c:8091
+#: title/pc5_ui.c:8097 title/pc5_ui.c:8103 title/pc5_ui.c:8109
 msgid "Off"
 msgstr "Ki"
 
@@ -1317,7 +1316,7 @@ msgstr "A PC5 nem tudja lecserélni a csempét: %s."
 msgid "PC5 can't put the tile in place: %s."
 msgstr "A PC5 nem tudja a helyére tenni a csempét: %s."
 
-#: title/pc5_tile.c:639 title/pc5_ui.c:5500
+#: title/pc5_tile.c:639 title/pc5_ui.c:5476
 msgid ""
 "It isn't in PC5 any more. Take the tile off the home screen, or install "
 "the game again."
@@ -1325,7 +1324,7 @@ msgstr ""
 "Már nincs a PC5-ben. Vedd le a csempét a kezdőképernyőről, vagy telepítsd "
 "újra a játékot."
 
-#: title/pc5_tile.c:702 title/pc5_ui.c:6959
+#: title/pc5_tile.c:702 title/pc5_ui.c:6926
 msgid ""
 "Its program is wrapped in Steam's DRM (SteamStub), which starts only with "
 "Steam running, and Steam doesn't run on the console. A copy of the game "
@@ -1357,20 +1356,20 @@ msgstr "Kompatibilitás"
 #. One of the tabs along the top of the screen: one short word.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:74 title/pc5_ui.c:8842 title/pc5_ui.c:10087
+#: title/pc5_ui.c:74 title/pc5_ui.c:8809 title/pc5_ui.c:10047
 msgid "Install"
 msgstr "Telepítés"
 
 #. One of the tabs along the top of the screen: one short word.
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:74 title/pc5_ui.c:147 title/pc5_ui.c:7748 title/pc5_ui.c:7762
+#: title/pc5_ui.c:74 title/pc5_ui.c:147 title/pc5_ui.c:7715 title/pc5_ui.c:7729
 msgid "Settings"
 msgstr "Beállítások"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:77 title/pc5_ui.c:8020 title/pc5_ui_enhancements_draw.h:57
+#: title/pc5_ui.c:77 title/pc5_ui.c:7987 title/pc5_ui_enhancements_draw.h:57
 msgid "All"
 msgstr "Összes"
 
@@ -1385,7 +1384,7 @@ msgid "Favourites"
 msgstr "Kedvencek"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:77 title/pc5_ui.c:7620 title/pc5_ui.c:9880
+#: title/pc5_ui.c:77 title/pc5_ui.c:7587 title/pc5_ui.c:9840
 msgid "USB drive"
 msgstr "USB-meghajtó"
 
@@ -1396,97 +1395,97 @@ msgstr "Figyelmet igényel"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:147 title/pc5_ui.c:2718
+#: title/pc5_ui.c:147 title/pc5_ui.c:2716
 msgid "In games"
 msgstr "Játék közben"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:147 title/pc5_ui.c:2728
+#: title/pc5_ui.c:147 title/pc5_ui.c:2726
 msgid "System"
 msgstr "Rendszer"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:147 title/pc5_ui.c:2723
+#: title/pc5_ui.c:147 title/pc5_ui.c:2721
 msgid "Overlay"
 msgstr "Átfedés"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:147 title/pc5_ui.c:2736
+#: title/pc5_ui.c:147 title/pc5_ui.c:2734
 msgid "Picture sources"
 msgstr "Képforrások"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:148 title/pc5_ui.c:2713
+#: title/pc5_ui.c:148 title/pc5_ui.c:2711
 msgid "Game maintenance"
 msgstr "Játékok karbantartása"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:148 title/pc5_ui.c:2832
+#: title/pc5_ui.c:148 title/pc5_ui.c:2823
 msgid "Network"
 msgstr "Hálózat"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:233 title/pc5_ui.c:7897
+#: title/pc5_ui.c:232 title/pc5_ui.c:7864
 msgid "Graphics"
 msgstr "Grafika"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:233 title/pc5_ui.c:7902
+#: title/pc5_ui.c:232 title/pc5_ui.c:7869
 msgid "Appearance"
 msgstr "Megjelenés"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:233 title/pc5_ui.c:7907
+#: title/pc5_ui.c:232 title/pc5_ui.c:7874
 msgid "Manage"
 msgstr "Kezelés"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:233 title/pc5_ui.c:8028
+#: title/pc5_ui.c:232 title/pc5_ui.c:7995
 msgid "Background"
 msgstr "Háttér"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:234 title/pc5_ui.c:8054 title/pc5_ui.c:9179
+#: title/pc5_ui.c:233 title/pc5_ui.c:8021 title/pc5_ui.c:9146
 msgid "Library music"
 msgstr "Könyvtárzene"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:234 title/pc5_ui.c:8039 title/pc5_ui.c:9179
+#: title/pc5_ui.c:233 title/pc5_ui.c:8006 title/pc5_ui.c:9146
 msgid "Background video"
 msgstr "Háttérvideó"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:235 title/pc5_ui.c:8064
+#: title/pc5_ui.c:234 title/pc5_ui.c:8031
 msgid "Media settings and backup"
 msgstr "Média és biztonsági mentés"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:235 title/pc5_ui.c:4529 title/pc5_ui.c:8075
-#: title/pc5_ui.c:9180
+#: title/pc5_ui.c:234 title/pc5_ui.c:4505 title/pc5_ui.c:8042
+#: title/pc5_ui.c:9147
 msgid "Loading screen"
 msgstr "Betöltőképernyő"
 
 #. a percentage (Vibration 50%); put a space before % where your language does.
-#: title/pc5_ui.c:383 title/pc5_ui.c:8434
+#: title/pc5_ui.c:382 title/pc5_ui.c:8401
 #, c-format
 msgid "%d%%"
 msgstr "%d%%"
 
-#: title/pc5_ui.c:1156
+#: title/pc5_ui.c:1154
 #, c-format
 msgid ""
 "You have %s, the version before: PC5 downloads only what changed (%s)"
 msgstr ""
 "A(z) %s verzió van meg, az előző: a PC5 csak a változásokat tölti le (%s)"
 
-#: title/pc5_ui.c:1161
+#: title/pc5_ui.c:1159
 #, c-format
 msgid ""
 "You have %s, more than one version behind: PC5 downloads the whole app (%s)"
@@ -1494,17 +1493,17 @@ msgstr ""
 "A(z) %s verzió van meg, egynél több verzióval régebbi: a PC5 a teljes "
 "alkalmazást letölti (%s)"
 
-#: title/pc5_ui.c:1164
+#: title/pc5_ui.c:1162
 #, c-format
 msgid "You have %s: PC5 downloads the whole app (%s)"
 msgstr "A(z) %s verzió van meg: a PC5 a teljes alkalmazást letölti (%s)"
 
-#: title/pc5_ui.c:1836 title/pc5_ui.c:4559 title/pc5_ui.c:6312
-#: title/pc5_ui.c:6321
+#: title/pc5_ui.c:1834 title/pc5_ui.c:4535 title/pc5_ui.c:6279
+#: title/pc5_ui.c:6288
 msgid "PC5 didn't install this game"
 msgstr "Ezt a játékot nem a PC5 telepítette"
 
-#: title/pc5_ui.c:1837
+#: title/pc5_ui.c:1835
 msgid ""
 "Its cover can only be changed as in Covers on the wiki: a picture of your "
 "own."
@@ -1512,11 +1511,11 @@ msgstr ""
 "A borítója csak úgy cserélhető, ahogy a wiki Covers oldala leírja: saját "
 "képpel."
 
-#: title/pc5_ui.c:1838
+#: title/pc5_ui.c:1836
 msgid "Only a game PC5 installed has a tile picture."
 msgstr "Csempeképe csak a PC5 által telepített játéknak van."
 
-#: title/pc5_ui.c:1839
+#: title/pc5_ui.c:1837
 msgid ""
 "Its background can only be changed as in Covers on the wiki: a picture of "
 "your own."
@@ -1524,123 +1523,123 @@ msgstr ""
 "A háttere csak úgy cserélhető, ahogy a wiki Covers oldala leírja: saját "
 "képpel."
 
-#: title/pc5_ui.c:1845
+#: title/pc5_ui.c:1843
 msgid "PC5 ran out of memory"
 msgstr "A PC5-nek elfogyott a memóriája"
 
-#: title/pc5_ui.c:1845
+#: title/pc5_ui.c:1843
 msgid "Close PC5 and open it again."
 msgstr "Zárd be a PC5-öt, és nyisd meg újra."
 
-#: title/pc5_ui.c:2019
+#: title/pc5_ui.c:2017
 msgid "The cover wasn't changed"
 msgstr "A borító nem változott"
 
-#: title/pc5_ui.c:2020
+#: title/pc5_ui.c:2018
 msgid "The tile picture wasn't changed"
 msgstr "A csempekép nem változott"
 
-#: title/pc5_ui.c:2020
+#: title/pc5_ui.c:2018
 msgid "The background wasn't changed"
 msgstr "A háttér nem változott"
 
-#: title/pc5_ui.c:2022
+#: title/pc5_ui.c:2020
 msgid "PC5 can't write to the game's folder in /data/prospero-win/prefixes."
 msgstr ""
 "A PC5 nem tud írni a játék mappájába itt: /data/prospero-win/prefixes."
 
-#: title/pc5_ui.c:2023
+#: title/pc5_ui.c:2021
 msgid "PC5 couldn't make the card from the game's icon and name."
 msgstr "A PC5 nem tudta elkészíteni a kártyát a játék ikonjából és nevéből."
 
-#: title/pc5_ui.c:2096 title/pc5_ui.c:8676
+#: title/pc5_ui.c:2094 title/pc5_ui.c:8643
 #, c-format
 msgid "USB drive %d"
 msgstr "USB-meghajtó %d"
 
-#: title/pc5_ui.c:2098
+#: title/pc5_ui.c:2096
 #, c-format
 msgid "Extended storage %d"
 msgstr "Bővített tárhely %d"
 
-#: title/pc5_ui.c:2100
+#: title/pc5_ui.c:2098
 msgid "Console storage"
 msgstr "Konzol tárhelye"
 
-#: title/pc5_ui.c:2125
+#: title/pc5_ui.c:2123
 #, c-format
 msgid "%s can't be installed"
 msgstr "%s nem telepíthető"
 
-#: title/pc5_ui.c:2175
+#: title/pc5_ui.c:2173
 #, c-format
 msgid "%s can't be updated"
 msgstr "%s nem frissíthető"
 
-#: title/pc5_ui.c:2175 title/pc5_ui.c:3547 title/pc5_ui.c:5363
-#: title/pc5_ui.c:6121 title/pc5_ui.c:6900 title/pc5_ui.c:9087
+#: title/pc5_ui.c:2173 title/pc5_ui.c:3534 title/pc5_ui.c:5339
+#: title/pc5_ui.c:6088 title/pc5_ui.c:6867 title/pc5_ui.c:9054
 msgid "The game"
 msgstr "A játék"
 
-#: title/pc5_ui.c:2203 title/pc5_ui.c:2400
+#: title/pc5_ui.c:2201 title/pc5_ui.c:2398
 #, c-format
 msgid "The Windows of %s wasn't reset"
 msgstr ""
 
-#: title/pc5_ui.c:2204 title/pc5_ui.c:2401 title/pc5_ui.c:6609
+#: title/pc5_ui.c:2202 title/pc5_ui.c:2399 title/pc5_ui.c:6576
 #, c-format
 msgid "%s Nothing was changed."
 msgstr "%s Semmi sem változott."
 
-#: title/pc5_ui.c:2274
+#: title/pc5_ui.c:2272
 #, c-format
 msgid "Its Windows needs %s and the console has %s free."
 msgstr "A Windowsának %s kell, a konzolon %s szabad."
 
-#: title/pc5_ui.c:2274
+#: title/pc5_ui.c:2272
 #, c-format
 msgid "The game needs %s and the console has %s free."
 msgstr "A játéknak %s kell, a konzolon %s szabad."
 
-#: title/pc5_ui.c:2276 title/pc5_ui.c:6092 title/pc5_ui_unpack.h:241
+#: title/pc5_ui.c:2274 title/pc5_ui.c:6059 title/pc5_ui_unpack.h:241
 msgid "Not enough space"
 msgstr "Nincs elég hely"
 
-#: title/pc5_ui.c:2296
+#: title/pc5_ui.c:2294
 msgid "It has no program to start."
 msgstr "Nincs elindítható programja."
 
-#: title/pc5_ui.c:2391
+#: title/pc5_ui.c:2389
 #, c-format
 msgid "The Windows of %s is reset"
 msgstr ""
 
-#: title/pc5_ui.c:2392
+#: title/pc5_ui.c:2390
 msgid ""
 "It is a new Windows, as a fresh install has. The game's files, its saves "
 "and PC5's settings for it are as they were; its old registry is kept in "
 "its pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:2396
+#: title/pc5_ui.c:2394
 msgid "Reset stopped"
 msgstr ""
 
-#: title/pc5_ui.c:2397
+#: title/pc5_ui.c:2395
 msgid "The new Windows made so far was deleted: the game is as it was."
 msgstr ""
 
-#: title/pc5_ui.c:2401 title/pc5_ui.c:6684
+#: title/pc5_ui.c:2399 title/pc5_ui.c:6651
 #, c-format
 msgid "%s PC5 finishes it the next time it starts."
 msgstr "%s A PC5 a következő indításkor befejezi."
 
-#: title/pc5_ui.c:2418
+#: title/pc5_ui.c:2416
 #, c-format
 msgid "%s is partly updated"
 msgstr "%s részben frissült"
 
-#: title/pc5_ui.c:2419
+#: title/pc5_ui.c:2417
 #, c-format
 msgid ""
 "%u of its files couldn't be put in place. %s Update it again; its saves, "
@@ -1649,20 +1648,20 @@ msgstr ""
 "%u fájlja nem került a helyére. %s Frissítsd újra; a mentései, beállításai "
 "és opciói változatlanok."
 
-#: title/pc5_ui.c:2423
+#: title/pc5_ui.c:2421
 #, c-format
 msgid "%s is updated"
 msgstr "%s frissült"
 
-#: title/pc5_ui.c:2424
+#: title/pc5_ui.c:2422
 msgid "Its saves, settings and options are as they were."
 msgstr "A mentései, beállításai és opciói változatlanok."
 
-#: title/pc5_ui.c:2427
+#: title/pc5_ui.c:2425
 msgid "Update stopped"
 msgstr "A frissítés leállt"
 
-#: title/pc5_ui.c:2428
+#: title/pc5_ui.c:2426
 msgid ""
 "The copy made so far was deleted: the game is as it was. The USB drive "
 "wasn't changed."
@@ -1670,117 +1669,117 @@ msgstr ""
 "Az eddig elkészült másolat törlődött: a játék a régi. Az USB-meghajtó nem "
 "változott."
 
-#: title/pc5_ui.c:2431
+#: title/pc5_ui.c:2429
 #, c-format
 msgid "%s wasn't updated"
 msgstr "%s nem frissült"
 
-#: title/pc5_ui.c:2432
+#: title/pc5_ui.c:2430
 #, c-format
 msgid "%s PC5 finishes the update the next time it starts."
 msgstr "%s A PC5 a következő indításkor befejezi a frissítést."
 
-#: title/pc5_ui.c:2432
+#: title/pc5_ui.c:2430
 #, c-format
 msgid "%s The game is as it was."
 msgstr "%s A játék változatlan."
 
-#: title/pc5_ui.c:2448
+#: title/pc5_ui.c:2446
 #, c-format
 msgid "%s is installed"
 msgstr "%s telepítve"
 
-#: title/pc5_ui.c:2453
+#: title/pc5_ui.c:2451
 msgid "It's in your library, with the saves and settings it had before."
 msgstr "A könyvtáradban van, a korábbi mentéseivel és beállításaival."
 
-#: title/pc5_ui.c:2454
+#: title/pc5_ui.c:2452
 msgid "It's in your library. Press the button to play it from there."
 msgstr "A könyvtáradban van. Nyomd meg a gombot, és onnan játszhatsz vele."
 
-#: title/pc5_ui.c:2458
+#: title/pc5_ui.c:2456
 msgid "Install stopped"
 msgstr "A telepítés leállt"
 
-#: title/pc5_ui.c:2458
+#: title/pc5_ui.c:2456
 #, c-format
 msgid "%s wasn't installed"
 msgstr "%s nem települt"
 
-#: title/pc5_ui.c:2459
+#: title/pc5_ui.c:2457
 msgid "Everything copied so far was deleted. The USB drive wasn't changed."
 msgstr "Minden eddig átmásolt adat törlődött. Az USB-meghajtó nem változott."
 
-#: title/pc5_ui.c:2461
+#: title/pc5_ui.c:2459
 #, c-format
 msgid "%s Nothing was kept."
 msgstr "%s Semmi sem maradt meg."
 
-#: title/pc5_ui.c:2462
+#: title/pc5_ui.c:2460
 #, c-format
 msgid "%s PC5 tries again the next time it starts."
 msgstr "%s A PC5 a következő indításkor újra megpróbálja."
 
-#: title/pc5_ui.c:2516
+#: title/pc5_ui.c:2514
 msgid "PC5 can't read this folder."
 msgstr "A PC5 nem tudja olvasni ezt a mappát."
 
-#: title/pc5_ui.c:2600
+#: title/pc5_ui.c:2598
 msgid "stopped, nothing kept."
 msgstr "leállt, semmi sem maradt meg."
 
-#: title/pc5_ui.c:2600
+#: title/pc5_ui.c:2598
 msgid "not installed."
 msgstr "nem települt."
 
-#: title/pc5_ui.c:2606
+#: title/pc5_ui.c:2604
 msgid "1 game is installed"
 msgstr "1 játék települt"
 
-#: title/pc5_ui.c:2606
+#: title/pc5_ui.c:2604
 #, c-format
 msgid "%d games are installed"
 msgstr "%d játék települt"
 
-#: title/pc5_ui.c:2608
+#: title/pc5_ui.c:2606
 #, c-format
 msgid "%d of %d games are installed"
 msgstr "%d/%d játék települt"
 
-#: title/pc5_ui.c:2610
+#: title/pc5_ui.c:2608
 msgid "No game was installed"
 msgstr "Egy játék sem települt"
 
-#: title/pc5_ui.c:2611
+#: title/pc5_ui.c:2609
 msgid "They're in your library. The USB drive wasn't changed."
 msgstr "A könyvtáradban vannak. Az USB-meghajtó nem változott."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2668 title/pc5_ui.c:8872
+#: title/pc5_ui.c:2666 title/pc5_ui.c:8839
 msgid "Install games from USB"
 msgstr "Játékok telepítése USB-ről"
 
-#: title/pc5_ui.c:2669
+#: title/pc5_ui.c:2667
 msgid "Copies one game, or several in a row, to the console"
 msgstr "Egy vagy több játékot másol egymás után a konzolra"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2672 title/pc5_ui.c:9949 title/pc5_ui.c:9956
+#: title/pc5_ui.c:2670 title/pc5_ui.c:9909 title/pc5_ui.c:9916
 msgid "Uninstall game"
 msgstr "Játék eltávolítása"
 
-#: title/pc5_ui.c:2673
+#: title/pc5_ui.c:2671
 msgid "Deletes a game (its saves can be kept), or saves kept from before"
 msgstr ""
 "Töröl egy játékot (a mentései megtarthatók), vagy korábban megtartott "
 "mentéseket"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2676 title/pc5_ui.c:9180 title/pc5_ui.c:9187
+#: title/pc5_ui.c:2674 title/pc5_ui.c:9147 title/pc5_ui.c:9154
 msgid "Library appearance from phone"
 msgstr "Könyvtár-megjelenés telefonról"
 
-#: title/pc5_ui.c:2677
+#: title/pc5_ui.c:2675
 msgid ""
 "One QR code to choose any installed game and send its pictures, music or "
 "video"
@@ -1790,102 +1789,102 @@ msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:2678 title/pc5_ui.c:9417 title/pc5_ui.c:9419
+#: title/pc5_ui.c:2676 title/pc5_ui.c:9384 title/pc5_ui.c:9386
 msgid "Open"
 msgstr "Megnyitás"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2682 title/pc5_ui_gog.h:410 title/pc5_ui_gog.h:434
+#: title/pc5_ui.c:2680 title/pc5_ui_gog.h:410 title/pc5_ui_gog.h:434
 msgid "GOG games"
 msgstr ""
 
-#: title/pc5_ui.c:2683 title/pc5_ui.c:2691
+#: title/pc5_ui.c:2681 title/pc5_ui.c:2689
 #, c-format
 msgid "Signed in as %s: install and update the games you own"
 msgstr ""
 
-#: title/pc5_ui.c:2684
+#: title/pc5_ui.c:2682
 msgid "Sign in with your GOG account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2690 title/pc5_ui_steam.h:399 title/pc5_ui_steam.h:426
+#: title/pc5_ui.c:2688 title/pc5_ui_steam.h:399 title/pc5_ui_steam.h:426
 msgid "Steam games"
 msgstr ""
 
-#: title/pc5_ui.c:2692
+#: title/pc5_ui.c:2690
 msgid "Sign in with your Steam account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2698
+#: title/pc5_ui.c:2696
 msgid "Epic Games"
 msgstr ""
 
-#: title/pc5_ui.c:2699
+#: title/pc5_ui.c:2697
 #, c-format
 msgid "Signed in as %s: install the Windows games you own"
 msgstr ""
 
-#: title/pc5_ui.c:2700
+#: title/pc5_ui.c:2698
 msgid "Sign in with your Epic Games account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2705 title/pc5_ui.c:10022
+#: title/pc5_ui.c:2703 title/pc5_ui.c:9982
 msgid "Clean up"
 msgstr ""
 
-#: title/pc5_ui.c:2706
+#: title/pc5_ui.c:2704
 msgid ""
 "Empties the games' Temp folders and deletes your own pictures of games no "
 "longer installed"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2709
+#: title/pc5_ui.c:2707
 msgid "Game compatibility list"
 msgstr "Játékkompatibilitási lista"
 
-#: title/pc5_ui.c:2710
+#: title/pc5_ui.c:2708
 msgid "Browse community reports, settings and saved offline results"
 msgstr ""
 "Böngészd a közösségi jelentéseket, beállításokat és mentett offline "
 "eredményeket"
 
-#: title/pc5_ui.c:2714
+#: title/pc5_ui.c:2712
 msgid "Installing, uninstalling and the compatibility list"
 msgstr "Telepítés, eltávolítás és a kompatibilitási lista"
 
-#: title/pc5_ui.c:2719
+#: title/pc5_ui.c:2717
 msgid "Vibration, light bar, triggers and 120 Hz output"
 msgstr "Rezgés, fénysáv, ravaszok és 120 Hz-es kimenet"
 
-#: title/pc5_ui.c:2724
+#: title/pc5_ui.c:2722
 msgid "FPS, frame time, CPU and GPU use, temperatures and memory"
 msgstr "FPS, képkockaidő, CPU- és GPU-terhelés, hőmérsékletek és memória"
 
-#: title/pc5_ui.c:2730
+#: title/pc5_ui.c:2728
 msgid "Startup sound, logs, picture sources, updates and language"
 msgstr "Indítási hang, naplók, képforrások, frissítések és nyelv"
 
-#: title/pc5_ui.c:2737
+#: title/pc5_ui.c:2735
 msgid "Where covers and backgrounds are looked for"
 msgstr "Hol keresse a borítókat és hátereket"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2738
+#: title/pc5_ui.c:2736
 #, c-format
 msgid "%d of %d ›"
 msgstr "%d/%d ›"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2742
+#: title/pc5_ui.c:2740
 msgid "120 Hz output"
 msgstr "120 Hz-es kimenet"
 
-#: title/pc5_ui.c:2743
+#: title/pc5_ui.c:2741
 msgid ""
 "Up to 120 fps on a TV that takes it; turn on the PS5's 120 Hz output and "
 "turn VRR off"
@@ -1893,198 +1892,181 @@ msgstr ""
 "Akár 120 fps az ezt támogató tévén; kapcsold be a PS5 120 Hz-es kimenetét, "
 "és kapcsold ki a VRR-t"
 
-#: title/pc5_ui.c:2744
+#: title/pc5_ui.c:2742
 msgid "Off: games show up to 60 fps"
 msgstr "Ki: a játékok legfeljebb 60 fps-sel jelennek meg"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2745 title/pc5_ui.c:2775 title/pc5_ui.c:2802
-#: title/pc5_ui.c:2815 title/pc5_ui.c:2828 title/pc5_ui.c:2860
-#: title/pc5_ui.c:2865 title/pc5_ui.c:2870 title/pc5_ui.c:2875
-#: title/pc5_ui.c:2880 title/pc5_ui.c:2885 title/pc5_ui.c:2890
-#: title/pc5_ui.c:2941 title/pc5_ui.c:2993 title/pc5_ui.c:3308
-#: title/pc5_ui.c:3310 title/pc5_ui.c:8014 title/pc5_ui.c:8109
-#: title/pc5_ui.c:8130 title/pc5_ui.c:8136 title/pc5_ui.c:8142
+#: title/pc5_ui.c:2743 title/pc5_ui.c:2773 title/pc5_ui.c:2806
+#: title/pc5_ui.c:2819 title/pc5_ui.c:2851 title/pc5_ui.c:2856
+#: title/pc5_ui.c:2861 title/pc5_ui.c:2866 title/pc5_ui.c:2871
+#: title/pc5_ui.c:2876 title/pc5_ui.c:2881 title/pc5_ui.c:2932
+#: title/pc5_ui.c:2984 title/pc5_ui.c:3295 title/pc5_ui.c:3297
+#: title/pc5_ui.c:7981 title/pc5_ui.c:8076 title/pc5_ui.c:8097
+#: title/pc5_ui.c:8103 title/pc5_ui.c:8109
 msgid "On"
 msgstr "Be"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2748
+#: title/pc5_ui.c:2746
 msgid "Programs a game starts"
 msgstr ""
 
-#: title/pc5_ui.c:2750
+#: title/pc5_ui.c:2748
 msgid ""
 "New: a game's setups and built-in browser run hidden. If a game waits for "
 "one forever, turn it off"
 msgstr ""
 
-#: title/pc5_ui.c:2751
+#: title/pc5_ui.c:2749
 msgid "Off: a game can't start its setups or other programs, as before"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2752
+#: title/pc5_ui.c:2750
 msgid "On (new)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2755
+#: title/pc5_ui.c:2753
 msgid "Keyboard layout"
 msgstr "Billentyűzetkiosztás"
 
-#: title/pc5_ui.c:2756
+#: title/pc5_ui.c:2754
 msgid "A USB keyboard types as a US one in games"
 msgstr "Az USB-billentyűzet a játékokban amerikaiként ír"
 
-#: title/pc5_ui.c:2757
+#: title/pc5_ui.c:2755
 msgid "A USB keyboard types as your language's in games"
 msgstr "Az USB-billentyűzet a játékokban a nyelved szerint ír"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2758
+#: title/pc5_ui.c:2756
 msgid "US"
 msgstr "US"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2761
+#: title/pc5_ui.c:2759
 msgid "Check copied games"
 msgstr ""
 
-#: title/pc5_ui.c:2763
+#: title/pc5_ui.c:2761
 msgid ""
 "Every install is read back and compared with the USB drive: it takes about "
 "twice as long"
 msgstr ""
 
-#: title/pc5_ui.c:2765
+#: title/pc5_ui.c:2763
 #, c-format
 msgid ""
 "Installs over %d GB are read back and compared with the USB drive, "
 "catching a bad drive or cable"
 msgstr ""
 
-#: title/pc5_ui.c:2768
+#: title/pc5_ui.c:2766
 msgid ""
 "Installs aren't read back: fastest. Turn on for a drive or cable you don't "
 "trust"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2772
+#: title/pc5_ui.c:2770
 msgid "Keep all logs"
 msgstr "Minden napló megtartása"
 
-#: title/pc5_ui.c:2773
+#: title/pc5_ui.c:2771
 msgid "Every session's log is kept for 7 days"
 msgstr "Minden munkamenet naplója 7 napig megmarad"
 
-#: title/pc5_ui.c:2774
+#: title/pc5_ui.c:2772
 msgid "Problem sessions and each game's newest; turn on when testing a game"
 msgstr ""
 "A hibás munkamenetek és minden játék legújabbja; játék tesztelésekor "
 "kapcsold be"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2778
+#: title/pc5_ui.c:2776
 #, fuzzy
 msgid "Compatibility tab"
 msgstr "Kompatibilitás"
 
-#: title/pc5_ui.c:2780
+#: title/pc5_ui.c:2778
 msgid "Shown at the top beside Library"
 msgstr ""
 
-#: title/pc5_ui.c:2781
+#: title/pc5_ui.c:2779
 msgid "Hidden: the list stays in Settings › Game maintenance"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2782
+#: title/pc5_ui.c:2780
 msgid "Shown"
 msgstr "Látható"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2782
+#: title/pc5_ui.c:2780
 msgid "Hidden"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2787 title/pc5_ui.c:9131
+#: title/pc5_ui.c:2785 title/pc5_ui.c:9098
 msgid "GitHub account"
 msgstr ""
 
-#: title/pc5_ui.c:2789
+#: title/pc5_ui.c:2787
 #, c-format
 msgid "Linked: your results say @%s reported them. Press to unlink"
 msgstr ""
 
-#: title/pc5_ui.c:2792
+#: title/pc5_ui.c:2790
 msgid ""
 "Link it and the issues your results open name you, so you hear when a game "
 "is fixed"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2793
+#: title/pc5_ui.c:2791
 msgid "Link"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #: title/pc5_ui.c:2798
-msgid "Share game results"
-msgstr ""
-
-#: title/pc5_ui.c:2800
-msgid ""
-"How each game runs goes to PC5's compatibility list, without your name or "
-"console's serial"
-msgstr ""
-
-#: title/pc5_ui.c:2801
-msgid ""
-"Help the compatibility list: how each game runs, without your name or "
-"console's serial"
-msgstr ""
-
-#. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2807
 msgid "FTP server"
 msgstr "FTP-szerver"
 
-#: title/pc5_ui.c:2809
+#: title/pc5_ui.c:2800
 #, c-format
 msgid ""
 "ftp://%s from a PC (FileZilla): the INSTALL folder, while PC5 is open"
 msgstr ""
 "ftp://%s egy PC-ről (FileZilla): az INSTALL mappa, amíg a PC5 nyitva van"
 
-#: title/pc5_ui.c:2812 title/pc5_ui.c:2825
+#: title/pc5_ui.c:2803 title/pc5_ui.c:2816
 #, c-format
 msgid "Not started: %.150s"
 msgstr "Nem indult el: %.150s"
 
-#: title/pc5_ui.c:2814
+#: title/pc5_ui.c:2805
 msgid "Send games from a PC to PC5's INSTALL folder, then install them here"
 msgstr ""
 "Küldj játékokat egy PC-ről a PC5 INSTALL mappájába, majd telepítsd őket itt"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2821
+#: title/pc5_ui.c:2812
 msgid "Web page"
 msgstr "Weboldal"
 
-#: title/pc5_ui.c:2823
+#: title/pc5_ui.c:2814
 #, c-format
 msgid ""
 "http://%s in a browser on a phone or a PC; Triangle: a QR code for it"
 msgstr "http://%s egy telefon vagy PC böngészőjében; Háromszög: QR-kód hozzá"
 
-#: title/pc5_ui.c:2827
+#: title/pc5_ui.c:2818
 msgid "PC5 from a browser: send games, launch options, logs"
 msgstr "A PC5 böngészőből: játékok küldése, indítási beállítások, naplók"
 
-#: title/pc5_ui.c:2833
+#: title/pc5_ui.c:2824
 msgid ""
 "From a PC or a phone: the FTP server, the web page, a username and password"
 msgstr ""
@@ -2092,246 +2074,246 @@ msgstr ""
 "jelszó"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2837
+#: title/pc5_ui.c:2828
 msgid "Username"
 msgstr "Felhasználónév"
 
-#: title/pc5_ui.c:2838
+#: title/pc5_ui.c:2829
 msgid "The username the FTP server and the web page ask for"
 msgstr "A felhasználónév, amelyet az FTP-szerver és a weboldal kér"
 
-#: title/pc5_ui.c:2839
+#: title/pc5_ui.c:2830
 msgid "None set: any username will do"
 msgstr "Nincs megadva: bármilyen felhasználónév jó"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2840
+#: title/pc5_ui.c:2831
 msgid "Any"
 msgstr "Bármi"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2843
+#: title/pc5_ui.c:2834
 msgid "Password"
 msgstr "Jelszó"
 
-#: title/pc5_ui.c:2844
+#: title/pc5_ui.c:2835
 msgid "The password the FTP server and the web page ask for"
 msgstr "A jelszó, amelyet az FTP-szerver és a weboldal kér"
 
-#: title/pc5_ui.c:2845
+#: title/pc5_ui.c:2836
 msgid "Optional: none set, no password is asked for"
 msgstr "Nem kötelező: ha nincs megadva, nem kér jelszót"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2846 title/pc5_ui.c:8430
+#: title/pc5_ui.c:2837 title/pc5_ui.c:8397
 msgid "None"
 msgstr "Nincs"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2849 title/pc5_ui.c:9401
+#: title/pc5_ui.c:2840 title/pc5_ui.c:9368
 msgid "File manager"
 msgstr "Fájlkezelő"
 
-#: title/pc5_ui.c:2850
+#: title/pc5_ui.c:2841
 msgid "Copy, move, rename and delete files on the console and its drives"
 msgstr ""
 "Fájlok másolása, áthelyezése, átnevezése és törlése a konzolon és a "
 "meghajtóin"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2854
+#: title/pc5_ui.c:2845
 msgid "About PC5"
 msgstr "A PC5 névjegye"
 
-#: title/pc5_ui.c:2855
+#: title/pc5_ui.c:2846
 msgid "Version, free space and credits"
 msgstr "Verzió, szabad hely és közreműködők"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2858
+#: title/pc5_ui.c:2849
 msgid "Show FPS"
 msgstr "FPS megjelenítése"
 
-#: title/pc5_ui.c:2859
+#: title/pc5_ui.c:2850
 msgid "Frames shown each second"
 msgstr "Másodpercenként megjelenített képkockák"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2863
+#: title/pc5_ui.c:2854
 msgid "Frame time"
 msgstr "Képkockaidő"
 
-#: title/pc5_ui.c:2864
+#: title/pc5_ui.c:2855
 msgid "How long a frame takes, on average, in milliseconds"
 msgstr "Egy képkocka átlagos ideje ezredmásodpercben"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2868
+#: title/pc5_ui.c:2859
 msgid "CPU usage"
 msgstr "CPU-terhelés"
 
-#: title/pc5_ui.c:2869
+#: title/pc5_ui.c:2860
 msgid "How busy the console's CPU is, with everything it runs"
 msgstr "Mennyire terhelt a konzol CPU-ja mindazzal, amit futtat"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2873
+#: title/pc5_ui.c:2864
 msgid "GPU usage"
 msgstr "GPU-terhelés"
 
-#: title/pc5_ui.c:2874
+#: title/pc5_ui.c:2865
 msgid "How busy the console's GPU is"
 msgstr "Mennyire terhelt a konzol GPU-ja"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2878
+#: title/pc5_ui.c:2869
 msgid "CPU temperature"
 msgstr "CPU-hőmérséklet"
 
-#: title/pc5_ui.c:2879
+#: title/pc5_ui.c:2870
 msgid "In degrees Celsius"
 msgstr "Celsius-fokban"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2883
+#: title/pc5_ui.c:2874
 msgid "Chip temperature"
 msgstr "Chip hőmérséklete"
 
-#: title/pc5_ui.c:2884
+#: title/pc5_ui.c:2875
 msgid "The console chip's, in degrees Celsius"
 msgstr "A konzol chipjéé, Celsius-fokban"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2888
+#: title/pc5_ui.c:2879
 msgid "Memory"
 msgstr "Memória"
 
-#: title/pc5_ui.c:2889
+#: title/pc5_ui.c:2880
 msgid "What the game uses, of what it has, in GB"
 msgstr "Mennyit használ a játék abból, ami rendelkezésére áll, GB-ban"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2893
+#: title/pc5_ui.c:2884
 msgid "Corner"
 msgstr "Sarok"
 
-#: title/pc5_ui.c:2894
+#: title/pc5_ui.c:2885
 msgid "Where the overlay sits on the screen"
 msgstr "Hol legyen az átfedés a képernyőn"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2898 title/pc5_ui.c:8807
+#: title/pc5_ui.c:2889 title/pc5_ui.c:8774
 msgid "Size"
 msgstr "Méret"
 
-#: title/pc5_ui.c:2900
+#: title/pc5_ui.c:2891
 msgid "Every line at once, twice the size, by the console"
 msgstr "Minden sor egyszerre, dupla méretben, a konzoltól"
 
-#: title/pc5_ui.c:2901
+#: title/pc5_ui.c:2892
 msgid "Twice the size, two lines at a time, taking turns"
 msgstr "Dupla méretben, egyszerre két sor, váltakozva"
 
-#: title/pc5_ui.c:2902
+#: title/pc5_ui.c:2893
 msgid "Every line at once, in small text"
 msgstr "Minden sor egyszerre, kis betűvel"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2906
+#: title/pc5_ui.c:2897
 msgid "Vibration"
 msgstr "Rezgés"
 
-#: title/pc5_ui.c:2907
+#: title/pc5_ui.c:2898
 msgid "How strongly the controller rumbles with the game"
 msgstr "Milyen erősen rezeg a kontroller a játékkal"
 
-#: title/pc5_ui.c:2908
+#: title/pc5_ui.c:2899
 msgid "The game's rumble on the controller"
 msgstr "A játék rezgése a kontrolleren"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2912
+#: title/pc5_ui.c:2903
 msgid "Light bar"
 msgstr "Fénysáv"
 
-#: title/pc5_ui.c:2913
+#: title/pc5_ui.c:2904
 msgid "The colour of what is on screen"
 msgstr "A képernyőn látható tartalom színe"
 
-#: title/pc5_ui.c:2914
+#: title/pc5_ui.c:2905
 msgid "The main colour of the game's cover"
 msgstr "A játék borítójának fő színe"
 
-#: title/pc5_ui.c:2915
+#: title/pc5_ui.c:2906
 msgid "PC5 leaves the console's colour"
 msgstr "A PC5 meghagyja a konzol színét"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2919
+#: title/pc5_ui.c:2910
 msgid "Adaptive triggers"
 msgstr "Adaptív ravaszok"
 
-#: title/pc5_ui.c:2920
+#: title/pc5_ui.c:2911
 msgid "L2 and R2 vibrate with the game's rumble"
 msgstr "Az L2 és az R2 a játék rezgésével együtt rezeg"
 
-#: title/pc5_ui.c:2921
+#: title/pc5_ui.c:2912
 msgid "L2 and R2 push back as you press them"
 msgstr "Az L2 és az R2 ellenáll, amikor lenyomod"
 
-#: title/pc5_ui.c:2922
+#: title/pc5_ui.c:2913
 msgid "L2 and R2 push back, and buzz with the rumble"
 msgstr "Az L2 és az R2 ellenáll, és a rezgéssel együtt zümmög"
 
-#: title/pc5_ui.c:2923
+#: title/pc5_ui.c:2914
 msgid "Rumble, resistance or both on L2 and R2"
 msgstr "Rezgés, ellenállás vagy mindkettő az L2-n és az R2-n"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2927
+#: title/pc5_ui.c:2918
 msgid "Trigger rumble"
 msgstr "Ravaszok rezgése"
 
-#: title/pc5_ui.c:2928
+#: title/pc5_ui.c:2919
 msgid "How strongly L2 and R2 vibrate"
 msgstr "Milyen erősen rezeg az L2 és az R2"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2932
+#: title/pc5_ui.c:2923
 msgid "Trigger resistance"
 msgstr "Ravaszok ellenállása"
 
-#: title/pc5_ui.c:2933
+#: title/pc5_ui.c:2924
 msgid "How firmly L2 and R2 push back"
 msgstr "Milyen erősen áll ellen az L2 és az R2"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2937
+#: title/pc5_ui.c:2928
 msgid "Check when PC5 opens"
 msgstr "Ellenőrzés a PC5 megnyitásakor"
 
-#: title/pc5_ui.c:2939
+#: title/pc5_ui.c:2930
 msgid ""
 "Test versions too: fixes to try before everyone gets them, which may have "
 "new problems"
 msgstr ""
 
-#: title/pc5_ui.c:2940
+#: title/pc5_ui.c:2931
 msgid "Asks GitHub for a newer PC5 each time you open PC5, and offers it"
 msgstr ""
 "A PC5 minden megnyitásakor újabb verziót keres a GitHubon, és felajánlja"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2941
+#: title/pc5_ui.c:2932
 msgid "Test versions too"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2944
+#: title/pc5_ui.c:2935
 msgid "Check now"
 msgstr "Ellenőrzés most"
 
-#: title/pc5_ui.c:2946
+#: title/pc5_ui.c:2937
 #, c-format
 msgid ""
 "PC5 %s is out: copy it over this one from github.com/bornaradusin/PC5"
@@ -2339,181 +2321,181 @@ msgstr ""
 "Megjelent a PC5 %s: másold rá erre a github.com/bornaradusin/PC5 oldalról"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2952
+#: title/pc5_ui.c:2943
 msgid "Startup sound"
 msgstr "Indítási hang"
 
-#: title/pc5_ui.c:2953
+#: title/pc5_ui.c:2944
 msgid "On the controller's speaker when PC5 opens"
 msgstr "A kontroller hangszóróján, amikor a PC5 megnyílik"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2957
+#: title/pc5_ui.c:2948
 msgid "Startup sound volume"
 msgstr "Indítási hang hangereje"
 
-#: title/pc5_ui.c:2958
+#: title/pc5_ui.c:2949
 msgid "How loud the startup sound plays"
 msgstr "Milyen hangosan szól az indítási hang"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2964
+#: title/pc5_ui.c:2955
 msgid "Language"
 msgstr "Nyelv"
 
-#: title/pc5_ui.c:2966
+#: title/pc5_ui.c:2957
 msgid "PC5's screens and web page; System default follows the console"
 msgstr "A PC5 képernyői és weboldala; az Alapértelmezett a konzolt követi"
 
-#: title/pc5_ui.c:2969
+#: title/pc5_ui.c:2960
 #, c-format
 msgid "As the console: %s"
 msgstr "A konzol szerint: %s"
 
 #. the Language setting's value when PC5 follows the console's language.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2971
+#: title/pc5_ui.c:2962
 msgid "System default"
 msgstr "Alapértelmezett"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2976 title/pc5_ui.c:9752 title/pc5_ui.c:10103
+#: title/pc5_ui.c:2967 title/pc5_ui.c:9719 title/pc5_ui.c:10063
 msgid "Update now"
 msgstr "Frissítés most"
 
-#: title/pc5_ui.c:2980
+#: title/pc5_ui.c:2971
 #, c-format
 msgid "%.160s, installs it and restarts PC5"
 msgstr "%.160s, telepíti, és újraindítja a PC5-öt"
 
-#: title/pc5_ui.c:2986
+#: title/pc5_ui.c:2977
 msgid "Its store's covers and backgrounds"
 msgstr "Az áruházának borítói és hátterei"
 
-#: title/pc5_ui.c:2986
+#: title/pc5_ui.c:2977
 msgid "Covers and backgrounds its members made, with your key"
 msgstr "A tagjai által készített borítók és hátterek, a kulcsoddal"
 
-#: title/pc5_ui.c:2987
+#: title/pc5_ui.c:2978
 msgid "Its catalogue's covers and backgrounds"
 msgstr "A katalógusának borítói és hátterei"
 
-#: title/pc5_ui.c:2987
+#: title/pc5_ui.c:2978
 msgid "The cover on the game's page, and its Steam background"
 msgstr "A játék oldalán lévő borító és a Steames háttere"
 
-#: title/pc5_ui.c:2988
+#: title/pc5_ui.c:2979
 msgid "Steam's pictures for a game Steam's search misses"
 msgstr "Steam-képek olyan játékhoz, amelyet a Steam keresője nem talál"
 
-#: title/pc5_ui.c:2996
+#: title/pc5_ui.c:2987
 #, c-format
 msgid "Needs your key, in %s"
 msgstr "Kell a kulcsod, itt: %s"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2997
+#: title/pc5_ui.c:2988
 msgid "No key"
 msgstr "Nincs kulcs"
 
-#: title/pc5_ui.c:2999
+#: title/pc5_ui.c:2990
 #, c-format
 msgid "It refused the key in %s: check it there"
 msgstr "Elutasította a kulcsot, itt: %s – ellenőrizd ott"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3305 title/pc5_ui.c:7922 title/pc5_ui.c:8540
+#: title/pc5_ui.c:3292 title/pc5_ui.c:7889 title/pc5_ui.c:8507
 msgid "Graphics mode"
 msgstr "Grafikus mód"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3306 title/pc5_ui.c:7872 title/pc5_ui_enhancements_draw.h:110
+#: title/pc5_ui.c:3293 title/pc5_ui.c:7839 title/pc5_ui_enhancements_draw.h:110
 msgid "Controller"
 msgstr "Kontroller"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3308 title/pc5_ui.c:7928
+#: title/pc5_ui.c:3295 title/pc5_ui.c:7895
 msgid "Frame generation"
 msgstr "Képkocka-generálás"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3308 title/pc5_ui.c:7933
+#: title/pc5_ui.c:3295 title/pc5_ui.c:7900
 msgid "40 → 120 fps"
 msgstr "40 → 120 fps"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3309 title/pc5_ui.c:7974
+#: title/pc5_ui.c:3296 title/pc5_ui.c:7941
 msgid "Game memory"
 msgstr "Játékmemória"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3309 title/pc5_ui.c:7977 title/pc5_ui.c:7998
+#: title/pc5_ui.c:3296 title/pc5_ui.c:7944 title/pc5_ui.c:7965
 msgid "4 GB"
 msgstr "4 GB"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3310 title/pc5_ui.c:8012
+#: title/pc5_ui.c:3297 title/pc5_ui.c:7979
 msgid "Stutter fix"
 msgstr "Akadásjavítás"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3312 title/pc5_ui.c:8120
+#: title/pc5_ui.c:3299 title/pc5_ui.c:8087
 msgid "Steam emulator"
 msgstr "Steam-emulátor"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3312 title/pc5_ui.c:8077 title/pc5_ui.c:8124
+#: title/pc5_ui.c:3299 title/pc5_ui.c:8044 title/pc5_ui.c:8091
 msgid "PC5's"
 msgstr "A PC5-é"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3313 title/pc5_ui.c:8006
+#: title/pc5_ui.c:3300 title/pc5_ui.c:7973
 msgid "Sound output"
 msgstr "Hangkimenet"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3313 title/pc5_ui.c:8009
+#: title/pc5_ui.c:3300 title/pc5_ui.c:7976
 msgid "Stereo"
 msgstr "Sztereó"
 
-#: title/pc5_ui.c:3314
+#: title/pc5_ui.c:3301
 msgid "Launch options"
 msgstr ""
 
-#: title/pc5_ui.c:3348
+#: title/pc5_ui.c:3335
 msgid "Home screen tiles aren't available"
 msgstr "A kezdőképernyő-csempék nem érhetők el"
 
-#: title/pc5_ui.c:3348
+#: title/pc5_ui.c:3335
 msgid "This copy of PC5 has no tile program."
 msgstr "A PC5 ezen példányában nincs csempeprogram."
 
-#: title/pc5_ui.c:3355
+#: title/pc5_ui.c:3342
 #, c-format
 msgid "PC5 can't delete its folder, %s/%s."
 msgstr "A PC5 nem tudja törölni a mappáját: %s/%s."
 
-#: title/pc5_ui.c:3356
+#: title/pc5_ui.c:3343
 msgid "The tile wasn't taken away"
 msgstr "A csempe nem lett eltávolítva"
 
-#: title/pc5_ui.c:3360
+#: title/pc5_ui.c:3347
 msgid "Taken off the home screen"
 msgstr "Levéve a kezdőképernyőről"
 
-#: title/pc5_ui.c:3361
+#: title/pc5_ui.c:3348
 msgid ""
 "The tile's folder is deleted. If the tile is still on the home screen, "
 "delete it there."
 msgstr ""
 "A csempe mappája törölve. Ha a csempe még a kezdőképernyőn van, ott töröld."
 
-#: title/pc5_ui.c:3378 title/pc5_ui.c:3394
+#: title/pc5_ui.c:3365 title/pc5_ui.c:3381
 msgid "The tile wasn't made"
 msgstr "A csempe nem készült el"
 
-#: title/pc5_ui.c:3381
+#: title/pc5_ui.c:3368
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once you close PC5 and "
@@ -2526,11 +2508,11 @@ msgstr ""
 "elindítja a játékot, a játékból kilépve pedig a kezdőképernyőre jutsz. A "
 "PC5 mappájából fut (%s): hagyd ott a PC5-öt."
 
-#: title/pc5_ui.c:3386 title/pc5_ui.c:3401
+#: title/pc5_ui.c:3373 title/pc5_ui.c:3388
 msgid "Added to the home screen"
 msgstr "Hozzáadva a kezdőképernyőhöz"
 
-#: title/pc5_ui.c:3398
+#: title/pc5_ui.c:3385
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once ShadowMountPlus finds it in "
@@ -2541,47 +2523,47 @@ msgstr ""
 "megtalálja itt: %s. Azonnal elindítja a játékot, a játékból kilépve pedig "
 "a kezdőképernyőre jutsz."
 
-#: title/pc5_ui.c:3418
+#: title/pc5_ui.c:3405
 msgid "Nothing was cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:3425
+#: title/pc5_ui.c:3412
 msgid "Nothing to clean up"
 msgstr ""
 
-#: title/pc5_ui.c:3426
+#: title/pc5_ui.c:3413
 msgid ""
 "The games' Temp folders are empty, and each of your own pictures belongs "
 "to a game that is installed."
 msgstr ""
 
-#: title/pc5_ui.c:3520
+#: title/pc5_ui.c:3507
 #, c-format
 msgid "PC5 %s is available on GitHub (you have %s)."
 msgstr "A PC5 %s elérhető a GitHubon (neked ez van: %s)."
 
-#: title/pc5_ui.c:3556
+#: title/pc5_ui.c:3543
 #, c-format
 msgid "It tried to start %s, an installer, which can't run on the console."
 msgstr ""
 
-#: title/pc5_ui.c:3559
+#: title/pc5_ui.c:3546
 #, c-format
 msgid ""
 "Its copy has %s, which isn't one of the game's files as its store ships "
 "it: it is likely what closed it."
 msgstr ""
 
-#: title/pc5_ui.c:3563
+#: title/pc5_ui.c:3550
 msgid "Its OpenGL drawing never started."
 msgstr ""
 
-#: title/pc5_ui.c:3566
+#: title/pc5_ui.c:3553
 #, c-format
 msgid "Its own crash report says: %.200s"
 msgstr ""
 
-#: title/pc5_ui.c:3578
+#: title/pc5_ui.c:3565
 #, c-format
 msgid ""
 "It needs %s, part of %s, which the console doesn't have. Copy it from %s "
@@ -2589,7 +2571,7 @@ msgid ""
 "program."
 msgstr ""
 
-#: title/pc5_ui.c:3582
+#: title/pc5_ui.c:3569
 #, c-format
 msgid ""
 "It needs %s, which isn't in its folder or the console's Windows. If the "
@@ -2597,7 +2579,7 @@ msgid ""
 "the game it is in %s."
 msgstr ""
 
-#: title/pc5_ui.c:3588
+#: title/pc5_ui.c:3575
 #, c-format
 msgid ""
 "%s beside the game is of the other kind: a 64-bit game needs the 64-bit "
@@ -2606,7 +2588,7 @@ msgid ""
 msgstr ""
 
 #. %s is the anti-cheat's name (Easy Anti-Cheat, BattlEye).
-#: title/pc5_ui.c:3594
+#: title/pc5_ui.c:3581
 #, c-format
 msgid ""
 "It runs %s, an anti-cheat that needs Windows' own kernel, which the "
@@ -2614,20 +2596,20 @@ msgid ""
 msgstr ""
 
 #. %s is the store's app (Ubisoft Connect, the EA app).
-#: title/pc5_ui.c:3599
+#: title/pc5_ui.c:3586
 #, c-format
 msgid ""
 "It needs %s running beside it, which can't run on the console. A copy of "
 "the game from a store that doesn't need its app may run."
 msgstr ""
 
-#: title/pc5_ui.c:3603
+#: title/pc5_ui.c:3590
 msgid ""
 "The console ran out of memory. Close other games and apps first, and try "
 "lower graphics settings in the game (textures, resolution, shadows)."
 msgstr ""
 
-#: title/pc5_ui.c:3607
+#: title/pc5_ui.c:3594
 msgid ""
 "Direct system calls is on for this game, but the kstuff running on the "
 "console can't handle them, so the console may close the game. Load "
@@ -2636,7 +2618,7 @@ msgid ""
 msgstr ""
 
 #. %s is the game's Steam library (steam_api64.dll). "PC5's" is the Steam emulator setting's value, as the menu shows it.
-#: title/pc5_ui.c:3614
+#: title/pc5_ui.c:3601
 #, c-format
 msgid ""
 "Its Steam library (%s) crashed as it loaded, before the game started. If "
@@ -2645,23 +2627,23 @@ msgid ""
 "then start the game again."
 msgstr ""
 
-#: title/pc5_ui.c:3623
+#: title/pc5_ui.c:3610
 #, c-format
 msgid "%s stopped with an error"
 msgstr "%s hibával leállt"
 
-#: title/pc5_ui.c:3624
+#: title/pc5_ui.c:3611
 #, c-format
 msgid "Wine reported a crash. Its log is kept as %.120s in %.120s."
 msgstr ""
 "A Wine összeomlást jelzett. A naplója %.120s néven megmaradt itt: %.120s."
 
-#: title/pc5_ui.c:3627
+#: title/pc5_ui.c:3614
 #, c-format
 msgid "%s closed before showing anything"
 msgstr "%s bezárult, mielőtt bármit megjelenített volna"
 
-#: title/pc5_ui.c:3628
+#: title/pc5_ui.c:3615
 #, c-format
 msgid ""
 "If PC5 started the wrong program, choose Change program in the game's menu "
@@ -2671,12 +2653,12 @@ msgstr ""
 "lehetőséget a játék menüjében (Háromszög). A naplója %.120s néven "
 "megmaradt itt: %.120s."
 
-#: title/pc5_ui.c:3632
+#: title/pc5_ui.c:3619
 #, c-format
 msgid "%s had to be closed"
 msgstr "%s bezárására volt szükség"
 
-#: title/pc5_ui.c:3633
+#: title/pc5_ui.c:3620
 #, c-format
 msgid ""
 "It didn't close when asked, so PC5 ended it. Its log is kept as %.120s in "
@@ -2685,31 +2667,31 @@ msgstr ""
 "Nem záródott be kérésre, ezért a PC5 leállította. A naplója %.120s néven "
 "megmaradt itt: %.120s."
 
-#: title/pc5_ui.c:3637
+#: title/pc5_ui.c:3624
 #, c-format
 msgid "%s closed soon after starting"
 msgstr ""
 
-#: title/pc5_ui.c:3638 title/pc5_ui.c:3643
+#: title/pc5_ui.c:3625 title/pc5_ui.c:3630
 #, c-format
 msgid "Its log is kept as %.120s in %.120s."
 msgstr "A naplója %.120s néven megmaradt itt: %.120s."
 
-#: title/pc5_ui.c:3641
+#: title/pc5_ui.c:3628
 #, c-format
 msgid "%s ended unexpectedly"
 msgstr "%s váratlanul leállt"
 
-#: title/pc5_ui.c:3642
+#: title/pc5_ui.c:3629
 msgid "PC5 ended unexpectedly last time"
 msgstr "A PC5 legutóbb váratlanul leállt"
 
-#: title/pc5_ui.c:3670
+#: title/pc5_ui.c:3657
 #, c-format
 msgid "No log of %s yet"
 msgstr "Még nincs napló: %s"
 
-#: title/pc5_ui.c:3671
+#: title/pc5_ui.c:3658
 msgid ""
 "Play it once until the problem happens, then come back here: its log goes "
 "with the report."
@@ -2717,12 +2699,12 @@ msgstr ""
 "Játssz vele egyszer, amíg a hiba elő nem jön, aztán gyere vissza ide: a "
 "naplója a jelentéssel együtt megy."
 
-#: title/pc5_ui.c:3685
+#: title/pc5_ui.c:3672
 #, c-format
 msgid "Report a problem with %s"
 msgstr "Hiba jelentése: %s"
 
-#: title/pc5_ui.c:3686
+#: title/pc5_ui.c:3673
 #, c-format
 msgid ""
 "Its newest log, %.120s, is in %.120s/logs. Press Triangle for a QR code "
@@ -2733,73 +2715,73 @@ msgstr ""
 "egy QR-kódért, amely megnyitja a GitHub űrlapját a játékkal, a PC5-tel és "
 "a játék beállításaival kitöltve; ott csatold azt a zipet."
 
-#: title/pc5_ui.c:4189
+#: title/pc5_ui.c:4165
 msgid "Internal storage"
 msgstr "Belső tárhely"
 
-#: title/pc5_ui.c:4202
+#: title/pc5_ui.c:4178
 msgid "PC5's INSTALL folder"
 msgstr "A PC5 INSTALL mappája"
 
-#: title/pc5_ui.c:4208
+#: title/pc5_ui.c:4184
 msgid "PC5's app"
 msgstr "A PC5 alkalmazás"
 
-#: title/pc5_ui.c:4213
+#: title/pc5_ui.c:4189
 msgid "Whole console"
 msgstr "Teljes konzol"
 
-#: title/pc5_ui.c:4291 title/pc5_ui.c:4298 title/pc5_ui.c:6733
-#: title/pc5_ui.c:6737 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4267 title/pc5_ui.c:4274 title/pc5_ui.c:6700
+#: title/pc5_ui.c:6704 title/pc5_ui_enhancements_input.h:19
 msgid "Music wasn't saved"
 msgstr "A zene nem lett mentve"
 
-#: title/pc5_ui.c:4291
+#: title/pc5_ui.c:4267
 msgid "PC5 couldn't create the game's music folder. Check free space."
 msgstr ""
 "A PC5 nem tudta létrehozni a játék zenemappáját. Ellenőrizd a szabad "
 "helyet."
 
-#: title/pc5_ui.c:4298
+#: title/pc5_ui.c:4274
 msgid "PC5 couldn't start importing the music. Try again."
 msgstr "A PC5 nem tudta elindítani a zene importálását. Próbáld újra."
 
-#: title/pc5_ui.c:4335 title/pc5_ui.c:4342 title/pc5_ui.c:6760
-#: title/pc5_ui.c:6764 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4311 title/pc5_ui.c:4318 title/pc5_ui.c:6727
+#: title/pc5_ui.c:6731 title/pc5_ui_enhancements_input.h:19
 msgid "Video wasn't saved"
 msgstr "A videó nem lett mentve"
 
-#: title/pc5_ui.c:4335
+#: title/pc5_ui.c:4311
 msgid "PC5 couldn't create the game's video folder. Check free space."
 msgstr ""
 "A PC5 nem tudta létrehozni a játék videómappáját. Ellenőrizd a szabad "
 "helyet."
 
-#: title/pc5_ui.c:4342
+#: title/pc5_ui.c:4318
 msgid "This build couldn't start the video importer."
 msgstr "Ez a verzió nem tudta elindítani a videó importálását."
 
-#: title/pc5_ui.c:4450
+#: title/pc5_ui.c:4426
 msgid "Plug in the game's USB drive"
 msgstr "Csatlakoztasd a játék USB-meghajtóját"
 
-#: title/pc5_ui.c:4450
+#: title/pc5_ui.c:4426
 msgid "Its files are on the USB drive it plays from."
 msgstr "A fájljai azon az USB-meghajtón vannak, amelyről fut."
 
-#: title/pc5_ui.c:4452
+#: title/pc5_ui.c:4428
 msgid "PC5 can't find the game's folder"
 msgstr "A PC5 nem találja a játék mappáját"
 
-#: title/pc5_ui.c:4452 title/pc5_ui.c:6509
+#: title/pc5_ui.c:4428 title/pc5_ui.c:6476
 msgid "Its files may be missing: uninstall it and install it again."
 msgstr "Lehet, hogy hiányoznak a fájljai: távolítsd el, és telepítsd újra."
 
-#: title/pc5_ui.c:4497 title/pc5_ui.c:4518 title/pc5_ui.c:4602
+#: title/pc5_ui.c:4473 title/pc5_ui.c:4494 title/pc5_ui.c:4578
 msgid "Picture wasn't saved"
 msgstr "A kép nem lett mentve"
 
-#: title/pc5_ui.c:4497 title/pc5_ui.c:4602
+#: title/pc5_ui.c:4473 title/pc5_ui.c:4578
 msgid ""
 "Choose a readable JPEG or PNG image, at most 20 MB. Your previous picture "
 "was kept."
@@ -2807,36 +2789,36 @@ msgstr ""
 "Válassz egy olvasható, legfeljebb 20 MB-os JPEG vagy PNG képet. Az előző "
 "képed megmaradt."
 
-#: title/pc5_ui.c:4503 title/pc5_ui.c:4519
+#: title/pc5_ui.c:4479 title/pc5_ui.c:4495
 msgid "Loading screen saved"
 msgstr "Betöltőképernyő mentve"
 
-#: title/pc5_ui.c:4503
+#: title/pc5_ui.c:4479
 msgid "It shows the next time the game starts."
 msgstr "A játék következő indításakor jelenik meg."
 
-#: title/pc5_ui.c:4518
+#: title/pc5_ui.c:4494
 msgid "It has no background picture yet: choose one in Background first."
 msgstr "Még nincs háttérképe: előbb válassz egyet a Háttérben."
 
-#: title/pc5_ui.c:4519
+#: title/pc5_ui.c:4495
 msgid "Its background shows the next time the game starts."
 msgstr "A háttere a játék következő indításakor jelenik meg."
 
-#: title/pc5_ui.c:4529
+#: title/pc5_ui.c:4505
 msgid "It shows PC5's own loading screen again."
 msgstr "Újra a PC5 saját betöltőképernyőjét mutatja."
 
-#: title/pc5_ui.c:4559
+#: title/pc5_ui.c:4535
 msgid "Phone uploads need a game with its own PC5 folder."
 msgstr "A telefonos feltöltéshez saját PC5-mappával rendelkező játék kell."
 
-#: title/pc5_ui.c:4569 title/pc5_ui.c:4578 title/pc5_ui_gog.h:164
+#: title/pc5_ui.c:4545 title/pc5_ui.c:4554 title/pc5_ui_gog.h:164
 #: title/pc5_ui_gog.h:170
 msgid "Phone connection unavailable"
 msgstr "A telefonos kapcsolat nem érhető el"
 
-#: title/pc5_ui.c:4578 title/pc5_ui_gog.h:171
+#: title/pc5_ui.c:4554 title/pc5_ui_gog.h:171
 msgid ""
 "Check the network, then try again. The phone and PS5 must share a network "
 "or phone hotspot."
@@ -2844,74 +2826,74 @@ msgstr ""
 "Ellenőrizd a hálózatot, majd próbáld újra. A telefonnak és a PS5-nek "
 "ugyanazon a hálózaton vagy telefonos hotspoton kell lennie."
 
-#: title/pc5_ui.c:4739 title/pc5_ui.c:9425
+#: title/pc5_ui.c:4715 title/pc5_ui.c:9392
 msgid "Choose an appearance backup"
 msgstr "Válassz egy biztonsági mentést a megjelenésről"
 
-#: title/pc5_ui.c:4739
+#: title/pc5_ui.c:4715
 msgid "Choose a .pc5look backup made by PC5."
 msgstr "Válassz egy PC5 által készített .pc5look biztonsági mentést."
 
-#: title/pc5_ui.c:4748
+#: title/pc5_ui.c:4724
 msgid "Choose a picture"
 msgstr "Kép választása"
 
-#: title/pc5_ui.c:4748
+#: title/pc5_ui.c:4724
 msgid "Choose a JPEG or PNG picture."
 msgstr "Válassz JPEG vagy PNG képet."
 
-#: title/pc5_ui.c:4757 title/pc5_ui.c:9427
+#: title/pc5_ui.c:4733 title/pc5_ui.c:9394
 msgid "Choose a music file"
 msgstr "Válassz egy zenefájlt"
 
-#: title/pc5_ui.c:4757 title/pc5_ui.c:9428
+#: title/pc5_ui.c:4733 title/pc5_ui.c:9395
 msgid "Choose an MP3 or a 16-bit PCM WAV file."
 msgstr "Válassz egy MP3 vagy 16 bites PCM WAV fájlt."
 
-#: title/pc5_ui.c:4767 title/pc5_ui.c:9437
+#: title/pc5_ui.c:4743 title/pc5_ui.c:9404
 msgid "PC5 can't open this folder"
 msgstr "A PC5 nem tudja megnyitni ezt a mappát"
 
-#: title/pc5_ui.c:4767
+#: title/pc5_ui.c:4743
 msgid "Its path is too long."
 msgstr "Az elérési útja túl hosszú."
 
-#: title/pc5_ui.c:4823
+#: title/pc5_ui.c:4799
 msgid "Nothing was deleted"
 msgstr "Semmi sem törlődött"
 
-#: title/pc5_ui.c:4823
+#: title/pc5_ui.c:4799
 msgid "Nothing was moved"
 msgstr "Semmi sem lett áthelyezve"
 
-#: title/pc5_ui.c:4823
+#: title/pc5_ui.c:4799
 msgid "Nothing was copied"
 msgstr "Semmi sem lett másolva"
 
-#: title/pc5_ui.c:4869
+#: title/pc5_ui.c:4845
 msgid "Nothing was pasted"
 msgstr "Semmi sem lett beillesztve"
 
-#: title/pc5_ui.c:4869
+#: title/pc5_ui.c:4845
 msgid "Those items are here already, and were left as they were."
 msgstr "Ezek az elemek már itt vannak, és változatlanok maradtak."
 
-#: title/pc5_ui.c:4872
+#: title/pc5_ui.c:4848
 msgid "Stopped"
 msgstr "Leállítva"
 
-#: title/pc5_ui.c:4873
+#: title/pc5_ui.c:4849
 msgid "What was deleted so far is gone; the rest is still here."
 msgstr "Ami eddig törlődött, az eltűnt; a többi még itt van."
 
-#: title/pc5_ui.c:4874
+#: title/pc5_ui.c:4850
 msgid ""
 "What was moved so far is here. Nothing was deleted from where it came from."
 msgstr ""
 "Ami eddig át lett helyezve, az itt van. Az eredeti helyéről semmi sem "
 "törlődött."
 
-#: title/pc5_ui.c:4875
+#: title/pc5_ui.c:4851
 msgid ""
 "What was copied so far is here; the file being copied when it stopped was "
 "deleted."
@@ -2919,85 +2901,85 @@ msgstr ""
 "Ami eddig át lett másolva, az itt van; a leállításkor éppen másolt fájl "
 "törlődött."
 
-#: title/pc5_ui.c:4878
+#: title/pc5_ui.c:4854
 msgid "Not everything was deleted"
 msgstr "Nem minden törlődött"
 
-#: title/pc5_ui.c:4878
+#: title/pc5_ui.c:4854
 msgid "Not everything was moved"
 msgstr "Nem minden lett áthelyezve"
 
-#: title/pc5_ui.c:4878
+#: title/pc5_ui.c:4854
 msgid "Not everything was copied"
 msgstr "Nem minden lett másolva"
 
-#: title/pc5_ui.c:4890 title/pc5_ui.c:4894
+#: title/pc5_ui.c:4866 title/pc5_ui.c:4870
 msgid "That name can't be used"
 msgstr "Ez a név nem használható"
 
-#: title/pc5_ui.c:4894
+#: title/pc5_ui.c:4870
 msgid "The path would be too long."
 msgstr "Az elérési út túl hosszú lenne."
 
-#: title/pc5_ui.c:4903 title/pc5_ui.c:4916
+#: title/pc5_ui.c:4879 title/pc5_ui.c:4892
 #, c-format
 msgid "This folder has %.200s already."
 msgstr "Ebben a mappában már van ilyen: %.200s."
 
-#: title/pc5_ui.c:4904 title/pc5_ui.c:4917
+#: title/pc5_ui.c:4880 title/pc5_ui.c:4893
 msgid "That name is taken"
 msgstr "Ez a név foglalt"
 
-#: title/pc5_ui.c:4908 title/pc5_ui.c:4921
+#: title/pc5_ui.c:4884 title/pc5_ui.c:4897
 #, c-format
 msgid "%s."
 msgstr "%s."
 
-#: title/pc5_ui.c:4910
+#: title/pc5_ui.c:4886
 msgid "PC5 can't rename it"
 msgstr "A PC5 nem tudja átnevezni"
 
-#: title/pc5_ui.c:4923
+#: title/pc5_ui.c:4899
 msgid "PC5 can't make the folder"
 msgstr "A PC5 nem tudja létrehozni a mappát"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4957 title/pc5_ui.c:9460
+#: title/pc5_ui.c:4933 title/pc5_ui.c:9427
 msgid "Rename"
 msgstr "Átnevezés"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4957 title/pc5_ui.c:4959 title/pc5_ui.c:9461
+#: title/pc5_ui.c:4933 title/pc5_ui.c:4935 title/pc5_ui.c:9428
 msgid "New folder"
 msgstr "Új mappa"
 
-#: title/pc5_ui.c:4962 title/pc5_ui.c:5063 title/pc5_ui.c:5749
-#: title/pc5_ui.c:6380 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4938 title/pc5_ui.c:5039 title/pc5_ui.c:5716
+#: title/pc5_ui.c:6347 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The keyboard didn't open"
 msgstr "A billentyűzet nem nyílt meg"
 
-#: title/pc5_ui.c:4962 title/pc5_ui.c:5063 title/pc5_ui.c:5749
-#: title/pc5_ui.c:6380 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4938 title/pc5_ui.c:5039 title/pc5_ui.c:5716
+#: title/pc5_ui.c:6347 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The console's on-screen keyboard can't be used just now."
 msgstr "A konzol képernyő-billentyűzete most nem használható."
 
-#: title/pc5_ui.c:5002
+#: title/pc5_ui.c:4978
 msgid "PC5 can't open it as text"
 msgstr "A PC5 nem tudja szövegként megnyitni"
 
-#: title/pc5_ui.c:5032
+#: title/pc5_ui.c:5008
 msgid "PC5 couldn't save it"
 msgstr "A PC5 nem tudta menteni"
 
-#: title/pc5_ui.c:5049
+#: title/pc5_ui.c:5025
 msgid "This line is too long to change here"
 msgstr "Ez a sor túl hosszú ahhoz, hogy itt módosítsd"
 
-#: title/pc5_ui.c:5050
+#: title/pc5_ui.c:5026
 msgid ""
 "The console's keyboard holds about 1000 characters. Change it from PC5's "
 "web page, or a computer over FTP."
@@ -3005,31 +2987,31 @@ msgstr ""
 "A konzol billentyűzete kb. 1000 karaktert fogad. Módosítsd a PC5 "
 "weboldaláról vagy számítógépről FTP-n."
 
-#: title/pc5_ui.c:5055 title/pc5_ui.c:9567
+#: title/pc5_ui.c:5031 title/pc5_ui.c:9534
 #, c-format
 msgid "Line %d"
 msgstr "%d. sor"
 
-#: title/pc5_ui.c:5057
+#: title/pc5_ui.c:5033
 msgid "New line"
 msgstr "Új sor"
 
-#: title/pc5_ui.c:5171
+#: title/pc5_ui.c:5147
 msgid "Choose a writable folder"
 msgstr "Válassz egy írható mappát"
 
-#: title/pc5_ui.c:5171
+#: title/pc5_ui.c:5147
 msgid ""
 "Open a folder on internal storage or a USB drive, then choose Save here."
 msgstr ""
 "Nyiss meg egy mappát a belső tárhelyen vagy egy USB-meghajtón, majd "
 "válaszd a Mentés ide lehetőséget."
 
-#: title/pc5_ui.c:5181
+#: title/pc5_ui.c:5157
 msgid "Backup wasn't saved"
 msgstr "A biztonsági mentés nem készült el"
 
-#: title/pc5_ui.c:5181
+#: title/pc5_ui.c:5157
 msgid ""
 "Choose another folder. The backup name is unavailable or its path is too "
 "long."
@@ -3037,125 +3019,125 @@ msgstr ""
 "Válassz másik mappát. A biztonsági mentés neve nem érhető el, vagy az "
 "elérési útja túl hosszú."
 
-#: title/pc5_ui.c:5363
+#: title/pc5_ui.c:5339
 #, c-format
 msgid "%s didn't start"
 msgstr "%s nem indult el"
 
-#: title/pc5_ui.c:5365
+#: title/pc5_ui.c:5341
 msgid "The console refused to start it. Try again, or restart PC5."
 msgstr ""
 "A konzol nem engedte elindítani. Próbáld újra, vagy indítsd újra a PC5-öt."
 
-#: title/pc5_ui.c:5499
+#: title/pc5_ui.c:5475
 msgid "This tile's game can't start"
 msgstr "Ennek a csempének a játéka nem indítható"
 
-#: title/pc5_ui.c:5576
+#: title/pc5_ui.c:5543
 msgid "PC5 couldn't restart"
 msgstr "A PC5 nem tudott újraindulni"
 
-#: title/pc5_ui.c:5577
+#: title/pc5_ui.c:5544
 msgid ""
 "The new version is installed. Close PC5 from the PS button and open it "
 "again."
 msgstr ""
 "Az új verzió települt. Zárd be a PC5-öt a PS gombbal, és nyisd meg újra."
 
-#: title/pc5_ui.c:5587
+#: title/pc5_ui.c:5554
 msgid "The update was stopped"
 msgstr "A frissítés leállt"
 
-#: title/pc5_ui.c:5587
+#: title/pc5_ui.c:5554
 msgid "PC5 is as it was, and what was downloaded is deleted."
 msgstr "A PC5 változatlan, a letöltött adatok törlődtek."
 
-#: title/pc5_ui.c:5590
+#: title/pc5_ui.c:5557
 msgid "PC5's update isn't finished"
 msgstr "A PC5 frissítése nem fejeződött be"
 
-#: title/pc5_ui.c:5590
+#: title/pc5_ui.c:5557
 msgid "PC5 wasn't updated"
 msgstr "A PC5 nem frissült"
 
-#: title/pc5_ui.c:5676 title/pc5_ui.c:6883 title/pc5_ui.c:6900
-#: title/pc5_ui.c:6980
+#: title/pc5_ui.c:5643 title/pc5_ui.c:6850 title/pc5_ui.c:6867
+#: title/pc5_ui.c:6947
 #, c-format
 msgid "%s can't start"
 msgstr "%s nem indítható"
 
-#: title/pc5_ui.c:5677
+#: title/pc5_ui.c:5644
 #, c-format
 msgid ""
 "%s You can uninstall it from its menu (Triangle) and install it again."
 msgstr "%s Eltávolíthatod a menüjéből (Háromszög), majd telepítheted újra."
 
-#: title/pc5_ui.c:5678 title/pc5_ui.c:6288
+#: title/pc5_ui.c:5645 title/pc5_ui.c:6255
 msgid "Something it needs is missing."
 msgstr "Hiányzik valami, amire szüksége van."
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5744
+#: title/pc5_ui.c:5711
 msgid "Username (empty: any)"
 msgstr "Felhasználónév (üres: bármi)"
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5744
+#: title/pc5_ui.c:5711
 msgid "Password (empty: none)"
 msgstr "Jelszó (üres: nincs)"
 
-#: title/pc5_ui.c:5854
+#: title/pc5_ui.c:5821
 msgid "Appearance wasn't changed"
 msgstr "A megjelenés nem változott"
 
-#: title/pc5_ui.c:5854
+#: title/pc5_ui.c:5821
 msgid "Appearance backup complete"
 msgstr "A megjelenés biztonsági mentése kész"
 
-#: title/pc5_ui.c:5855
+#: title/pc5_ui.c:5822
 msgid "The saved appearance was restored. Game files and saves were kept."
 msgstr ""
 "A mentett megjelenés vissza lett állítva. A játékfájlok és a mentések "
 "megmaradtak."
 
-#: title/pc5_ui.c:5915
+#: title/pc5_ui.c:5882
 msgid "Zips are unpacked one at a time"
 msgstr ""
 
-#: title/pc5_ui.c:5916
+#: title/pc5_ui.c:5883
 msgid "Choose it on its own: PC5 unpacks the zip, then installs the game."
 msgstr ""
 
-#: title/pc5_ui.c:5918
+#: title/pc5_ui.c:5885
 msgid "Installers are unpacked one at a time"
 msgstr ""
 
-#: title/pc5_ui.c:5919
+#: title/pc5_ui.c:5886
 msgid ""
 "Choose it on its own: PC5 unpacks the installer, then installs the game."
 msgstr ""
 
-#: title/pc5_ui.c:5932 title/pc5_ui.c:6063
+#: title/pc5_ui.c:5899 title/pc5_ui.c:6030
 msgid "PC5 couldn't make room to read the folders."
 msgstr "A PC5 nem tudott helyet csinálni a mappák olvasásához."
 
-#: title/pc5_ui.c:5944
+#: title/pc5_ui.c:5911
 msgid "PC5 can't read that folder"
 msgstr "A PC5 nem tudja olvasni azt a mappát"
 
-#: title/pc5_ui.c:5944 title/pc5_ui_unpack.h:190
+#: title/pc5_ui.c:5911 title/pc5_ui_unpack.h:190
 msgid "Check that the USB drive is still plugged in."
 msgstr "Ellenőrizd, hogy az USB-meghajtó még csatlakoztatva van-e."
 
-#: title/pc5_ui.c:5995
+#: title/pc5_ui.c:5962
 msgid "Nothing to install"
 msgstr "Nincs mit telepíteni"
 
-#: title/pc5_ui.c:5995
+#: title/pc5_ui.c:5962
 msgid "None of these folders has a game PC5 can install."
 msgstr "Egyik mappában sincs olyan játék, amelyet a PC5 telepíteni tud."
 
-#: title/pc5_ui.c:6000
+#: title/pc5_ui.c:5967
 #, c-format
 msgid ""
 "Together they need %s and the console has %s free. Go back and untick some."
@@ -3163,71 +3145,71 @@ msgstr ""
 "Együtt %s kell nekik, a konzolon %s szabad. Menj vissza, és vedd ki a "
 "pipát néhányból."
 
-#: title/pc5_ui.c:6002
+#: title/pc5_ui.c:5969
 msgid "Not enough space for all of them"
 msgstr "Nincs elég hely mindegyiknek"
 
-#: title/pc5_ui.c:6036
+#: title/pc5_ui.c:6003
 msgid "This folder can't be installed"
 msgstr "Ez a mappa nem telepíthető"
 
-#: title/pc5_ui.c:6091
+#: title/pc5_ui.c:6058
 #, c-format
 msgid "The update needs %s and the console has %s free."
 msgstr "A frissítésnek %s kell, a konzolon %s szabad."
 
-#: title/pc5_ui.c:6124
+#: title/pc5_ui.c:6091
 #, c-format
 msgid "%s's program wasn't changed"
 msgstr "A program nem változott: %s"
 
-#: title/pc5_ui.c:6128
+#: title/pc5_ui.c:6095
 #, c-format
 msgid "%s starts %s now"
 msgstr "%s mostantól ezt indítja: %s"
 
-#: title/pc5_ui.c:6129
+#: title/pc5_ui.c:6096
 #, c-format
 msgid "It runs as %d-bit %s."
 msgstr "%d bites programként fut (%s)."
 
-#: title/pc5_ui.c:6148 title/pc5_ui.c:6288
+#: title/pc5_ui.c:6115 title/pc5_ui.c:6255
 msgid "This game can't start"
 msgstr "Ez a játék nem indítható"
 
-#: title/pc5_ui.c:6312
+#: title/pc5_ui.c:6279
 msgid "Media settings need a game with its own PC5 folder."
 msgstr "A médiabeállításokhoz saját PC5-mappával rendelkező játék kell."
 
-#: title/pc5_ui.c:6322
+#: title/pc5_ui.c:6289
 msgid "PC5 didn't install it, so its program can't be changed here."
 msgstr "Nem a PC5 telepítette, ezért a programja itt nem módosítható."
 
-#: title/pc5_ui.c:6374
+#: title/pc5_ui.c:6341
 msgid "Search for covers by name"
 msgstr "Borítók keresése név szerint"
 
-#: title/pc5_ui.c:6375
+#: title/pc5_ui.c:6342
 msgid "Search for tile pictures by name"
 msgstr "Csempeképek keresése név szerint"
 
-#: title/pc5_ui.c:6376
+#: title/pc5_ui.c:6343
 msgid "Search for backgrounds by name"
 msgstr "Hátterek keresése név szerint"
 
-#: title/pc5_ui.c:6434
+#: title/pc5_ui.c:6401
 msgid "Your mapping wasn't saved"
 msgstr "A kiosztásod nem lett mentve"
 
-#: title/pc5_ui.c:6434
+#: title/pc5_ui.c:6401
 msgid "PC5 couldn't write it to the console's storage."
 msgstr "A PC5 nem tudta kiírni a konzol tárhelyére."
 
-#: title/pc5_ui.c:6437
+#: title/pc5_ui.c:6404
 msgid "Saved as your mapping"
 msgstr "Mentve saját kiosztásként"
 
-#: title/pc5_ui.c:6438
+#: title/pc5_ui.c:6405
 msgid ""
 "Games set up from now on start with it, and Use my mapping puts it on any "
 "game."
@@ -3235,39 +3217,39 @@ msgstr ""
 "A mostantól beállított játékok ezzel indulnak, a Saját kiosztás használata "
 "pedig bármelyik játékra ráteszi."
 
-#: title/pc5_ui.c:6509
+#: title/pc5_ui.c:6476
 msgid "PC5 can't read the game's folder"
 msgstr "A PC5 nem tudja olvasni a játék mappáját"
 
-#: title/pc5_ui.c:6514
+#: title/pc5_ui.c:6481
 msgid "This game has one program"
 msgstr "Ennek a játéknak egy programja van"
 
-#: title/pc5_ui.c:6514
+#: title/pc5_ui.c:6481
 msgid "There is no other program in its folder to start."
 msgstr "A mappájában nincs más elindítható program."
 
-#: title/pc5_ui.c:6608
+#: title/pc5_ui.c:6575
 #, c-format
 msgid "%s wasn't uninstalled"
 msgstr "%s nem lett eltávolítva"
 
-#: title/pc5_ui.c:6663
+#: title/pc5_ui.c:6630
 #, fuzzy
 msgid "Not everything was cleaned up"
 msgstr "Nem minden törlődött"
 
-#: title/pc5_ui.c:6663
+#: title/pc5_ui.c:6630
 msgid "Cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:6664
+#: title/pc5_ui.c:6631
 #, c-format
 msgid ""
 "About %s is free now. Some files couldn't be deleted: try again later."
 msgstr ""
 
-#: title/pc5_ui.c:6665
+#: title/pc5_ui.c:6632
 #, c-format
 msgid ""
 "About %s is free now. Your games, their saves and settings are as they "
@@ -3276,7 +3258,7 @@ msgstr ""
 
 #. added after the sentence before it, hence the space at its start.
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:6675
+#: title/pc5_ui.c:6642
 msgid ""
 " Its home screen tile's folder was deleted: if the tile is still on the "
 "home screen, delete it there."
@@ -3284,36 +3266,36 @@ msgstr ""
 " A kezdőképernyő-csempéjének mappája törölve: ha a csempe még a "
 "kezdőképernyőn van, ott töröld."
 
-#: title/pc5_ui.c:6678
+#: title/pc5_ui.c:6645
 #, c-format
 msgid "The saves of %s weren't fully deleted"
 msgstr "Nem törlődött minden mentés: %s"
 
-#: title/pc5_ui.c:6678
+#: title/pc5_ui.c:6645
 #, c-format
 msgid "The saves of %s are deleted"
 msgstr "A mentések törölve: %s"
 
-#: title/pc5_ui.c:6680
+#: title/pc5_ui.c:6647
 #, c-format
 msgid "%s PC5 finishes deleting them the next time it starts."
 msgstr "%s A PC5 a következő indításkor befejezi a törlésüket."
 
-#: title/pc5_ui.c:6681
+#: title/pc5_ui.c:6648
 msgid "Its saves and settings, kept when it was uninstalled, are gone."
 msgstr "Az eltávolításkor megtartott mentései és beállításai törlődtek."
 
-#: title/pc5_ui.c:6683
+#: title/pc5_ui.c:6650
 #, c-format
 msgid "%s wasn't fully uninstalled"
 msgstr "%s nem lett teljesen eltávolítva"
 
-#: title/pc5_ui.c:6683
+#: title/pc5_ui.c:6650
 #, c-format
 msgid "%s is uninstalled"
 msgstr "%s eltávolítva"
 
-#: title/pc5_ui.c:6686
+#: title/pc5_ui.c:6653
 #, c-format
 msgid ""
 "Its saves and settings are kept: installing it again puts them back. "
@@ -3322,12 +3304,12 @@ msgstr ""
 "A mentései és beállításai megmaradtak: az újratelepítés visszahozza őket. "
 "A Beállítások › Játékok karbantartása › Játék eltávolítása törli őket.%s"
 
-#: title/pc5_ui.c:6688
+#: title/pc5_ui.c:6655
 #, c-format
 msgid "The game, its saves and its settings were deleted.%s"
 msgstr "A játék, a mentései és a beállításai törlődtek.%s"
 
-#: title/pc5_ui.c:6729
+#: title/pc5_ui.c:6696
 msgid ""
 "Choose a readable MP3 or 16-bit PCM WAV file. Protected or damaged files "
 "may not work."
@@ -3335,13 +3317,13 @@ msgstr ""
 "Válassz egy olvasható MP3 vagy 16 bites PCM WAV fájlt. A védett vagy "
 "sérült fájlok nem biztos, hogy működnek."
 
-#: title/pc5_ui.c:6731
+#: title/pc5_ui.c:6698
 msgid "The prepared music exceeds the 2 GB limit. Choose a shorter track."
 msgstr ""
 "Az előkészített zene meghaladja a 2 GB-os korlátot. Válassz rövidebb "
 "számot."
 
-#: title/pc5_ui.c:6732
+#: title/pc5_ui.c:6699
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous music was kept."
@@ -3349,11 +3331,11 @@ msgstr ""
 "Ellenőrizd a szabad helyet, és hagyd csatlakoztatva a forrásmeghajtót, "
 "amíg az importálás be nem fejeződik. Az előző zenéd megmaradt."
 
-#: title/pc5_ui.c:6737 title/pc5_ui_enhancements_input.h:21
+#: title/pc5_ui.c:6704 title/pc5_ui_enhancements_input.h:21
 msgid "PC5 couldn't save the music selection. Try again."
 msgstr "A PC5 nem tudta menteni a zeneválasztást. Próbáld újra."
 
-#: title/pc5_ui.c:6757
+#: title/pc5_ui.c:6724
 msgid ""
 "Choose an H.264 video up to 1920x1080, 60 fps and 1 GB. MP4 is "
 "recommended. Audio is ignored."
@@ -3361,7 +3343,7 @@ msgstr ""
 "Válassz egy legfeljebb 1920x1080-as, 60 fps-es és 1 GB-os H.264 videót. Az "
 "MP4 ajánlott. A hang figyelmen kívül marad."
 
-#: title/pc5_ui.c:6758
+#: title/pc5_ui.c:6725
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous video was kept."
@@ -3369,68 +3351,68 @@ msgstr ""
 "Ellenőrizd a szabad helyet, és hagyd csatlakoztatva a forrásmeghajtót, "
 "amíg az importálás be nem fejeződik. Az előző videód megmaradt."
 
-#: title/pc5_ui.c:6764
+#: title/pc5_ui.c:6731
 msgid "PC5 couldn't save the video selection. Try again."
 msgstr "A PC5 nem tudta menteni a videóválasztást. Próbáld újra."
 
-#: title/pc5_ui.c:6956
+#: title/pc5_ui.c:6923
 #, c-format
 msgid "%s needs Steam"
 msgstr "%s Steamet igényel"
 
-#: title/pc5_ui.c:7591 title/pc5_ui.c:7601
+#: title/pc5_ui.c:7558 title/pc5_ui.c:7568
 msgid "Play Game"
 msgstr "Játék indítása"
 
 #. a chip under the game's name: 64-bit or 32-bit. Keep it short.
-#: title/pc5_ui.c:7612
+#: title/pc5_ui.c:7579
 #, c-format
 msgid "%d-bit"
 msgstr "%d bites"
 
-#: title/pc5_ui.c:7616
+#: title/pc5_ui.c:7583
 msgid "Frame gen"
 msgstr "Képkocka-gen."
 
-#: title/pc5_ui.c:7617
+#: title/pc5_ui.c:7584
 #, c-format
 msgid "Controller: %s"
 msgstr "Kontroller: %s"
 
-#: title/pc5_ui.c:7706
+#: title/pc5_ui.c:7673
 msgid "No games yet."
 msgstr "Még nincsenek játékok."
 
-#: title/pc5_ui.c:7706
+#: title/pc5_ui.c:7673
 msgid "Nothing played yet: games show here once you play them."
 msgstr ""
 "Még nem játszottál semmivel: a játékok itt jelennek meg, amint játszol "
 "velük."
 
-#: title/pc5_ui.c:7707
+#: title/pc5_ui.c:7674
 msgid "No favourites yet: press Square on a game to add it."
 msgstr ""
 "Még nincsenek kedvencek: egy játékot a Négyzet gombbal adhatsz hozzá."
 
-#: title/pc5_ui.c:7708
+#: title/pc5_ui.c:7675
 msgid "No game is played from a USB drive."
 msgstr "Egyik játék sem fut USB-meghajtóról."
 
-#: title/pc5_ui.c:7708
+#: title/pc5_ui.c:7675
 msgid "Every game can start."
 msgstr "Minden játék elindítható."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7732 title/pc5_ui.c:7777 title/pc5_ui.c:7853
-#: title/pc5_ui.c:8340 title/pc5_ui.c:8371 title/pc5_ui.c:8472
-#: title/pc5_ui.c:8501 title/pc5_ui.c:8558 title/pc5_ui.c:8605
-#: title/pc5_ui.c:8845 title/pc5_ui.c:8854 title/pc5_ui.c:8871
-#: title/pc5_ui.c:9101 title/pc5_ui.c:9117 title/pc5_ui.c:9358
-#: title/pc5_ui.c:9417 title/pc5_ui.c:9419 title/pc5_ui.c:9420
-#: title/pc5_ui.c:9436 title/pc5_ui.c:9501 title/pc5_ui.c:9533
-#: title/pc5_ui.c:9535 title/pc5_ui.c:9578 title/pc5_ui.c:9791
-#: title/pc5_ui.c:9910 title/pc5_ui.c:9921 title/pc5_ui.c:9948
-#: title/pc5_ui.c:9954 title/pc5_ui_enhancements_draw.h:120
+#: title/pc5_ui.c:7699 title/pc5_ui.c:7744 title/pc5_ui.c:7820
+#: title/pc5_ui.c:8307 title/pc5_ui.c:8338 title/pc5_ui.c:8439
+#: title/pc5_ui.c:8468 title/pc5_ui.c:8525 title/pc5_ui.c:8572
+#: title/pc5_ui.c:8812 title/pc5_ui.c:8821 title/pc5_ui.c:8838
+#: title/pc5_ui.c:9068 title/pc5_ui.c:9084 title/pc5_ui.c:9325
+#: title/pc5_ui.c:9384 title/pc5_ui.c:9386 title/pc5_ui.c:9387
+#: title/pc5_ui.c:9403 title/pc5_ui.c:9468 title/pc5_ui.c:9500
+#: title/pc5_ui.c:9502 title/pc5_ui.c:9545 title/pc5_ui.c:9751
+#: title/pc5_ui.c:9870 title/pc5_ui.c:9881 title/pc5_ui.c:9908
+#: title/pc5_ui.c:9914 title/pc5_ui_enhancements_draw.h:120
 #: title/pc5_ui_enhancements_draw.h:132 title/pc5_ui_enhancements_draw.h:158
 #: title/pc5_ui_gog.h:415 title/pc5_ui_gog.h:425 title/pc5_ui_gog.h:494
 #: title/pc5_ui_gog.h:557 title/pc5_ui_steam.h:411 title/pc5_ui_steam.h:421
@@ -3440,16 +3422,16 @@ msgstr "Vissza"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7732 title/pc5_ui.c:7756 title/pc5_ui.c:7762
-#: title/pc5_ui.c:7867 title/pc5_ui.c:9921
+#: title/pc5_ui.c:7699 title/pc5_ui.c:7723 title/pc5_ui.c:7729
+#: title/pc5_ui.c:7834 title/pc5_ui.c:9881
 msgid "Play"
 msgstr "Indítás"
 
-#: title/pc5_ui.c:7742 title/pc5_ui_steam.h:429
+#: title/pc5_ui.c:7709 title/pc5_ui_steam.h:429
 msgid "No games yet"
 msgstr "Még nincsenek játékok"
 
-#: title/pc5_ui.c:7744
+#: title/pc5_ui.c:7711
 msgid ""
 "Put a game's folder in PC5/INSTALL on a USB drive, then open Install › "
 "Install games from USB."
@@ -3457,7 +3439,7 @@ msgstr ""
 "Tedd egy játék mappáját egy USB-meghajtó PC5/INSTALL mappájába, majd nyisd "
 "meg: Telepítés › Játékok telepítése USB-ről."
 
-#: title/pc5_ui.c:7747
+#: title/pc5_ui.c:7714
 msgid ""
 "Or send it from a phone or PC: Settings › Network › Web page or FTP server."
 msgstr ""
@@ -3465,145 +3447,145 @@ msgstr ""
 "vagy FTP-szerver."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7748
+#: title/pc5_ui.c:7715
 msgid "Tabs"
 msgstr "Lapok"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7756 title/pc5_ui_enhancements_draw.h:56
+#: title/pc5_ui.c:7723 title/pc5_ui_enhancements_draw.h:56
 #: title/pc5_ui_enhancements_draw.h:101
 msgid "Filter"
 msgstr "Szűrő"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7756 title/pc5_ui.c:7762
+#: title/pc5_ui.c:7723 title/pc5_ui.c:7729
 msgid "Game options"
 msgstr "Játékbeállítások"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7756 title/pc5_ui.c:7762
+#: title/pc5_ui.c:7723 title/pc5_ui.c:7729
 msgid "Favourite"
 msgstr "Kedvenc"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7853 title/pc5_ui.c:8371 title/pc5_ui.c:8471
-#: title/pc5_ui.c:9534
+#: title/pc5_ui.c:7820 title/pc5_ui.c:8338 title/pc5_ui.c:8438
+#: title/pc5_ui.c:9501
 msgid "Change"
 msgstr "Módosítás"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7853 title/pc5_ui.c:8371 title/pc5_ui.c:8501
-#: title/pc5_ui.c:8558 title/pc5_ui.c:8854 title/pc5_ui.c:9420
-#: title/pc5_ui.c:9501 title/pc5_ui.c:9578 title/pc5_ui.c:9910
+#: title/pc5_ui.c:7820 title/pc5_ui.c:8338 title/pc5_ui.c:8468
+#: title/pc5_ui.c:8525 title/pc5_ui.c:8821 title/pc5_ui.c:9387
+#: title/pc5_ui.c:9468 title/pc5_ui.c:9545 title/pc5_ui.c:9870
 #: title/pc5_ui_gog.h:421 title/pc5_ui_gog.h:557 title/pc5_ui_steam.h:417
 #: title/pc5_ui_steam.h:576
 msgid "Choose"
 msgstr "Kiválasztás"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7853
+#: title/pc5_ui.c:7820
 msgid "QR code"
 msgstr "QR-kód"
 
-#: title/pc5_ui.c:7868
+#: title/pc5_ui.c:7835
 msgid "To leave it, hold the touchpad and OPTIONS for 2 s"
 msgstr ""
 "A kilépéshez tartsd lenyomva az érintőpadot és az OPTIONS gombot 2 mp-ig"
 
-#: title/pc5_ui.c:7873
+#: title/pc5_ui.c:7840
 msgid "The game sees a DualSense, as one plugged into a PC"
 msgstr "A játék egy DualSense-t lát, mintha PC-hez lenne csatlakoztatva"
 
-#: title/pc5_ui.c:7874
+#: title/pc5_ui.c:7841
 msgid "The game sees an Xbox controller, and a mod can use the DualSense"
 msgstr ""
 
-#: title/pc5_ui.c:7875
+#: title/pc5_ui.c:7842
 msgid "The buttons press keys, the sticks move the mouse"
 msgstr "A gombok billentyűket nyomnak, a karok az egeret mozgatják"
 
-#: title/pc5_ui.c:7876
+#: title/pc5_ui.c:7843
 msgid "Games with controller support see an Xbox controller"
 msgstr "A kontrollert támogató játékok Xbox kontrollert látnak"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7880 title/pc5_ui.c:8392
+#: title/pc5_ui.c:7847 title/pc5_ui.c:8359
 msgid "Button mapping"
 msgstr "Gombkiosztás"
 
-#: title/pc5_ui.c:7881
+#: title/pc5_ui.c:7848
 msgid "The key or mouse button each one sends"
 msgstr "Az egyes gombok által küldött billentyű vagy egérgomb"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7885
+#: title/pc5_ui.c:7852
 msgid "Create button"
 msgstr ""
 
-#: title/pc5_ui.c:7886
+#: title/pc5_ui.c:7853
 msgid "Kept from the game: safe for the PS5's screenshots"
 msgstr ""
 
-#: title/pc5_ui.c:7887
+#: title/pc5_ui.c:7854
 msgid "The game sees it, as a DualSense's Create"
 msgstr ""
 
-#: title/pc5_ui.c:7888
+#: title/pc5_ui.c:7855
 msgid "The game sees it as Back (Select)"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7889
+#: title/pc5_ui.c:7856
 msgid "Not sent"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7889
+#: title/pc5_ui.c:7856
 msgid "Sent"
 msgstr ""
 
-#: title/pc5_ui.c:7893
+#: title/pc5_ui.c:7860
 msgid "Hides when not moved or clicked for 5 s"
 msgstr "Elrejtődik, ha 5 mp-ig nem mozdul és nincs kattintás"
 
-#: title/pc5_ui.c:7893
+#: title/pc5_ui.c:7860
 msgid "Stays as the game shows it"
 msgstr "Úgy marad, ahogy a játék mutatja"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7894
+#: title/pc5_ui.c:7861
 msgid "Auto-hide"
 msgstr "Autom. elrejtés"
 
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7865
 msgid "Frames, resolution, aspect ratio, memory and CPU"
 msgstr "Képkockák, felbontás, képarány, memória és CPU"
 
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7865
 msgid "Frame generation, resolution, aspect ratio and CPU"
 msgstr "Képkocka-generálás, felbontás, képarány és CPU"
 
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7865
 msgid "Frame generation, aspect ratio, memory and CPU"
 msgstr "Képkocka-generálás, képarány, memória és CPU"
 
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7865
 msgid "Frame generation, aspect ratio and CPU"
 msgstr "Képkocka-generálás, képarány és CPU"
 
-#: title/pc5_ui.c:7903
+#: title/pc5_ui.c:7870
 msgid "Its cover, its background and a home screen tile"
 msgstr "A borítója, a háttere és egy kezdőképernyő-csempe"
 
-#: title/pc5_ui.c:7908
+#: title/pc5_ui.c:7875
 msgid "Its program, updating it and uninstalling it"
 msgstr "A programja, a frissítése és az eltávolítása"
 
-#: title/pc5_ui.c:7908
+#: title/pc5_ui.c:7875
 msgid "Its program and uninstalling it"
 msgstr "A programja és az eltávolítása"
 
-#: title/pc5_ui.c:7915
+#: title/pc5_ui.c:7882
 msgid ""
 "The usual way for older games like this; change it only if the picture is "
 "wrong"
@@ -3611,7 +3593,7 @@ msgstr ""
 "A szokásos mód az ilyen régebbi játékokhoz; csak akkor módosítsd, ha hibás "
 "a kép"
 
-#: title/pc5_ui.c:7916
+#: title/pc5_ui.c:7883
 msgid ""
 "Best for most games; change it only if the picture is wrong or it won't "
 "start"
@@ -3619,29 +3601,29 @@ msgstr ""
 "A legtöbb játékhoz ez a legjobb; csak akkor módosítsd, ha hibás a kép, "
 "vagy nem indul el"
 
-#: title/pc5_ui.c:7917
+#: title/pc5_ui.c:7884
 msgid "Without OpenGL; set it back to Auto if it doesn't help"
 msgstr ""
 
-#: title/pc5_ui.c:7918
+#: title/pc5_ui.c:7885
 msgid "A slower way to draw it; set it back to Auto if it doesn't help"
 msgstr "Lassabb rajzolási mód; ha nem segít, legyen újra Automatikus"
 
-#: title/pc5_ui.c:7919
+#: title/pc5_ui.c:7886
 msgid "Drawn in 2D only; set it back to Auto if it doesn't help"
 msgstr "Csak 2D-ben rajzolva; ha nem segít, legyen újra Automatikus"
 
-#: title/pc5_ui.c:7920
+#: title/pc5_ui.c:7887
 msgid "Another way to draw it; set it back to Auto if it doesn't help"
 msgstr "Másik rajzolási mód; ha nem segít, legyen újra Automatikus"
 
-#: title/pc5_ui.c:7921
+#: title/pc5_ui.c:7888
 msgid ""
 "The slowest way, but it starts the most games; Auto if it doesn't help"
 msgstr ""
 "A leglassabb mód, de a legtöbb játékot elindítja; Automatikus, ha nem segít"
 
-#: title/pc5_ui.c:7932
+#: title/pc5_ui.c:7899
 msgid ""
 "Held at 40 fps, two frames made between each two: for a game that can't "
 "hold 60"
@@ -3649,31 +3631,31 @@ msgstr ""
 "40 fps-en tartva, minden két kép közé kettő készül: olyan játékhoz, amely "
 "nem bírja a 60-at"
 
-#: title/pc5_ui.c:7935
+#: title/pc5_ui.c:7902
 msgid ""
 "Held at 60 fps, a frame made between each two: smoother on a 120 Hz TV"
 msgstr ""
 "60 fps-en tartva, minden két kép közé egy készül: simább 120 Hz-es tévén"
 
-#: title/pc5_ui.c:7936
+#: title/pc5_ui.c:7903
 msgid "Held at 30 fps and shown at 60: smoother where it runs below 60"
 msgstr "30 fps-en tartva, 60-on megjelenítve: simább ott, ahol 60 alatt fut"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7937
+#: title/pc5_ui.c:7904
 msgid "60 → 120 fps"
 msgstr "60 → 120 fps"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7937
+#: title/pc5_ui.c:7904
 msgid "30 → 60 fps"
 msgstr "30 → 60 fps"
 
-#: title/pc5_ui.c:7939
+#: title/pc5_ui.c:7906
 msgid "Off. Left and right: 60 → 120 or 40 → 120 fps"
 msgstr "Ki. Balra és jobbra: 60 → 120 vagy 40 → 120 fps"
 
-#: title/pc5_ui.c:7940
+#: title/pc5_ui.c:7907
 msgid ""
 "Off. Left and right: 30 → 60 fps (with 120 Hz output on, 60 → 120 or 40 → "
 "120)"
@@ -3682,139 +3664,139 @@ msgstr ""
 "vagy 40 → 120)"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7949
+#: title/pc5_ui.c:7916
 msgid "Frame rate cap"
 msgstr ""
 
-#: title/pc5_ui.c:7951
+#: title/pc5_ui.c:7918
 msgid "Off while Frame generation is on, which sets the rate itself"
 msgstr ""
 
-#: title/pc5_ui.c:7954
+#: title/pc5_ui.c:7921
 msgid ""
 "Shown at most at this rate, evenly: steadier for a game that can't hold "
 "its full speed"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7955
+#: title/pc5_ui.c:7922
 msgid "30 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7955
+#: title/pc5_ui.c:7922
 msgid "40 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7955
+#: title/pc5_ui.c:7922
 msgid "60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7957
+#: title/pc5_ui.c:7924
 msgid "Off: as fast as the game draws. Left and right: 30, 40 or 60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7958
+#: title/pc5_ui.c:7925
 msgid ""
 "Off: as fast as the game draws. Left and right: 30 fps (with 120 Hz output "
 "on, 40 or 60 too)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7964
+#: title/pc5_ui.c:7931
 msgid "Resolution"
 msgstr "Felbontás"
 
-#: title/pc5_ui.c:7965
+#: title/pc5_ui.c:7932
 msgid "Drawn at 4K, as the console shows it; four times the work of 1080p"
 msgstr ""
 "4K-ban rajzolva, ahogy a konzol megjeleníti; négyszer annyi munka, mint az "
 "1080p"
 
-#: title/pc5_ui.c:7965
+#: title/pc5_ui.c:7932
 msgid "Drawn at 1440p and shown at 4K; sharper than 1080p, slower"
 msgstr ""
 "1440p-ben rajzolva, 4K-ban megjelenítve; élesebb az 1080p-nél, de lassabb"
 
-#: title/pc5_ui.c:7965
+#: title/pc5_ui.c:7932
 msgid "Drawn at 1080p and shown at 4K by the console"
 msgstr "1080p-ben rajzolva, a konzol 4K-ban jeleníti meg"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7966
+#: title/pc5_ui.c:7933
 msgid "4K"
 msgstr "4K"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7969
+#: title/pc5_ui.c:7936
 msgid "Aspect ratio"
 msgstr "Képarány"
 
-#: title/pc5_ui.c:7970
+#: title/pc5_ui.c:7937
 msgid "Stretched to fill the screen: a 4:3 picture gets wider"
 msgstr "Kitöltve a képernyőt: a 4:3-as kép szélesebb lesz"
 
-#: title/pc5_ui.c:7970
+#: title/pc5_ui.c:7937
 msgid "The picture's own shape, with bars beside a 4:3 one"
 msgstr "A kép saját formája, 4:3-as képnél sávokkal az oldalán"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7971 title/pc5_ui_enhancements_draw.h:145
+#: title/pc5_ui.c:7938 title/pc5_ui_enhancements_draw.h:145
 msgid "Stretch"
 msgstr "Nyújtás"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7971
+#: title/pc5_ui.c:7938
 msgid "Keep"
 msgstr "Megtartás"
 
-#: title/pc5_ui.c:7975
+#: title/pc5_ui.c:7942
 msgid ""
 "4 GB even for a game not made for it: room for mods; Auto if it misbehaves"
 msgstr ""
 "4 GB akkor is, ha a játék nem erre készült: hely a modoknak; Automatikus, "
 "ha rosszul működik"
 
-#: title/pc5_ui.c:7976
+#: title/pc5_ui.c:7943
 msgid "2 GB, or 4 GB for a game made for it, as on Windows"
 msgstr "2 GB, vagy 4 GB az erre készült játéknak, mint Windowson"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7984
+#: title/pc5_ui.c:7951
 msgid "Graphics memory"
 msgstr "Grafikus memória"
 
-#: title/pc5_ui.c:7986
+#: title/pc5_ui.c:7953
 msgid "All the console's; Auto if the game says there is too little"
 msgstr ""
 "A konzol összes memóriája; Automatikus, ha a játék szerint túl kevés van"
 
-#: title/pc5_ui.c:7987
+#: title/pc5_ui.c:7954
 msgid "All 8 GB: the game may take memory the rest of it needs"
 msgstr "Mind a 8 GB: a játék elveheti a memóriát, amely a többinek kell"
 
-#: title/pc5_ui.c:7989
+#: title/pc5_ui.c:7956
 msgid "2 GB at most, so older games don't get confused"
 msgstr "Legfeljebb 2 GB, hogy a régebbi játékok ne zavarodjanak össze"
 
-#: title/pc5_ui.c:7990
+#: title/pc5_ui.c:7957
 msgid ""
 "4 GB, so the game leaves room for the rest: the console's memory is shared"
 msgstr "4 GB, így a játék helyet hagy a többinek: a konzol memóriája közös"
 
-#: title/pc5_ui.c:7992
+#: title/pc5_ui.c:7959
 msgid ""
 "Less for textures, more for the game: for one that runs out of memory"
 msgstr "Kevesebb a textúráknak, több a játéknak: ha elfogy a memória"
 
-#: title/pc5_ui.c:7994
+#: title/pc5_ui.c:7961
 msgid "More for a game that says there is too little; Auto if it misbehaves"
 msgstr ""
 "Több annak a játéknak, amely túl keveset lát; Automatikus, ha rosszul "
 "működik"
 
-#: title/pc5_ui.c:7995
+#: title/pc5_ui.c:7962
 msgid ""
 "More for the game's textures, less for the rest; Auto if it runs out of "
 "memory"
@@ -3823,114 +3805,114 @@ msgstr ""
 "memória"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7996
+#: title/pc5_ui.c:7963
 msgid "Maximum"
 msgstr "Maximális"
 
-#: title/pc5_ui.c:7998
+#: title/pc5_ui.c:7965
 #, c-format
 msgid "%s (%s)"
 msgstr "%s (%s)"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7998 title/pc5_ui.c:8001
+#: title/pc5_ui.c:7965 title/pc5_ui.c:7968
 msgid "2 GB"
 msgstr "2 GB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8001
+#: title/pc5_ui.c:7968
 msgid "512 MB"
 msgstr "512 MB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8001
+#: title/pc5_ui.c:7968
 msgid "1 GB"
 msgstr "1 GB"
 
-#: title/pc5_ui.c:8002
+#: title/pc5_ui.c:7969
 msgid "3 GB"
 msgstr "3 GB"
 
-#: title/pc5_ui.c:8002
+#: title/pc5_ui.c:7969
 msgid "5 GB"
 msgstr "5 GB"
 
-#: title/pc5_ui.c:8002
+#: title/pc5_ui.c:7969
 msgid "6 GB"
 msgstr "6 GB"
 
-#: title/pc5_ui.c:8007
+#: title/pc5_ui.c:7974
 msgid ""
 "Each sound on its own speaker of a surround system; Stereo if it is silent"
 msgstr ""
 "Minden hang a saját hangszórójából egy térhangrendszeren; Sztereó, ha néma"
 
-#: title/pc5_ui.c:8008
+#: title/pc5_ui.c:7975
 msgid ""
 "Two speakers, for a TV or headphones; 5.1 or 7.1 for a surround system"
 msgstr ""
 "Két hangszóró, tévéhez vagy fejhallgatóhoz; 5.1 vagy 7.1 térhangzáshoz"
 
-#: title/pc5_ui.c:8013
+#: title/pc5_ui.c:7980
 msgid "The game's work takes turns, as on a PC: steadier for some games"
 msgstr ""
 "A játék munkája felváltva fut, mint PC-n: egyes játékoknál egyenletesebb"
 
-#: title/pc5_ui.c:8013
+#: title/pc5_ui.c:7980
 msgid "Fastest for most games; turn on if it freezes or stutters"
 msgstr ""
 "A legtöbb játéknál a leggyorsabb; kapcsold be, ha lefagy vagy akadozik"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8017
+#: title/pc5_ui.c:7984
 msgid "CPU cores"
 msgstr ""
 
-#: title/pc5_ui.c:8018
+#: title/pc5_ui.c:7985
 msgid "Limits how many processor cores the game sees; All for most games"
 msgstr ""
 
-#: title/pc5_ui.c:8019
+#: title/pc5_ui.c:7986
 msgid "All of the console's cores; try 4 if a game hangs or won't start"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8023 title/pc5_ui.c:9179
+#: title/pc5_ui.c:7990 title/pc5_ui.c:9146
 msgid "Cover"
 msgstr "Borító"
 
-#: title/pc5_ui.c:8024
+#: title/pc5_ui.c:7991
 msgid "Another of those found, or search by another name"
 msgstr "Egy másik a találatok közül, vagy keresés más néven"
 
-#: title/pc5_ui.c:8029
+#: title/pc5_ui.c:7996
 msgid "Choose a background image or a silent video"
 msgstr "Válassz háttérképet vagy hang nélküli videót"
 
-#: title/pc5_ui.c:8030
+#: title/pc5_ui.c:7997
 msgid "Another of those found, search by another name, or none"
 msgstr "Egy másik a találatok közül, keresés más néven, vagy semmi"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8034 title/pc5_ui.c:9179
+#: title/pc5_ui.c:8001 title/pc5_ui.c:9146
 msgid "Background image"
 msgstr "Háttérkép"
 
-#: title/pc5_ui.c:8035
+#: title/pc5_ui.c:8002
 msgid ""
 "Choose a still image; it also appears when video playback is unavailable"
 msgstr "Válassz állóképet; akkor is megjelenik, ha a videó nem játszható le"
 
-#: title/pc5_ui.c:8040
+#: title/pc5_ui.c:8007
 msgid "Choose or remove this game's silent background video"
 msgstr "A játék hang nélküli háttérvideójának kiválasztása vagy eltávolítása"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8044
+#: title/pc5_ui.c:8011
 msgid "Choose video file"
 msgstr "Videófájl kiválasztása"
 
-#: title/pc5_ui.c:8045
+#: title/pc5_ui.c:8012
 msgid ""
 "Import H.264 video to console storage; experimental 1080p/60, without audio"
 msgstr ""
@@ -3938,11 +3920,11 @@ msgstr ""
 "nélkül"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8049
+#: title/pc5_ui.c:8016
 msgid "Remove background video"
 msgstr "Háttérvideó eltávolítása"
 
-#: title/pc5_ui.c:8050
+#: title/pc5_ui.c:8017
 msgid ""
 "Delete the imported video and return to the background image; keep the "
 "source file"
@@ -3950,95 +3932,95 @@ msgstr ""
 "Az importált videó törlése és visszatérés a háttérképhez; a forrásfájl "
 "megmarad"
 
-#: title/pc5_ui.c:8055
+#: title/pc5_ui.c:8022
 msgid "Choose or remove the music that plays on this game's cover"
 msgstr "A játék borítóján szóló zene kiválasztása vagy eltávolítása"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8059
+#: title/pc5_ui.c:8026
 msgid "Choose music file"
 msgstr "Zenefájl kiválasztása"
 
-#: title/pc5_ui.c:8060
+#: title/pc5_ui.c:8027
 msgid ""
 "Import MP3 or WAV to console storage: plays on this cover, even without USB"
 msgstr ""
 "MP3 vagy WAV importálása a konzol tárhelyére: ezen a borítón szól, USB "
 "nélkül is"
 
-#: title/pc5_ui.c:8065
+#: title/pc5_ui.c:8032
 msgid ""
 "Its cover, background and loading screen, and its music and video settings"
 msgstr ""
 "Borító, háttér és betöltőképernyő, valamint zene- és videóbeállítások"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8069
+#: title/pc5_ui.c:8036
 msgid "Music, video and backup"
 msgstr "Zene, videó és mentés"
 
-#: title/pc5_ui.c:8070
+#: title/pc5_ui.c:8037
 msgid ""
 "Music volume and start, video loop, framing, darkness and appearance backup"
 msgstr ""
 "Zene hangereje és kezdete, videóismétlés, képkivágás, sötétítés és a "
 "megjelenés biztonsági mentése"
 
-#: title/pc5_ui.c:8076
+#: title/pc5_ui.c:8043
 msgid "The picture shown while it starts: PC5's own, or one of yours"
 msgstr "A kép induláskor: a PC5-é vagy a tiéd"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8077
+#: title/pc5_ui.c:8044
 #, fuzzy
 msgid "Own"
 msgstr "Be"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8081
+#: title/pc5_ui.c:8048
 #, fuzzy
 msgid "Choose image file"
 msgstr "Videófájl kiválasztása"
 
-#: title/pc5_ui.c:8082
+#: title/pc5_ui.c:8049
 msgid ""
 "A JPEG or PNG from a USB drive or the console; Square: from your phone"
 msgstr "JPEG vagy PNG USB-ről vagy a konzolról; Négyzet: telefonról"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8086
+#: title/pc5_ui.c:8053
 #, fuzzy
 msgid "Use its background"
 msgstr "A háttere"
 
-#: title/pc5_ui.c:8087
+#: title/pc5_ui.c:8054
 msgid "Its background picture, as its loading screen"
 msgstr "A háttérképe betöltőképernyőként"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8091
+#: title/pc5_ui.c:8058
 msgid "Use PC5's"
 msgstr "A PC5-é"
 
-#: title/pc5_ui.c:8092
+#: title/pc5_ui.c:8059
 msgid "Back to PC5's own loading screen for it"
 msgstr "Vissza a PC5 betöltőképernyőjéhez"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8096
+#: title/pc5_ui.c:8063
 msgid "Remove library music"
 msgstr "Könyvtárzene eltávolítása"
 
-#: title/pc5_ui.c:8097
+#: title/pc5_ui.c:8064
 msgid "Delete this game's imported music; the original source file is kept"
 msgstr "A játék importált zenéjének törlése; az eredeti forrásfájl megmarad"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8101 title/pc5_ui.c:9179
+#: title/pc5_ui.c:8068 title/pc5_ui.c:9146
 msgid "Tile picture"
 msgstr "Csempekép"
 
-#: title/pc5_ui.c:8102
+#: title/pc5_ui.c:8069
 msgid ""
 "Its home screen tile's picture: a square one found online, or one made "
 "from its cover"
@@ -4046,141 +4028,141 @@ msgstr ""
 "A kezdőképernyő-csempéjének képe: egy online talált négyzetes kép, vagy a "
 "borítójából készült"
 
-#: title/pc5_ui.c:8106
+#: title/pc5_ui.c:8073
 #, c-format
 msgid "Its tile, %.40s, starts the game"
 msgstr "A csempéje (%.40s) indítja a játékot"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8107
+#: title/pc5_ui.c:8074
 msgid "Home screen tile"
 msgstr "Kezdőképernyő-csempe"
 
-#: title/pc5_ui.c:8108
+#: title/pc5_ui.c:8075
 msgid "A tile on the PS5's home screen that starts it"
 msgstr "Egy csempe a PS5 kezdőképernyőjén, amely elindítja"
 
-#: title/pc5_ui.c:8113
+#: title/pc5_ui.c:8080
 #, c-format
 msgid "Now: %.150s"
 msgstr "Most: %.150s"
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8114 title/pc5_ui.c:8844
+#: title/pc5_ui.c:8081 title/pc5_ui.c:8811
 msgid "Change program"
 msgstr "Program módosítása"
 
-#: title/pc5_ui.c:8121
+#: title/pc5_ui.c:8088
 msgid "Steam's own library: the game won't find Steam on the console"
 msgstr "A Steam saját könyvtára: a játék nem találja a Steamet a konzolon"
 
-#: title/pc5_ui.c:8122
+#: title/pc5_ui.c:8089
 msgid ""
 "PC5's in place of the game's own Steam files too, which are kept; Auto "
 "puts them back"
 msgstr ""
 
-#: title/pc5_ui.c:8123
+#: title/pc5_ui.c:8090
 msgid "Stands in for Steam, which the game asks for; Off if it misbehaves"
 msgstr "Helyettesíti a Steamet, amelyet a játék kér; Ki, ha rosszul működik"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8127
+#: title/pc5_ui.c:8094
 msgid "Steam Online"
 msgstr ""
 
-#: title/pc5_ui.c:8128
+#: title/pc5_ui.c:8095
 msgid "Uses your signed-in Steam account for real Valve multiplayer tickets"
 msgstr ""
 
-#: title/pc5_ui.c:8129
+#: title/pc5_ui.c:8096
 msgid "Offline Steam emulator only; turn On for online Steam multiplayer"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8133
+#: title/pc5_ui.c:8100
 msgid "Direct system calls"
 msgstr ""
 
-#: title/pc5_ui.c:8134
+#: title/pc5_ui.c:8101
 msgid "Calls the game makes to the system reach Wine; the rest go slower"
 msgstr ""
 
-#: title/pc5_ui.c:8135
+#: title/pc5_ui.c:8102
 msgid "Off for most games; On for one that calls the system directly"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8139
+#: title/pc5_ui.c:8106
 msgid "Read data files"
 msgstr ""
 
-#: title/pc5_ui.c:8140
+#: title/pc5_ui.c:8107
 msgid "Its data files are copied into memory, not mapped"
 msgstr ""
 
-#: title/pc5_ui.c:8141
+#: title/pc5_ui.c:8108
 msgid "Off for most games; On for one that hangs while loading"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8145 title/pc5_ui.c:9395
+#: title/pc5_ui.c:8112 title/pc5_ui.c:9362
 msgid "Game files"
 msgstr "Játékfájlok"
 
-#: title/pc5_ui.c:8146
+#: title/pc5_ui.c:8113
 msgid "Its folder: copy, move, rename and delete its files"
 msgstr "A mappája: fájljainak másolása, áthelyezése, átnevezése és törlése"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8150 title/pc5_ui.c:9848 title/pc5_ui_gog.h:492
+#: title/pc5_ui.c:8117 title/pc5_ui.c:9808 title/pc5_ui_gog.h:492
 #: title/pc5_ui_steam.h:510
 msgid "Update"
 msgstr "Frissítés"
 
-#: title/pc5_ui.c:8151
+#: title/pc5_ui.c:8118
 msgid "A newer copy from USB; its saves and settings stay"
 msgstr "Újabb példány USB-ről; a mentései és beállításai megmaradnak"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8155
+#: title/pc5_ui.c:8122
 msgid "Report a problem"
 msgstr "Hiba jelentése"
 
-#: title/pc5_ui.c:8156
+#: title/pc5_ui.c:8123
 msgid "A QR code for GitHub's form, filled in from the game's newest log"
 msgstr "QR-kód a GitHub űrlapjához, a játék legújabb naplójából kitöltve"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8160
+#: title/pc5_ui.c:8127
 msgid "Report it works"
 msgstr ""
 
-#: title/pc5_ui.c:8161
+#: title/pc5_ui.c:8128
 msgid ""
 "A QR code for the game compatibility form, filled in: adds the game to the "
 "list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8165
+#: title/pc5_ui.c:8132
 #, fuzzy
 msgid "Settings that worked"
 msgstr "Beállítások, amelyek segítettek"
 
-#: title/pc5_ui.c:8166
+#: title/pc5_ui.c:8133
 msgid "A player's settings for it, from the game compatibility list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8170
+#: title/pc5_ui.c:8137
 msgid "Reset Windows"
 msgstr ""
 
-#: title/pc5_ui.c:8171
+#: title/pc5_ui.c:8138
 msgid ""
 "Makes its Windows new, as a fresh install's; its files, saves and settings "
 "stay"
@@ -4188,24 +4170,24 @@ msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8175 title/pc5_ui.c:9948 title/pc5_ui.c:9976
+#: title/pc5_ui.c:8142 title/pc5_ui.c:9908 title/pc5_ui.c:9936
 msgid "Uninstall"
 msgstr "Eltávolítás"
 
-#: title/pc5_ui.c:8176
+#: title/pc5_ui.c:8143
 msgid "Deletes the game, or keeps its saves for later"
 msgstr "Törli a játékot, vagy későbbre megtartja a mentéseit"
 
-#: title/pc5_ui.c:8189
+#: title/pc5_ui.c:8156
 msgid "What the game sees when you play with the controller."
 msgstr "Mit lát a játék, amikor kontrollerrel játszol."
 
-#: title/pc5_ui.c:8190
+#: title/pc5_ui.c:8157
 msgid "Xbox controller: what most PC games expect. Try this first."
 msgstr ""
 "Xbox kontroller: ezt várja a legtöbb PC-s játék. Először ezt próbáld."
 
-#: title/pc5_ui.c:8191
+#: title/pc5_ui.c:8158
 msgid ""
 "DualSense: a PS5 controller plugged into a PC, with PlayStation buttons in "
 "games that support it."
@@ -4213,7 +4195,7 @@ msgstr ""
 "DualSense: PC-hez csatlakoztatott PS5 kontroller, PlayStation gombokkal az "
 "ezt támogató játékokban."
 
-#: title/pc5_ui.c:8192
+#: title/pc5_ui.c:8159
 msgid ""
 "Keyboard & mouse: for games with no controller support. The buttons press "
 "keys and the sticks move the mouse; Button mapping changes which key each "
@@ -4223,7 +4205,7 @@ msgstr ""
 "billentyűket nyomnak, a karok az egeret mozgatják; a Gombkiosztás menüben "
 "választhatod ki, melyik gomb melyik billentyűt küldi."
 
-#: title/pc5_ui.c:8195
+#: title/pc5_ui.c:8162
 msgid ""
 "What each button, stick and the touchpad sends to the game with Keyboard & "
 "mouse."
@@ -4231,7 +4213,7 @@ msgstr ""
 "Mit küld a játéknak minden gomb, kar és az érintőpad Billentyűzet és egér "
 "módban."
 
-#: title/pc5_ui.c:8196
+#: title/pc5_ui.c:8163
 msgid ""
 "Touchpad: One button (a click sends one key), Halves and swipes (a key for "
 "each half's click and each quick swipe up, down, left or right), or Mouse "
@@ -4242,42 +4224,42 @@ msgstr ""
 "le, balra vagy jobbra pöccintésre) vagy Egér (egy ujj mozgatja a mutatót, "
 "mint egy laptopon)."
 
-#: title/pc5_ui.c:8197
+#: title/pc5_ui.c:8164
 msgid "Two-finger click: PC5's on-screen keyboard, or a key of its own."
 msgstr ""
 "Kétujjas kattintás: a PC5 képernyő-billentyűzete vagy egy saját billentyű."
 
-#: title/pc5_ui.c:8198
+#: title/pc5_ui.c:8165
 msgid "Save as my mapping keeps your layout for every game set up after it."
 msgstr ""
 "A Mentés saját kiosztásként minden később beállított játékra megtartja az "
 "elrendezésedet."
 
-#: title/pc5_ui.c:8201
+#: title/pc5_ui.c:8168
 msgid "Whether the game sees the Create button."
 msgstr ""
 
-#: title/pc5_ui.c:8202
+#: title/pc5_ui.c:8169
 msgid ""
 "Sent: the game sees it, as Back (Select) on an Xbox controller or as "
 "Create on a DualSense."
 msgstr ""
 
-#: title/pc5_ui.c:8203
+#: title/pc5_ui.c:8170
 msgid ""
 "Not sent: the game never sees it, so taking a screenshot with the PS5's "
 "Create button doesn't press anything in the game."
 msgstr ""
 
-#: title/pc5_ui.c:8206
+#: title/pc5_ui.c:8173
 msgid "Whether the mouse pointer shows over the game."
 msgstr "Látszik-e az egérmutató a játék fölött."
 
-#: title/pc5_ui.c:8207
+#: title/pc5_ui.c:8174
 msgid "Normal: the game decides, as on a PC."
 msgstr "Normál: a játék dönt, mint PC-n."
 
-#: title/pc5_ui.c:8208
+#: title/pc5_ui.c:8175
 msgid ""
 "Auto-hide: hidden after 5 seconds without moving or clicking, for a game "
 "that leaves it on the screen."
@@ -4285,7 +4267,7 @@ msgstr ""
 "Autom. elrejtés: 5 másodperc mozdulatlanság és kattintás nélkül eltűnik, "
 "olyan játékhoz, amely a képernyőn hagyja."
 
-#: title/pc5_ui.c:8211
+#: title/pc5_ui.c:8178
 msgid ""
 "How the game's pictures are made on the console. Auto is right for almost "
 "every game; the others are for a game that won't start or shows a wrong "
@@ -4295,7 +4277,7 @@ msgstr ""
 "játékhoz jó; a többi olyan játékhoz való, amely nem indul el, vagy hibás "
 "képet mutat."
 
-#: title/pc5_ui.c:8213
+#: title/pc5_ui.c:8180
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto."
@@ -4303,14 +4285,14 @@ msgstr ""
 "Alternatív: a játék rajzolásának másik módja. Próbáld ki, ha Automatikus "
 "beállítással hibás a kép."
 
-#: title/pc5_ui.c:8214
+#: title/pc5_ui.c:8181
 msgid ""
 "2D only: for a 2D game that flickers or shows only part of its screen."
 msgstr ""
 "Csak 2D: olyan 2D-s játékhoz, amely villog, vagy csak a képernyője egy "
 "részét mutatja."
 
-#: title/pc5_ui.c:8216
+#: title/pc5_ui.c:8183
 msgid ""
 "Alternative: slower than Auto. Try it if the game won't start or its "
 "picture is wrong."
@@ -4318,18 +4300,18 @@ msgstr ""
 "Alternatív: lassabb az Automatikusnál. Próbáld ki, ha a játék nem indul "
 "el, vagy hibás a képe."
 
-#: title/pc5_ui.c:8218
+#: title/pc5_ui.c:8185
 msgid ""
 "Auto: OpenGL is ready for the game in case it asks for it while it runs."
 msgstr ""
 
-#: title/pc5_ui.c:8219
+#: title/pc5_ui.c:8186
 msgid ""
 "Windows only: without OpenGL. Try it if the game starts or draws worse "
 "with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8221
+#: title/pc5_ui.c:8188
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto. Some mods need it."
@@ -4337,15 +4319,15 @@ msgstr ""
 "Alternatív: a játék rajzolásának másik módja. Próbáld ki, ha Automatikus "
 "beállítással hibás a kép. Egyes modoknak szükségük van rá."
 
-#: title/pc5_ui.c:8222
+#: title/pc5_ui.c:8189
 msgid "Compatibility (slow): the slowest, but it starts the most games."
 msgstr "Kompatibilis (lassú): a leglassabb, de a legtöbb játékot elindítja."
 
-#: title/pc5_ui.c:8224
+#: title/pc5_ui.c:8191
 msgid "Choose the row to see each one with what it does."
 msgstr "Válaszd ki a sort, hogy lásd mindegyiket azzal, amit csinál."
 
-#: title/pc5_ui.c:8227
+#: title/pc5_ui.c:8194
 msgid ""
 "Makes extra frames between the game's own, so movement looks smoother. It "
 "can add a little delay to the controls."
@@ -4353,11 +4335,11 @@ msgstr ""
 "Extra képkockákat készít a játék saját képkockái közé, így a mozgás "
 "simábbnak látszik. Kicsit késleltetheti az irányítást."
 
-#: title/pc5_ui.c:8228
+#: title/pc5_ui.c:8195
 msgid "30 → 60 fps: the game is held at 30 fps and shown at 60."
 msgstr "30 → 60 fps: a játék 30 fps-en van tartva, és 60-on látszik."
 
-#: title/pc5_ui.c:8229
+#: title/pc5_ui.c:8196
 msgid ""
 "60 → 120 fps: held at 60 and shown at 120, on a 120 Hz TV with 120 Hz "
 "output on in Settings."
@@ -4365,7 +4347,7 @@ msgstr ""
 "60 → 120 fps: 60-on tartva, 120-on megjelenítve, 120 Hz-es tévén, ha a "
 "Beállításokban be van kapcsolva a 120 Hz-es kimenet."
 
-#: title/pc5_ui.c:8230
+#: title/pc5_ui.c:8197
 msgid ""
 "40 → 120 fps: held at 40, two frames made between each two, for a game "
 "that can't hold 60."
@@ -4373,29 +4355,29 @@ msgstr ""
 "40 → 120 fps: 40-en tartva, minden két kép közé kettő készül, olyan "
 "játékhoz, amely nem bírja a 60-at."
 
-#: title/pc5_ui.c:8233
+#: title/pc5_ui.c:8200
 msgid ""
 "Holds the game to a steady frame rate. A game that jumps between fast and "
 "slow feels smoother kept at a rate it can always reach."
 msgstr ""
 
-#: title/pc5_ui.c:8234
+#: title/pc5_ui.c:8201
 msgid "30 fps: for a demanding game that can't hold 60."
 msgstr ""
 
-#: title/pc5_ui.c:8235
+#: title/pc5_ui.c:8202
 msgid ""
 "40 or 60 fps: with 120 Hz output on in Settings and a TV that takes it, "
 "where 40 is shown evenly."
 msgstr ""
 
-#: title/pc5_ui.c:8236
+#: title/pc5_ui.c:8203
 msgid ""
 "It works on games drawn with DirectX, OpenGL or Vulkan. It is off while "
 "Frame generation is on."
 msgstr ""
 
-#: title/pc5_ui.c:8239
+#: title/pc5_ui.c:8206
 msgid ""
 "The size the game is drawn at. The console always shows 4K, so a smaller "
 "picture is scaled up."
@@ -4403,25 +4385,25 @@ msgstr ""
 "A méret, amelyben a játék rajzolódik. A konzol mindig 4K-t mutat, így a "
 "kisebb képet felnagyítja."
 
-#: title/pc5_ui.c:8240
+#: title/pc5_ui.c:8207
 msgid "1080p: the fastest, and right for most games."
 msgstr "1080p: a leggyorsabb, és a legtöbb játékhoz megfelelő."
 
-#: title/pc5_ui.c:8241
+#: title/pc5_ui.c:8208
 msgid "1440p: sharper, but slower."
 msgstr "1440p: élesebb, de lassabb."
 
-#: title/pc5_ui.c:8242
+#: title/pc5_ui.c:8209
 msgid ""
 "4K: the sharpest, four times the work of 1080p: only for light games."
 msgstr ""
 "4K: a legélesebb, a 1080p munkájának négyszerese: csak könnyű játékokhoz."
 
-#: title/pc5_ui.c:8245
+#: title/pc5_ui.c:8212
 msgid "The shape of the picture on the TV."
 msgstr "A kép formája a tévén."
 
-#: title/pc5_ui.c:8246
+#: title/pc5_ui.c:8213
 msgid ""
 "Keep: the picture's own shape. An older 4:3 game gets black bars at the "
 "sides."
@@ -4429,21 +4411,21 @@ msgstr ""
 "Megtartás: a kép saját formája. Egy régebbi 4:3-as játék fekete sávokat "
 "kap az oldalán."
 
-#: title/pc5_ui.c:8247
+#: title/pc5_ui.c:8214
 msgid "Stretch: fills the whole screen, so a 4:3 picture gets wider."
 msgstr ""
 "Nyújtás: kitölti az egész képernyőt, így a 4:3-as kép szélesebb lesz."
 
-#: title/pc5_ui.c:8250
+#: title/pc5_ui.c:8217
 msgid "How much memory an older 32-bit game may use."
 msgstr "Mennyi memóriát használhat egy régebbi, 32 bites játék."
 
-#: title/pc5_ui.c:8251
+#: title/pc5_ui.c:8218
 msgid "Auto: as on Windows, 4 GB for a game made for it, otherwise 2 GB."
 msgstr ""
 "Automatikus: mint Windowson, 4 GB az erre készült játéknak, egyébként 2 GB."
 
-#: title/pc5_ui.c:8252
+#: title/pc5_ui.c:8219
 msgid ""
 "4 GB: for a game that runs out of memory, often with big mods. Set it back "
 "to Auto if the game misbehaves."
@@ -4451,7 +4433,7 @@ msgstr ""
 "4 GB: olyan játékhoz, amelynek elfogy a memóriája, gyakran nagy modokkal. "
 "Ha a játék rosszul működik, legyen újra Automatikus."
 
-#: title/pc5_ui.c:8255
+#: title/pc5_ui.c:8222
 msgid ""
 "How much graphics memory the game is told the console has. The PS5's "
 "memory is shared by the game and its graphics, so more for graphics leaves "
@@ -4461,7 +4443,7 @@ msgstr ""
 "játék és a grafikája osztozik, így ha több jut a grafikának, kevesebb "
 "marad a játéknak."
 
-#: title/pc5_ui.c:8257
+#: title/pc5_ui.c:8224
 msgid ""
 "512 MB or 1 GB: less for textures, more for the game, for one that runs "
 "out of memory."
@@ -4469,14 +4451,14 @@ msgstr ""
 "512 MB vagy 1 GB: kevesebb a textúráknak, több a játéknak, ha elfogy a "
 "memória."
 
-#: title/pc5_ui.c:8258
+#: title/pc5_ui.c:8225
 msgid ""
 "Auto: 2 GB at most, so older games don't get confused by a large number."
 msgstr ""
 "Automatikus: legfeljebb 2 GB, hogy a régebbi játékok ne zavarodjanak össze "
 "egy nagy számtól."
 
-#: title/pc5_ui.c:8259
+#: title/pc5_ui.c:8226
 msgid ""
 "3 GB or Maximum: for a game that says there is too little. Set it back to "
 "Auto if it misbehaves."
@@ -4484,7 +4466,7 @@ msgstr ""
 "3 GB vagy Maximális: annak a játéknak, amely túl keveset lát. Ha rosszul "
 "működik, állítsd Automatikusra."
 
-#: title/pc5_ui.c:8261
+#: title/pc5_ui.c:8228
 msgid ""
 "2 GB or 3 GB: less for textures, more for the game, for one that runs out "
 "of memory."
@@ -4492,11 +4474,11 @@ msgstr ""
 "2 GB vagy 3 GB: kevesebb a textúráknak, több a játéknak, ha elfogy a "
 "memória."
 
-#: title/pc5_ui.c:8262
+#: title/pc5_ui.c:8229
 msgid "Auto: 4 GB, room for both."
 msgstr "Automatikus: 4 GB, hely mindkettőnek."
 
-#: title/pc5_ui.c:8263
+#: title/pc5_ui.c:8230
 msgid ""
 "5 GB or 6 GB: more for textures. Set it back to Auto if the game runs out "
 "of memory."
@@ -4504,7 +4486,7 @@ msgstr ""
 "5 GB vagy 6 GB: több a textúráknak. Ha elfogy a játék memóriája, legyen "
 "újra Automatikus."
 
-#: title/pc5_ui.c:8264
+#: title/pc5_ui.c:8231
 msgid ""
 "Maximum: all of it, only for a game that won't start because it sees too "
 "little."
@@ -4512,15 +4494,15 @@ msgstr ""
 "Maximális: az összes, csak olyan játékhoz, amely nem indul el, mert túl "
 "keveset lát."
 
-#: title/pc5_ui.c:8268
+#: title/pc5_ui.c:8235
 msgid "How many speakers the game is told the console has."
 msgstr "Hány hangszórót lát a játék a konzolon."
 
-#: title/pc5_ui.c:8269
+#: title/pc5_ui.c:8236
 msgid "Stereo: two, right for a TV or headphones."
 msgstr "Sztereó: kettő, tévéhez vagy fejhallgatóhoz."
 
-#: title/pc5_ui.c:8270
+#: title/pc5_ui.c:8237
 msgid ""
 "5.1 or 7.1: the game plays each sound on its own speaker of a surround "
 "system, and the PS5 sends it on as it does its own games' sound."
@@ -4528,22 +4510,22 @@ msgstr ""
 "5.1 vagy 7.1: a játék minden hangot a saját hangszóróján szól egy "
 "térhangrendszeren, és a PS5 úgy továbbítja, mint a saját játékai hangját."
 
-#: title/pc5_ui.c:8271
+#: title/pc5_ui.c:8238
 msgid ""
 "If the game is silent or plays only from the front, set it back to Stereo."
 msgstr "Ha a játék néma vagy csak elölről szól, állítsd vissza Sztereóra."
 
-#: title/pc5_ui.c:8274
+#: title/pc5_ui.c:8241
 msgid ""
 "Changes how the game's work is shared out on the console's processor."
 msgstr ""
 "Megváltoztatja, hogyan oszlik el a játék munkája a konzol processzorán."
 
-#: title/pc5_ui.c:8275
+#: title/pc5_ui.c:8242
 msgid "Off: the fastest for most games."
 msgstr "Ki: a leggyorsabb a legtöbb játékhoz."
 
-#: title/pc5_ui.c:8276
+#: title/pc5_ui.c:8243
 msgid ""
 "On: the game's work takes turns, as on a PC. Try it if the game freezes, "
 "stutters or hangs while loading; it can be a little slower."
@@ -4551,59 +4533,59 @@ msgstr ""
 "Be: a játék munkája felváltva fut, mint PC-n. Próbáld ki, ha a játék "
 "lefagy, akadozik vagy betöltéskor megakad; kicsit lassabb lehet."
 
-#: title/pc5_ui.c:8279
+#: title/pc5_ui.c:8246
 msgid "Limits how many processor cores the game is told the console has."
 msgstr ""
 
-#: title/pc5_ui.c:8280
+#: title/pc5_ui.c:8247
 msgid "All: every core, right for most games."
 msgstr ""
 
-#: title/pc5_ui.c:8281
+#: title/pc5_ui.c:8248
 msgid ""
 "4, 6 or 8: try 4 for a game that hangs on a black screen or runs badly "
 "with all cores, such as SP Football Life 2027."
 msgstr ""
 
-#: title/pc5_ui.c:8284
+#: title/pc5_ui.c:8251
 msgid ""
 "A few games skip Windows' usual functions and call the system directly, as "
 "SP Football Life 2027 does. The console refuses those calls."
 msgstr ""
 
-#: title/pc5_ui.c:8285
+#: title/pc5_ui.c:8252
 msgid ""
 "On: PC5 passes them on, so such a game can start. It needs kstuff-ng with "
 "SUD; with other kstuff it changes nothing."
 msgstr ""
 
-#: title/pc5_ui.c:8286
+#: title/pc5_ui.c:8253
 msgid ""
 "It also sends the game's other calls a longer way, so leave it Off for a "
 "game that doesn't need it."
 msgstr ""
 
-#: title/pc5_ui.c:8289
+#: title/pc5_ui.c:8256
 msgid ""
 "A game opens its data files as if they were memory. On the console that "
 "can stall for minutes, and the game stays on its loading screen, as Path "
 "of Exile 2 did."
 msgstr ""
 
-#: title/pc5_ui.c:8290
+#: title/pc5_ui.c:8257
 msgid ""
 "On: its data files of up to 128 MB that it only reads are copied into "
 "memory instead. Path of Exile 2 needs it; try it for a game that hangs "
 "while loading."
 msgstr ""
 
-#: title/pc5_ui.c:8291
+#: title/pc5_ui.c:8258
 msgid ""
 "It uses more memory, and the copy doesn't see changes the game writes to a "
 "file later, so leave it Off for a game that runs."
 msgstr ""
 
-#: title/pc5_ui.c:8294
+#: title/pc5_ui.c:8261
 msgid ""
 "Many PC games need Steam running to start. The console has no Steam, so "
 "PC5 stands in for it."
@@ -4611,11 +4593,11 @@ msgstr ""
 "Sok PC-s játéknak futó Steam kell az induláshoz. A konzolon nincs Steam, "
 "ezért a PC5 helyettesíti."
 
-#: title/pc5_ui.c:8295
+#: title/pc5_ui.c:8262
 msgid "Auto: the game starts as if Steam were running, offline."
 msgstr "Automatikus: a játék úgy indul, mintha a Steam futna, offline."
 
-#: title/pc5_ui.c:8296
+#: title/pc5_ui.c:8263
 msgid ""
 "Off: the game's own Steam files are used. It won't find Steam and may not "
 "start; only for a game that misbehaves with Auto."
@@ -4624,172 +4606,172 @@ msgstr ""
 "lehet, hogy el sem indul; csak olyan játékhoz, amely Automatikus "
 "beállítással rosszul működik."
 
-#: title/pc5_ui.c:8299
+#: title/pc5_ui.c:8266
 msgid ""
 "Lets supported Steam multiplayer games sign in online using your Steam "
 "account in PC5, without running steam.exe."
 msgstr ""
 
-#: title/pc5_ui.c:8300
+#: title/pc5_ui.c:8267
 msgid ""
 "Off: stays offline with the Steam emulator (fastest startup, keeps offline "
 "saves untouched)."
 msgstr ""
 
-#: title/pc5_ui.c:8301
+#: title/pc5_ui.c:8268
 msgid ""
 "On: connects to Steam while the game runs and issues real Valve Auth "
 "Session Tickets. Requires Steam sign-in in PC5."
 msgstr ""
 
-#: title/pc5_ui.c:8304
+#: title/pc5_ui.c:8271
 msgid ""
 "A player who got this game running put their settings in the game "
 "compatibility list (Report it works)."
 msgstr ""
 
-#: title/pc5_ui.c:8305
+#: title/pc5_ui.c:8272
 msgid ""
 "Choose it to see what they changed, and use the same settings. The game's "
 "other settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:8308
+#: title/pc5_ui.c:8275
 msgid ""
 "Makes the game's Windows new, as a fresh install has it. Use it when a "
 "game that used to work stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:8309
+#: title/pc5_ui.c:8276
 msgid ""
 "What stays: the game's files, its saves in its Windows user folders "
 "(AppData, Documents, Saved Games) and PC5's settings for it."
 msgstr ""
 
-#: title/pc5_ui.c:8310
+#: title/pc5_ui.c:8277
 msgid ""
 "What goes back to its default: the Windows settings the game kept in the "
 "registry. Some games keep options or saves there; the old registry is kept "
 "in the game's pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:8372
+#: title/pc5_ui.c:8339
 msgid "About"
 msgstr "Leírás"
 
-#: title/pc5_ui.c:8372 title/pc5_ui.c:9184
+#: title/pc5_ui.c:8339 title/pc5_ui.c:9151
 msgid "Receive from phone"
 msgstr "Fogadás telefonról"
 
-#: title/pc5_ui.c:8400
+#: title/pc5_ui.c:8367
 msgid "Touchpad + OPTIONS for 2 s still leaves the game"
 msgstr "Az érintőpad + OPTIONS 2 mp-ig továbbra is kilép a játékból"
 
-#: title/pc5_ui.c:8402
+#: title/pc5_ui.c:8369
 msgid "Two fingers: PC5's on-screen keyboard, or a key of its own"
 msgstr "Két ujj: a PC5 képernyő-billentyűzete vagy egy saját billentyű"
 
-#: title/pc5_ui.c:8405
+#: title/pc5_ui.c:8372
 msgid "A key for each half's click and each quick swipe"
 msgstr "Külön billentyű mindkét fél kattintására és minden gyors pöccintésre"
 
-#: title/pc5_ui.c:8406
+#: title/pc5_ui.c:8373
 msgid "A finger moves the pointer; a click sends its key"
 msgstr "Egy ujj mozgatja a mutatót; a kattintás a saját billentyűjét küldi"
 
-#: title/pc5_ui.c:8407
+#: title/pc5_ui.c:8374
 msgid "The whole touchpad is one button"
 msgstr "Az egész érintőpad egy gomb"
 
-#: title/pc5_ui.c:8417
+#: title/pc5_ui.c:8384
 msgid "Right stick"
 msgstr "Jobb kar"
 
-#: title/pc5_ui.c:8417
+#: title/pc5_ui.c:8384
 msgid "Left stick"
 msgstr "Bal kar"
 
-#: title/pc5_ui.c:8425
+#: title/pc5_ui.c:8392
 msgid "Pointer speed"
 msgstr "Mutató sebessége"
 
 #. which picture is shown: 3 of 12.
-#: title/pc5_ui.c:8426 title/pc5_ui.c:8620 title/pc5_ui.c:9322
+#: title/pc5_ui.c:8393 title/pc5_ui.c:8587 title/pc5_ui.c:9289
 #, c-format
 msgid "%d of %d"
 msgstr "%d/%d"
 
-#: title/pc5_ui.c:8429
+#: title/pc5_ui.c:8396
 msgid "Slow pointer button"
 msgstr "Lassú mutató gombja"
 
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:8433
+#: title/pc5_ui.c:8400
 msgid "    Slower by"
 msgstr "    Lassítás mértéke"
 
-#: title/pc5_ui.c:8438
+#: title/pc5_ui.c:8405
 msgid "Click"
 msgstr "Kattintás"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8441
+#: title/pc5_ui.c:8408
 msgid "Slows the pointer"
 msgstr "Lassú mutató"
 
-#: title/pc5_ui.c:8443
+#: title/pc5_ui.c:8410
 msgid "On-screen keyboard"
 msgstr "Képernyő-billentyűzet"
 
-#: title/pc5_ui.c:8451
+#: title/pc5_ui.c:8418
 msgid "Reset to default"
 msgstr "Alapértelmezés visszaállítása"
 
-#: title/pc5_ui.c:8454
+#: title/pc5_ui.c:8421
 msgid "Save as my mapping"
 msgstr "Mentés saját kiosztásként"
 
-#: title/pc5_ui.c:8457
+#: title/pc5_ui.c:8424
 msgid "Use my mapping"
 msgstr "Saját kiosztás használata"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8469
+#: title/pc5_ui.c:8436
 msgid "Choose a key"
 msgstr "Billentyű"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8469 title/pc5_ui.c:10039
+#: title/pc5_ui.c:8436 title/pc5_ui.c:9999
 msgid "Reset"
 msgstr "Visszaállítás"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:8470 title/pc5_ui.c:9552 title/pc5_ui.c:9623
+#: title/pc5_ui.c:8437 title/pc5_ui.c:9519 title/pc5_ui.c:9590
 msgid "Save"
 msgstr "Mentés"
 
-#: title/pc5_ui.c:8470
+#: title/pc5_ui.c:8437
 msgid "Use"
 msgstr "Használat"
 
-#: title/pc5_ui.c:8491
+#: title/pc5_ui.c:8458
 #, c-format
 msgid "What %s sends"
 msgstr "Amit ez küld: %s"
 
-#: title/pc5_ui.c:8509
+#: title/pc5_ui.c:8476
 msgid "The usual way for older games like this one, with their 2D and 3D."
 msgstr ""
 "A szokásos mód az ilyen régebbi játékokhoz, a 2D-jükkel és 3D-jükkel."
 
-#: title/pc5_ui.c:8510
+#: title/pc5_ui.c:8477
 msgid ""
 "Draws as Windows programs do, with OpenGL ready in case the game asks for "
 "it. Leave it here unless the game won't start or its picture is wrong."
 msgstr ""
 
-#: title/pc5_ui.c:8511
+#: title/pc5_ui.c:8478
 msgid ""
 "The fastest, and what most games want. Leave it here unless the game won't "
 "start or its picture is wrong."
@@ -4797,13 +4779,13 @@ msgstr ""
 "A leggyorsabb, és a legtöbb játék ezt akarja. Hagyd így, hacsak a játék "
 "nem indul el, vagy hibás a képe."
 
-#: title/pc5_ui.c:8513
+#: title/pc5_ui.c:8480
 msgid ""
 "Draws as Windows programs do, without OpenGL. For a game that starts or "
 "draws worse with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8515
+#: title/pc5_ui.c:8482
 msgid ""
 "Another way to draw the game, slower than Auto. Try it if the game won't "
 "start or its picture is wrong."
@@ -4811,7 +4793,7 @@ msgstr ""
 "A játék rajzolásának másik módja, lassabb az Automatikusnál. Próbáld ki, "
 "ha a játék nem indul el, vagy hibás a képe."
 
-#: title/pc5_ui.c:8517
+#: title/pc5_ui.c:8484
 msgid ""
 "Draws everything in 2D, the way ordinary Windows programs are drawn. For a "
 "2D game that flickers or shows only part of its screen; a game with 3D "
@@ -4821,7 +4803,7 @@ msgstr ""
 "Olyan 2D-s játékhoz, amely villog, vagy csak a képernyője egy részét "
 "mutatja; egy 3D-s jeleneteket tartalmazó játék nem indul el vele."
 
-#: title/pc5_ui.c:8519
+#: title/pc5_ui.c:8486
 msgid ""
 "Another way to draw the game. Try it if the picture is wrong with Auto; "
 "faster than Compatibility. Some mods need it."
@@ -4829,7 +4811,7 @@ msgstr ""
 "A játék rajzolásának másik módja. Próbáld ki, ha Automatikus beállítással "
 "hibás a kép; gyorsabb a Kompatibilisnél. Egyes modoknak szükségük van rá."
 
-#: title/pc5_ui.c:8520
+#: title/pc5_ui.c:8487
 msgid ""
 "The slowest, but it starts the most games. Try it if the game won't start "
 "with the others."
@@ -4837,16 +4819,16 @@ msgstr ""
 "A leglassabb, de a legtöbb játékot elindítja. Próbáld ki, ha a játék a "
 "többivel nem indul el."
 
-#: title/pc5_ui.c:8541
+#: title/pc5_ui.c:8508
 #, c-format
 msgid "The game uses %s"
 msgstr "A játék ezt használja: %s"
 
-#: title/pc5_ui.c:8553
+#: title/pc5_ui.c:8520
 msgid "In use"
 msgstr "Használatban"
 
-#: title/pc5_ui.c:8573
+#: title/pc5_ui.c:8540
 msgid ""
 "PC5 runs your PC games with prospero-win: Wine, DXVK for Direct3D 8 to 11, "
 "VKD3D-Proton for Direct3D 12, and Mesa (RADV for Vulkan, Zink for OpenGL)."
@@ -4855,7 +4837,7 @@ msgstr ""
 "Direct3D 8–11-hez, VKD3D-Proton a Direct3D 12-höz, és Mesa (RADV a "
 "Vulkanhoz, Zink az OpenGL-hez)."
 
-#: title/pc5_ui.c:8575
+#: title/pc5_ui.c:8542
 msgid ""
 "Covers come from Steam, GOG, PCGamingWiki and Wikidata, and SteamGridDB "
 "with your key. No game is part of PC5."
@@ -4864,248 +4846,248 @@ msgstr ""
 "valamint a kulcsoddal a SteamGridDB-ről származnak. Egyetlen játék sem "
 "része a PC5-nek."
 
-#: title/pc5_ui.c:8576
+#: title/pc5_ui.c:8543
 msgid "Free software under the GNU GPL 3.0 or later."
 msgstr "Szabad szoftver a GNU GPL 3.0 vagy újabb licenc alatt."
 
 #. About PC5: the version (2.0.7 · PPSA11018).
-#: title/pc5_ui.c:8585
+#: title/pc5_ui.c:8552
 #, c-format
 msgid "version %s"
 msgstr "verzió: %s"
 
-#: title/pc5_ui.c:8591
+#: title/pc5_ui.c:8558
 msgid "Like PC5?"
 msgstr "Tetszik a PC5?"
 
-#: title/pc5_ui.c:8594
+#: title/pc5_ui.c:8561
 msgid "Buy me a coffee"
 msgstr "Hívj meg egy kávéra"
 
-#: title/pc5_ui.c:8598
+#: title/pc5_ui.c:8565
 #, c-format
 msgid "Games are kept in %.150s"
 msgstr "A játékok helye: %.150s"
 
-#: title/pc5_ui.c:8602
+#: title/pc5_ui.c:8569
 #, c-format
 msgid "%s free on the console"
 msgstr "Szabad hely a konzolon: %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8669
+#: title/pc5_ui.c:8636
 #, fuzzy
 msgid "Zip · INSTALL folder"
 msgstr "INSTALL mappa"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8671
+#: title/pc5_ui.c:8638
 #, c-format, fuzzy
 msgid "Zip · INSTALL folder, %.20s"
 msgstr "INSTALL mappa, %.20s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8672
+#: title/pc5_ui.c:8639
 #, c-format, fuzzy
 msgid "Zip · USB drive %d"
 msgstr "USB-meghajtó %d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8673
+#: title/pc5_ui.c:8640
 msgid "Installer · INSTALL folder"
 msgstr ""
 
-#: title/pc5_ui.c:8673
+#: title/pc5_ui.c:8640
 msgid "INSTALL folder"
 msgstr "INSTALL mappa"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8675
+#: title/pc5_ui.c:8642
 #, c-format
 msgid "Installer · INSTALL folder, %.20s"
 msgstr ""
 
-#: title/pc5_ui.c:8675
+#: title/pc5_ui.c:8642
 #, c-format
 msgid "INSTALL folder, %.20s"
 msgstr "INSTALL mappa, %.20s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8676
+#: title/pc5_ui.c:8643
 #, c-format
 msgid "Installer · USB drive %d"
 msgstr ""
 
-#: title/pc5_ui.c:8691
+#: title/pc5_ui.c:8658
 msgid "No program found: it will be skipped"
 msgstr "Nincs program: kimarad"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8695
+#: title/pc5_ui.c:8662
 #, c-format
 msgid "%s · %d-bit · %s · %s"
 msgstr "%s · %d bites · %s · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8708
+#: title/pc5_ui.c:8675
 #, c-format
 msgid "%d-bit · %s · %s%s"
 msgstr "%d bites · %s · %s%s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8709 title/pc5_ui.c:8727
+#: title/pc5_ui.c:8676 title/pc5_ui.c:8694
 msgid " · chosen"
 msgstr " · kiválasztva"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8710
+#: title/pc5_ui.c:8677
 msgid " · offered at Play"
 msgstr " · játéknál felajánlva"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8726 title/pc5_ui.c:8804
+#: title/pc5_ui.c:8693 title/pc5_ui.c:8771
 #, c-format
 msgid "%d-bit · %s"
 msgstr "%d bites · %s"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "Jan"
 msgstr "jan."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "Feb"
 msgstr "febr."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "Mar"
 msgstr "márc."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "Apr"
 msgstr "ápr."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "May"
 msgstr "máj."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8741
+#: title/pc5_ui.c:8708
 msgid "Jun"
 msgstr "jún."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Jul"
 msgstr "júl."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Aug"
 msgstr "aug."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Sep"
 msgstr "szept."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Oct"
 msgstr "okt."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Nov"
 msgstr "nov."
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8709
 msgid "Dec"
 msgstr "dec."
 
-#: title/pc5_ui.c:8744
+#: title/pc5_ui.c:8711
 #, c-format
 msgid "Saves of %s"
 msgstr "Mentések: %s"
 
 #. the day, the month (Jan to Dec, translated on their own) and the year: put them in your order with %1$d, %2$s, %3$d.
-#: title/pc5_ui.c:8753
+#: title/pc5_ui.c:8720
 #, c-format
 msgid "Kept %d %s %d; installing it again puts them back"
 msgstr "Megtartva: %3$d. %2$s %1$d.; az újratelepítés visszahozza őket"
 
-#: title/pc5_ui.c:8756
+#: title/pc5_ui.c:8723
 msgid "Kept when it was uninstalled; installing it again puts them back"
 msgstr "Az eltávolításkor megtartva; az újratelepítés visszahozza őket"
 
-#: title/pc5_ui.c:8792
+#: title/pc5_ui.c:8759
 #, c-format
 msgid "Cover %d of %d"
 msgstr "Borító: %d/%d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8793
+#: title/pc5_ui.c:8760
 #, c-format
 msgid "Made from the game's icon · %d of %d"
 msgstr "A játék ikonjából készült · %d/%d"
 
-#: title/pc5_ui.c:8801
+#: title/pc5_ui.c:8768
 msgid "Program"
 msgstr "Program"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8802
+#: title/pc5_ui.c:8769
 msgid "none found"
 msgstr "nincs találat"
 
-#: title/pc5_ui.c:8803
+#: title/pc5_ui.c:8770
 msgid "Runs as"
 msgstr "Futás módja"
 
-#: title/pc5_ui.c:8808
+#: title/pc5_ui.c:8775
 #, c-format
 msgid "%s in %u file"
 msgstr "%s, %u fájlban"
 
-#: title/pc5_ui.c:8808
+#: title/pc5_ui.c:8775
 #, c-format
 msgid "%s in %u files"
 msgstr "%s, %u fájlban"
 
-#: title/pc5_ui.c:8809
+#: title/pc5_ui.c:8776
 msgid "Space"
 msgstr "Hely"
 
-#: title/pc5_ui.c:8813
+#: title/pc5_ui.c:8780
 #, c-format
 msgid "%s free after installing"
 msgstr "Telepítés után %s szabad"
 
-#: title/pc5_ui.c:8813
+#: title/pc5_ui.c:8780
 #, c-format
 msgid "not enough: %s free"
 msgstr "nem elég: %s szabad"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8815
+#: title/pc5_ui.c:8782
 msgid "unknown"
 msgstr "ismeretlen"
 
-#: title/pc5_ui.c:8828
+#: title/pc5_ui.c:8795
 #, c-format
 msgid ""
 "This copy has %s, which its store doesn't ship. Games with it often close "
 "before starting: try a copy as its store ships it."
 msgstr ""
 
-#: title/pc5_ui.c:8834
+#: title/pc5_ui.c:8801
 msgid ""
 "A .NET program: PC5 sets up what it needs the first time a .NET game "
 "starts."
@@ -5113,7 +5095,7 @@ msgstr ""
 ".NET-program: a PC5 a .NET-játékok első indításakor beállítja, amire "
 "szüksége van."
 
-#: title/pc5_ui.c:8838
+#: title/pc5_ui.c:8805
 msgid ""
 "The game is copied once and checked, to the console or, with a USB drive "
 "plugged in, to its PC5 folder. Whether a game runs is only known by trying "
@@ -5124,36 +5106,36 @@ msgstr ""
 "fut-e, csak kipróbálva derül ki."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8842 title/pc5_ui.c:9151 title/pc5_ui.c:9170
+#: title/pc5_ui.c:8809 title/pc5_ui.c:9118 title/pc5_ui.c:9137
 msgid "Done"
 msgstr "Kész"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8843 title/pc5_ui.c:9356
+#: title/pc5_ui.c:8810 title/pc5_ui.c:9323
 msgid "Other covers"
 msgstr "Más borítók"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8854 title/pc5_ui.c:8870
+#: title/pc5_ui.c:8821 title/pc5_ui.c:8837
 msgid "Look again"
 msgstr "Újrakeresés"
 
-#: title/pc5_ui.c:8855
+#: title/pc5_ui.c:8822
 #, c-format
 msgid "Update %s from USB"
 msgstr "%s frissítése USB-ről"
 
-#: title/pc5_ui.c:8855 title/pc5_ui.c:9770 title/pc5_ui.c:9842
-#: title/pc5_ui.c:9957 title/pc5_ui.c:9992 title/pc5_ui.c:10033
-#: title/pc5_ui.c:10108
+#: title/pc5_ui.c:8822 title/pc5_ui.c:9730 title/pc5_ui.c:9802
+#: title/pc5_ui.c:9917 title/pc5_ui.c:9952 title/pc5_ui.c:9993
+#: title/pc5_ui.c:10068
 msgid "the game"
 msgstr "A játék"
 
-#: title/pc5_ui.c:8856 title/pc5_ui.c:8873
+#: title/pc5_ui.c:8823 title/pc5_ui.c:8840
 msgid "No game folders found"
 msgstr "Nem található játékmappa"
 
-#: title/pc5_ui.c:8857
+#: title/pc5_ui.c:8824
 msgid ""
 "Put the newer copy's folder (the one with the game's .exe in it) at the "
 "top of a USB drive formatted as exFAT, plug the drive into the PS5, then "
@@ -5163,26 +5145,26 @@ msgstr ""
 "exFAT-ra formázott USB-meghajtó gyökerébe, csatlakoztasd a meghajtót a "
 "PS5-höz, majd keress újra."
 
-#: title/pc5_ui.c:8864
+#: title/pc5_ui.c:8831
 #, c-format
 msgid "Install ticked (%d)"
 msgstr "Kijelöltek telepítése (%d)"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8868
+#: title/pc5_ui.c:8835
 msgid "Install one"
 msgstr "Egy telepítése"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8869 title/pc5_ui.c:9419
+#: title/pc5_ui.c:8836 title/pc5_ui.c:9386
 msgid "Tick"
 msgstr "Kijelölés"
 
-#: title/pc5_ui.c:8872
+#: title/pc5_ui.c:8839
 msgid "Install games from the INSTALL folder"
 msgstr "Játékok telepítése az INSTALL mappából"
 
-#: title/pc5_ui.c:8874
+#: title/pc5_ui.c:8841
 #, fuzzy
 msgid ""
 "Put each game's folder (the one with its .exe in it), or its installer "
@@ -5193,163 +5175,163 @@ msgstr ""
 "formázott USB-meghajtó gyökerébe, csatlakoztasd a meghajtót a PS5-höz, "
 "majd keress újra."
 
-#: title/pc5_ui.c:8889
+#: title/pc5_ui.c:8856
 msgid "Making a new Windows from PC5's template"
 msgstr ""
 
-#: title/pc5_ui.c:8890
+#: title/pc5_ui.c:8857
 #, fuzzy
 msgid "Deleting the old Windows"
 msgstr "A régi fájlok törlése"
 
-#: title/pc5_ui.c:8890
+#: title/pc5_ui.c:8857
 msgid "Moving the game's files, saves and settings into it"
 msgstr ""
 
-#: title/pc5_ui.c:8893
+#: title/pc5_ui.c:8860
 msgid "Putting back its saves and settings"
 msgstr "A mentések és beállítások visszaállítása"
 
-#: title/pc5_ui.c:8893
+#: title/pc5_ui.c:8860
 msgid "Setting up the game's Windows"
 msgstr "A játék Windowsának beállítása"
 
-#: title/pc5_ui.c:8896
+#: title/pc5_ui.c:8863
 msgid "Copying the newer version"
 msgstr "Az újabb verzió másolása"
 
-#: title/pc5_ui.c:8896
+#: title/pc5_ui.c:8863
 msgid "Copying the game"
 msgstr "A játék másolása"
 
-#: title/pc5_ui.c:8897
+#: title/pc5_ui.c:8864
 msgid "Checking the copy against the USB drive"
 msgstr "A másolat ellenőrzése az USB-meghajtóhoz képest"
 
-#: title/pc5_ui.c:8898 title/pc5_ui.c:9231 title/pc5_ui_gog.h:520
+#: title/pc5_ui.c:8865 title/pc5_ui.c:9198 title/pc5_ui_gog.h:520
 #: title/pc5_ui_steam.h:538
 msgid "Putting the new files in place"
 msgstr "Az új fájlok a helyükre kerülnek"
 
-#: title/pc5_ui.c:8898 title/pc5_ui.c:8900 title/pc5_ui_gog.h:521
+#: title/pc5_ui.c:8865 title/pc5_ui.c:8867 title/pc5_ui_gog.h:521
 #: title/pc5_ui_steam.h:539
 msgid "Finishing"
 msgstr "Befejezés"
 
-#: title/pc5_ui.c:8901
+#: title/pc5_ui.c:8868
 msgid "Stopping: deleting what was copied"
 msgstr "Leállítás: az átmásolt adatok törlése"
 
-#: title/pc5_ui.c:8901
+#: title/pc5_ui.c:8868
 msgid "Deleting what was copied"
 msgstr "Az átmásolt adatok törlése"
 
-#: title/pc5_ui.c:8906
+#: title/pc5_ui.c:8873
 #, c-format
 msgid "Game %d of %d"
 msgstr "Játék: %d/%d"
 
-#: title/pc5_ui.c:8909
+#: title/pc5_ui.c:8876
 #, c-format
 msgid "Resetting the Windows of %s"
 msgstr ""
 
-#: title/pc5_ui.c:8909
+#: title/pc5_ui.c:8876
 #, c-format
 msgid "Updating %s"
 msgstr "Frissítés: %s"
 
-#: title/pc5_ui.c:8909
+#: title/pc5_ui.c:8876
 #, c-format
 msgid "Installing %s"
 msgstr "Telepítés: %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8912
+#: title/pc5_ui.c:8879
 #, c-format, fuzzy
 msgid "Step %d of 2 · %s"
 msgstr "%d/3. lépés · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8913 title/pc5_ui.c:9240
+#: title/pc5_ui.c:8880 title/pc5_ui.c:9207
 #, c-format
 msgid "Step %d of 3 · %s"
 msgstr "%d/3. lépés · %s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8927 title/pc5_ui.c:9255 title/pc5_ui.c:10228
+#: title/pc5_ui.c:8894 title/pc5_ui.c:9222 title/pc5_ui.c:10188
 msgid " · under a minute left"
 msgstr " · kevesebb mint egy perc van hátra"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8928 title/pc5_ui.c:9256 title/pc5_ui.c:10229
+#: title/pc5_ui.c:8895 title/pc5_ui.c:9223 title/pc5_ui.c:10189
 #, c-format
 msgid " · about %d min left"
 msgstr " · kb. %d perc van hátra"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8930 title/pc5_ui.c:9258 title/pc5_ui.c:10231
+#: title/pc5_ui.c:8897 title/pc5_ui.c:9225 title/pc5_ui.c:10191
 #, c-format
 msgid "%s of %s · %s/s%s"
 msgstr "%s / %s · %s/s%s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8932 title/pc5_ui.c:9260 title/pc5_ui.c:10233
+#: title/pc5_ui.c:8899 title/pc5_ui.c:9227 title/pc5_ui.c:10193
 #, c-format
 msgid "%s of %s · measuring the speed"
 msgstr "%s / %s · sebesség mérése"
 
-#: title/pc5_ui.c:8935 title/pc5_ui.c:10236
+#: title/pc5_ui.c:8902 title/pc5_ui.c:10196
 #, c-format
 msgid "%u of %u files"
 msgstr "%u/%u fájl"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8939 title/pc5_ui.c:9271 title/pc5_ui.c:9608
-#: title/pc5_ui.c:9934 title/pc5_ui.c:9937 title/pc5_ui.c:9945
+#: title/pc5_ui.c:8906 title/pc5_ui.c:9238 title/pc5_ui.c:9575
+#: title/pc5_ui.c:9894 title/pc5_ui.c:9897 title/pc5_ui.c:9905
 #: title/pc5_ui_gog.h:533 title/pc5_ui_steam.h:551 title/pc5_ui_unpack.h:381
 msgid "Stop"
 msgstr "Leállítás"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9044 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:452
+#: title/pc5_ui.c:9011 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:452
 #: title/pc5_ui_steam.h:532 title/pc5_ui_unpack.h:353
 msgid "OK"
 msgstr "OK"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9044 title/pc5_ui.c:9083
+#: title/pc5_ui.c:9011 title/pc5_ui.c:9050
 msgid "Report on GitHub"
 msgstr "Jelentés a GitHubon"
 
-#: title/pc5_ui.c:9090
+#: title/pc5_ui.c:9057
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's game compatibility form opens, "
 "filled in with %s, PC5's version and the game's settings."
 msgstr ""
 
-#: title/pc5_ui.c:9093
+#: title/pc5_ui.c:9060
 #, c-format
 msgid ""
 "1. On your phone or computer, open %s and start a new Game compatibility "
 "discussion."
 msgstr ""
 
-#: title/pc5_ui.c:9098
+#: title/pc5_ui.c:9065
 msgid ""
 "2. Say how well it runs and anything that helped, then post it. You need a "
 "GitHub account."
 msgstr ""
 
-#: title/pc5_ui.c:9100
+#: title/pc5_ui.c:9067
 msgid ""
 "3. The game compatibility list adds it, so other players know it runs."
 msgstr ""
 
-#: title/pc5_ui.c:9106
+#: title/pc5_ui.c:9073
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's form for a new issue opens, "
@@ -5358,21 +5340,21 @@ msgstr ""
 "1. Olvasd be a kódot a telefonoddal. Megnyílik a GitHub új "
 "hibajegy-űrlapja, kitöltve ezzel: %s, a PC5 verziója és amit a PC5 észlelt."
 
-#: title/pc5_ui.c:9109
+#: title/pc5_ui.c:9076
 #, c-format
 msgid "1. On your phone or computer, open %s and choose New issue."
 msgstr ""
 "1. A telefonodon vagy számítógépeden nyisd meg ezt: %s, és válaszd a New "
 "issue lehetőséget."
 
-#: title/pc5_ui.c:9112
+#: title/pc5_ui.c:9079
 #, c-format
 msgid "2. Copy %s off the console, from %s/logs, as you copy files to it."
 msgstr ""
 "2. Másold le a konzolról ezt: %s, innen: %s/logs, ahogy fájlokat is "
 "másolsz rá."
 
-#: title/pc5_ui.c:9116
+#: title/pc5_ui.c:9083
 msgid ""
 "3. Say what happened, attach the zip, and submit. You need a GitHub "
 "account."
@@ -5380,53 +5362,53 @@ msgstr ""
 "3. Írd le, mi történt, csatold a zipet, és küldd el. GitHub-fiók kell "
 "hozzá."
 
-#: title/pc5_ui.c:9136
+#: title/pc5_ui.c:9103
 msgid ""
 "Scan the code with your phone, or open github.com/login/device on a PC, "
 "sign in and enter:"
 msgstr ""
 
-#: title/pc5_ui.c:9139
+#: title/pc5_ui.c:9106
 msgid ""
 "PC5 keeps only your account's name. Keep this window open until it says "
 "linked."
 msgstr ""
 
-#: title/pc5_ui.c:9141
+#: title/pc5_ui.c:9108
 #, fuzzy
 msgid "Asking GitHub..."
 msgstr "A GitHub lekérdezése"
 
-#: title/pc5_ui.c:9142
+#: title/pc5_ui.c:9109
 msgid "Unlinked: your results no longer name you."
 msgstr ""
 
-#: title/pc5_ui.c:9143
+#: title/pc5_ui.c:9110
 msgid "That didn't work: check the console's network and try again."
 msgstr ""
 
-#: title/pc5_ui.c:9145
+#: title/pc5_ui.c:9112
 #, c-format
 msgid "Linked as @%s. Issues your results open name you."
 msgstr ""
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9151 title/pc5_ui.c:9197 title/pc5_ui.c:9623
-#: title/pc5_ui.c:9659 title/pc5_ui.c:9806 title/pc5_ui.c:9809
-#: title/pc5_ui.c:9848 title/pc5_ui.c:9959 title/pc5_ui.c:9972
-#: title/pc5_ui.c:9976 title/pc5_ui.c:10022 title/pc5_ui.c:10039
+#: title/pc5_ui.c:9118 title/pc5_ui.c:9164 title/pc5_ui.c:9590
+#: title/pc5_ui.c:9626 title/pc5_ui.c:9766 title/pc5_ui.c:9769
+#: title/pc5_ui.c:9808 title/pc5_ui.c:9919 title/pc5_ui.c:9932
+#: title/pc5_ui.c:9936 title/pc5_ui.c:9982 title/pc5_ui.c:9999
 #: title/pc5_ui_gog.h:464 title/pc5_ui_gog.h:551 title/pc5_ui_steam.h:461
 #: title/pc5_ui_steam.h:476 title/pc5_ui_steam.h:480 title/pc5_ui_steam.h:570
 #: title/pc5_ui_unpack.h:409
 msgid "Cancel"
 msgstr "Mégse"
 
-#: title/pc5_ui.c:9161
+#: title/pc5_ui.c:9128
 msgid "PC5's web page"
 msgstr "A PC5 weboldala"
 
-#: title/pc5_ui.c:9165
+#: title/pc5_ui.c:9132
 #, c-format
 msgid ""
 "Scan the code with your phone, or open %s in a browser on a PC on the same "
@@ -5435,7 +5417,7 @@ msgstr ""
 "Olvasd be a kódot a telefonoddal, vagy nyisd meg ezt egy ugyanazon a "
 "hálózaton lévő PC böngészőjében: %s."
 
-#: title/pc5_ui.c:9168
+#: title/pc5_ui.c:9135
 msgid ""
 "From there: send a game's folder to install, report a problem with a game "
 "(its log and settings go with it), edit launch options and download logs. "
@@ -5445,7 +5427,7 @@ msgstr ""
 "naplója és a beállításai vele mennek), szerkeszd az indítási "
 "beállításokat, és tölts le naplókat. Amíg a PC5 nyitva van, működik."
 
-#: title/pc5_ui.c:9189
+#: title/pc5_ui.c:9156
 msgid ""
 "Connect your phone and PS5 to the same network or phone hotspot. Scan this "
 "code and choose one file. Keep this screen open."
@@ -5454,7 +5436,7 @@ msgstr ""
 "hotspotra. Olvasd be ezt a kódot, és válassz ki egy fájlt. Hagyd nyitva "
 "ezt a képernyőt."
 
-#: title/pc5_ui.c:9192
+#: title/pc5_ui.c:9159
 msgid ""
 "This link expires after 10 minutes or when you leave. Your previous "
 "selection stays until import succeeds."
@@ -5462,21 +5444,21 @@ msgstr ""
 "A link 10 perc után vagy kilépéskor lejár. Az előző választásod megmarad, "
 "amíg az importálás sikeres nem lesz."
 
-#: title/pc5_ui.c:9193
+#: title/pc5_ui.c:9160
 #, c-format
 msgid "Receiving: %u%%"
 msgstr "Fogadás: %u%%"
 
-#: title/pc5_ui.c:9194
+#: title/pc5_ui.c:9161
 msgid "Waiting for a file"
 msgstr "Várakozás egy fájlra"
 
-#: title/pc5_ui.c:9220
+#: title/pc5_ui.c:9187
 #, c-format
 msgid "PC5 %s is installed"
 msgstr "A PC5 %s települt"
 
-#: title/pc5_ui.c:9223
+#: title/pc5_ui.c:9190
 msgid ""
 "PC5 restarts now with the new version. Your games, saves and settings are "
 "as they were."
@@ -5485,112 +5467,112 @@ msgstr ""
 "beállításaid változatlanok."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9224
+#: title/pc5_ui.c:9191
 msgid "Restart PC5"
 msgstr "PC5 újraindítása"
 
-#: title/pc5_ui.c:9229
+#: title/pc5_ui.c:9196
 msgid "Downloading it from GitHub"
 msgstr "Letöltés a GitHubról"
 
-#: title/pc5_ui.c:9230
+#: title/pc5_ui.c:9197
 msgid "Unpacking it and checking every file"
 msgstr "Kicsomagolás és minden fájl ellenőrzése"
 
-#: title/pc5_ui.c:9232
+#: title/pc5_ui.c:9199
 msgid "Deleting the old files"
 msgstr "A régi fájlok törlése"
 
-#: title/pc5_ui.c:9233
+#: title/pc5_ui.c:9200
 msgid "Asking GitHub and finding PC5's folder"
 msgstr "A GitHub lekérdezése és a PC5 mappájának keresése"
 
-#: title/pc5_ui.c:9236 title/pc5_ui.c:9591
+#: title/pc5_ui.c:9203 title/pc5_ui.c:9558
 msgid "Stopping"
 msgstr "Leállítás"
 
-#: title/pc5_ui.c:9237
+#: title/pc5_ui.c:9204
 #, c-format
 msgid "Updating PC5 to %s"
 msgstr "A PC5 frissítése erre: %s"
 
-#: title/pc5_ui.c:9238
+#: title/pc5_ui.c:9205
 msgid "Updating PC5"
 msgstr "A PC5 frissítése"
 
-#: title/pc5_ui.c:9245
+#: title/pc5_ui.c:9212
 #, c-format
 msgid "%llu of %llu files"
 msgstr "%llu/%llu fájl"
 
-#: title/pc5_ui.c:9267
+#: title/pc5_ui.c:9234
 #, c-format
 msgid "Into %.280s"
 msgstr "Ide: %.280s"
 
-#: title/pc5_ui.c:9275
+#: title/pc5_ui.c:9242
 msgid "Don't turn the console off now. This takes a moment."
 msgstr "Most ne kapcsold ki a konzolt. Ez eltart egy pillanatig."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9288 title/pc5_ui.c:9638
+#: title/pc5_ui.c:9255 title/pc5_ui.c:9605
 msgid "Skip"
 msgstr "Kihagyás"
 
-#: title/pc5_ui.c:9327
+#: title/pc5_ui.c:9294
 msgid "Its cover"
 msgstr "A borítója"
 
-#: title/pc5_ui.c:9327
+#: title/pc5_ui.c:9294
 msgid "Its tile picture"
 msgstr "A csempeképe"
 
-#: title/pc5_ui.c:9327
+#: title/pc5_ui.c:9294
 msgid "Its background"
 msgstr "A háttere"
 
-#: title/pc5_ui.c:9331
+#: title/pc5_ui.c:9298
 msgid "The cover it has now"
 msgstr "A jelenlegi borítója"
 
-#: title/pc5_ui.c:9331
+#: title/pc5_ui.c:9298
 msgid "The tile picture it has now"
 msgstr "A jelenlegi csempeképe"
 
-#: title/pc5_ui.c:9331
+#: title/pc5_ui.c:9298
 msgid "The background it has now"
 msgstr "A jelenlegi háttere"
 
-#: title/pc5_ui.c:9333
+#: title/pc5_ui.c:9300
 msgid "A cover found online"
 msgstr "Online talált borító"
 
-#: title/pc5_ui.c:9333
+#: title/pc5_ui.c:9300
 msgid "A square picture found online"
 msgstr "Online talált négyzetes kép"
 
-#: title/pc5_ui.c:9333
+#: title/pc5_ui.c:9300
 msgid "A background found online"
 msgstr "Online talált háttér"
 
-#: title/pc5_ui.c:9335
+#: title/pc5_ui.c:9302
 msgid "Made from the game's icon and name"
 msgstr "A játék ikonjából és nevéből készült"
 
-#: title/pc5_ui.c:9336
+#: title/pc5_ui.c:9303
 msgid "Made from its cover"
 msgstr "A borítójából készült"
 
-#: title/pc5_ui.c:9336
+#: title/pc5_ui.c:9303
 msgid "None: a backdrop made from its cover"
 msgstr "Nincs: a borítójából készült háttér"
 
-#: title/pc5_ui.c:9343
+#: title/pc5_ui.c:9310
 #, c-format
 msgid "Nothing found for “%s”."
 msgstr "Nincs találat erre: „%s”."
 
-#: title/pc5_ui.c:9345
+#: title/pc5_ui.c:9312
 msgid ""
 "Square pictures come from SteamGridDB: put your key in api_keys.txt "
 "(Covers on the wiki)."
@@ -5598,337 +5580,337 @@ msgstr ""
 "A négyzetes képek a SteamGridDB-ről származnak: írd be a kulcsodat az "
 "api_keys.txt fájlba (Covers a wikin)."
 
-#: title/pc5_ui.c:9347
+#: title/pc5_ui.c:9314
 msgid "Nothing found for its name."
 msgstr "Nincs találat a nevére."
 
-#: title/pc5_ui.c:9350
+#: title/pc5_ui.c:9317
 #, c-format
 msgid "Found for “%s”"
 msgstr "Találatok erre: „%s”"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9355
+#: title/pc5_ui.c:9322
 msgid "Use this"
 msgstr "Ez legyen"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9356
+#: title/pc5_ui.c:9323
 msgid "Other pictures"
 msgstr "Más képek"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9356
+#: title/pc5_ui.c:9323
 msgid "Other backgrounds"
 msgstr "Más hátterek"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9357
+#: title/pc5_ui.c:9324
 msgid "Search by name"
 msgstr "Keresés név szerint"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9371 title/pc5_ui.c:9411 title/pc5_ui.c:9531
+#: title/pc5_ui.c:9338 title/pc5_ui.c:9378 title/pc5_ui.c:9498
 msgid " · read-only"
 msgstr " · csak olvasható"
 
-#: title/pc5_ui.c:9387
+#: title/pc5_ui.c:9354
 msgid "Folder"
 msgstr "Mappa"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9412
+#: title/pc5_ui.c:9379
 #, c-format
 msgid " · %d ticked"
 msgstr " · %d kijelölve"
 
-#: title/pc5_ui.c:9414
+#: title/pc5_ui.c:9381
 msgid "△ Paste or New folder puts something in it."
 msgstr "△ A Beillesztés vagy az Új mappa tesz bele valamit."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9419 title/pc5_ui.c:9534
+#: title/pc5_ui.c:9386 title/pc5_ui.c:9501
 msgid "Actions"
 msgstr "Műveletek"
 
-#: title/pc5_ui.c:9423
+#: title/pc5_ui.c:9390
 msgid "Choose backup destination"
 msgstr "Biztonsági mentés helyének kiválasztása"
 
-#: title/pc5_ui.c:9424
+#: title/pc5_ui.c:9391
 msgid "Open a folder, then press OPTIONS to save the backup here."
 msgstr ""
 "Nyiss meg egy mappát, majd nyomd meg az OPTIONS gombot, hogy ide mentsd a "
 "biztonsági mentést."
 
-#: title/pc5_ui.c:9431
+#: title/pc5_ui.c:9398
 msgid "Choose a background video"
 msgstr "Válassz háttérvideót"
 
-#: title/pc5_ui.c:9432
+#: title/pc5_ui.c:9399
 msgid "H.264 up to 1080p/60 and 1 GB; MP4 recommended. Playback is silent."
 msgstr ""
 "H.264, legfeljebb 1080p/60 és 1 GB; MP4 ajánlott. Lejátszás hang nélkül."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9436
+#: title/pc5_ui.c:9403
 msgid "Open folder"
 msgstr "Mappa megnyitása"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9436
+#: title/pc5_ui.c:9403
 msgid "Save here"
 msgstr "Mentés ide"
 
-#: title/pc5_ui.c:9437
+#: title/pc5_ui.c:9404
 msgid "This folder is empty"
 msgstr "Ez a mappa üres"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9449
+#: title/pc5_ui.c:9416
 msgid "Copy"
 msgstr "Másolás"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9449
+#: title/pc5_ui.c:9416
 msgid "Then Paste puts a copy in another folder"
 msgstr "Utána a Beillesztés másolatot tesz máshová"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9450
+#: title/pc5_ui.c:9417
 msgid "Cut"
 msgstr "Kivágás"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9450
+#: title/pc5_ui.c:9417
 msgid "Then Paste moves it to another folder"
 msgstr "Utána a Beillesztés máshová helyezi át"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9453
+#: title/pc5_ui.c:9420
 msgid "Paste"
 msgstr "Beillesztés"
 
-#: title/pc5_ui.c:9454
+#: title/pc5_ui.c:9421
 #, c-format
 msgid "Moves %d item from %.120s"
 msgstr "%d elemet helyez át innen: %.120s"
 
-#: title/pc5_ui.c:9454
+#: title/pc5_ui.c:9421
 #, c-format
 msgid "Moves %d items from %.120s"
 msgstr "%d elemet helyez át innen: %.120s"
 
-#: title/pc5_ui.c:9454
+#: title/pc5_ui.c:9421
 #, c-format
 msgid "Copies %d item from %.120s"
 msgstr "%d elemet másol innen: %.120s"
 
-#: title/pc5_ui.c:9454
+#: title/pc5_ui.c:9421
 #, c-format
 msgid "Copies %d items from %.120s"
 msgstr "%d elemet másol innen: %.120s"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9460
+#: title/pc5_ui.c:9427
 msgid "Type its new name"
 msgstr "Írd be az új nevét"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9461
+#: title/pc5_ui.c:9428
 msgid "An empty folder in this one"
 msgstr "Üres mappa ebben a mappában"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9462 title/pc5_ui.c:9659 title/pc5_ui.c:9806
-#: title/pc5_ui.c:9948 title/pc5_ui.c:9954 title/pc5_ui.c:9959
+#: title/pc5_ui.c:9429 title/pc5_ui.c:9626 title/pc5_ui.c:9766
+#: title/pc5_ui.c:9908 title/pc5_ui.c:9914 title/pc5_ui.c:9919
 msgid "Delete"
 msgstr "Törlés"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9462
+#: title/pc5_ui.c:9429
 msgid "Deleted for good: there is no undo"
 msgstr "Végleg törlődik: nem vonható vissza"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9464
+#: title/pc5_ui.c:9431
 msgid "Untick all"
 msgstr "Összes kijelölés törlése"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9464
+#: title/pc5_ui.c:9431
 msgid "Tick all"
 msgstr "Összes kijelölése"
 
-#: title/pc5_ui.c:9465
+#: title/pc5_ui.c:9432
 msgid "Every item in this folder"
 msgstr "A mappa minden eleme"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9469
+#: title/pc5_ui.c:9436
 msgid "Edit"
 msgstr "Szerkesztés"
 
-#: title/pc5_ui.c:9470
+#: title/pc5_ui.c:9437
 msgid ""
 "A text file (.ini, .cfg, .txt and the like), changed a line at a time"
 msgstr "Szövegfájl (.ini, .cfg, .txt és hasonlók), soronként módosítva"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9472
+#: title/pc5_ui.c:9439
 msgid "View"
 msgstr "Megtekintés"
 
-#: title/pc5_ui.c:9473
+#: title/pc5_ui.c:9440
 msgid "A text file, shown: nothing here can be changed"
 msgstr "Szövegfájl, csak megjelenítve: itt semmi sem módosítható"
 
-#: title/pc5_ui.c:9486
+#: title/pc5_ui.c:9453
 #, c-format
 msgid "%d items"
 msgstr "%d elem"
 
-#: title/pc5_ui.c:9488
+#: title/pc5_ui.c:9455
 msgid "This folder"
 msgstr "Ez a mappa"
 
-#: title/pc5_ui.c:9492
+#: title/pc5_ui.c:9459
 msgid "Read-only: PC5 changes nothing here"
 msgstr "Csak olvasható: a PC5 itt semmit sem módosít"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9532
+#: title/pc5_ui.c:9499
 msgid " · not saved"
 msgstr " · nincs mentve"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9533 title/pc5_ui.c:9535
+#: title/pc5_ui.c:9500 title/pc5_ui.c:9502
 msgid "Page"
 msgstr "Oldal"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9534
+#: title/pc5_ui.c:9501
 msgid "Add a line"
 msgstr "Sor hozzáadása"
 
-#: title/pc5_ui.c:9538
+#: title/pc5_ui.c:9505
 msgid "This file is empty"
 msgstr "Ez a fájl üres"
 
-#: title/pc5_ui.c:9539
+#: title/pc5_ui.c:9506
 msgid "There's nothing in it."
 msgstr "Nincs benne semmi."
 
-#: title/pc5_ui.c:9539
+#: title/pc5_ui.c:9506
 msgid "✕ puts a first line in it."
 msgstr "A ✕ beír egy első sort."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9548
+#: title/pc5_ui.c:9515
 msgid "Add a line below"
 msgstr "Sor beszúrása alá"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9548
+#: title/pc5_ui.c:9515
 msgid "Typed with the keyboard, under the line chosen"
 msgstr "Billentyűzettel írva, a kiválasztott sor alá"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9549
+#: title/pc5_ui.c:9516
 msgid "Add a line above"
 msgstr "Sor beszúrása fölé"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9549
+#: title/pc5_ui.c:9516
 msgid "Typed with the keyboard, over the line chosen"
 msgstr "Billentyűzettel írva, a kiválasztott sor fölé"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9550
+#: title/pc5_ui.c:9517
 msgid "Delete line"
 msgstr "Sor törlése"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9550
+#: title/pc5_ui.c:9517
 msgid "The line chosen goes; nothing is saved until Save"
 msgstr "A kiválasztott sor eltűnik; semmi sem mentődik a Mentésig"
 
-#: title/pc5_ui.c:9553
+#: title/pc5_ui.c:9520
 msgid "Written back as it was: UTF-16, with its line ends"
 msgstr "Úgy írja vissza, ahogy volt: UTF-16, a saját sorvégeivel"
 
-#: title/pc5_ui.c:9554
+#: title/pc5_ui.c:9521
 msgid "Written back as it was: one byte a letter, with its line ends"
 msgstr "Úgy írja vissza, ahogy volt: betűnként egy bájt, a saját sorvégeivel"
 
-#: title/pc5_ui.c:9555
+#: title/pc5_ui.c:9522
 msgid "Written back as it was: UTF-8, with its line ends"
 msgstr "Úgy írja vissza, ahogy volt: UTF-8, a saját sorvégeivel"
 
-#: title/pc5_ui.c:9568
+#: title/pc5_ui.c:9535
 msgid "This file"
 msgstr "Ez a fájl"
 
-#: title/pc5_ui.c:9592
+#: title/pc5_ui.c:9559
 msgid "Deleting"
 msgstr "Törlés"
 
-#: title/pc5_ui.c:9593
+#: title/pc5_ui.c:9560
 msgid "Moving"
 msgstr "Áthelyezés"
 
-#: title/pc5_ui.c:9593
+#: title/pc5_ui.c:9560
 msgid "Copying"
 msgstr "Másolás"
 
-#: title/pc5_ui.c:9595 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:383
+#: title/pc5_ui.c:9562 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:383
 msgid "Getting ready"
 msgstr "Előkészítés"
 
-#: title/pc5_ui.c:9602
+#: title/pc5_ui.c:9569
 #, c-format
 msgid "%s of %s"
 msgstr "%s / %s"
 
-#: title/pc5_ui.c:9604
+#: title/pc5_ui.c:9571
 #, c-format
 msgid "%u of %u"
 msgstr "%u/%u"
 
-#: title/pc5_ui.c:9622
+#: title/pc5_ui.c:9589
 #, c-format
 msgid "Save the changes to %.200s?"
 msgstr "Mented a(z) %.200s módosításait?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9623
+#: title/pc5_ui.c:9590
 msgid "Don't save leaves the file as it was before."
 msgstr "A Ne mentse a fájlt olyan állapotban hagyja, amilyen volt."
 
-#: title/pc5_ui.c:9624
+#: title/pc5_ui.c:9591
 msgid "Don't save"
 msgstr "Ne mentse"
 
-#: title/pc5_ui.c:9633
+#: title/pc5_ui.c:9600
 #, c-format
 msgid "This folder has %.200s already"
 msgstr "Ebben a mappában már van ilyen: %.200s"
 
-#: title/pc5_ui.c:9633 title/pc5_ui.c:9648
+#: title/pc5_ui.c:9600 title/pc5_ui.c:9615
 msgid "it"
 msgstr "ez az elem"
 
-#: title/pc5_ui.c:9634
+#: title/pc5_ui.c:9601
 #, c-format
 msgid "This folder has %d of the %d items already"
 msgstr "Ebben a mappában már megvan %d elem a(z) %d közül"
 
-#: title/pc5_ui.c:9636
+#: title/pc5_ui.c:9603
 msgid ""
 "Skip leaves those as they are. Keep both gives the new ones a name like "
 "“name (2)”. Replace overwrites files and puts folders' contents together."
@@ -5937,50 +5919,50 @@ msgstr ""
 "„név (2)” jellegű nevet ad. A Csere felülírja a fájlokat, és összefésüli a "
 "mappák tartalmát."
 
-#: title/pc5_ui.c:9638
+#: title/pc5_ui.c:9605
 msgid "Keep both"
 msgstr "Mindkettő megtartása"
 
-#: title/pc5_ui.c:9638
+#: title/pc5_ui.c:9605
 msgid "Replace"
 msgstr "Csere"
 
-#: title/pc5_ui.c:9643
+#: title/pc5_ui.c:9610
 #, c-format
 msgid "Delete %d items?"
 msgstr "Törölsz %d elemet?"
 
-#: title/pc5_ui.c:9648
+#: title/pc5_ui.c:9615
 #, c-format
 msgid "Delete %.200s?"
 msgstr "Törlés: %.200s?"
 
-#: title/pc5_ui.c:9649
+#: title/pc5_ui.c:9616
 msgid "Delete?"
 msgstr "Törlöd?"
 
-#: title/pc5_ui.c:9651
+#: title/pc5_ui.c:9618
 #, c-format
 msgid "%u file"
 msgstr "%u fájl"
 
-#: title/pc5_ui.c:9651
+#: title/pc5_ui.c:9618
 #, c-format
 msgid "%u files"
 msgstr "%u fájl"
 
-#: title/pc5_ui.c:9652
+#: title/pc5_ui.c:9619
 #, c-format
 msgid "%u folder"
 msgstr "%u mappa"
 
-#: title/pc5_ui.c:9652
+#: title/pc5_ui.c:9619
 #, c-format
 msgid "%u folders"
 msgstr "%u mappa"
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9655
+#: title/pc5_ui.c:9622
 #, c-format
 msgid ""
 "At least %s and %s, %s. They're deleted for good: there is no backup and "
@@ -5990,7 +5972,7 @@ msgstr ""
 "vonható vissza."
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9655
+#: title/pc5_ui.c:9622
 #, c-format
 msgid ""
 "%s and %s, %s. They're deleted for good: there is no backup and no undo."
@@ -5998,30 +5980,30 @@ msgstr ""
 "%s és %s, %s. Végleg törlődnek: nincs biztonsági másolat, és nem vonható "
 "vissza."
 
-#: title/pc5_ui.c:9722
+#: title/pc5_ui.c:9689
 msgid "Finishing an install or uninstall that was cut short"
 msgstr "Egy félbeszakadt telepítés vagy eltávolítás befejezése"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9725
+#: title/pc5_ui.c:9692
 #, c-format
 msgid "Getting covers · %d of %d"
 msgstr "Borítók letöltése · %d/%d"
 
-#: title/pc5_ui.c:9729 title/pc5_ui.c:9745 title/pc5_ui.c:10094
+#: title/pc5_ui.c:9696 title/pc5_ui.c:9712 title/pc5_ui.c:10054
 msgid "Checking for a newer PC5"
 msgstr "Újabb PC5 keresése"
 
-#: title/pc5_ui.c:9745
+#: title/pc5_ui.c:9712
 msgid "Asking GitHub"
 msgstr "A GitHub lekérdezése"
 
-#: title/pc5_ui.c:9749
+#: title/pc5_ui.c:9716
 #, c-format
 msgid "PC5 %s is available"
 msgstr "Elérhető a PC5 %s"
 
-#: title/pc5_ui.c:9750
+#: title/pc5_ui.c:9717
 #, c-format
 msgid ""
 "%s, installs it and restarts. Your games, saves and settings stay. Later: "
@@ -6031,88 +6013,66 @@ msgstr ""
 "megmaradnak. Később: Beállítások › Rendszer."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9752 title/pc5_ui.c:10087
+#: title/pc5_ui.c:9719 title/pc5_ui.c:10047
 msgid "Later"
 msgstr "Később"
 
-#. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9757
-msgid "Share game results?"
-msgstr ""
-
-#: title/pc5_ui.c:9758
-msgid ""
-"PC5 can tell its compatibility list how each game runs: whether it starts, "
-"gets to its menu or can be played, and its log when it crashes, without "
-"your name, account or console's serial. Change it any time: Settings › "
-"Network."
-msgstr ""
-
-#: title/pc5_ui.c:9761 title/pc5_ui_enhancements_draw.h:102
-msgid "Share"
-msgstr "Megosztás"
-
-#: title/pc5_ui.c:9761
-#, fuzzy
-msgid "Don't share"
-msgstr "Ne mentse"
-
-#: title/pc5_ui.c:9770 title/pc5_ui.c:9837
+#: title/pc5_ui.c:9730 title/pc5_ui.c:9797
 #, c-format
 msgid "Reading %s"
 msgstr "%s beolvasása"
 
-#: title/pc5_ui.c:9771
+#: title/pc5_ui.c:9731
 msgid "Finding its programs"
 msgstr "A programjai keresése"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9776
+#: title/pc5_ui.c:9736
 #, c-format
 msgid "Getting ready · %d of %d"
 msgstr "Előkészítés · %d/%d"
 
-#: title/pc5_ui.c:9780
+#: title/pc5_ui.c:9740
 msgid "reading its files"
 msgstr "a fájljai olvasása"
 
-#: title/pc5_ui.c:9780
+#: title/pc5_ui.c:9740
 msgid "looking for its cover"
 msgstr "a borítója keresése"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9789
+#: title/pc5_ui.c:9749
 #, c-format
 msgid "Install %d game · %s"
 msgstr "%d játék telepítése · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9789
+#: title/pc5_ui.c:9749
 #, c-format
 msgid "Install %d games · %s"
 msgstr "%d játék telepítése · %s"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9791
+#: title/pc5_ui.c:9751
 msgid "Install all"
 msgstr "Összes telepítése"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9791
+#: title/pc5_ui.c:9751
 msgid "Review"
 msgstr "Áttekintés"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9803
+#: title/pc5_ui.c:9763
 msgid "Remove background video?"
 msgstr "Eltávolítod a háttérvideót?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9803
+#: title/pc5_ui.c:9763
 msgid "Remove library music?"
 msgstr "Eltávolítod a könyvtárzenét?"
 
-#: title/pc5_ui.c:9804
+#: title/pc5_ui.c:9764
 msgid ""
 "Delete this game's imported video and return to the background image? The "
 "original source file is kept."
@@ -6120,17 +6080,17 @@ msgstr ""
 "Törlöd a játék importált videóját, és visszatérsz a háttérképhez? Az "
 "eredeti forrásfájl megmarad."
 
-#: title/pc5_ui.c:9805
+#: title/pc5_ui.c:9765
 msgid "Delete this game's imported music? The original source file is kept."
 msgstr "Törlöd a játék importált zenéjét? Az eredeti forrásfájl megmarad."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9809
+#: title/pc5_ui.c:9769
 msgid "Restore this appearance?"
 msgstr "Visszaállítod ezt a megjelenést?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9809
+#: title/pc5_ui.c:9769
 msgid ""
 "This replaces this game's pictures, music, video and media settings. Game "
 "files and saves are kept."
@@ -6139,36 +6099,36 @@ msgstr ""
 "játékfájlok és a mentések megmaradnak."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9809
+#: title/pc5_ui.c:9769
 msgid "Restore"
 msgstr "Visszaállítás"
 
-#: title/pc5_ui.c:9811
+#: title/pc5_ui.c:9771
 msgid "Restoring appearance"
 msgstr "Megjelenés visszaállítása"
 
-#: title/pc5_ui.c:9811
+#: title/pc5_ui.c:9771
 msgid "Exporting appearance"
 msgstr "Megjelenés exportálása"
 
-#: title/pc5_ui.c:9811
+#: title/pc5_ui.c:9771
 msgid "Keep the drive connected. Back cancels."
 msgstr "Hagyd csatlakoztatva a meghajtót. A Vissza megszakítja."
 
-#: title/pc5_ui.c:9834
+#: title/pc5_ui.c:9794
 msgid "Looking at the USB drives"
 msgstr "Az USB-meghajtók átnézése"
 
-#: title/pc5_ui.c:9838
+#: title/pc5_ui.c:9798
 msgid "Counting its files and finding its program"
 msgstr "A fájljai megszámolása és a programja keresése"
 
-#: title/pc5_ui.c:9845
+#: title/pc5_ui.c:9805
 #, c-format
 msgid "Update %s?"
 msgstr "%s frissítése?"
 
-#: title/pc5_ui.c:9846
+#: title/pc5_ui.c:9806
 #, c-format
 msgid ""
 "PC5 copies %s (%s) from the USB drive over the game's folder: the files it "
@@ -6179,17 +6139,17 @@ msgstr ""
 "benne lévő fájlok felülírják a játékéit, a többi marad. A mentései, "
 "beállításai és opciói is megmaradnak."
 
-#: title/pc5_ui.c:9858
+#: title/pc5_ui.c:9818
 #, c-format
 msgid "Where should the %d games go?"
 msgstr "Hová kerüljön a(z) %d játék?"
 
-#: title/pc5_ui.c:9859
+#: title/pc5_ui.c:9819
 #, c-format
 msgid "Where should %s go?"
 msgstr "Hová kerüljön: %s?"
 
-#: title/pc5_ui.c:9863
+#: title/pc5_ui.c:9823
 #, c-format
 msgid ""
 "The console has %s free. Extended storage (%.40s) has %s free: a game "
@@ -6198,7 +6158,7 @@ msgstr ""
 "A konzolon %s szabad. A bővített tárhelyen (%.40s) %s szabad: az ott lévő "
 "játék a PC5 mappájából fut. A mentései mindenképp a konzolon maradnak."
 
-#: title/pc5_ui.c:9868
+#: title/pc5_ui.c:9828
 #, c-format
 msgid ""
 "The console has %s free. The USB drive (%.40s) has %s free: a game there "
@@ -6209,28 +6169,28 @@ msgstr ""
 "játék a meghajtó PC5 mappájából fut, ezért tartsd a meghajtót egy gyors "
 "portban. A mentései mindenképp a konzolon maradnak."
 
-#: title/pc5_ui.c:9878
+#: title/pc5_ui.c:9838
 #, c-format
 msgid "Left and right choose among the %d drives a game can go on."
 msgstr ""
 "Balra és jobbra választhatsz a %d meghajtó közül, amelyre játék kerülhet."
 
-#: title/pc5_ui.c:9880
+#: title/pc5_ui.c:9840
 msgid "Extended storage"
 msgstr "Bővített tárhely"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9883
+#: title/pc5_ui.c:9843
 msgid "Console"
 msgstr "Konzol"
 
-#: title/pc5_ui.c:9888
+#: title/pc5_ui.c:9848
 #, c-format
 msgid "Put back the saves of %s?"
 msgstr "%s mentéseinek visszaállítása?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9890
+#: title/pc5_ui.c:9850
 msgid ""
 "They were kept when it was uninstalled: its saves, settings and options "
 "come back with it. Start fresh: they stay kept, for later."
@@ -6238,81 +6198,81 @@ msgstr ""
 "Az eltávolításakor megmaradtak: a mentései, beállításai és opciói vele "
 "együtt visszatérnek. Újrakezdés: megmaradnak későbbre."
 
-#: title/pc5_ui.c:9891
+#: title/pc5_ui.c:9851
 msgid "Start fresh"
 msgstr "Újrakezdés"
 
-#: title/pc5_ui.c:9891
+#: title/pc5_ui.c:9851
 msgid "Put them back"
 msgstr "Visszaállítás"
 
-#: title/pc5_ui.c:9895
+#: title/pc5_ui.c:9855
 msgid "Looking for the cover"
 msgstr "Borító keresése"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9895 title/pc5_ui.c:9901
+#: title/pc5_ui.c:9855 title/pc5_ui.c:9861
 msgid "On Steam, GOG and others"
 msgstr "A Steamen, a GOG-on és máshol"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9900
+#: title/pc5_ui.c:9860
 #, c-format
 msgid "“%s”, %s"
 msgstr "„%s”, %s"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9900
+#: title/pc5_ui.c:9860
 msgid "on Steam, GOG and others"
 msgstr "a Steamen, a GOG-on és máshol"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9902
+#: title/pc5_ui.c:9862
 msgid "Looking for covers"
 msgstr "Borítók keresése"
 
-#: title/pc5_ui.c:9903
+#: title/pc5_ui.c:9863
 msgid "Looking for tile pictures"
 msgstr "Csempeképek keresése"
 
-#: title/pc5_ui.c:9903
+#: title/pc5_ui.c:9863
 msgid "Looking for backgrounds"
 msgstr "Hátterek keresése"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9910
+#: title/pc5_ui.c:9870
 msgid "Offer at Play"
 msgstr "Felajánlás játéknál"
 
-#: title/pc5_ui.c:9913 title/pc5_ui.c:9916
+#: title/pc5_ui.c:9873 title/pc5_ui.c:9876
 msgid "Which program is the game?"
 msgstr "Melyik program a játék?"
 
-#: title/pc5_ui.c:9926
+#: title/pc5_ui.c:9886
 msgid "Which program?"
 msgstr "Melyik program?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9933
+#: title/pc5_ui.c:9893
 msgid "Stop resetting?"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9933
+#: title/pc5_ui.c:9893
 msgid "The new Windows made so far is deleted and the game stays as it was."
 msgstr ""
 
-#: title/pc5_ui.c:9934
+#: title/pc5_ui.c:9894
 msgid "Keep resetting"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9936
+#: title/pc5_ui.c:9896
 msgid "Stop updating?"
 msgstr "Leállítod a frissítést?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9936
+#: title/pc5_ui.c:9896
 msgid ""
 "The copy made so far is deleted and the game stays as it was. The USB "
 "drive isn't changed."
@@ -6320,16 +6280,16 @@ msgstr ""
 "Az eddig elkészült másolat törlődik, a játék változatlan marad. Az "
 "USB-meghajtó nem változik."
 
-#: title/pc5_ui.c:9937
+#: title/pc5_ui.c:9897
 msgid "Keep updating"
 msgstr "Frissítés folytatása"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9939 title/pc5_ui.c:9944
+#: title/pc5_ui.c:9899 title/pc5_ui.c:9904
 msgid "Stop installing?"
 msgstr "Leállítod a telepítést?"
 
-#: title/pc5_ui.c:9940
+#: title/pc5_ui.c:9900
 msgid ""
 "What this game copied so far is deleted; games already installed stay. The "
 "USB drive isn't changed. Press the back button to keep installing."
@@ -6338,34 +6298,34 @@ msgstr ""
 "maradnak. Az USB-meghajtó nem változik. A telepítés folytatásához nyomd "
 "meg a vissza gombot."
 
-#: title/pc5_ui.c:9942
+#: title/pc5_ui.c:9902
 msgid "Stop this game"
 msgstr "Ennek leállítása"
 
-#: title/pc5_ui.c:9942
+#: title/pc5_ui.c:9902
 msgid "Stop all"
 msgstr "Összes leállítása"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9944
+#: title/pc5_ui.c:9904
 msgid "Everything copied so far is deleted. The USB drive isn't changed."
 msgstr "Minden eddig átmásolt adat törlődik. Az USB-meghajtó nem változik."
 
-#: title/pc5_ui.c:9945
+#: title/pc5_ui.c:9905
 msgid "Keep installing"
 msgstr "Telepítés folytatása"
 
-#: title/pc5_ui.c:9949
+#: title/pc5_ui.c:9909
 msgid "There are no games to uninstall"
 msgstr "Nincs eltávolítható játék"
 
-#: title/pc5_ui.c:9957
+#: title/pc5_ui.c:9917
 #, c-format
 msgid "Delete the saves of %s?"
 msgstr "%s mentéseinek törlése?"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9958
+#: title/pc5_ui.c:9918
 msgid ""
 "Its saves and settings, kept when it was uninstalled, are deleted. There "
 "is no backup and no undo."
@@ -6373,12 +6333,12 @@ msgstr ""
 "Az eltávolításakor megtartott mentései és beállításai törlődnek. Nincs "
 "biztonsági másolat, és nem vonható vissza."
 
-#: title/pc5_ui.c:9967
+#: title/pc5_ui.c:9927
 #, c-format
 msgid "Uninstall %s?"
 msgstr "%s eltávolítása?"
 
-#: title/pc5_ui.c:9970
+#: title/pc5_ui.c:9930
 msgid ""
 "Keep saves: the game goes, its saves and settings stay, and installing it "
 "again puts them back. Delete all: the game, its saves and settings go, "
@@ -6388,15 +6348,15 @@ msgstr ""
 "és az újratelepítés visszahozza őket. Összes törlése: a játék, a mentései "
 "és beállításai törlődnek, biztonsági másolat és visszavonás nélkül."
 
-#: title/pc5_ui.c:9972
+#: title/pc5_ui.c:9932
 msgid "Keep saves"
 msgstr "Mentések megtartása"
 
-#: title/pc5_ui.c:9972
+#: title/pc5_ui.c:9932
 msgid "Delete all"
 msgstr "Összes törlése"
 
-#: title/pc5_ui.c:9975
+#: title/pc5_ui.c:9935
 msgid ""
 "This deletes the game and all its saves and settings. There is no backup "
 "and no undo."
@@ -6404,19 +6364,19 @@ msgstr ""
 "Ez törli a játékot és az összes mentését és beállítását. Nincs biztonsági "
 "másolat, és nem vonható vissza."
 
-#: title/pc5_ui.c:9992
+#: title/pc5_ui.c:9952
 #, c-format
 msgid "Settings that worked for %s"
 msgstr ""
 
-#: title/pc5_ui.c:9994
+#: title/pc5_ui.c:9954
 #, c-format
 msgid ""
 "A player got it running with PC5 %s with these settings: %s. Its other "
 "settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:9997
+#: title/pc5_ui.c:9957
 #, c-format
 msgid ""
 "A player got it running with these settings: %s. Its other settings stay "
@@ -6424,54 +6384,54 @@ msgid ""
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9998
+#: title/pc5_ui.c:9958
 msgid "Not now"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9998
+#: title/pc5_ui.c:9958
 msgid "Use them"
 msgstr ""
 
-#: title/pc5_ui.c:10008
+#: title/pc5_ui.c:9968
 #, c-format
 msgid "Frees about %s."
 msgstr ""
 
-#: title/pc5_ui.c:10010
+#: title/pc5_ui.c:9970
 #, c-format
 msgid "The games' Temp folders: %s."
 msgstr ""
 
 #. the first %s is a list of file names ("Neon Drift.jpg, Old Game.png"), the second a size.
-#: title/pc5_ui.c:10016
+#: title/pc5_ui.c:9976
 #, c-format
 msgid "Your own pictures of games no longer installed: %s (%s)."
 msgstr ""
 
-#: title/pc5_ui.c:10021
+#: title/pc5_ui.c:9981
 msgid "Your games, their saves and settings stay."
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:10022
+#: title/pc5_ui.c:9982
 msgid "Clean up?"
 msgstr ""
 
-#: title/pc5_ui.c:10027
+#: title/pc5_ui.c:9987
 msgid "Cleaning up"
 msgstr ""
 
-#: title/pc5_ui.c:10027
+#: title/pc5_ui.c:9987
 msgid "Deleting temporary files and pictures no game uses"
 msgstr ""
 
-#: title/pc5_ui.c:10033
+#: title/pc5_ui.c:9993
 #, c-format
 msgid "Reset the Windows of %s?"
 msgstr ""
 
-#: title/pc5_ui.c:10035
+#: title/pc5_ui.c:9995
 msgid ""
 "Its Windows is made new, like a fresh install. The game's files, its saves "
 "(its Windows user folders) and PC5's settings for it stay. Windows "
@@ -6480,26 +6440,26 @@ msgid ""
 "stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:10043
+#: title/pc5_ui.c:10003
 #, c-format
 msgid "Deleting the saves of %s"
 msgstr "%s mentéseinek törlése"
 
-#: title/pc5_ui.c:10043
+#: title/pc5_ui.c:10003
 #, c-format
 msgid "Uninstalling %s"
 msgstr "%s eltávolítása"
 
-#: title/pc5_ui.c:10046
+#: title/pc5_ui.c:10006
 #, c-format
 msgid "%u files and folders deleted"
 msgstr "%u fájl és mappa törölve"
 
-#: title/pc5_ui.c:10052
+#: title/pc5_ui.c:10012
 msgid "Importing library music"
 msgstr "Könyvtárzene importálása"
 
-#: title/pc5_ui.c:10053
+#: title/pc5_ui.c:10013
 msgid ""
 "Preparing a copy on the console. Keep the source drive connected until "
 "this finishes."
@@ -6507,11 +6467,11 @@ msgstr ""
 "Másolat előkészítése a konzolon. Hagyd csatlakoztatva a forrásmeghajtót, "
 "amíg ez be nem fejeződik."
 
-#: title/pc5_ui.c:10056
+#: title/pc5_ui.c:10016
 msgid "Importing background video"
 msgstr "Háttérvideó importálása"
 
-#: title/pc5_ui.c:10057
+#: title/pc5_ui.c:10017
 msgid ""
 "Copying video to the console. Keep the source drive connected until this "
 "finishes."
@@ -6519,7 +6479,7 @@ msgstr ""
 "Videó másolása a konzolra. Hagyd csatlakoztatva a forrásmeghajtót, amíg ez "
 "be nem fejeződik."
 
-#: title/pc5_ui.c:10075
+#: title/pc5_ui.c:10035
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6530,7 +6490,7 @@ msgstr ""
 "PC5/INSTALL mappájában). Telepíted most? Az onnan telepített játék átkerül "
 "a PC5 könyvtárába, ki az INSTALL mappából."
 
-#: title/pc5_ui.c:10075
+#: title/pc5_ui.c:10035
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6541,7 +6501,7 @@ msgstr ""
 "PC5/INSTALL mappájában). Telepíted őket most? Az onnan telepített játék "
 "átkerül a PC5 könyvtárába, ki az INSTALL mappából."
 
-#: title/pc5_ui.c:10075
+#: title/pc5_ui.c:10035
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folder. Install it now? A game "
@@ -6551,7 +6511,7 @@ msgstr ""
 "%d játék vár a PC5 INSTALL mappájában. Telepíted most? Az onnan telepített "
 "játék átkerül a PC5 könyvtárába, ki az INSTALL mappából."
 
-#: title/pc5_ui.c:10075
+#: title/pc5_ui.c:10035
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folder. Install them now? A game "
@@ -6562,33 +6522,33 @@ msgstr ""
 "telepített játék átkerül a PC5 könyvtárába, ki az INSTALL mappából."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:10087
+#: title/pc5_ui.c:10047
 msgid "Games in PC5's INSTALL folder"
 msgstr "Játékok a PC5 INSTALL mappájában"
 
-#: title/pc5_ui.c:10092
+#: title/pc5_ui.c:10052
 msgid "Updating the home screen tile"
 msgstr "A kezdőképernyő-csempe frissítése"
 
-#: title/pc5_ui.c:10092
+#: title/pc5_ui.c:10052
 msgid "Its picture and background"
 msgstr "A képe és a háttere"
 
-#: title/pc5_ui.c:10094
+#: title/pc5_ui.c:10054
 msgid "A newer one may have fixed it"
 msgstr "Lehet, hogy egy újabb verzió már javította"
 
-#: title/pc5_ui.c:10097
+#: title/pc5_ui.c:10057
 #, c-format
 msgid "Update to PC5 %s first?"
 msgstr "Előbb frissítesz a PC5 %s verzióra?"
 
-#: title/pc5_ui.c:10099
+#: title/pc5_ui.c:10059
 #, c-format
 msgid "You have %s"
 msgstr "Neked ez van: %s"
 
-#: title/pc5_ui.c:10100
+#: title/pc5_ui.c:10060
 #, c-format
 msgid ""
 "This may already be fixed in it. Update, try the game again, and report it "
@@ -6598,21 +6558,21 @@ msgstr ""
 "jelentsd, ha még mindig előfordul. %s."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:10103
+#: title/pc5_ui.c:10063
 msgid "Report anyway"
 msgstr "Jelentés mégis"
 
-#: title/pc5_ui.c:10108
+#: title/pc5_ui.c:10068
 #, c-format
 msgid "Starting %s"
 msgstr "%s indítása"
 
-#: title/pc5_ui.c:10111
+#: title/pc5_ui.c:10071
 #, c-format
 msgid "Installing %.80s for it, once"
 msgstr "%.80s egyszeri telepítése hozzá"
 
-#: title/pc5_ui.c:10115
+#: title/pc5_ui.c:10075
 #, c-format
 msgid "Setting up .NET for your games, once: %u of %u"
 msgstr ".NET egyszeri beállítása a játékaidhoz: %u/%u"
@@ -6916,6 +6876,10 @@ msgstr "Keresés törlése"
 #: title/pc5_ui_steam.h:418
 msgid "Refresh"
 msgstr "Frissítés"
+
+#: title/pc5_ui_enhancements_draw.h:102
+msgid "Share"
+msgstr "Megosztás"
 
 #: title/pc5_ui_enhancements_draw.h:110
 msgid "Store and version"
@@ -8332,6 +8296,9 @@ msgstr ""
 msgctxt "web"
 msgid "Type the game's folder name first (no / or \\)."
 msgstr "Előbb írd be a játék mappájának nevét (/ vagy \\ nélkül)."
+
+#~ msgid "Don't share"
+#~ msgstr "Ne mentse"
 
 #~ msgid ""
 #~ "Put each game's folder (the one with its .exe in it) at the top of a USB "
