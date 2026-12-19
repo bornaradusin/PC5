@@ -12713,7 +12713,7 @@ static void test_disc(void)
     {
         char many[8192] = "FILE \"Game.bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n";
         for (int t = 2; t <= 45; t++) {
-            char name[64], line[160];
+            char name[PC5_PATH + 32], line[160];
             snprintf(name, sizeof(name), "%s/cd/many%02d.wav", game, t);
             disc_write(name, wav, wav_size);
             snprintf(line, sizeof(line), "FILE \"many%02d.wav\" WAVE\r\n  TRACK %02d AUDIO\r\n    INDEX 01 00:00:00\r\n", t, t);
