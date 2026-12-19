@@ -11580,6 +11580,15 @@ static void test_gog(void)
     CHECK(!pc5_exists(file), "the German action left out");
     CHECK(pc5_gog_before_play(root, "gog-game", dir, "C:\\Games\\A game") == 0, "nothing again the next time");
     CHECK(pc5_gog_installed_product(dir) == 1207658930 && !pc5_gog_installed_product(work), "the record's product");
+
+    /* GOG's install key with the game's folder, for any game with a goggame-<id> file (#994) */
+    int keys = pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game");
+    CHECK(keys == 2 &&
+          file_holds_text(reg, "[Software\\\\Wow6432Node\\\\GOG.com\\\\Games\\\\1207658930]\n\"path\"=\"C:\\\\Games\\\\A game\"\n"
+                               "\"workingDir\"=\"C:\\\\Games\\\\A game\"\n\"gameID\"=\"1207658930\"\n") &&
+          file_holds_text(reg, "[Software\\\\GOG.com\\\\Games\\\\1207658930]\n\"path\"="),
+          "GOG's install key in both views, with the game's folder (a Telltale launcher reads it): %d", keys);
+    CHECK(pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game") == 0, "and not again");
 }
 
 

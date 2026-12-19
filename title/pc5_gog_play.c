@@ -413,6 +413,78 @@ out:
     pc5_json_free(&json);
 }
 
+/* One folder's goggame-<id>.* files: GOG's install key for each id, in both registry views. */
+static int folder_registry(const char *file, const char *dir, const char *windows_dir, int depth)
+{
+    DIR *d = opendir(dir);
+    struct dirent *entry;
+    uint64_t done[8];
+    int done_count = 0, written = 0, failed = 0;
+    if (!d) return 0;
+    while ((entry = readdir(d))) {
+        const char *name = entry->d_name;
+        char path[PC5_PATH], windows[PC5_PATH];
+        struct stat st;
+        if (name[0] == '.' || pc5_join(path, sizeof(path), dir, name) || stat(path, &st)) continue;
+        if (S_ISDIR(st.st_mode)) {
+            if (depth == 0 && !pc5_format(windows, sizeof(windows), "%s\\%s", windows_dir, name)) {
+                int r = folder_registry(file, path, windows, 1);
+                if (r < 0) failed = 1;
+                else written += r;
+            }
+            continue;
+        }
+        if (strncasecmp(name, "goggame-", 8)) continue;
+        char *end;
+        uint64_t id = strtoull(name + 8, &end, 10);
+        if (!id || end == name + 8 || *end != '.') continue;
+        int seen = 0;
+        for (int i = 0; i < done_count; i++) seen |= done[i] == id;
+        if (seen || done_count >= 8) continue;
+        done[done_count++] = id;
+        /* its name, from goggame-<id>.info when there is one */
+        char info[64], info_path[PC5_PATH], game_name[200] = "", ename[420] = "", epath[2 * PC5_PATH];
+        Pc5Buf buf = { 0 };
+        Pc5Json json = { 0 };
+        snprintf(info, sizeof(info), "goggame-%llu.info", (unsigned long long)id);
+        if (!find_ci(dir, info, info_path, sizeof(info_path)) && !read_json(info_path, &buf, &json))
+            if (pc5_json_text(&json, pc5_json_get(&json, 0, "name"), game_name, sizeof(game_name))) game_name[0] = 0;
+        pc5_buf_free(&buf);
+        pc5_json_free(&json);
+        for (const char *p = game_name; *p; p++)
+            if ((unsigned char)*p < 0x20 || (unsigned char)*p > 0x7e) {
+                game_name[0] = 0;
+                break;
+            }
+        int plain = 1;
+        for (const char *p = windows_dir; *p; p++) plain &= (unsigned char)*p >= 0x20 && (unsigned char)*p <= 0x7e;
+        if (!plain || reg_escape(windows_dir, epath, sizeof(epath)) || reg_escape(game_name, ename, sizeof(ename))) continue;
+        for (int view = 0; view < 2; view++) {
+            char block[3 * PC5_PATH + 800];
+            if (pc5_format(block, sizeof(block),
+                           "\n[Software\\\\%sGOG.com\\\\Games\\\\%llu]\n\"path\"=\"%s\"\n\"workingDir\"=\"%s\"\n"
+                           "\"gameID\"=\"%llu\"\n%s%s%s",
+                           view ? "Wow6432Node\\\\" : "", (unsigned long long)id, epath, epath, (unsigned long long)id,
+                           ename[0] ? "\"gameName\"=\"" : "", ename, ename[0] ? "\"\n" : "")) {
+                failed = 1;
+                continue;
+            }
+            int r = append_once(file, block);
+            if (r < 0) failed = 1;
+            if (r > 0) written++;
+        }
+    }
+    closedir(d);
+    return failed ? -1 : written;
+}
+
+int pc5_gog_folder_registry(const char *root, const char *prefix, const char *game_dir, const char *windows_dir)
+{
+    char file[PC5_PATH];
+    if (pc5_format(file, sizeof(file), "%s/prefixes/%s/system.reg", root, prefix) || !pc5_is_file(file)) return 0;
+    return folder_registry(file, game_dir, windows_dir, 0);
+}
+
 int pc5_gog_before_play(const char *root, const char *prefix, const char *game_dir, const char *windows_dir)
 {
     char path[PC5_PATH], products[512], language[24], marker[PC5_PATH];

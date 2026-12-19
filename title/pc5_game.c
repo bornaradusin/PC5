@@ -2520,6 +2520,15 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                     if (gog) say(game, "PC5 GOG install script %s %d", gog > 0 ? "values set" : "partly failed", gog > 0 ? gog : 0);
                 }
             }
+            /* Any game from GOG, however it came: GOG's install key with its folder, which a launcher
+             * may read to find its game (Telltale's episode menus, #994). */
+            if (!pc5_game_folder(root, prefix, gog_dir, sizeof(gog_dir))) {
+                const char *folder = strrchr(gog_dir, '/');
+                if (!pc5_format(gog_windows, sizeof(gog_windows), "C:\\Games\\%s", folder ? folder + 1 : gog_dir)) {
+                    int key = pc5_gog_folder_registry(root, prefix, gog_dir, gog_windows);
+                    if (key) say(game, "PC5 GOG install key %s %d", key > 0 ? "written" : "failed", key > 0 ? key : 0);
+                }
+            }
             if (!pc5_game_folder(root, prefix, gog_dir, sizeof(gog_dir))) {
                 /* A Steam game's install script: its Registry section, as Steam applies it on the
                  * first start (Fallout: New Vegas's launcher looks for its Installed Path). */
