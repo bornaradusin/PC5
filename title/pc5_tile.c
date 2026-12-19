@@ -704,9 +704,9 @@ int pc5_tile_prepare_step(Pc5TilePrep *prep, int budget_ms)
                                          "start."));
                 }
                 pc5_controls_load(prep->root, prep->id, &chosen);
-                int steam_mode = chosen.steam_off ? 0 : chosen.steam_online ? 2 : 1; /* as pc5_ui.c's */
+                int steam_mode = chosen.steam_off ? 0 : (chosen.steam_online ? 2 : 1) | (chosen.steam_replace ? PC5_STEAM_REPLACE : 0); /* as pc5_ui.c's */
                 if (prep->app[0]) pc5_steam_prepare(prep->root, prep->id, game_dir, program, prep->app, steam_mode, why, sizeof(why));
-                pc5_steam_check_keep(prep->root, prep->id, game_dir, program, !chosen.steam_off, 0, NULL, 0);
+                pc5_steam_check_keep(prep->root, prep->id, game_dir, program, steam_mode ? 1 | (steam_mode & PC5_STEAM_REPLACE) : 0, 0, NULL, 0);
             }
             /* Its profile from PC5's notes and its settings, as every start of a PC5 game. */
             if (prep->pc5 && pc5_profile_refresh(prep->root, prep->id, error, sizeof(error))) return fail(prep, error);

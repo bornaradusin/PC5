@@ -13,6 +13,10 @@
 #include "pc5.h"
 
 enum { PC5_STEAM_DLLS = 8 };
+/* Added to pc5_steam_prepare's and pc5_steam_check's on: the setting "PC5's", the emulator in
+ * place of a stand-in the game has of its own too (one that isn't Valve's or PC5's), which is
+ * kept beside it as <name>.pc5-other and put back by Auto or Off. */
+enum { PC5_STEAM_REPLACE = 4 };
 
 /* The game's steam_api DLLs (any case, a few folders deep), relative to game_dir with '/':
  * how many. Looked for once and kept in root/prefixes/<id>/pc5/steam.txt, and again when the
@@ -20,7 +24,7 @@ enum { PC5_STEAM_DLLS = 8 };
 int pc5_steam_find(const char *root, const char *id, const char *game_dir, const char *program,
                    char found[][PC5_PATH], int max);
 /* Before the game starts: on (Auto), each of Valve's becomes the emulator; off, Valve's are
- * put back. How many changed, or -1 with why in error. app: the app's folder (pc5/steam). */
+ * put back; on with PC5_STEAM_REPLACE ("PC5's"), the game's own stand-ins become it too. How many changed, or -1 with why in error. app: the app's folder (pc5/steam). */
 int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, const char *program, const char *app,
                       int on, char *error, size_t size);
 /* 1 when the program is wrapped in SteamStub: it starts in its section named .bind (one with the

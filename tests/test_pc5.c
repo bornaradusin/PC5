@@ -5303,6 +5303,18 @@ static void test_logs(void)
                                "REC seq=2 t=3.0 WINE 0024:err:wgl:internal_context_create Failed\n") == PC5_LOG_NO_PICTURE &&
                   issue.cause == PC5_CAUSE_NONE,
               "and none with one that can: %d", (int)issue.cause);
+        CHECK(CLASSIFY("astl", "REC seq=1 t=1.0 WINE 0024:trace:loaddll:build_module Loaded L\"C:\\\\Games\\\\ASTLIBRA\\\\"
+                               "steam_api64.dll\" at 00000013FE680000: native\n"
+                               "REC seq=2 t=1.2 WINE 0024:err:module:loader_init \"steam_api64.dll\" failed to initialize, aborting\n"
+                               "REC seq=3 t=1.3 WINESERVER wine-ps5: process exit code=0xc0000005\n") == PC5_LOG_NO_PICTURE &&
+                  issue.cause == PC5_CAUSE_STEAM_LIBRARY && !strcmp(issue.cause_what, "steam_api64.dll"),
+              "its Steam library crashed as it loaded (#1003): %d %d %s", (int)issue.problem, (int)issue.cause,
+              issue.cause_what);
+        pc5_log_cause_text(&issue, cause, sizeof(cause));
+        CHECK(!strncmp(cause, "Steam library crashed: steam_api64.dll crashed", 46), "in words: %s", cause);
+        CHECK(CLASSIFY("astl", "REC seq=1 t=1.2 WINE 0024:err:module:loader_init \"d3dx9_43.dll\" failed to initialize, aborting\n") ==
+                      PC5_LOG_NO_PICTURE && issue.cause == PC5_CAUSE_NONE,
+              "another library's isn't: %d", (int)issue.cause);
         CHECK(CLASSIFY("acu", more_text) == PC5_LOG_NO_PICTURE && issue.cause == PC5_CAUSE_STORE_APP &&
                   !strcmp(issue.cause_what, "Ubisoft Connect"),
               "a store's app it needs (#767): %d %d %s", (int)issue.problem, (int)issue.cause, issue.cause_what);
@@ -10692,6 +10704,52 @@ static void test_steam(void)
           "an emulator of its own: nothing changed: %s", error);
     path(file, sizeof(file), "%s.pc5-valve", dll);
     CHECK(!pc5_exists(file), "Valve's left in place");
+    /* "PC5's": the emulator in place of the game's own stand-in too, that one kept beside it
+     * (ASTLIBRA's crashed while loading); Auto puts the folder back as the game had it. */
+    {
+        char own[PC5_PATH], other[PC5_PATH], ours[PC5_PATH], summary[PC5_ERROR * 4];
+        path(own, sizeof(own), "%s/Tools/steam_api.dll", game);
+        path(other, sizeof(other), "%s.pc5-other", own);
+        path(ours, sizeof(ours), "%s/pc5/steam/steam_api.dll", app);
+        Pc5Buf theirs = { 0 };
+        pc5_read_file(own, &theirs, 64u << 20);
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 1 | PC5_STEAM_REPLACE, error,
+                                sizeof(error)) == 2 && same_files(own, ours) && pc5_is_file(other) && pc5_is_file(file),
+              "PC5's: the stand-in kept as .pc5-other, the emulator in both places: %s", error);
+        path(summary, sizeof(summary), "%s/prefixes/steamgame/pc5/steam-replaced", root_steam);
+        CHECK(pc5_is_file(summary), "noted, for Auto to put Valve's back too");
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 1 | PC5_STEAM_REPLACE, error,
+                                sizeof(error)) == 0, "PC5's again: nothing to do: %s", error);
+        CHECK(!pc5_steam_check_keep(root_steam, "steamgame", game, program, 1 | PC5_STEAM_REPLACE, 0, summary,
+                                    sizeof(summary)) && strstr(summary, "the game's own stand-in kept beside it"),
+              "a report says so: %s", summary);
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 1, error, sizeof(error)) == 2 &&
+              !pc5_exists(other) && !pc5_exists(file) && pc5_pe_signed_by(dll, "Valve"),
+              "Auto: the stand-in and Valve's back: %s", error);
+        path(summary, sizeof(summary), "%s/prefixes/steamgame/pc5/steam-replaced", root_steam);
+        CHECK(!pc5_exists(summary), "the note gone with it");
+        Pc5Buf back = { 0 };
+        CHECK(!pc5_read_file(own, &back, 64u << 20) && back.len == theirs.len && !memcmp(back.data, theirs.data, back.len),
+              "the game's own stand-in as it was");
+        pc5_buf_free(&back);
+        pc5_buf_free(&theirs);
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 0 | PC5_STEAM_REPLACE, error,
+                                sizeof(error)) == 0, "PC5's with the emulator Off: nothing");
+        /* The emulator's settings it wrote, gone for what follows. */
+        static const char *const written[] = { "steam_appid.txt", "steam_interfaces.txt", "configs.user.ini",
+                                               "configs.main.ini", "configs.app.ini" };
+        static const char *const dirs[] = { "Tools", "Binaries/Win64" };
+        for (size_t d = 0; d < 2; d++) {
+            for (size_t i = 0; i < sizeof(written) / sizeof(written[0]); i++) {
+                path(ours, sizeof(ours), "%s/%s/steam_settings/%s", game, dirs[d], written[i]);
+                unlink(ours);
+            }
+            path(ours, sizeof(ours), "%s/%s/steam_settings", game, dirs[d]);
+            rmdir(ours);
+        }
+        path(ours, sizeof(ours), "%s/prefixes/steamgame/pc5/steam.txt", root_steam);
+        unlink(ours);
+    }
     path(file, sizeof(file), "%s/Tools/steam_api.dll", game);
     unlink(file);
     /* ... and so is one whose emulator's settings are beside Valve's library (Online-Fix, CODEX) */

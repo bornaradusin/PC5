@@ -331,8 +331,9 @@ static void controls_parse(char *data, Pc5Controls *controls)
             if (!strcmp(value, "hides")) controls->pointer_hide = 1;
             else if (!strcmp(value, "shown")) controls->pointer_hide = 0;
         } else if (!strcmp(name, "steam_emulator")) {
-            if (!strcmp(value, "off")) controls->steam_off = 1;
-            else if (!strcmp(value, "auto")) controls->steam_off = 0;
+            if (!strcmp(value, "off")) controls->steam_off = 1, controls->steam_replace = 0;
+            else if (!strcmp(value, "auto")) controls->steam_off = 0, controls->steam_replace = 0;
+            else if (!strcmp(value, "pc5")) controls->steam_off = 0, controls->steam_replace = 1;
         } else if (!strcmp(name, "steam_online")) {
             if (!strcmp(value, "on")) controls->steam_online = 1;
             else if (!strcmp(value, "off")) controls->steam_online = 0;
@@ -396,7 +397,7 @@ int pc5_controls_save(const char *root, const char *id, const Pc5Controls *contr
                                    "# Triangle on the game, then Stutter fix\ncpu_sharing = %s\n"
                                    "# Triangle on the game, then Graphics, then CPU cores: all, 4, 6 or 8\ncpu_cores = %s\n"
                                    "# Triangle on the game, then Graphics mode: auto, wine_vulkan (Alternative), wine (Compatibility), wine_2d (2D only) or windows_only (Windows only)\ngraphics_api = %s\n"
-                                   "# Triangle on the game, then Manage, then Steam emulator: auto or off\n"
+                                   "# Triangle on the game, then Manage, then Steam emulator: auto, pc5 (in place of the game's own stand-in too) or off\n"
                                    "steam_emulator = %s\n"
                                    "# Triangle on the game, then Manage, then Steam Online: off, or on for real Steam multiplayer tickets\n"
                                    "steam_online = %s\n"
@@ -421,7 +422,8 @@ int pc5_controls_save(const char *root, const char *id, const Pc5Controls *contr
                             controls->resolution == 2 ? "2160p" : controls->resolution == 1 ? "1440p" : "1080p",
                             controls->stretch ? "stretch" : "keep", controls->cpu_sharing ? "on" : "off",
                             controls->cpu_cores == 4 ? "4" : controls->cpu_cores == 6 ? "6" : controls->cpu_cores == 8 ? "8" : "all",
-                            graphics_keys[controls->graphics % PC5_GRAPHICS_COUNT], controls->steam_off ? "off" : "auto",
+                            graphics_keys[controls->graphics % PC5_GRAPHICS_COUNT],
+                            controls->steam_off ? "off" : controls->steam_replace ? "pc5" : "auto",
                             controls->steam_online ? "on" : "off",
                             controls->direct_syscalls ? "on" : "off",
                             controls->read_files ? "on" : "off",
@@ -532,6 +534,7 @@ int pc5_controls_from_report(const char *text, int api, Pc5Controls *controls)
             else if (report_is(v, vn, "off")) { controls->cpu_sharing = 0; read++; }
         } else if (report_part(p, length, "Steam emulator", &v, &vn)) {
             if (report_is(v, vn, "off")) steam = 1;
+            else if (report_is(v, vn, "PC5's")) steam = 2;
         } else if (report_part(p, length, "Launch options", &v, &vn)) {
             break;   /* the rest of the line (pc5_report_launch_options) */
         } else if (report_part(p, length, "Sound", &v, &vn)) {
@@ -543,7 +546,8 @@ int pc5_controls_from_report(const char *text, int api, Pc5Controls *controls)
         p = *end == ';' ? end + 1 : end;
     }
     if (read) {
-        controls->steam_off = steam;
+        controls->steam_off = steam == 1;
+        controls->steam_replace = steam == 2;
         controls->surround = sound;
         read += 2;
     }

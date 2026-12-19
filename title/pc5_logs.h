@@ -38,6 +38,7 @@ typedef enum Pc5LogCause {
     PC5_CAUSE_STORE_APP,      /* it needs its store's app running (Ubisoft Connect's uplay_r1_loader64.dll) */
     PC5_CAUSE_OUT_OF_MEMORY,  /* the console ran out of memory ("Internal Memory is running out", then bad_alloc) */
     PC5_CAUSE_NO_SUD,         /* Direct system calls on, but the kstuff running can't handle them (#903) */
+    PC5_CAUSE_STEAM_LIBRARY,  /* its Steam library crashed as it loaded (a stand-in of the copy's own, #1003) */
 } Pc5LogCause;
 
 typedef struct Pc5LogIssue {
