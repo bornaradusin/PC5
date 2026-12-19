@@ -132,6 +132,19 @@ def game_key(name: str) -> str:
     return "".join(NUMERALS.get(w, w) for w in words) or name.casefold()
 
 
+def name_and_version(name: str, edition: str = "") -> tuple:
+    """A game's name without a version number after it ("ScummVM 2026.4.0", "Mina the Hollower
+    v1.06"), and its "Store and version" with that version added: the list shows the name alone,
+    the version in its own column."""
+    found = re.search(r"\s+(v?\d+(?:\.\d+)+[a-z]?)\s*$", name, re.I)
+    if not found or not name[:found.start()].strip():
+        return name, edition
+    version = found.group(1)
+    if version.casefold() in edition.casefold():
+        return name[:found.start()].strip(), edition
+    return name[:found.start()].strip(), ", ".join(part for part in (edition.strip(), version) if part)
+
+
 def graphql(query: str, fatal: bool = True, **variables):
     """The answer's data. An error stops the run, or, with fatal False, is a warning and None."""
     request = urllib.request.Request(
@@ -238,10 +251,11 @@ def main() -> int:
                 continue
             shown, issue = result, None
             told = any(LISTED in (c["body"] or "") for c in discussion["comments"]["nodes"])
+            game, edition = name_and_version(game, fields.get("Store and version", ""))
             reports.append({
                 "id": discussion["id"], "told": told, "locked": discussion["locked"],
                 "game": game, "result": result, "shown": shown, "issue": issue, "pc5": pc5_version(fields.get("PC5 version", "")),
-                "edition": fields.get("Store and version", ""), "controller": fields.get("Controller mode", ""),
+                "edition": edition, "controller": fields.get("Controller mode", ""),
                 "settings": fields.get("Settings that helped", ""), "notes": fields.get("Notes", ""),
                 "url": discussion["url"], "number": discussion["number"],
                 "author": (discussion["author"] or {}).get("login", "someone"),
@@ -462,9 +476,10 @@ def issue_reports(owner: str, name: str, named: dict) -> list:
                 for kind, text in OWNER_LINE.findall(comment["body"] or ""):
                     extra[kind.casefold()] = text
             for game in issue_games(issue, fields, named, by_number):
+                game, edition = name_and_version(game)
                 row = {
                     "told": True, "locked": True, "game": game, "shown": shown,
-                    "pc5": pc5.group(1).rstrip(".") if pc5 else "", "edition": "", "controller": "",
+                    "pc5": pc5.group(1).rstrip(".") if pc5 else "", "edition": edition, "controller": "",
                     "settings": extra.get("settings", ""),
                     "notes": ("No reply: another copy or version may run. " + saw).strip() if shown == NEEDS_TESTING
                              else "This copy needs its store's app running (Steam, the Xbox app or another), which PC5 "
