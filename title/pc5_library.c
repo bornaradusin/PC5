@@ -4,6 +4,7 @@
 #include "pc5_i18n.h"
 #include "pc5_cover.h"
 #include "pc5_image.h"
+#include "pc5_play.h"
 
 #include "pw_wine_library.h"
 
@@ -906,6 +907,16 @@ static void game_winedebug(const char *root, const char *id, char *out, size_t s
     Pc5Buf text = { 0 };
 
     out[0] = 0;
+    /* A detailed log asked for its issue (pc5_detailed_set): its channels, checked, for this start. */
+    {
+        char debug[256];
+        int issue;
+        if (!pc5_detailed_peek(root, id, debug, sizeof(debug), &issue) && debug[0] && strlen(debug) < 128 &&
+            strlen(debug) < size) {
+            memcpy(out, debug, strlen(debug) + 1);
+            return;
+        }
+    }
     if (pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/winedebug.txt", root, id) ||
         pc5_read_file(path, &text, 4096) || pc5_buf_terminate(&text)) {
         pc5_buf_free(&text);

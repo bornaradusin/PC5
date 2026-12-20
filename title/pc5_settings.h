@@ -71,6 +71,10 @@ typedef struct Pc5Settings {
     /* The Compatibility tab at the top (Settings › Game maintenance): 1, the default, shown; 0 hidden (the
      * list stays in Settings › Game maintenance). "compatibility_tab = on|off". */
     int compatibility_tab;
+    /* How many times PC5 opened saying that reporting a problem needs a linked GitHub account
+     * (2.6.3-test13 on): said on the first PC5_GITHUB_NOTICES starts, none once an account is linked.
+     * "github_notices = N". */
+    int github_notices;
     int ftp_server;           /* the INSTALL folder's FTP server, while PC5 is open (pc5_ftp.h) */
     int web_page;             /* PC5's page for a browser, while PC5 is open (pc5_web.h) */
     /* The username and password the FTP server and the page ask for: "" any (no password). */
@@ -98,6 +102,8 @@ typedef struct Pc5Settings {
     /* Installs' copies checked (Pc5CopyCheck): "check_copies = off|big|always", off by default. */
     Pc5CopyCheck copy_check;
 } Pc5Settings;
+
+enum { PC5_GITHUB_NOTICES = 3 };
 
 void pc5_settings_default(Pc5Settings *settings);
 /* Always fills settings (defaults where the file says nothing). 0 when the

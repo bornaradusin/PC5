@@ -4,8 +4,11 @@
 #include "pc5_identity.h"
 #include "pc5_library.h"
 #include "pc5_pe.h"
+#include "pc5_i18n.h"
 
 #include <dirent.h>
+#include <pthread.h>
+#include <stdatomic.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -76,6 +79,8 @@ int pc5_play_read(const char *text, size_t length, const Pc5LogIssue *issue, Pc5
             result->exit_code = (uint32_t)strtoul(found, NULL, 16);
         } else if (after(line, end, "PW_WINE64 profile ")) {
             word_after(line, end, " mode=", result->mode, sizeof(result->mode));
+        } else if (after(line, end, "PC5 detailed log ")) {
+            result->detailed = 1;
         }
         line = end + 1;
     }
@@ -316,6 +321,7 @@ int pc5_play_report(Pc5Buf *out, const Pc5PlayResult *result, const Pc5LogIssue 
         pc5_buf_puts(out, ",\"detail\":") || json_text(out, issue->detail) ||
         pc5_buf_puts(out, "},\"mode\":") || json_text(out, result->mode) ||
         pc5_buf_puts(out, ",\"settings\":") || json_pairs(out, result->settings) ||
+        (result->detailed ? pc5_buf_puts(out, ",\"detailed\":true") : 0) ||
         pc5_buf_puts(out, ",\"log\":") || json_string(out, log ? log : "", log ? log_length : 0) ||
         pc5_buf_puts(out, "}"))
         return -1;
@@ -493,38 +499,73 @@ static void game_folder(const char *exe, char *out, size_t size)
     }
 }
 
+static int full_log_note(const char *root, const char *text, size_t length, const Pc5LogIssue *issue,
+                         const Pc5PlayGame *game, const Pc5PlayResult *result, const char *folder);
+
+int pc5_play_game_info(const char *root, const Pc5LogIssue *issue, int (*random)(void *data, size_t size), Pc5PlayGame *game)
+{
+    Pc5Info info;
+    Pc5Identity identity;
+    char exe[PC5_PATH];
+    const char *prefix_name;
+    int rc = 0;
+    memset(game, 0, sizeof(*game));
+    if (pc5_play_console_id(root, random, game->console)) game->console[0] = 0, rc = -1;
+    if (!pc5_info_read(root, issue->profile, &info)) {
+        pc5_copy(game->title, sizeof(game->title), info.title);
+        game->folder_bytes = info.bytes;
+        game->folder_files = info.files;
+    }
+    prefix_name = strrchr(issue->prefix, '/');
+    if (prefix_name && !pc5_identity_read(root, prefix_name + 1, &identity)) {
+        game->steam_appid = identity.steam_appid;
+        game->gog_id = identity.gog_id;
+    }
+    if (!pc5_play_exe_path(issue->prefix, issue->exe, exe, sizeof(exe))) {
+        Pc5PeInfo pe;
+        (void)pc5_play_exe_build(exe, &game->exe_size, game->exe_head);
+        if (!pc5_pe_read(exe, &pe)) pc5_copy(game->product, sizeof(game->product), pe.product);
+    }
+    return rc;
+}
+
+const char *pc5_play_program_name(const char *exe)
+{
+    return program_name(exe ? exe : "");
+}
+
+
+int pc5_play_public_log(const char *root, const char *text, size_t length, const Pc5LogIssue *issue, const char *console,
+                        size_t keep, Pc5Buf *out)
+{
+    size_t take = length > keep ? keep : length;
+    char *log, folder[PC5_PATH];
+    int rc;
+    memset(out, 0, sizeof(*out));
+    if (!(log = malloc(take + 1))) return -1;
+    memcpy(log, text + (length - take), take);
+    log[take] = 0;
+    pc5_logs_scrub_ids((unsigned char *)log, take);
+    game_folder(issue->exe, folder, sizeof(folder));
+    take = pc5_play_strip_paths(log, take, folder, issue->prefix, root);
+    rc = pc5_scrub_public(log, take, console, out);
+    free(log);
+    return rc;
+}
+
 int pc5_play_note(const char *root, const char *text, size_t length, const Pc5LogIssue *issue,
                   int (*random)(void *data, size_t size))
 {
     Pc5PlayResult result;
     Pc5PlayGame game;
-    Pc5Info info;
-    Pc5Identity identity;
     Pc5Buf report = { 0 };
-    char dir[PC5_PATH], path[PC5_PATH], exe[PC5_PATH], folder[PC5_PATH], **names;
-    const char *prefix_name;
+    char dir[PC5_PATH], path[PC5_PATH], folder[PC5_PATH], **names;
     size_t log_length = length > PC5_PLAY_LOG_BYTES ? PC5_PLAY_LOG_BYTES : length;
     char *log;
     int count, rc;
 
     if (pc5_play_read(text, length, issue, &result) || !result.tracked) return 1;
-    memset(&game, 0, sizeof(game));
-    if (pc5_play_console_id(root, random, game.console)) return -1;
-    if (!pc5_info_read(root, issue->profile, &info)) {
-        pc5_copy(game.title, sizeof(game.title), info.title);
-        game.folder_bytes = info.bytes;
-        game.folder_files = info.files;
-    }
-    prefix_name = strrchr(issue->prefix, '/');
-    if (prefix_name && !pc5_identity_read(root, prefix_name + 1, &identity)) {
-        game.steam_appid = identity.steam_appid;
-        game.gog_id = identity.gog_id;
-    }
-    if (!pc5_play_exe_path(issue->prefix, issue->exe, exe, sizeof(exe))) {
-        Pc5PeInfo pe;
-        (void)pc5_play_exe_build(exe, &game.exe_size, game.exe_head);
-        if (!pc5_pe_read(exe, &pe)) pc5_copy(game.product, sizeof(game.product), pe.product);
-    }
+    if (pc5_play_game_info(root, issue, random, &game)) return -1;
     if (!(log = malloc(log_length + 1))) return -1;
     memcpy(log, text + (length - log_length), log_length);
     pc5_logs_scrub_ids((unsigned char *)log, log_length);
@@ -539,6 +580,8 @@ int pc5_play_note(const char *root, const char *text, size_t length, const Pc5Lo
         return -1;
     }
     pc5_buf_free(&report);
+    /* A session run once more for its issue's full log: the log whole, to /v1/full-log. */
+    if (result.detailed) (void)full_log_note(root, text, length, issue, &game, &result, folder);
     /* At most PC5_PLAY_QUEUE wait: the oldest go. */
     count = waiting(root, &names);
     for (int i = 0; i + PC5_PLAY_QUEUE < count; i++)
@@ -641,4 +684,971 @@ int pc5_play_send(const char *root, const char *url, Pc5PlayPost post, void *con
     }
     free_names(names, count);
     return sent;
+}
+
+/* ---- reporting on GitHub as the player ---------------------------------------------------- */
+
+int pc5_play_json_string(Pc5Buf *out, const char *text, size_t length)
+{
+    return json_string(out, text ? text : "", text ? length : 0);
+}
+
+static int pc5_file(const char *root, const char *name, char *out, size_t size)
+{
+    return pc5_format(out, size, "%s/pc5/%s", root, name);
+}
+
+static int write_pc5_file(const char *root, const char *name, const void *data, size_t size)
+{
+    char path[PC5_PATH];
+    if (pc5_format(path, sizeof(path), "%s/pc5", root) || pc5_mkdirs(path) || pc5_file(root, name, path, sizeof(path)))
+        return -1;
+    return pc5_write_file(path, data, size);
+}
+
+/* The file's text, terminated: 0, or -1 when there is none. */
+static int read_pc5_file(const char *root, const char *name, Pc5Buf *text, size_t max)
+{
+    char path[PC5_PATH];
+    memset(text, 0, sizeof(*text));
+    if (pc5_file(root, name, path, sizeof(path)) || pc5_read_file(path, text, max) || pc5_buf_terminate(text)) {
+        pc5_buf_free(text);
+        return -1;
+    }
+    return 0;
+}
+
+int pc5_github_token_load(const char *root, Pc5GithubToken *token)
+{
+    Pc5Buf text;
+    char *line, *save = NULL;
+    int n = 0;
+    memset(token, 0, sizeof(*token));
+    if (read_pc5_file(root, "github-token.txt", &text, 4096)) return -1;
+    for (line = strtok_r((char *)text.data, "\n", &save); line; line = strtok_r(NULL, "\n", &save), n++) {
+        size_t len = strlen(line);
+        if (len && line[len - 1] == '\r') line[--len] = 0;
+        if (!strcmp(line, "-")) line[0] = 0;
+        if (n == 0) pc5_copy(token->access, sizeof(token->access), line);
+        else if (n == 1) pc5_copy(token->refresh, sizeof(token->refresh), line);
+        else if (n == 2) token->expires = strtoll(line, NULL, 10);
+        else if (n == 3) token->refresh_expires = strtoll(line, NULL, 10);
+    }
+    pc5_buf_free(&text);
+    for (const char *p = token->access; *p; p++)
+        if (*p <= ' ' || *p > '~') {   /* it goes in a header: printable only */
+            token->access[0] = 0;
+            break;
+        }
+    for (const char *p = token->refresh; *p; p++)
+        if (*p <= ' ' || *p > '~') {
+            token->refresh[0] = 0;
+            break;
+        }
+    return token->access[0] ? 0 : -1;
+}
+
+int pc5_github_token_save(const char *root, const Pc5GithubToken *token)
+{
+    char text[700], path[PC5_PATH];
+    int rc;
+    if (pc5_format(text, sizeof(text), "%s\n%s\n%lld\n%lld\n", token->access[0] ? token->access : "-",
+                   token->refresh[0] ? token->refresh : "-", (long long)token->expires, (long long)token->refresh_expires))
+        return -1;
+    rc = write_pc5_file(root, "github-token.txt", text, strlen(text));
+    if (!rc && !pc5_file(root, "github-token.txt", path, sizeof(path))) (void)chmod(path, 0600);
+    return rc;
+}
+
+void pc5_github_forget(const char *root)
+{
+    char path[PC5_PATH];
+    if (!pc5_file(root, "github-token.txt", path, sizeof(path))) unlink(path);
+    (void)pc5_play_account_set(root, "");
+}
+
+int pc5_github_linked(const char *root)
+{
+    char login[64];
+    Pc5GithubToken token;
+    pc5_play_account(root, login, sizeof(login));
+    return login[0] && !pc5_github_token_load(root, &token);
+}
+
+static int hex_digit(int c)
+{
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+}
+
+int pc5_form_value(const char *form, size_t length, const char *key, char *out, size_t size)
+{
+    size_t k = strlen(key), at = 0;
+    if (size) out[0] = 0;
+    while (at < length) {
+        size_t end = at;
+        while (end < length && form[end] != '&') end++;
+        if (end - at > k && !memcmp(form + at, key, k) && form[at + k] == '=') {
+            size_t n = 0;
+            for (size_t i = at + k + 1; i < end && n + 1 < size; i++) {
+                int c = (unsigned char)form[i];
+                if (c == '+') {
+                    c = ' ';
+                } else if (c == '%' && i + 2 < end && hex_digit(form[i + 1]) >= 0 && hex_digit(form[i + 2]) >= 0) {
+                    c = hex_digit(form[i + 1]) * 16 + hex_digit(form[i + 2]);
+                    i += 2;
+                }
+                out[n++] = (char)c;
+            }
+            if (size) out[n] = 0;
+            return 0;
+        }
+        at = end + 1;
+    }
+    return -1;
+}
+
+/* ---- a log made public (the Action's scrub()) ---- */
+
+static int is_digit(int c) { return c >= '0' && c <= '9'; }
+static int is_hex(int c) { return hex_digit(c) >= 0; }
+static int is_alpha(int c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+static int is_space(int c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f' || c == '\v'; }
+
+/* An IPv4 address Python's ipaddress calls private, loopback, unspecified or link-local: kept. */
+static int ipv4_local(const unsigned o[4])
+{
+    static const struct { uint32_t net; int bits; } local[] = {
+        { 0x00000000u, 8 }, { 0x0a000000u, 8 }, { 0x7f000000u, 8 }, { 0xa9fe0000u, 16 }, { 0xac100000u, 12 },
+        { 0xc0000000u, 29 }, { 0xc00000aau, 31 }, { 0xc0000200u, 24 }, { 0xc0a80000u, 16 }, { 0xc6120000u, 15 },
+        { 0xc6336400u, 24 }, { 0xcb007100u, 24 }, { 0xf0000000u, 4 }, { 0xffffffffu, 32 },
+    };
+    uint32_t a = (uint32_t)o[0] << 24 | (uint32_t)o[1] << 16 | (uint32_t)o[2] << 8 | (uint32_t)o[3];
+    for (size_t i = 0; i < sizeof(local) / sizeof(local[0]); i++) {
+        uint32_t mask = 0xffffffffu << (32 - local[i].bits);
+        if ((a & mask) == local[i].net) return 1;
+    }
+    return 0;
+}
+
+/* Each rule: what it takes at at (its length, its replacement written into out), or 0. */
+static size_t scrub_ipv4(const char *t, size_t n, size_t at, Pc5Buf *out)
+{
+    unsigned o[4];
+    size_t i = at;
+    if (at && (is_digit(t[at - 1]) || t[at - 1] == '.')) return 0;
+    for (int k = 0; k < 4; k++) {
+        size_t d = 0;
+        o[k] = 0;
+        while (i < n && is_digit(t[i]) && d < 3) o[k] = o[k] * 10 + (unsigned)(t[i++] - '0'), d++;
+        if (!d) return 0;
+        if (k < 3) {
+            if (i >= n || t[i] != '.') return 0;
+            i++;
+        }
+    }
+    if (i < n && (is_digit(t[i]) || t[i] == '.')) return 0;
+    for (int k = 0; k < 4; k++)
+        if (o[k] > 255) return 0;   /* not an address: as it is */
+    if (ipv4_local(o) || pc5_buf_puts(out, "<address>")) return 0;
+    return i - at;
+}
+
+static size_t scrub_mac(const char *t, size_t n, size_t at, Pc5Buf *out)
+{
+    size_t i = at;
+    if (at && (is_hex(t[at - 1]) || t[at - 1] == ':' || t[at - 1] == '-')) return 0;
+    for (int k = 0; k < 6; k++) {
+        if (i + 2 > n || !is_hex(t[i]) || !is_hex(t[i + 1])) return 0;
+        i += 2;
+        if (k < 5) {
+            if (i >= n || (t[i] != ':' && t[i] != '-')) return 0;
+            i++;
+        }
+    }
+    if (i < n && (is_hex(t[i]) || t[i] == ':' || t[i] == '-')) return 0;
+    if (pc5_buf_puts(out, "<mac>")) return 0;
+    return i - at;
+}
+
+/* The 16 bytes of an IPv6 address in text (inet_pton's rules): 0, or -1. */
+static int ipv6_parse(const char *text, uint8_t a[16])
+{
+    int groups[8], count = 0, gap = -1;
+    const char *p = text;
+    if (p[0] == ':' && p[1] != ':') return -1;
+    while (*p) {
+        if (p[0] == ':' && p[1] == ':') {
+            if (gap >= 0) return -1;
+            gap = count;
+            p += 2;
+            continue;
+        }
+        if (*p == ':') {
+            p++;
+            if (!*p) return -1;
+            continue;
+        }
+        int v = 0, d = 0;
+        while (is_hex(*p) && d < 5) v = v * 16 + hex_digit(*p++), d++;
+        if (!d || d > 4 || count == 8) return -1;
+        groups[count++] = v;
+        if (*p && *p != ':') return -1;
+    }
+    if ((gap < 0 && count != 8) || (gap >= 0 && count > 7)) return -1;
+    memset(a, 0, 16);
+    for (int g = 0; g < count; g++) {
+        int slot = gap >= 0 && g >= gap ? 8 - (count - g) : g;
+        a[2 * slot] = (uint8_t)(groups[g] >> 8);
+        a[2 * slot + 1] = (uint8_t)groups[g];
+    }
+    return 0;
+}
+
+static size_t scrub_ipv6(const char *t, size_t n, size_t at, Pc5Buf *out)
+{
+    static const uint8_t zero[16];
+    size_t i = at, colons = 0, len;
+    char text[64];
+    uint8_t a[16];
+    if (at && (is_hex(t[at - 1]) || t[at - 1] == ':' || t[at - 1] == '.')) return 0;
+    while (i < n && (is_hex(t[i]) || t[i] == ':') && i - at < 45) colons += t[i++] == ':';
+    if (colons < 2 || colons > 7) return 0;
+    len = i - at;
+    if (i < n && t[i] == '%') {   /* a zone: %eth0 */
+        i++;
+        while (i < n && (is_alpha(t[i]) || is_digit(t[i]) || t[i] == '_')) i++;
+    }
+    if (i < n && (is_hex(t[i]) || t[i] == ':')) return 0;
+    memcpy(text, t + at, len);
+    text[len] = 0;
+    if (ipv6_parse(text, a)) return 0;
+    {
+        int all_zero = !memcmp(a, zero, 16), loop = !memcmp(a, zero, 15) && a[15] == 1;
+        int link = a[0] == 0xfe && (a[1] & 0xc0) == 0x80;
+        int ula = (a[0] & 0xfe) == 0xfc;
+        int mapped = !memcmp(a, zero, 10) && a[10] == 0xff && a[11] == 0xff;
+        int doc = a[0] == 0x20 && a[1] == 0x01 && a[2] == 0x0d && a[3] == 0xb8;
+        int ietf = a[0] == 0x20 && a[1] == 0x01 && a[2] < 0x02;   /* 2001::/23 */
+        int discard = a[0] == 0x01 && !memcmp(a + 1, zero, 7);    /* 100::/64 */
+        if (all_zero || loop || link || ula || mapped || doc || ietf || discard) return 0;
+    }
+    if (pc5_buf_puts(out, "<address>")) return 0;
+    return i - at;
+}
+
+static size_t scrub_steam_id(const char *t, size_t n, size_t at, Pc5Buf *out)
+{
+    if (at + 17 > n || memcmp(t + at, "7656119", 7)) return 0;
+    for (size_t i = at + 7; i < at + 17; i++)
+        if (!is_digit(t[i])) return 0;
+    return pc5_buf_puts(out, "<steam id>") ? 0 : 17;
+}
+
+static int mail_local(int c) { return is_alpha(c) || is_digit(c) || c == '.' || c == '_' || c == '%' || c == '+' || c == '-'; }
+static int mail_domain(int c) { return is_alpha(c) || is_digit(c) || c == '.' || c == '-'; }
+
+/* An e-mail address whose local part starts at at. */
+static size_t scrub_email(const char *t, size_t n, size_t at, Pc5Buf *out)
+{
+    size_t i = at, d, end = 0;
+    if (at && mail_local(t[at - 1])) return 0;
+    while (i < n && mail_local(t[i])) i++;
+    if (i == at || i >= n || t[i] != '@') return 0;
+    d = ++i;
+    while (i < n && mail_domain(t[i])) i++;
+    /* the domain's last dot with 2 letters or more after it, and something before it */
+    for (size_t dot = i; dot-- > d + 1;) {
+        size_t e = dot + 1;
+        if (t[dot] != '.') continue;
+        while (e < i && is_alpha(t[e])) e++;
+        if (e - dot - 1 >= 2) {
+            end = e;
+            break;
+        }
+    }
+    if (!end || pc5_buf_puts(out, "<e-mail>")) return 0;
+    return end - at;
+}
+
+/* AccountName=, "PersonaName": ... and the like: the name after it. */
+static size_t scrub_account(const char *t, size_t n, size_t at, Pc5Buf *out)
+{
+    static const char *const keys[][2] = { { "account", "name" }, { "persona", "name" }, { "user", "name" },
+                                           { "nick", "name" }, { "steam", "user" }, { "login", "name" } };
+    for (size_t k = 0; k < sizeof(keys) / sizeof(keys[0]); k++) {
+        size_t a = strlen(keys[k][0]), b = strlen(keys[k][1]), i = at, v;
+        if (i + a > n || !same_ci(t + i, keys[k][0], a)) continue;
+        i += a;
+        if (i < n && t[i] == '_') i++;
+        if (i + b > n || !same_ci(t + i, keys[k][1], b)) continue;
+        i += b;
+        if (i < n && t[i] == '"') i++;
+        while (i < n && is_space(t[i])) i++;
+        if (i >= n || (t[i] != '=' && t[i] != ':')) continue;
+        i++;
+        while (i < n && is_space(t[i])) i++;
+        if (i < n && t[i] == '"') i++;
+        v = i;
+        while (i < n && t[i] != '"' && !is_space(t[i])) i++;
+        if (i == v) continue;
+        if (pc5_buf_put(out, t + at, v - at) || pc5_buf_puts(out, "<name>")) return 0;
+        return i - at;
+    }
+    return 0;
+}
+
+/* \Users\<name> but steamuser's, Public, Default and All Users. */
+static size_t scrub_win_user(const char *t, size_t n, size_t at, Pc5Buf *out)
+{
+    static const char *const kept[] = { "steamuser\\", "public\\", "default\\", "all users\\" };
+    size_t i = at + 7, v;
+    if (at + 7 > n || !same_ci(t + at, "\\users\\", 7)) return 0;
+    for (size_t k = 0; k < sizeof(kept) / sizeof(kept[0]); k++) {
+        size_t m = strlen(kept[k]);
+        if (i + m <= n && same_ci(t + i, kept[k], m)) return 0;
+    }
+    v = i;
+    while (i < n && t[i] != '\\' && t[i] != '"' && t[i] != '\'' && !is_space(t[i])) i++;
+    if (i == v) return 0;
+    if (pc5_buf_put(out, t + at, 7) || pc5_buf_puts(out, "<user>")) return 0;
+    return i - at;
+}
+
+typedef size_t (*ScrubRule)(const char *t, size_t n, size_t at, Pc5Buf *out);
+
+/* One rule over the whole text, as Python's re.sub does it: left to right, never overlapping. */
+static int scrub_pass(const Pc5Buf *in, Pc5Buf *out, ScrubRule rule)
+{
+    const char *t = (const char *)in->data;
+    size_t n = in->len, at = 0, plain = 0;
+    memset(out, 0, sizeof(*out));
+    while (at < n) {
+        size_t mark, used;
+        if (pc5_buf_put(out, t + plain, at - plain)) return -1;
+        plain = at;
+        mark = out->len;
+        used = rule(t, n, at, out);
+        if (used) {
+            at += used;
+            plain = at;
+        } else {
+            out->len = mark;   /* nothing here */
+            at++;
+        }
+    }
+    return pc5_buf_put(out, t + plain, n - plain);
+}
+
+int pc5_scrub_public(const char *text, size_t length, const char *console, Pc5Buf *out)
+{
+    static const ScrubRule rules[] = { scrub_ipv4, scrub_mac, scrub_ipv6, scrub_steam_id, scrub_email, scrub_account,
+                                       scrub_win_user };
+    Pc5Buf now = { 0 }, next = { 0 };
+    memset(out, 0, sizeof(*out));
+    if (pc5_buf_put(&now, text ? text : "", text ? length : 0)) return -1;
+    for (size_t r = 0; r < sizeof(rules) / sizeof(rules[0]); r++) {
+        if (scrub_pass(&now, &next, rules[r])) {
+            pc5_buf_free(&now);
+            pc5_buf_free(&next);
+            return -1;
+        }
+        pc5_buf_free(&now);
+        now = next;
+        memset(&next, 0, sizeof(next));
+    }
+    if (console && console[0]) {
+        size_t c = strlen(console), at = 0;
+        Pc5Buf done = { 0 };
+        int rc = 0;
+        while (at < now.len && !rc) {
+            if (at + c <= now.len && !memcmp(now.data + at, console, c)) {
+                rc = pc5_buf_puts(&done, "<console>");
+                at += c;
+            } else {
+                rc = pc5_buf_put(&done, now.data + at, 1);
+                at++;
+            }
+        }
+        pc5_buf_free(&now);
+        now = done;
+        if (rc) {
+            pc5_buf_free(&now);
+            return -1;
+        }
+    }
+    if (pc5_buf_terminate(&now)) {
+        pc5_buf_free(&now);
+        return -1;
+    }
+    *out = now;
+    return 0;
+}
+
+/* ---- the logging a wanted log runs with ---- */
+
+int pc5_debug_valid(const char *debug)
+{
+    static const char *const channels[] = { "seh", "tid", "pid", "timestamp", "loaddll", "module", "process", "threadname",
+        "d3d", "d3d9", "d3d11", "d3d12", "dxgi", "vulkan", "opengl", "wgl", "xinput", "dinput", "hid", "winmm", "dsound",
+        "mmdevapi", "xaudio2", "xact3", "virtual", "steam" };
+    static const char *const classes[] = { "err", "warn", "fixme", "trace" };
+    const char *p = debug;
+    if (!debug || strlen(debug) > 200) return 0;
+    if (!debug[0]) return 1;
+    for (;;) {
+        const char *end = strchr(p, ',');
+        size_t n = end ? (size_t)(end - p) : strlen(p), i = 0, cls = 0;
+        char item[64], sign;
+        if (!n || n >= sizeof(item)) return 0;
+        memcpy(item, p, n);
+        item[n] = 0;
+        for (size_t c = 0; c < 4; c++)
+            if (!strncmp(item, classes[c], strlen(classes[c]))) {
+                cls = c + 1;
+                i = strlen(classes[c]);
+                break;
+            }
+        if (item[i] != '+' && item[i] != '-') return 0;
+        sign = item[i++];
+        if (!item[i]) return 0;
+        for (const char *q = item + i; *q; q++)
+            if (!((*q >= 'a' && *q <= 'z') || is_digit(*q) || *q == '_')) return 0;
+        if (!strcmp(item + i, "all")) {
+            if (!(((cls == 1 || cls == 2) && sign == '+') || (cls == 3 && sign == '-'))) return 0;
+        } else {
+            int known = 0;
+            for (size_t c = 0; c < sizeof(channels) / sizeof(channels[0]); c++) known |= !strcmp(item + i, channels[c]);
+            if (!known) return 0;
+        }
+        if (!end) return 1;
+        p = end + 1;
+    }
+}
+
+/* ---- the server's key for a game ---- */
+
+static void slug(const char *text, char *out, size_t size)
+{
+    char lower[204];
+    size_t n = 0, len = strnlen(text, 200);
+    int dash = 0;
+    for (size_t i = 0; i < len; i++) lower[i] = (char)pc5_lower((unsigned char)text[i]);
+    lower[len] = 0;
+    if (len >= 4 && !strcmp(lower + len - 4, ".exe")) lower[len -= 4] = 0;
+    for (size_t i = 0; i < len && n + 1 < size; i++) {
+        char c = lower[i];
+        if ((c >= 'a' && c <= 'z') || is_digit(c)) {
+            if (dash && n && n + 2 < size) out[n++] = '-';
+            out[n++] = c;
+            dash = 0;
+        } else {
+            dash = 1;
+        }
+    }
+    if (size) out[n] = 0;
+}
+
+void pc5_game_key(uint32_t steam_appid, uint64_t gog_id, const char *exe, const char *product, const char *id,
+                  char *out, size_t size)
+{
+    char a[210], b[210], both[430];
+    if (steam_appid) {
+        snprintf(out, size, "steam-%u", (unsigned)steam_appid);
+        return;
+    }
+    if (gog_id) {
+        snprintf(out, size, "gog-%llu", (unsigned long long)gog_id);
+        return;
+    }
+    slug(exe ? exe : "", a, sizeof(a));
+    slug(product ? product : "", b, sizeof(b));
+    snprintf(both, sizeof(both), "%s%s%s", a, a[0] && b[0] ? "-" : "", b);
+    if (strlen(both) > 58) both[58] = 0;
+    for (size_t n = strlen(both); n && both[n - 1] == '-';) both[--n] = 0;
+    if (both[0]) snprintf(out, size, "exe-%s", both);
+    else snprintf(out, size, "pc5-%s", id ? id : "");
+}
+
+/* ---- a pc5 file of lines, each its first word's ---- */
+
+static int valid_profile(const char *profile)
+{
+    if (!profile || !profile[0] || strlen(profile) >= PC5_ID) return 0;
+    for (const char *p = profile; *p; p++)
+        if (*p <= ' ' || *p == '/' || *p == '\\') return 0;
+    return 1;
+}
+
+/* The lines of a pc5 file but the one whose first word is skip, into kept, and that one into
+ * found: 0 when it was there, -1 when not. */
+static int lines_but(const char *root, const char *name, const char *skip, Pc5Buf *kept, char *found, size_t found_size)
+{
+    Pc5Buf text;
+    char *line, *save = NULL;
+    int rc = -1;
+    memset(kept, 0, sizeof(*kept));
+    if (found_size) found[0] = 0;
+    if (read_pc5_file(root, name, &text, 256 * 1024)) return -1;
+    for (line = strtok_r((char *)text.data, "\n", &save); line; line = strtok_r(NULL, "\n", &save)) {
+        size_t first = strcspn(line, " \t");
+        if (skip && first == strlen(skip) && !strncmp(line, skip, first)) {
+            pc5_copy(found, found_size, line);
+            rc = 0;
+            continue;
+        }
+        if (pc5_buf_puts(kept, line) || pc5_buf_puts(kept, "\n")) break;
+    }
+    pc5_buf_free(&text);
+    return rc;
+}
+
+/* ---- detailed logs waiting for a game's next start ---- */
+
+static int detailed_file(const char *root, const char *profile, char *out, size_t size)
+{
+    if (!valid_profile(profile)) return -1;
+    return pc5_format(out, size, "%s/prefixes/%s/pc5/detailed.txt", root, profile);
+}
+
+int pc5_detailed_set(const char *root, const char *profile, int issue, const char *debug)
+{
+    char path[PC5_PATH], dir[PC5_PATH], text[300];
+    if (!pc5_debug_valid(debug) || issue <= 0 || detailed_file(root, profile, path, sizeof(path)) ||
+        pc5_format(dir, sizeof(dir), "%s/prefixes/%s/pc5", root, profile) || pc5_mkdirs(dir) ||
+        pc5_format(text, sizeof(text), "%d %s\n", issue, debug[0] ? debug : "-"))
+        return -1;
+    return pc5_write_file(path, text, strlen(text));
+}
+
+int pc5_detailed_peek(const char *root, const char *profile, char *debug, size_t size, int *issue)
+{
+    char path[PC5_PATH], words[256] = "";
+    Pc5Buf text = { 0 };
+    int number = 0;
+    if (size) debug[0] = 0;
+    if (issue) *issue = 0;
+    if (detailed_file(root, profile, path, sizeof(path)) || pc5_read_file(path, &text, 1024) || pc5_buf_terminate(&text)) {
+        pc5_buf_free(&text);
+        return -1;
+    }
+    int got = sscanf((const char *)text.data, "%d %255s", &number, words);
+    pc5_buf_free(&text);
+    if (got < 1 || number <= 0) return -1;
+    if (!strcmp(words, "-")) words[0] = 0;
+    if (!pc5_debug_valid(words)) return -1;   /* changed by hand: nothing unknown runs */
+    pc5_copy(debug, size, words);
+    if (issue) *issue = number;
+    return 0;
+}
+
+int pc5_detailed_take(const char *root, const char *profile, char *debug, size_t size, int *issue)
+{
+    char path[PC5_PATH];
+    int rc = pc5_detailed_peek(root, profile, debug, size, issue);
+    if (!detailed_file(root, profile, path, sizeof(path))) unlink(path);   /* once, valid or not */
+    return rc;
+}
+
+int pc5_detailed_waiting(const char *root, const char *profile)
+{
+    char debug[256];
+    return !pc5_detailed_peek(root, profile, debug, sizeof(debug), NULL);
+}
+
+/* ---- the player's issues ---- */
+
+int pc5_my_issues_load(const char *root, Pc5MyIssue *list, int max)
+{
+    Pc5Buf text;
+    char *line, *save = NULL;
+    int count = 0;
+    if (read_pc5_file(root, "github-issues.txt", &text, 256 * 1024)) return 0;
+    for (line = strtok_r((char *)text.data, "\n", &save); line && count < max; line = strtok_r(NULL, "\n", &save)) {
+        Pc5MyIssue *m = &list[count];
+        char *field[9], *p = line, *tab;
+        int n = 0;
+        memset(m, 0, sizeof(*m));
+        while (n < 9) {
+            field[n++] = p;
+            if (!(tab = strchr(p, '\t'))) break;
+            *tab = 0;
+            p = tab + 1;
+        }
+        if (n < 9 || (m->number = atoi(field[0])) <= 0) continue;
+        m->opened = atoi(field[1]) != 0;
+        m->open = atoi(field[2]) != 0;
+        m->fix_ready = atoi(field[3]) != 0;
+        m->fixed = atoi(field[4]) != 0;
+        m->news = atoi(field[5]) != 0;
+        m->comments = strtoll(field[6], NULL, 10);
+        pc5_copy(m->key, sizeof(m->key), field[7]);
+        pc5_copy(m->title, sizeof(m->title), field[8]);
+        count++;
+    }
+    pc5_buf_free(&text);
+    return count;
+}
+
+static void no_tabs(char *text)
+{
+    for (char *p = text; *p; p++)
+        if (*p == '\t' || *p == '\n' || *p == '\r') *p = ' ';
+}
+
+int pc5_my_issues_save(const char *root, const Pc5MyIssue *list, int count)
+{
+    Pc5Buf text = { 0 };
+    int rc = 0;
+    for (int i = 0; i < count && !rc; i++) {
+        char key[160], title[PC5_NAME];
+        pc5_copy(key, sizeof(key), list[i].key[0] ? list[i].key : "-");
+        pc5_copy(title, sizeof(title), list[i].title[0] ? list[i].title : "-");
+        no_tabs(key);
+        no_tabs(title);
+        rc = pc5_buf_printf(&text, "%d\t%d\t%d\t%d\t%d\t%d\t%lld\t%s\t%s\n", list[i].number, list[i].opened, list[i].open,
+                            list[i].fix_ready, list[i].fixed, list[i].news, (long long)list[i].comments, key, title);
+    }
+    if (!rc) rc = write_pc5_file(root, "github-issues.txt", text.data ? (const char *)text.data : "", text.len);
+    pc5_buf_free(&text);
+    return rc;
+}
+
+int pc5_my_issues_add(const char *root, const Pc5MyIssue *issue)
+{
+    Pc5MyIssue *list = calloc(PC5_MY_ISSUES + 1, sizeof(*list));
+    int count, rc, at = -1;
+    if (!list || issue->number <= 0) {
+        free(list);
+        return -1;
+    }
+    count = pc5_my_issues_load(root, list, PC5_MY_ISSUES);
+    for (int i = 0; i < count; i++)
+        if (list[i].number == issue->number) at = i;
+    if (at >= 0) {
+        list[at] = *issue;
+    } else {
+        if (count == PC5_MY_ISSUES) {   /* the oldest goes */
+            memmove(list, list + 1, sizeof(*list) * (size_t)(count - 1));
+            count--;
+        }
+        list[count++] = *issue;
+    }
+    rc = pc5_my_issues_save(root, list, count);
+    free(list);
+    return rc;
+}
+
+int pc5_my_issues_has_key(const char *root, const char *key)
+{
+    Pc5MyIssue *list;
+    int count, found = 0;
+    if (!key || !key[0] || !(list = calloc(PC5_MY_ISSUES, sizeof(*list)))) return 0;
+    count = pc5_my_issues_load(root, list, PC5_MY_ISSUES);
+    for (int i = 0; i < count; i++) found |= !strcmp(list[i].key, key);
+    free(list);
+    return found;
+}
+
+void pc5_issue_news(const Pc5MyIssue *before, const Pc5MyIssue *now, int owner_said, int log_asked, int not_enough,
+                    char *out, size_t size)
+{
+    const char *game = now->title[0] && strcmp(now->title, "-") ? now->title : "your game";
+    if (size) out[0] = 0;
+    if (before->open && !now->open)
+        pc5_tf(out, size, "Your report on %s (#%d) was closed%s.", game, now->number, now->fixed ? " as fixed" : "");
+    else if (!before->open && now->open)
+        pc5_tf(out, size, "Your report on %s (#%d) was opened again.", game, now->number);
+    else if (not_enough)
+        pc5_tf(out, size, "The fix for %s (#%d) doesn't seem to be enough yet: it's being looked at again.", game, now->number);
+    else if (!before->fix_ready && now->fix_ready)
+        pc5_tf(out, size, "A fix for %s (#%d) is ready: update PC5 and try it again.", game, now->number);
+    else if (log_asked)
+        pc5_tf(out, size, "A log of %s (#%d) was asked for: play it until the problem happens again.", game, now->number);
+    else if (owner_said)
+        pc5_tf(out, size, "There's a reply on your report on %s (#%d): see My reports.", game, now->number);
+}
+
+/* ---- one Report a game a day ---- */
+
+int pc5_report_day_ok(const char *root, const char *profile, int64_t day)
+{
+    Pc5Buf kept;
+    char found[200], name[PC5_ID];
+    long long was = -1;
+    int there = valid_profile(profile) && !lines_but(root, "github-reported.txt", profile, &kept, found, sizeof(found));
+    pc5_buf_free(&kept);
+    if (!there || sscanf(found, "%63s %lld", name, &was) != 2) return 1;
+    return was != (long long)day;
+}
+
+int pc5_report_day_mark(const char *root, const char *profile, int64_t day)
+{
+    Pc5Buf kept;
+    char found[200];
+    int rc;
+    if (!valid_profile(profile)) return -1;
+    (void)lines_but(root, "github-reported.txt", profile, &kept, found, sizeof(found));
+    rc = pc5_buf_printf(&kept, "%s %lld\n", profile, (long long)day) ? -1
+         : write_pc5_file(root, "github-reported.txt", kept.data, kept.len);
+    pc5_buf_free(&kept);
+    return rc;
+}
+
+/* ---- what Report does, and the issue it opens ---- */
+
+Pc5ReportWay pc5_report_way(const Pc5LogIssue *issue, int open_issue, int newer_fixed, int playing_consoles)
+{
+    if (issue && issue->cause == PC5_CAUSE_ANTI_CHEAT) return PC5_REPORT_ANTI_CHEAT;
+    if (issue && issue->cause == PC5_CAUSE_STORE_APP) return PC5_REPORT_STORE;
+    if (newer_fixed) return PC5_REPORT_UPDATE;
+    if (open_issue > 0) return PC5_REPORT_JOIN;
+    if (playing_consoles > 0) return PC5_REPORT_WORKS;
+    return PC5_REPORT_NEW;
+}
+
+const char *pc5_report_kind_key(int kind)
+{
+    static const char *const keys[PC5_REPORT_KINDS] = { "crash", "sound", "picture", "controls", "performance", "other" };
+    return keys[kind >= 0 && kind < PC5_REPORT_KINDS ? kind : PC5_REPORT_KINDS - 1];
+}
+
+static const char *kind_words(int kind)
+{
+    static const char *const words[PC5_REPORT_KINDS] = { "crashes or closes", "has a sound problem",
+        "has a picture problem", "has a controls problem", "runs too slowly", "has a problem" };
+    return words[kind >= 0 && kind < PC5_REPORT_KINDS ? kind : PC5_REPORT_KINDS - 1];
+}
+
+/* The issue form's "What goes wrong" answers. */
+static const char *kind_answer(int kind)
+{
+    static const char *const answers[PC5_REPORT_KINDS] = { "Stops with an error", "Sound problem", "Picture problem",
+        "Controller problem", "Too slow", "Something else" };
+    return answers[kind >= 0 && kind < PC5_REPORT_KINDS ? kind : PC5_REPORT_KINDS - 1];
+}
+
+/* Text on one line for markdown, at most max bytes, and nothing that would make HTML. */
+static int put_plain(Pc5Buf *out, const char *text, size_t max)
+{
+    size_t n = 0;
+    for (const char *p = text ? text : ""; *p && n < max; p++, n++) {
+        char c = *p == '\n' || *p == '\r' || *p == '\t' ? ' ' : *p == '<' ? '(' : *p == '>' ? ')' : *p;
+        if (pc5_buf_put(out, &c, 1)) return -1;
+    }
+    return 0;
+}
+
+static int put_log(Pc5Buf *out, const char *log, size_t length)
+{
+    const char *start = log;
+    size_t n = length;
+    if (!log || !length) return pc5_buf_puts(out, "No log was sent with this report.");
+    if (n > PC5_ISSUE_LOG_CHARS) {   /* its end, from a line's start */
+        const char *nl;
+        start = log + n - PC5_ISSUE_LOG_CHARS;
+        n = PC5_ISSUE_LOG_CHARS;
+        if ((nl = memchr(start, '\n', n)) && (size_t)(nl - start) + 1 < n) {
+            n -= (size_t)(nl - start) + 1;
+            start = nl + 1;
+        }
+    }
+    if (pc5_buf_puts(out, "<details><summary>The end of the log</summary>\n\n```\n")) return -1;
+    for (size_t i = 0; i < n; i++) {   /* ``` would end the block */
+        if (i + 2 < n && start[i] == '`' && start[i + 1] == '`' && start[i + 2] == '`') {
+            if (pc5_buf_puts(out, "'''")) return -1;
+            i += 2;
+        } else if (pc5_buf_put(out, start + i, 1)) {
+            return -1;
+        }
+    }
+    return pc5_buf_puts(out, "\n```\n\n</details>");
+}
+
+static int put_mark(Pc5Buf *out, const Pc5ReportText *t)
+{
+    Pc5Buf j = { 0 };
+    const char *key = t->game_key ? t->game_key : "", *build = t->build ? t->build : "", *pc5 = t->pc5 ? t->pc5 : "";
+    int rc = pc5_buf_puts(&j, "{\"game\":") || pc5_play_json_string(&j, key, strlen(key)) ||
+             pc5_buf_printf(&j, ",\"kind\":\"%s\",\"build\":", pc5_report_kind_key(t->kind)) ||
+             pc5_play_json_string(&j, build, strlen(build)) || pc5_buf_puts(&j, ",\"pc5\":") ||
+             pc5_play_json_string(&j, pc5, strlen(pc5)) || pc5_buf_puts(&j, "}");
+    for (size_t i = 0; !rc && i + 1 < j.len; i++)   /* "--" can't be in a comment */
+        if (j.data[i] == '-' && j.data[i + 1] == '-') j.data[i + 1] = '_';
+    if (!rc) rc = pc5_buf_puts(out, "<!-- pc5-report: ") || pc5_buf_put(out, j.data, j.len) || pc5_buf_puts(out, " -->");
+    pc5_buf_free(&j);
+    return rc;
+}
+
+int pc5_report_issue(const Pc5ReportText *t, Pc5Buf *title, Pc5Buf *body)
+{
+    memset(title, 0, sizeof(*title));
+    memset(body, 0, sizeof(*body));
+    if (put_plain(title, t->game && t->game[0] ? t->game : "A game", 80) ||
+        pc5_buf_printf(title, ": %s (reported in PC5)", kind_words(t->kind)) ||
+        pc5_buf_puts(body, "### Game\n\n") || put_plain(body, t->game && t->game[0] ? t->game : "Not known", 120) ||
+        pc5_buf_puts(body, "\n\n### Program\n\n") || put_plain(body, t->exe && t->exe[0] ? t->exe : "_No response_", 80) ||
+        pc5_buf_puts(body, "\n\n### PC5 version\n\n") || put_plain(body, t->pc5, 32) ||
+        pc5_buf_puts(body, "\n\n### Firmware\n\n") ||
+        put_plain(body, t->firmware && t->firmware[0] ? t->firmware : "_No response_", 32) ||
+        pc5_buf_puts(body, "\n\n### Where is your copy from?\n\n") ||
+        put_plain(body, t->store && t->store[0] ? t->store : "Not known", 80) ||
+        pc5_buf_puts(body, "\n\n### What goes wrong\n\n") || pc5_buf_puts(body, kind_answer(t->kind)) ||
+        pc5_buf_puts(body, "\n\n### What happened\n\n") ||
+        put_plain(body, t->said && t->said[0] ? t->said : "Reported from PC5 after playing it.", 500) ||
+        (t->settings && t->settings[0] ? pc5_buf_puts(body, "\n\nPC5's settings for it: ") || put_plain(body, t->settings, 700) : 0) ||
+        pc5_buf_puts(body, "\n\n### Log\n\n") || put_log(body, t->log, t->log_length) ||
+        pc5_buf_puts(body, "\n\n<sub>Reported from PC5 by the player, with their console's log (paths, addresses and "
+                           "account names taken out).</sub>\n\n") ||
+        put_mark(body, t) || pc5_buf_terminate(title) || pc5_buf_terminate(body)) {
+        pc5_buf_free(title);
+        pc5_buf_free(body);
+        return -1;
+    }
+    return 0;
+}
+
+int pc5_report_comment(const Pc5ReportText *t, Pc5Buf *body)
+{
+    memset(body, 0, sizeof(*body));
+    if (pc5_buf_puts(body, "This happens on my console too: ") || put_plain(body, t->game, 120) ||
+        pc5_buf_printf(body, " %s on PC5 ", kind_words(t->kind)) || put_plain(body, t->pc5, 32) ||
+        pc5_buf_puts(body, ", firmware ") || put_plain(body, t->firmware && t->firmware[0] ? t->firmware : "-", 32) ||
+        pc5_buf_puts(body, ", build `") || put_plain(body, t->build && t->build[0] ? t->build : "-", 12) ||
+        pc5_buf_puts(body, "`. Reported from PC5.") ||
+        (t->said && t->said[0] ? pc5_buf_puts(body, "\n\n") || put_plain(body, t->said, 500) : 0) ||
+        pc5_buf_puts(body, "\n\n") || put_log(body, t->log, t->log_length) || pc5_buf_puts(body, "\n\n") ||
+        put_mark(body, t) || pc5_buf_terminate(body)) {
+        pc5_buf_free(body);
+        return -1;
+    }
+    return 0;
+}
+
+/* ---- a detailed session's whole log, for /v1/full-log ---- */
+
+static int full_log_note(const char *root, const char *text, size_t length, const Pc5LogIssue *issue,
+                         const Pc5PlayGame *game, const Pc5PlayResult *result, const char *folder)
+{
+    size_t take = length > PC5_FULL_LOG_BYTES ? PC5_FULL_LOG_BYTES : length;
+    char *log = malloc(take + 1), dir[PC5_PATH], path[PC5_PATH];
+    Pc5Buf public = { 0 }, body = { 0 };
+    int rc = -1;
+    if (!log) return -1;
+    memcpy(log, text + (length - take), take);
+    pc5_logs_scrub_ids((unsigned char *)log, take);
+    take = pc5_play_strip_paths(log, take, folder, issue->prefix, root);
+    if (!pc5_scrub_public(log, take, game->console, &public)) {
+        const char *start = (const char *)public.data;
+        size_t n = public.len;
+        if (n > PC5_FULL_LOG_BYTES) {   /* a little longer for its addresses: its end still */
+            start += n - PC5_FULL_LOG_BYTES;
+            n = PC5_FULL_LOG_BYTES;
+        }
+        if (!pc5_buf_puts(&body, "{\"console\":") && !json_text(&body, game->console) &&
+            !pc5_buf_puts(&body, ",\"game\":{\"id\":") && !json_text(&body, issue->profile) &&
+            !pc5_buf_puts(&body, ",\"title\":") && !json_text(&body, game->title) &&
+            !pc5_buf_printf(&body, ",\"steam_appid\":%u,\"gog_id\":%llu,\"exe\":", (unsigned)game->steam_appid,
+                            (unsigned long long)game->gog_id) &&
+            !json_text(&body, program_name(issue->exe)) && !pc5_buf_puts(&body, ",\"product\":") &&
+            !json_text(&body, game->product) &&
+            !pc5_buf_printf(&body, "},\"build\":{\"exe_size\":%llu,\"exe_head_sha256\":", (unsigned long long)game->exe_size) &&
+            !json_text(&body, game->exe_head) && !pc5_buf_puts(&body, "},\"pc5\":") && !json_text(&body, result->version) &&
+            !pc5_buf_printf(&body, ",\"started\":%lld,\"detailed\":true,\"log\":", (long long)issue->time) &&
+            !json_string(&body, start, n) && !pc5_buf_puts(&body, "}") &&
+            !pc5_format(dir, sizeof(dir), "%s/pc5/full-logs", root) && !pc5_mkdirs(dir) &&
+            !pc5_format(path, sizeof(path), "%s/%012lld-%s.json", dir, (long long)issue->time, issue->profile))
+            rc = pc5_write_file(path, body.data, body.len);
+    }
+    pc5_buf_free(&public);
+    pc5_buf_free(&body);
+    free(log);
+    return rc;
+}
+
+int pc5_play_send_dir(const char *root, const char *folder, const char *url, Pc5PlayPost post, void *context)
+{
+    char dir[PC5_PATH], path[PC5_PATH];
+    DIR *d;
+    struct dirent *entry;
+    char **names = NULL;
+    int count = 0, room = 0, sent = 0;
+    if (pc5_format(dir, sizeof(dir), "%s/pc5/%s", root, folder) || !(d = opendir(dir))) return 0;
+    while ((entry = readdir(d))) {
+        if (!pc5_ends_with_ci(entry->d_name, ".json") || entry->d_name[0] == '.') continue;
+        if (count == room) {
+            char **more = realloc(names, (size_t)(room = room ? room * 2 : 8) * sizeof(char *));
+            if (!more) break;
+            names = more;
+        }
+        if (!(names[count] = strdup(entry->d_name))) break;
+        count++;
+    }
+    closedir(d);
+    if (count) qsort(names, (size_t)count, sizeof(char *), by_name);
+    for (int i = 0; i < count; i++) {
+        Pc5Buf body = { 0 };
+        int status = 0;
+        if (pc5_join(path, sizeof(path), dir, names[i]) || pc5_read_file(path, &body, 4u << 20)) {
+            pc5_buf_free(&body);
+            unlink(path);
+            continue;
+        }
+        if (post(context, url, body.data, body.len, &status)) status = 0;
+        pc5_buf_free(&body);
+        if ((status >= 200 && status < 300) || (status >= 400 && status < 500 && status != 429)) {
+            unlink(path);   /* taken, or refused for good (not wanted any more) */
+            sent += status < 300;
+        } else {
+            break;
+        }
+    }
+    free_names(names, count);
+    return sent;
+}
+
+/* ---- the heartbeat ---- */
+
+int pc5_ping_body(const char *root, int (*random)(void *data, size_t size), char *out, size_t size)
+{
+    char id[33];
+    if (pc5_play_console_id(root, random, id)) return -1;
+    return pc5_format(out, size, "{\"console\":\"%s\",\"pc5\":\"%s\"}", id, PC5_VERSION);
+}
+
+static struct {
+    atomic_int running, stop;
+    char root[PC5_PATH];
+    int (*random)(void *data, size_t size);
+    Pc5PlayPost post;
+} ping;
+
+static void *ping_worker(void *arg)
+{
+    (void)arg;
+    while (!atomic_load(&ping.stop)) {
+        char body[128];
+        int status = 0;
+        if (!pc5_ping_body(ping.root, ping.random, body, sizeof(body)))
+            (void)ping.post(NULL, PC5_PING_URL, body, strlen(body), &status);
+        for (int i = 0; i < PC5_PING_EVERY_S && !atomic_load(&ping.stop); i++) sleep(1);
+    }
+    atomic_store(&ping.running, 0);
+    return NULL;
+}
+
+void pc5_ping_start(const char *root, int (*random)(void *data, size_t size), Pc5PlayPost post)
+{
+    pthread_t thread;
+    if (!root || !root[0] || !post) return;
+    atomic_store(&ping.stop, 0);
+    if (atomic_exchange(&ping.running, 1)) return;   /* going on already */
+    pc5_copy(ping.root, sizeof(ping.root), root);
+    ping.random = random;
+    ping.post = post;
+    if (pc5_thread_start(&thread, ping_worker, NULL, 1)) atomic_store(&ping.running, 0);
+}
+
+void pc5_ping_stop(void)
+{
+    atomic_store(&ping.stop, 1);
 }

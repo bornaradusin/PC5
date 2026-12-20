@@ -8841,6 +8841,7 @@ static void test_screens(const char *fonts)
     for (int i = 0; i < 5; i++) press(ui, PC5_KEY_DOWN, &canvas);   /* Check now, past the startup sound's volume */
     /* a release newer than any this test runs on */
     net.release = "{\"tag_name\":\"v99.0.0\",\"html_url\":\"https://github.com/bornaradusin/PC5/releases/tag/v99.0.0\"}";
+    console.notifications = 0;   /* the GitHub account notice as PC5 opened aside */
     press(ui, PC5_KEY_ACCEPT, &canvas);
     until_screen(ui, "settings", &canvas);
     CHECK(console.notifications == 1 && strstr(console.told, "PC5 99.0.0 is available"), "told: %s", console.told);
@@ -9276,58 +9277,84 @@ static void test_report(const char *fonts)
     Pc5UpdateMemory before;
     pc5_update_load(root, &before);
     {
-        /* Not asked yet, and GitHub doesn't answer: Triangle asks, then reports. */
+        /* Not linked: Report explains and offers the link; the notice that issues need an account
+         * comes as PC5 opens (the first three times). */
         Pc5UpdateMemory memory;
+        Pc5Settings set;
         memset(&memory, 0, sizeof(memory));
         pc5_update_save(root, &memory);
+        pc5_settings_load(root, &set);
+        int notices = set.github_notices;
         Pc5UiConfig config = { root, template_prefix, fonts, roots, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
+        console.notifications = 0;
         Pc5Ui *ui = pc5_ui_create(&config, &platform);
         until_screen(ui, "message", &canvas);
         CHECK(!strcmp(pc5_ui_screen(ui), "message"), "the crash told: %s", pc5_ui_screen(ui));
+        pc5_settings_load(root, &set);
+        CHECK(notices >= PC5_GITHUB_NOTICES ||
+              (set.github_notices == notices + 1 && console.notifications == 1 && strstr(console.told, "GitHub account")),
+              "the notice: %d %d '%s'", set.github_notices, console.notifications, console.told);
         press(ui, PC5_KEY_TRIANGLE, &canvas);
-        CHECK(!strcmp(pc5_ui_screen(ui), "report"), "Triangle: Report on GitHub: %s", pc5_ui_screen(ui));
+        CHECK(!strcmp(pc5_ui_screen(ui), "reporting"), "Triangle: Report, which needs an account: %s", pc5_ui_screen(ui));
+        pc5_ui_draw(ui, &canvas);
+        save_shot(&canvas, "report-link");
         press(ui, PC5_KEY_BACK, &canvas);
-        CHECK(!strcmp(pc5_ui_screen(ui), "message"), "Back: the message again: %s", pc5_ui_screen(ui));
-        press(ui, PC5_KEY_ACCEPT, &canvas);
-        CHECK(!strcmp(pc5_ui_screen(ui), "library"), "then the library: %s", pc5_ui_screen(ui));
+        CHECK(!strcmp(pc5_ui_screen(ui), "library"), "Back: the library: %s", pc5_ui_screen(ui));
         pc5_ui_destroy(ui);
     }
     {
-        /* A newer PC5 is out (asked a minute ago): Triangle offers it first; Report anyway reports, Update now
-         * (PC5 can't update itself in this test) opens Settings › System. */
-        Pc5UpdateMemory memory;
-        memset(&memory, 0, sizeof(memory));
-        memory.checked = fake_time(NULL, NULL) - 60;
-        memory.last.state = PC5_UPDATE_AVAILABLE;
-        pc5_copy(memory.last.version, sizeof(memory.last.version), "99.0.0");
-        pc5_update_save(root, &memory);
+        /* Linked (offline here): Report checks, the kinds are asked, and with no network it's kept to be
+         * sent later, as the player; once a day a game. */
+        Pc5GithubToken token = { 0 };
+        pc5_copy(token.access, sizeof(token.access), "ghu_test");
+        CHECK(!pc5_github_token_save(root, &token) && !pc5_play_account_set(root, "octo-cat"), "linked");
         path(file, sizeof(file), "%s/next.txt", logs);
         write_text(file, "3\n");
         path(file, sizeof(file), "%s/session-0.log", logs);
         write_text(file, text);
         Pc5UiConfig config = { root, template_prefix, fonts, roots, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
-        console.notifications = 0;
         Pc5Ui *ui = pc5_ui_create(&config, &platform);
         until_screen(ui, "message", &canvas);
         press(ui, PC5_KEY_TRIANGLE, &canvas);
-        CHECK(!strcmp(pc5_ui_screen(ui), "report-update") && !console.notifications, "Triangle: update first: %s %d",
-              pc5_ui_screen(ui), console.notifications);
-        pc5_ui_draw(ui, &canvas);
-        save_shot(&canvas, "report-update");
-        press(ui, PC5_KEY_BACK, &canvas);
-        CHECK(!strcmp(pc5_ui_screen(ui), "message"), "Back: the message: %s", pc5_ui_screen(ui));
-        press(ui, PC5_KEY_TRIANGLE, &canvas);
-        press(ui, PC5_KEY_RIGHT, &canvas);
-        frames(ui, 0, 0, 25, &canvas);
-        press(ui, PC5_KEY_ACCEPT, &canvas);
-        CHECK(!strcmp(pc5_ui_screen(ui), "report"), "Report anyway: Report on GitHub: %s", pc5_ui_screen(ui));
-        press(ui, PC5_KEY_BACK, &canvas);
-        press(ui, PC5_KEY_TRIANGLE, &canvas);
-        frames(ui, 0, 0, 25, &canvas);
-        press(ui, PC5_KEY_ACCEPT, &canvas);
-        CHECK(!strcmp(pc5_ui_screen(ui), "settings"), "Update now, where PC5 can't update itself: Settings › System: %s",
-              pc5_ui_screen(ui));
+        CHECK(!strcmp(pc5_ui_screen(ui), "reporting"), "Triangle: Report: %s", pc5_ui_screen(ui));
+        /* the checks (a thread), then the kinds: It crashes or closes; then sending (a thread) */
+        for (int i = 0; i < 20000 && !strcmp(pc5_ui_screen(ui), "reporting"); i++) {
+            frames(ui, 0, 0, 1, &canvas);
+            usleep(1000);
+            if (i == 100) save_shot(&canvas, "report-kind");
+            if (i >= 150 && i % 50 == 0) press(ui, PC5_KEY_ACCEPT, &canvas);
+        }
+        CHECK(!strcmp(pc5_ui_screen(ui), "message"), "kept until online: %s", pc5_ui_screen(ui));
+        {
+            char dir[PC5_PATH];
+            DIR *d;
+            struct dirent *entry;
+            int found = 0;
+            path(dir, sizeof(dir), "%s/pc5/github-outbox", root);
+            if ((d = opendir(dir))) {
+                while ((entry = readdir(d))) {
+                    Pc5Buf kept_issue = { 0 };
+                    char one[PC5_PATH];
+                    if (entry->d_name[0] == '.') continue;
+                    path(one, sizeof(one), "%s/%s", dir, entry->d_name);
+                    if (!pc5_read_file(one, &kept_issue, 1u << 20) && !pc5_buf_terminate(&kept_issue) &&
+                        !strncmp((const char *)kept_issue.data, "0\t", 2) &&
+                        strstr((const char *)kept_issue.data, "### Log") && strstr((const char *)kept_issue.data, "<!-- pc5-report: ") &&
+                        strstr((const char *)kept_issue.data, "Unhandled page fault"))
+                        found++;
+                    pc5_buf_free(&kept_issue);
+                    unlink(one);
+                }
+                closedir(d);
+            }
+            CHECK(found == 1, "the issue kept, with its log and mark: %d", found);
+        }
+        CHECK(!pc5_report_day_ok(root, library.games[0].id, fake_time(NULL, NULL) / 86400) ||
+              !pc5_report_day_ok(root, library.games[0].id, (int64_t)time(NULL) / 86400), "once a day");
         pc5_ui_destroy(ui);
+        pc5_github_forget(root);
+        path(file, sizeof(file), "%s/pc5/github-reported.txt", root);
+        unlink(file);
     }
     pc5_update_save(root, &before);
     CHECK(!pc5_logs_newest(root, library.games[0].id, kept, sizeof(kept)) && pc5_ends_with_ci(kept, ".zip"), "kept: %s", kept);
@@ -10170,6 +10197,44 @@ static void test_install_folder_screens(const char *fonts)
     frames(ui, 0, 0, 10, &canvas);
     CHECK(!strcmp(pc5_ui_screen(ui), "library"), "an empty INSTALL folder: straight to the library: %s", pc5_ui_screen(ui));
     pc5_ui_destroy(ui);
+
+    /* A game sent as one .zip (#1015): unpacked, installed, and only then is the zip deleted. */
+    {
+        char zip[PC5_PATH], made[PC5_PATH];
+        path(made, sizeof(made), "%s/zip-made/ZipQuest", work);
+        path(file, sizeof(file), "mkdir -p '%s' && cp '%s/Starfall/bin/gl32.exe' '%s/ZipQuest.exe' && cd '%s/..' && "
+             "python3 -c 'import shutil, sys; shutil.make_archive(sys.argv[1], \"zip\", \".\", \"ZipQuest\")' '%s/ZipQuest'",
+             made, usb, made, made, install_dir);
+        run(file);
+        path(zip, sizeof(zip), "%s/ZipQuest.zip", install_dir);
+        CHECK(pc5_is_file(zip), "zipped: %s", zip);
+        pc5_library_load(root, &library);
+        before = library.count;
+        ui = pc5_ui_create(&config, &platform);
+        until_screen(ui, "install-ask", &canvas);
+        frames(ui, 0, 0, 25, &canvas);
+        press(ui, PC5_KEY_ACCEPT, &canvas);      /* Install */
+        until_screen(ui, "sources", &canvas);
+        press(ui, PC5_KEY_ACCEPT, &canvas);      /* the zip */
+        until_screen(ui, "unpack-ask", &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "unpack-ask"), "Unpack it?: %s", pc5_ui_screen(ui));
+        frames(ui, 0, 0, 25, &canvas);
+        press(ui, PC5_KEY_ACCEPT, &canvas);      /* Unpack */
+        until_screen(ui, "review", &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "review") && pc5_is_file(zip), "unpacked, the zip still there: %s",
+              pc5_ui_screen(ui));
+        press(ui, PC5_KEY_ACCEPT, &canvas);
+        where_console(ui, &canvas);
+        until_screen(ui, "message", &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "message"), "installed: %s", pc5_ui_screen(ui));
+        press(ui, PC5_KEY_ACCEPT, &canvas);
+        pc5_library_load(root, &library);
+        CHECK(library.count == before + 1 && !pc5_exists(zip), "in the library, and the zip deleted: %d then %d", before,
+              library.count);
+        pc5_ui_destroy(ui);
+        path(file, sizeof(file), "rm -rf '%s/zip-made'", work);
+        run(file);
+    }
 
     /* The FTP server, on in Settings › Network: the INSTALL folder at the address it shows; a game
      * sent to it offered once the upload has settled, as when PC5 opens. */
@@ -12894,6 +12959,203 @@ static void test_epic(void)
 }
 
 
+/* PC5's GitHub side (pc5_play.h): what a log may say in public, the logging a wanted log may run
+ * with, the game's key as the results server makes it, the account's token, a detailed run, the
+ * player's issues and their news, one Report a game a day, what Report does, and its issue. */
+static void test_github_side(void)
+{
+    char root_dir[PC5_PATH], out[400], key[96];
+    Pc5Buf clean = { 0 };
+    path(root_dir, sizeof(root_dir), "%s/github-side", work);
+    pc5_mkdirs(root_dir);
+
+    /* scrub(): the Action's rules */
+    {
+        const char *log = "connect 8.8.8.8 and 192.168.1.20 and 10.0.0.1\nmac 00:1a:2b:3c:4d:5e\n"
+                          "v6 2606:4700:4700::1111 and ::1\nsteam 76561198012345678\nmail me@example.com\n"
+                          "AccountName=billy PersonaName: Billy B\nC:\\Users\\billy\\AppData and C:\\users\\steamuser\\x\n"
+                          "console 0123456789abcdef0123456789abcdef\n";
+        CHECK(!pc5_scrub_public(log, strlen(log), "0123456789abcdef0123456789abcdef", &clean) && clean.data, "scrubbed");
+        const char *s = clean.data ? (const char *)clean.data : "";
+        CHECK(!strstr(s, "8.8.8.8") && strstr(s, "192.168.1.20") && strstr(s, "10.0.0.1"), "public IPv4 only: %s", s);
+        CHECK(!strstr(s, "00:1a:2b:3c:4d:5e") && strstr(s, "<mac>"), "MAC: %s", s);
+        CHECK(!strstr(s, "2606:4700") && strstr(s, "::1"), "IPv6: %s", s);
+        CHECK(!strstr(s, "76561198012345678") && strstr(s, "<steam id>"), "SteamID: %s", s);
+        CHECK(!strstr(s, "me@example.com") && strstr(s, "<e-mail>"), "e-mail: %s", s);
+        CHECK(!strstr(s, "billy") && !strstr(s, "Billy B") && strstr(s, "<name>"), "names: %s", s);
+        CHECK(strstr(s, "steamuser") && strstr(s, "<user>"), "Windows users: %s", s);
+        CHECK(!strstr(s, "0123456789abcdef0123456789abcdef") && strstr(s, "<console>"), "the console: %s", s);
+        pc5_buf_free(&clean);
+    }
+    /* DEBUG_CHANNELS: light channels only */
+    CHECK(pc5_debug_valid("") && pc5_debug_valid("+seh,+tid,+loaddll") && pc5_debug_valid("err+all,warn+all,fixme-all") &&
+          pc5_debug_valid("+d3d11,+dxgi,-steam"), "allowed");
+    CHECK(!pc5_debug_valid("+all") && !pc5_debug_valid("+relay") && !pc5_debug_valid("trace+all") &&
+          !pc5_debug_valid("fixme+all") && !pc5_debug_valid("+seh,,+tid") && !pc5_debug_valid("seh") &&
+          !pc5_debug_valid("+seh;rm") && !pc5_debug_valid(NULL), "refused");
+    {
+        char longer[260] = "";
+        for (int i = 0; i < 40; i++) strcat(longer, "+seh,");
+        CHECK(!pc5_debug_valid(longer), "200 characters at most");
+    }
+    /* the server's gameKey */
+    pc5_game_key(220, 0, "x.exe", "X", "x", key, sizeof(key));
+    CHECK(!strcmp(key, "steam-220"), "steam: %s", key);
+    pc5_game_key(0, 1207658924ull, "x.exe", "X", "x", key, sizeof(key));
+    CHECK(!strcmp(key, "gog-1207658924"), "gog: %s", key);
+    pc5_game_key(0, 0, "DiRT3_Game.EXE", "DiRT 3 Complete", "dirt3", key, sizeof(key));
+    CHECK(!strcmp(key, "exe-dirt3-game-exe-dirt-3-complete") || !strcmp(key, "exe-dirt3-game-dirt-3-complete"), "exe: %s", key);
+    pc5_game_key(0, 0, "", "", "my-game", key, sizeof(key));
+    CHECK(!strcmp(key, "pc5-my-game"), "pc5: %s", key);
+    pc5_game_key(0, 0, "a-very-long-program-name-that-goes-on-and-on.exe", "and a product name as long as that", "z", key,
+                 sizeof(key));
+    CHECK(strlen(key) <= 4 + 58 && key[strlen(key) - 1] != '-', "58 at most: %s", key);
+    /* GitHub's device flow answers */
+    {
+        const char *form = "device_code=abc%2Fdef&user_code=WDJB-MJHT&interval=5&verification_uri=https%3A%2F%2Fgithub.com%2Flogin%2Fdevice";
+        char value[64];
+        CHECK(!pc5_form_value(form, strlen(form), "user_code", value, sizeof(value)) && !strcmp(value, "WDJB-MJHT"), "user code");
+        CHECK(!pc5_form_value(form, strlen(form), "device_code", value, sizeof(value)) && !strcmp(value, "abc/def"), "decoded: %s", value);
+        CHECK(pc5_form_value(form, strlen(form), "code", value, sizeof(value)) == -1, "a whole key only");
+    }
+    /* the token: the console only */
+    {
+        Pc5GithubToken token = { 0 }, back;
+        CHECK(!pc5_github_linked(root_dir) && pc5_github_token_load(root_dir, &back) == -1, "not linked");
+        pc5_copy(token.access, sizeof(token.access), "ghu_abc");
+        pc5_copy(token.refresh, sizeof(token.refresh), "ghr_def");
+        token.expires = 1800000000;
+        CHECK(!pc5_github_token_save(root_dir, &token) && !pc5_play_account_set(root_dir, "octo-cat") && pc5_github_linked(root_dir),
+              "linked");
+        CHECK(!pc5_github_token_load(root_dir, &back) && !strcmp(back.access, "ghu_abc") && !strcmp(back.refresh, "ghr_def") &&
+              back.expires == 1800000000, "read back");
+        pc5_github_forget(root_dir);
+        pc5_play_account(root_dir, out, sizeof(out));
+        CHECK(!pc5_github_linked(root_dir) && !out[0], "unlinked: token and name gone");
+    }
+    /* a detailed run: once, and only light logging */
+    {
+        char debug[256], dir[PC5_PATH];
+        int issue = 0;
+        path(dir, sizeof(dir), "%s/prefixes/dirt3", root_dir);
+        pc5_mkdirs(dir);
+        CHECK(pc5_detailed_set(root_dir, "dirt3", 812, "+relay") == -1 && !pc5_detailed_waiting(root_dir, "dirt3"), "not heavy logging");
+        CHECK(pc5_detailed_set(root_dir, "../x", 812, "+seh") == -1, "not another folder");
+        CHECK(!pc5_detailed_set(root_dir, "dirt3", 812, "+seh,+tid") && pc5_detailed_waiting(root_dir, "dirt3"), "waiting");
+        CHECK(!pc5_detailed_peek(root_dir, "dirt3", debug, sizeof(debug), &issue) && issue == 812 && !strcmp(debug, "+seh,+tid") &&
+              pc5_detailed_waiting(root_dir, "dirt3"), "peeked, still there");
+        CHECK(!pc5_detailed_take(root_dir, "dirt3", debug, sizeof(debug), &issue) && issue == 812 &&
+              !pc5_detailed_waiting(root_dir, "dirt3") && pc5_detailed_take(root_dir, "dirt3", debug, sizeof(debug), &issue) == -1,
+              "taken once");
+        CHECK(!pc5_detailed_set(root_dir, "dirt3", 9, "") && !pc5_detailed_take(root_dir, "dirt3", debug, sizeof(debug), &issue) &&
+              issue == 9 && !debug[0], "the default logging");
+        /* changed by hand to something heavy: nothing runs, and it's gone */
+        path(dir, sizeof(dir), "%s/prefixes/dirt3/pc5/detailed.txt", root_dir);
+        write_text(dir, "5 +relay,+snoop\n");
+        CHECK(pc5_detailed_take(root_dir, "dirt3", debug, sizeof(debug), &issue) == -1 && !pc5_is_file(dir), "refused and gone");
+    }
+    /* the player's issues */
+    {
+        Pc5MyIssue one = { 0 }, two = { 0 }, list[PC5_MY_ISSUES];
+        one.number = 812, one.opened = 1, one.open = 1, one.comments = 2;
+        pc5_copy(one.key, sizeof(one.key), "steam-220|abc");
+        pc5_copy(one.title, sizeof(one.title), "Half-Life 2 crashes");
+        two.number = 900, two.open = 1;
+        pc5_copy(two.key, sizeof(two.key), "gog-1");
+        pc5_copy(two.title, sizeof(two.title), "Gothic\tII");
+        CHECK(pc5_my_issues_load(root_dir, list, PC5_MY_ISSUES) == 0, "none yet");
+        CHECK(!pc5_my_issues_add(root_dir, &one) && !pc5_my_issues_add(root_dir, &two) &&
+              pc5_my_issues_load(root_dir, list, PC5_MY_ISSUES) == 2, "two kept");
+        CHECK(list[0].number == 812 && list[0].opened && list[0].comments == 2 && !strcmp(list[0].title, "Half-Life 2 crashes") &&
+              list[1].number == 900 && !list[1].opened && !strchr(list[1].title, '\t'), "read back: %s", list[1].title);
+        one.fix_ready = 1;
+        CHECK(!pc5_my_issues_add(root_dir, &one) && pc5_my_issues_load(root_dir, list, PC5_MY_ISSUES) == 2 && list[0].fix_ready,
+              "updated in place");
+        CHECK(pc5_my_issues_has_key(root_dir, "steam-220|abc") && !pc5_my_issues_has_key(root_dir, "steam-220|abd"), "by key");
+        for (int i = 0; i < PC5_MY_ISSUES + 5; i++) {
+            Pc5MyIssue more = { 0 };
+            more.number = 2000 + i;
+            snprintf(more.key, sizeof(more.key), "pc5-%d", i);
+            pc5_my_issues_add(root_dir, &more);
+        }
+        CHECK(pc5_my_issues_load(root_dir, list, PC5_MY_ISSUES) == PC5_MY_ISSUES &&
+              list[PC5_MY_ISSUES - 1].number == 2000 + PC5_MY_ISSUES + 4, "the newest %d", PC5_MY_ISSUES);
+        /* news, in words */
+        Pc5MyIssue was = one, now = one;
+        now.fix_ready = 0;
+        was.fix_ready = 0;
+        pc5_issue_news(&was, &now, 0, 0, 0, out, sizeof(out));
+        CHECK(!out[0], "nothing new");
+        now.fix_ready = 1;
+        pc5_issue_news(&was, &now, 0, 0, 0, out, sizeof(out));
+        CHECK(strstr(out, "fix") && strstr(out, "#812") && strstr(out, "update PC5"), "a fix ready: %s", out);
+        now.open = 0, now.fixed = 1;
+        pc5_issue_news(&was, &now, 1, 0, 0, out, sizeof(out));
+        CHECK(strstr(out, "closed as fixed"), "fixed: %s", out);
+        now = was;
+        pc5_issue_news(&was, &now, 1, 1, 0, out, sizeof(out));
+        CHECK(strstr(out, "log"), "a log asked for: %s", out);
+        pc5_issue_news(&was, &now, 1, 0, 0, out, sizeof(out));
+        CHECK(strstr(out, "reply"), "a reply: %s", out);
+        pc5_issue_news(&was, &now, 0, 0, 1, out, sizeof(out));
+        CHECK(strstr(out, "enough"), "not enough: %s", out);
+    }
+    /* one Report a game a day */
+    CHECK(pc5_report_day_ok(root_dir, "dirt3", 20000) && !pc5_report_day_mark(root_dir, "dirt3", 20000) &&
+          !pc5_report_day_ok(root_dir, "dirt3", 20000) && pc5_report_day_ok(root_dir, "other", 20000) &&
+          pc5_report_day_ok(root_dir, "dirt3", 20001), "a day each game");
+    /* what Report does */
+    {
+        Pc5LogIssue issue = { 0 };
+        CHECK(pc5_report_way(&issue, 0, 0, 0) == PC5_REPORT_NEW, "new");
+        CHECK(pc5_report_way(&issue, 812, 0, 3) == PC5_REPORT_JOIN, "an open issue: joined");
+        CHECK(pc5_report_way(&issue, 812, 1, 0) == PC5_REPORT_UPDATE, "fixed in a newer PC5: nothing sent");
+        CHECK(pc5_report_way(&issue, 0, 0, 4) == PC5_REPORT_WORKS, "plays elsewhere: said");
+        issue.cause = PC5_CAUSE_STORE_APP;
+        CHECK(pc5_report_way(&issue, 812, 1, 4) == PC5_REPORT_STORE, "a store's app: nothing sent");
+        issue.cause = PC5_CAUSE_ANTI_CHEAT;
+        CHECK(pc5_report_way(&issue, 812, 1, 4) == PC5_REPORT_ANTI_CHEAT, "anti-cheat: nothing sent");
+        CHECK(!strcmp(pc5_report_kind_key(0), "crash") && !strcmp(pc5_report_kind_key(4), "performance") &&
+              !strcmp(pc5_report_kind_key(99), "other"), "kinds");
+    }
+    /* its issue: the form's sections and the mark the Action reads */
+    {
+        const char *log = "REC seq=1 t=1.0 WINE err:module:import_dll Library X.dll not found\n";
+        Pc5ReportText t = { "DiRT 3", "dirt3_game.exe", "2.6.3-test13", "13.60", "Steam", "64-bit, draws with DirectX 11",
+                            "It closes at the menu ``` <b>", "steam-321040", "abc:123", log, 0, strlen(log) };
+        Pc5Buf title, body;
+        CHECK(!pc5_report_issue(&t, &title, &body) && title.data && body.data, "made");
+        const char *b = body.data ? (const char *)body.data : "";
+        CHECK(title.data && strstr((const char *)title.data, "DiRT 3"), "title: %s", title.data ? (const char *)title.data : "");
+        CHECK(strstr(b, "### Game\n\nDiRT 3") && strstr(b, "### Program") && strstr(b, "### PC5 version\n\n2.6.3-test13") &&
+              strstr(b, "### Firmware\n\n13.60") && strstr(b, "### Where is your copy from?\n\nSteam") &&
+              strstr(b, "### What goes wrong") && strstr(b, "### What happened") && strstr(b, "### Log") &&
+              strstr(b, "Library X.dll not found"), "sections: %s", b);
+        CHECK(strstr(b, "<!-- pc5-report: {\"game\":\"steam-321040\",\"kind\":\"crash\",\"build\":\"abc:123\",\"pc5\":\"2.6.3-test13\"} -->"),
+              "the mark: %s", b);
+        CHECK(!strstr(b, "```  <b>") && !strstr(b, "<b>"), "what was said can't break out: %s", b);
+        pc5_buf_free(&title);
+        pc5_buf_free(&body);
+        CHECK(!pc5_report_comment(&t, &body) && body.data && strstr((const char *)body.data, "on my console too") &&
+              strstr((const char *)body.data, "pc5-report:"), "the comment joining one");
+        pc5_buf_free(&body);
+    }
+    /* the settings' counter of the notice that issues need an account */
+    {
+        Pc5Settings set;
+        pc5_settings_load(root_dir, &set);
+        CHECK(set.github_notices == 0, "none shown yet");
+        set.github_notices = 2;
+        pc5_settings_save(root_dir, &set);
+        pc5_settings_load(root_dir, &set);
+        CHECK(set.github_notices == 2, "counted: %d", set.github_notices);
+        set.github_notices = 99;
+        pc5_settings_save(root_dir, &set);
+        pc5_settings_load(root_dir, &set);
+        CHECK(set.github_notices == PC5_GITHUB_NOTICES, "three at most: %d", set.github_notices);
+    }
+}
+
 int main(int argc, char **argv)
 {
     char fonts[PC5_PATH];
@@ -12938,6 +13200,7 @@ int main(int argc, char **argv)
     test_logs();
     test_kmsg();
     test_play();
+    test_github_side();
     test_cover_fill();
     test_prefix_media();
     test_home();

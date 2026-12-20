@@ -8,10 +8,10 @@
  *
  * A game sent as one .zip (pc5_gamezip.h, #1015) goes the same way: unpacked into the INSTALL
  * folder it is in (the console's when it is elsewhere on a USB drive), its one top folder's
- * contents straight into the game's folder; a zip in an INSTALL folder is deleted once every file
- * is in and checked and the folder has its name (one elsewhere on a USB drive stays, as PC5
- * writes to a drive only in its PC5 folder). Stopped, failed or the console turned off, the zip
- * is as it was and what was unpacked is deleted (now, or by the next unpack of the same name).
+ * contents straight into the game's folder. The zip is deleted, wherever it is, once the game
+ * unpacked from it is installed (unpack_zip_installed): never before, and never when the unpack
+ * or the install failed or was stopped. Stopped, failed or the console turned off, the zip is as
+ * it was and what was unpacked is deleted (now, or by the next unpack of the same name).
  * Included at the
  * end of pc5_ui.c only, after pc5_ui_steam.h (steam_hand_to_install) and pc5_ui_gog.h
  * (gog_language: the player's language as the installers are asked for it). */
@@ -112,11 +112,6 @@ static void *unpack_main(void *arg)
         pc5_tf(error, sizeof(error), "PC5 couldn't name the game's folder: %s.", strerror(errno));
         r = -1;
     }
-    if (!r && u->zip_drop) {
-        /* the game's folder is whole: the zip is done with */
-        sync();
-        u->zip_kept = unlink(u->setups[0]) != 0;
-    }
     if (r) {
         /* nothing half done is left in the INSTALL folder */
         atomic_store(&u->tidying, 1);
@@ -164,7 +159,6 @@ static void unpack_read(Pc5Ui *ui)
     u->files = 0;
     pc5_copy(u->language, sizeof(u->language), gog_language());
     u->zip = source->setup == PC5_SETUP_ZIP;
-    u->zip_kept = 0;
     if (u->zip) {
         pc5_copy(u->setups[0], sizeof(u->setups[0]), source->path);
         u->count = 1;
@@ -306,11 +300,13 @@ static void unpack_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back)
         if (state == UNPACK_DONE) {
             unpack_join(ui);
             atomic_store(&u->state, UNPACK_IDLE);
-            if (u->zip)
-                say(ui, "PC5 zip unpacked into %s, zip %s", u->folder,
-                    !u->zip_drop ? "left on the USB drive" : u->zip_kept ? "kept (couldn't be deleted)" : "deleted");
-            if (u->zip && !u->zip_drop) unpack_remember(ui, &u->source);
-            else if (!u->zip) {
+            if (u->zip) {
+                /* deleted once the game is installed from the folder */
+                say(ui, "PC5 zip unpacked into %s, zip kept until the game is installed", u->folder);
+                pc5_copy(u->zip_pending, sizeof(u->zip_pending), u->setups[0]);
+                pc5_copy(u->zip_folder, sizeof(u->zip_folder), u->folder);
+                unpack_remember(ui, &u->source);
+            } else {
                 say(ui, "PC5 installer unpacked into %s", u->folder);
                 unpack_remember(ui, &u->source);
             }
@@ -374,9 +370,9 @@ static void unpack_draw_work(Pc5Ui *ui, Pc5Canvas *c)
     pc5_tf(line, sizeof(line), "%s of %s \xc2\xb7 file %u of %u", done_text, total_text, files_done, u->files);
     pc5_text(c, &ui->fonts, PC5_FACE_BODY, (int)x + 64, (int)y + 320, C_DIM, line, (int)w - 128, 0);
     pc5_text_wrap(c, &ui->fonts, PC5_FACE_SMALL, (int)x + 64, (int)y + 380, (int)w - 128, 3, 34, C_DIM,
-                  u->zip_drop ? T("Then PC5 deletes the zip and installs the game as any other. Stopped, the zip stays as it is.")
-                  : u->zip    ? T("Then PC5 installs the game as any other. The zip stays on the USB drive: delete it once the game runs.")
-                              : T("Then PC5 installs the game as any other. The installer stays where it is: delete it once the game runs."),
+                  u->zip ? T("Then PC5 installs the game as any other, and deletes the zip once the game is installed. Stopped, "
+                             "the zip stays as it is.")
+                         : T("Then PC5 installs the game as any other. The installer stays where it is: delete it once the game runs."),
                   0);
     Hint list[] = { { G_SQUARE, T("Stop") } };
     hints(ui, c, (int)x + 64, (int)(y + h - 50), list, 1);
@@ -396,8 +392,8 @@ static void unpack_draw(Pc5Ui *ui, Pc5Canvas *c)
         pc5_tf(title, sizeof(title), "Unpack %s?", u->title);
         if (u->zip)
             pc5_tf(body, sizeof(body), "PC5 unpacks the zip (%u files, %s) into a folder in the INSTALL folder, checking "
-                   "each file, then installs the game as any other. A zip in the INSTALL folder is deleted once it is "
-                   "unpacked.", u->files, size_text);
+                   "each file, then installs the game as any other. The zip is deleted once the game is installed.",
+                   u->files, size_text);
         else if (u->count > 1)
             pc5_tf(body, sizeof(body), "PC5 unpacks its %d installers (the game's first, then its extras: %u files, %s) into "
                    "a folder in its INSTALL folder, then installs the game as any other. Setup itself isn't run, so what "
@@ -412,4 +408,22 @@ static void unpack_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_UNPACK: unpack_draw_work(ui, c); break;
     default: break;
     }
+}
+
+/* An install finished (installed: it went well): when it was the game unpacked from a zip, the zip
+ * is deleted now, wherever it is; a failed or stopped install leaves it as it was. */
+static void unpack_zip_installed(Pc5Ui *ui, const char *source, int installed)
+{
+    UnpackUi *u = &ui->unpack;
+    if (!u->zip_pending[0] || !source || strcmp(source, u->zip_folder)) return;
+    if (!installed) {
+        say(ui, "PC5 zip kept: the game from %s wasn't installed", u->zip_folder);
+        return;
+    }
+    if (unlink(u->zip_pending)) say(ui, "PC5 zip %s couldn't be deleted: %s", u->zip_pending, strerror(errno));
+    else {
+        sync();
+        say(ui, "PC5 zip deleted (its game is installed): %s", u->zip_pending);
+    }
+    u->zip_pending[0] = u->zip_folder[0] = 0;
 }

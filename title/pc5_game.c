@@ -8,6 +8,7 @@
 #include "pc5_library.h"
 #include "pc5_gog.h"
 #include "pc5_pe.h"
+#include "pc5_play.h"
 #include "pw_pc5_hud.h"
 
 #include <ctype.h>
@@ -29,6 +30,17 @@
 #include "pc5_steam_store.h"
 #include "pc5_steam_online.h"
 void pc5_net_ps5_init(const char *app, void (*log)(const char *line));
+#ifdef PW_PC5
+static int game_ping_post(void *context, const char *url, const void *body, size_t size, int *status)
+{
+    Pc5Buf answer = { 0 };
+    int rc;
+    (void)context;
+    rc = pc5_net_request(NULL, "POST", url, "application/json", body, size, &answer, 4096, status, NULL, NULL, 0);
+    pc5_buf_free(&answer);
+    return rc;
+}
+#endif
 static void *game_ws_open(const char *url, char *error, size_t size) { return pc5_ws_open(url, error, size); }
 static int game_ws_send(void *ws, const void *data, size_t size) { return pc5_ws_send((Pc5Ws *)ws, data, size); }
 static int game_ws_recv(void *ws, Pc5Buf *out, size_t cap, int timeout_ms) { return pc5_ws_recv((Pc5Ws *)ws, out, cap, timeout_ms); }
@@ -2784,6 +2796,15 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
             unsetenv("DOTNET_ReadyToRun");
         }
     }
+    /* Run once more with detailed logging for its issue (pc5_detailed_set): its profile has the
+     * channels already; said in the log (its report is then marked detailed, never counted, and
+     * its whole log is sent for the issue), and taken: once. */
+    {
+        char debug[256];
+        int issue;
+        if (root && root[0] && prefix && prefix[0] && !pc5_detailed_take(root, prefix, debug, sizeof(debug), &issue))
+            say(game, "PC5 detailed log issue=%d debug=%s", issue, debug[0] ? debug : "-");
+    }
     /* The game's own settings it reads from its environment (pc5/env.txt, pc5_game.h). */
     {
         char names[512];
@@ -2810,6 +2831,11 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
     else unsetenv("WINEPATH");
 
 #ifdef PW_PC5
+    /* The heartbeat while the game runs (PC5's screens aren't up): PC5 is open (pc5_play.h). */
+    if (root && root[0] && app && app[0]) {
+        pc5_net_ps5_init(app, game->ops.log);
+        pc5_ping_start(root, pc5_net_random, game_ping_post);
+    }
     unsetenv("PC5_STEAM_ONLINE_HOST");
     unsetenv("PC5_STEAM_ONLINE_PORT");
     unsetenv("PC5_STEAM_ONLINE_TOKEN");

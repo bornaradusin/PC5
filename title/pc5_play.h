@@ -57,6 +57,7 @@ typedef struct Pc5PlayResult {
     char firmware[32];
     char mode[32];              /* the controller mode (xbox, dualsense...) */
     char settings[640];         /* the "PC5 game" line's key=value pairs, as they are */
+    int detailed;               /* run once more with more logging for an issue ("PC5 detailed log"): never counted */
 } Pc5PlayResult;
 
 /* What a game's session log says. 0, or -1 when it isn't a game's session. */
@@ -82,6 +83,16 @@ typedef struct Pc5PlayGame {
     uint32_t folder_files;
     int reported;               /* the player asked for it to be looked at (Report) */
 } Pc5PlayGame;
+
+/* What a report says about the game whose session issue is (its title, store ids, program's build,
+ * the console's id): 0, or -1 when the console's id can't be had (the rest is filled in). */
+int pc5_play_game_info(const char *root, const Pc5LogIssue *issue, int (*random)(void *data, size_t size), Pc5PlayGame *game);
+/* The program's file name from its Windows path ("game.exe"). */
+const char *pc5_play_program_name(const char *exe);
+/* The end of a session's log (keep bytes at most) as it may go on a public issue: the console's
+ * ids and paths taken out (as a report's), then pc5_scrub_public's. 0, or -1. */
+int pc5_play_public_log(const char *root, const char *text, size_t length, const Pc5LogIssue *issue, const char *console,
+                        size_t keep, Pc5Buf *out);
 
 /* The report, as JSON, into out. log is the log's end already stripped (may be NULL). */
 int pc5_play_report(Pc5Buf *out, const Pc5PlayResult *result, const Pc5LogIssue *issue, const Pc5PlayGame *game,
@@ -114,6 +125,147 @@ int pc5_play_flag(const char *root, const char *profile);
  * <root>/pc5/github-account.txt: its name, or "" when there is none. */
 void pc5_play_account(const char *root, char *out, size_t size);
 int pc5_play_account_set(const char *root, const char *login);   /* "" forgets it */
+
+/* ---- reporting on GitHub as the player (2.6.3-test13 on) ---------------------------------
+ *
+ * A problem goes on GitHub only from a console linked to its player's GitHub account, as the
+ * player: PC5 links it itself with GitHub's device flow (PC5 Reports, the GitHub App: issues on
+ * PC5's repository only), and keeps the account's token on the console alone. The results
+ * server never sees an account or a token: it only says which failures are confirmed
+ * (/v1/status), which issue a game has (/v1/issue-for) and which logs are wanted (/v1/wanted).
+ * A console not linked sends its anonymous results and nothing else. */
+#define PC5_GITHUB_CLIENT_ID "Iv23liOgEDi2BDHBQS3d"   /* PC5 Reports' client id (public, as any device flow's) */
+#define PC5_GITHUB_REPO "bornaradusin/PC5"
+#define PC5_GITHUB_OWNER "bornaradusin"
+#define PC5_GITHUB_API "https://api.github.com"
+#define PC5_FULL_LOG_URL PC5_PLAY_SERVER "/v1/full-log"
+#define PC5_PING_URL PC5_PLAY_SERVER "/v1/ping"
+
+/* PC5's heartbeat, for the number of consoles with PC5 open: {"console": the reports' random id,
+ * "pc5": its version}, nothing else. pc5_ping_body makes it; pc5_ping_start sends it now and every
+ * PC5_PING_EVERY_S seconds on a thread of its own (one a process: started again, it goes on), until
+ * pc5_ping_stop. Offline, nothing is said. */
+enum { PC5_PING_EVERY_S = 300 };
+int pc5_ping_body(const char *root, int (*random)(void *data, size_t size), char *out, size_t size);
+void pc5_ping_start(const char *root, int (*random)(void *data, size_t size), Pc5PlayPost post);
+void pc5_ping_stop(void);
+
+enum {
+    PC5_FULL_LOG_BYTES = 1000 * 1000,   /* a detailed session's log sent whole: its end, the server takes 1 MiB */
+    PC5_ISSUE_LOG_CHARS = 20000,        /* a log's end on an issue the player opens */
+    PC5_MY_ISSUES = 40,                 /* the issues the player opened or joined, kept for My reports */
+};
+
+/* The account's token (<root>/pc5/github-token.txt, the console only). expires: when the token
+ * stops working (seconds since 1970; 0: it doesn't), refresh_expires the same for the refresh token. */
+typedef struct Pc5GithubToken {
+    char access[256], refresh[256];
+    int64_t expires, refresh_expires;
+} Pc5GithubToken;
+int pc5_github_token_load(const char *root, Pc5GithubToken *token);   /* 0, or -1 when there is none */
+int pc5_github_token_save(const char *root, const Pc5GithubToken *token);
+/* The token and the account's name forgotten (unlinked). */
+void pc5_github_forget(const char *root);
+/* 1 when the console is linked: an account's name and its token. */
+int pc5_github_linked(const char *root);
+
+/* key's value in an x-www-form-urlencoded answer (GitHub's device flow), decoded into out: 0, or -1
+ * when it isn't there. */
+int pc5_form_value(const char *form, size_t length, const char *key, char *out, size_t size);
+
+/* A log's text as it may go on a public issue, into out (the console took paths and its ids out
+ * already: pc5_play_strip_paths, pc5_logs_scrub_ids): public IPv4 and IPv6 addresses, MAC
+ * addresses, SteamID64s, e-mail addresses, the names after AccountName, PersonaName, UserName,
+ * NickName, steam_user and LoginName, Windows user folders other than steamuser's, and console (the
+ * console's id, may be NULL). The Action's scrub() (.github/scripts/auto_issues.py), the same rules. */
+int pc5_scrub_public(const char *text, size_t length, const char *console, Pc5Buf *out);
+
+/* 1 when debug is WINEDEBUG channels a wanted log may run with: the results server's DEBUG_CHANNELS
+ * (server/results/src/index.js), light ones only, at most 200 characters; "" is fine too. */
+int pc5_debug_valid(const char *debug);
+
+/* The results server's key for a game (index.js's gameKey): steam-<app>, gog-<id>,
+ * exe-<program>-<product> or pc5-<id>. */
+void pc5_game_key(uint32_t steam_appid, uint64_t gog_id, const char *exe, const char *product, const char *id,
+                  char *out, size_t size);
+
+/* A game run once more with more logging for its issue (Run once more with detailed logging, or
+ * its next start): <root>/prefixes/<profile>/pc5/detailed.txt, "<issue> <debug>". Its profile's
+ * [debug] winedebug takes debug while it is there (pc5_profile_refresh), and the game's session
+ * takes it (pc5_detailed_take: once), writing "PC5 detailed log" in its log: that session's report
+ * is marked detailed (never counted) and its whole log goes to /v1/full-log. debug must be
+ * pc5_debug_valid's. */
+int pc5_detailed_set(const char *root, const char *profile, int issue, const char *debug);
+/* The logging waiting for profile (0), or -1 when none is (or it isn't valid). */
+int pc5_detailed_peek(const char *root, const char *profile, char *debug, size_t size, int *issue);
+/* The same, and the entry deleted: once. */
+int pc5_detailed_take(const char *root, const char *profile, char *debug, size_t size, int *issue);
+int pc5_detailed_waiting(const char *root, const char *profile);   /* 1 when one is */
+
+/* The issues the player opened or joined from this console (My reports): <root>/pc5/github-issues.txt. */
+typedef struct Pc5MyIssue {
+    int number;
+    int opened;                 /* 1 opened, 0 joined */
+    int open;                   /* as GitHub said last */
+    int fix_ready, fixed;       /* its labels "fix ready", "fixed (automatic)" */
+    int news;                   /* something changed since the player looked (My reports) */
+    int64_t comments;           /* its comments, as last seen */
+    char key[160];              /* the game and signature (game|sig), or the game's key for a Report */
+    char title[PC5_NAME];       /* the game's */
+} Pc5MyIssue;
+int pc5_my_issues_load(const char *root, Pc5MyIssue *list, int max);   /* how many */
+int pc5_my_issues_save(const char *root, const Pc5MyIssue *list, int count);
+/* One added (or, with its number there, updated). 0, or -1. */
+int pc5_my_issues_add(const char *root, const Pc5MyIssue *issue);
+/* 1 when the player already joined or opened one for key. */
+int pc5_my_issues_has_key(const char *root, const char *key);
+
+/* What changed on an issue since it was last seen, in words for a notice ("" none): it was
+ * closed (fixed when fixed), a fix is ready (update PC5 and try again), the owner replied, a log
+ * was asked for, or the fix wasn't enough. owner_said: the repository owner commented since;
+ * log_asked: a comment since asks for a log; not_enough: "fix doesn't seem to be enough". */
+void pc5_issue_news(const Pc5MyIssue *before, const Pc5MyIssue *now, int owner_said, int log_asked, int not_enough,
+                    char *out, size_t size);
+
+/* One Report a game a day from this console: 1 when profile may be reported now (day: days
+ * since 1970), and pc5_report_day_mark once it was. <root>/pc5/github-reported.txt. */
+int pc5_report_day_ok(const char *root, const char *profile, int64_t day);
+int pc5_report_day_mark(const char *root, const char *profile, int64_t day);
+
+/* What Report does with a game's problem, from what's known before anything is sent. */
+typedef enum Pc5ReportWay {
+    PC5_REPORT_NEW,         /* a new issue, as the player */
+    PC5_REPORT_JOIN,        /* an issue about the game is open: the player's log goes there */
+    PC5_REPORT_UPDATE,      /* fixed in a newer PC5 than this one: nothing is sent, update */
+    PC5_REPORT_STORE,       /* the copy needs its store's app: nothing is sent, PC5 can't */
+    PC5_REPORT_ANTI_CHEAT,  /* anti-cheat: nothing is sent, no copy runs */
+    PC5_REPORT_WORKS,       /* nobody has an issue, and consoles play it: said, and it may still be sent */
+} Pc5ReportWay;
+Pc5ReportWay pc5_report_way(const Pc5LogIssue *issue, int open_issue, int newer_fixed, int playing_consoles);
+
+/* The words a Report kind is said with ("crash" -> "crashes"): index 0..5 of
+ * crash, sound, picture, controls, performance, other. */
+enum { PC5_REPORT_KINDS = 6 };
+const char *pc5_report_kind_key(int kind);
+
+/* A Report's issue as the player opens it: its title and body (the issue form's sections, then
+ * the pc5-report mark .github/scripts/auto_issues.py reads). log: its end, made public already
+ * (pc5_scrub_public). */
+typedef struct Pc5ReportText {
+    const char *game, *exe, *pc5, *firmware, *store, *settings, *said, *game_key, *build, *log;
+    int kind;
+    size_t log_length;
+} Pc5ReportText;
+int pc5_report_issue(const Pc5ReportText *text, Pc5Buf *title, Pc5Buf *body);
+/* The comment a Report puts on the open issue it joins. */
+int pc5_report_comment(const Pc5ReportText *text, Pc5Buf *body);
+
+/* text as a JSON string, quotes and all (a byte that isn't UTF-8 as '?'). 0, or -1. */
+int pc5_play_json_string(Pc5Buf *out, const char *text, size_t length);
+
+/* A detailed session's log, sent whole to /v1/full-log: waiting in <root>/pc5/full-logs/ (sent
+ * with pc5_play_send_dir as reports are). */
+int pc5_play_send_dir(const char *root, const char *folder, const char *url, Pc5PlayPost post, void *context);
 
 /* The reports waiting, deleted (the player said no to sharing). */
 void pc5_play_forget(const char *root);
