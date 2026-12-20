@@ -832,9 +832,24 @@ def main() -> int:
             print(f"::warning::auto issues: the compatibility list wasn't asked for ({error})")
     return 0
 
+def summary_body(history: list) -> str:
+    """The summary issue's text: the results server's four badges (online now, consoles, reports, games),
+    then what was done on GitHub, by day; no other text."""
+    badges = " ".join(f"![{name}]({SERVER}/v1/badge/{name}.svg)" for name in ("online", "consoles", "reports", "games"))
+    lines = [SUMMARY_MARK, "", badges]
+    day = None
+    for when, what, where, why in reversed(history):
+        if when != day:
+            lines += ["", f"### {when}", ""]
+            day = when
+        lines.append(f"- {what}: {listing.cell(where, 200)}" + (f" ({listing.cell(why, 300)})" if why else ""))
+    lines += ["", f"<!-- pc5-auto-history: {json.dumps(history, separators=(',', ':'))} -->"]
+    return "\n".join(lines)
+
+
 def write_summary(run: Run, issues: list, rows: list, mode: str, now: int) -> None:
-    """The pinned summary issue: only what was done on GitHub, by day, for 14 days, with no other text.
-    With nothing to show (or not on), it's closed and unpinned; it opens and is pinned again once there is."""
+    """The pinned summary issue: the counts' badges, then what was done on GitHub, by day, for 14 days.
+    While on it's always open and pinned (made again when it's gone); not on, it's closed and unpinned."""
     found = [i for i in issues if i["title"] == SUMMARY_TITLE]
     summary = max(found, key=lambda i: i["number"], default=None)
     history = []
@@ -855,25 +870,17 @@ def write_summary(run: Run, issues: list, rows: list, mode: str, now: int) -> No
         except Exception as error:   # noqa: BLE001: pinned or unpinned by hand then
             print(f"::warning::auto issues: the summary issue wasn't {'pinned' if on else 'unpinned'} ({error})")
 
-    if mode != "on" or not history:
-        if summary and summary["state"] == "open":
+    if mode != "on" or not run.live:
+        if mode != "on" and summary and summary["state"] == "open":
             pin(summary["node_id"], False)
             gh("PATCH", f"repos/{repo}/issues/{summary['number']}", {"state": "closed", "state_reason": "completed"})
-            print("auto issues: nothing to show: the summary issue is closed")
+            print("auto issues: not on: the summary issue is closed")
         return
-    lines = [SUMMARY_MARK]
-    day = None
-    for when, what, where, why in reversed(history):
-        if when != day:
-            lines += ["", f"### {when}", ""]
-            day = when
-        lines.append(f"- {what}: {listing.cell(where, 200)}" + (f" ({listing.cell(why, 300)})" if why else ""))
-    lines += ["", f"<!-- pc5-auto-history: {json.dumps(history, separators=(',', ':'))} -->"]
-    body = "\n".join(lines)
+    body = summary_body(history)
     if summary:
         if summary["state"] != "open":
             gh("PATCH", f"repos/{repo}/issues/{summary['number']}", {"state": "open"})
-            pin(summary["node_id"], True)
+        pin(summary["node_id"], True)
         if (summary.get("body") or "").strip() != body.strip():
             gh("PATCH", f"repos/{repo}/issues/{summary['number']}", {"body": body})
     else:

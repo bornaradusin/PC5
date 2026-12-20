@@ -289,6 +289,16 @@ def auto_fix_ready_and_scrub() -> None:
     assert "<!-- pc5-joined: g|s -->" in a.join_comment("Game", {"game": "g", "sig": "s", "newest": "2.6.3"}, {"build": "h:1:2:3"})
 
 
+def auto_summary_badges() -> None:
+    a = auto_issues
+    body = a.summary_body([])
+    lines = body.splitlines()
+    assert lines[0] == a.SUMMARY_MARK and all(f"/v1/badge/{n}.svg)" in lines[2] for n in ("online", "consoles", "reports", "games"))
+    assert "###" not in body and "Nothing" not in body, "no actions: the badges only"
+    body = a.summary_body([["2026-12-19", "Opened", "#1", ""], ["2026-12-20", "Closed", "#1", "fixed"]])
+    assert body.index("### 2026-12-20") < body.index("### 2026-12-19") and "- Closed: #1 (fixed)" in body
+
+
 def main() -> int:
     assert callable(compatibility_list.issue_reports) and "keep open" in no_reply.KEEP
     closed_before_keeps_the_row()
@@ -300,10 +310,11 @@ def main() -> int:
     auto_signatures()
     auto_thresholds()
     auto_fix_ready_and_scrub()
+    auto_summary_badges()
     print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is "
           "labelled; a version after a game's name goes to its own column; names are cleaned; a game a console played shows as working; "
           "unresolved only by its label; a fix-ready issue closes once a console played its game; automatic issues: "
-          "signatures, thresholds, fix-ready logs and cleaning")
+          "signatures, thresholds, fix-ready logs and cleaning; the summary's badges")
     return 0
 
 if __name__ == "__main__":
