@@ -7,14 +7,38 @@
 #                                (PC5_SHOTS_LANG=de, ja, ...: in that language, tests/shots.c)
 #
 # PC5_BUILD_DIR names the build's folder when it isn't .build/, as for tools/build.sh.
+#
+# The checks are parts that run side by side (at the end, which waits for which); each part's
+# output is shown when all are done, in the order below, and a part that fails fails the run,
+# by name. Their logs stay in .build/tests/parts/. PC5_TEST_JOBS: compilers at once in a part
+# (the processors by default).
+#
+# PC5 writes its files through to the disk (fsync), so on a disk test_pc5 mostly waits for the
+# file system's journal: the games, saves and logs the checks make go into memory (/dev/shm)
+# when it has room, and are removed at the end. PC5_TEST_IN_MEMORY=0 keeps them in
+# .build/tests/work/, as they were, to look at after a run.
 set -euo pipefail
 here=$(realpath -- "$(dirname -- "$0")/..")
 B=$(realpath -m -- "${PC5_BUILD_DIR:-$here/.build}")
 PW=$B/prospero-win
 out=$B/tests
 [[ -f $PW/native/pc5_ui.c ]] || { echo "run tools/build.sh sources first" >&2; exit 2; }
-rm -rf "$out" && mkdir -p "$out/work"
+rm -rf "$out" && mkdir -p "$out/parts"
 cd "$here"
+shots=0
+[[ ${1:-} == --shots ]] && shots=1
+parallel=${PC5_TEST_JOBS:-$(nproc 2>/dev/null || echo 4)}
+logs=$out/parts
+
+# Where the checks' games, saves and logs go: memory with 4 GB free, else the build's folder.
+scratch=$out
+if [[ ${PC5_TEST_IN_MEMORY:-1} != 0 && -d /dev/shm && -w /dev/shm ]] &&
+    (( $(df -Pk /dev/shm | awk 'NR == 2 { print $4 }') > 4 * 1024 * 1024 )); then
+    scratch=$(mktemp -d /dev/shm/pc5-tests.XXXXXX)
+fi
+work=$scratch/work
+mkdir -p "$work"
+trap 'kill $(jobs -p) 2>/dev/null || true; [[ $scratch == "$out" ]] || rm -rf "$scratch"' EXIT
 
 # sce_sys/param.json's contentVersion is PC5's version (2.2.6 as 02.002.006): the console and the
 # store see an update by it, and 2.2.5 was published with 2.2.4's.
@@ -24,129 +48,228 @@ IFS=. read -r major minor patch <<<"${version%%-*}"   # a test version's suffix:
 [[ $content == "$(printf '%02d.%03d.%03d' "$major" "$minor" "$patch")" ]] ||
     { echo "sce_sys/param.json's contentVersion $content isn't PC5 $version's" >&2; exit 1; }
 
-# What the tests read: Windows programs (MinGW), made-up covers, the font atlas.
-python3 tests/make-test-programs.py "$out/programs" >/dev/null
-python3 tests/make-sample-covers.py "$out/covers" >/dev/null
-# The translations' template is the sources' and every lang/*.po is merged with it; the font
-# atlas has their letters, and Chinese, Japanese and Korean their own files where the build
-# fetched their fonts (tools/build.sh sources); the .po files beside it, as the app has them.
-python3 tools/update-po.py --check
-# The issue Actions' scripts (.github/scripts).
-python3 tests/test_github_scripts.py >/dev/null
-cjk=()
-[[ -f $B/downloads/DroidSansFallbackFull.ttf ]] && cjk+=(--cjk "$B/downloads/DroidSansFallbackFull.ttf")
-[[ -f $B/downloads/NotoSansKR-Regular.otf && -f $B/downloads/NotoSansKR-Bold.otf ]] &&
-    cjk+=(--korean "$B/downloads/NotoSansKR-Regular.otf" "$B/downloads/NotoSansKR-Bold.otf")
-python3 tools/make-font.py "$out/fonts.bin" --lang lang "${cjk[@]}" >/dev/null
-mkdir -p "$out/lang" && cp lang/*.po "$out/lang/"
-# PC5's own pictures beside the fonts, as the app has them (pc5/ui/)
-mkdir -p "$out/ui" && cp art/ui/* "$out/ui/"
 upstream=("$PW/src/pw_game_profile.c" "$PW/src/pw_app_profile.c" "$PW/src/pw_profile_catalog.c"
           "$PW/native/pw_wine_library.c" "$PW/src/pw_result.c")
 common=(-std=c11 -Wall -Wextra -Wpedantic -Werror -D_DEFAULT_SOURCE -Ititle -I"$PW/src" -I"$PW/native" -I"$PW/include"
         -I"$PW/wine/ps5" -DFRIBIDI_LIB_STATIC -Ithird_party/fribidi-1.0.18/lib -Ithird_party/fribidi-1.0.18/pc5-config)
-bash tools/build-fribidi.sh "$out/fribidi" cc ar
 # All programs that draw text use the exact same joining and bidi implementation.
 text_sources=(title/pc5_bidi.c "$out/fribidi/libfribidi-pc5.a")
-cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
-    tests/test_bidi.c title/pc5_base.c "${text_sources[@]}" -lm -lpthread -o "$out/test_bidi"
-
-cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
-    tests/test_ui_rtl.c title/pc5_base.c title/pc5_draw.c title/pc5_image.c title/pc5_stb.c "${text_sources[@]}" -lm -lpthread -o "$out/test_ui_rtl"
-"$out/test_ui_rtl" "$out/fonts.bin"
-"$out/test_bidi"
-
 # mbedTLS built for this computer: PC5's Steam code (its AES and RSA) and the HTTPS client's tests.
 mbedtls=$(ls -d "$B"/mbedtls-*/ | head -1)
 config='-DMBEDTLS_USER_CONFIG_FILE="pc5_mbedtls_config.h"'
-mkdir -p "$out/mbedtls" "$out/tls"
-for source in "$mbedtls"/library/*.c; do
-    cc -std=c99 -O1 -I"$mbedtls/include" -I"$mbedtls/library" -Ititle "$config" -c "$source" \
-        -o "$out/mbedtls/$(basename "$source" .c).o"
-done
-ar rcs "$out/libmbedtls-pc5.a" "$out"/mbedtls/*.o
-# PC5's code, with every buffer on the heap so the sanitizers see it, against
-# prospero-win's own profile parser and library loader.
-cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
-    tests/test_pc5.c title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c title/pc5_image.c title/pc5_json.c \
+# PC5's code, with every buffer on the heap so the sanitizers see it, against prospero-win's own
+# profile parser and library loader: built once, for test_pc5, test_cleanup, test_net and the
+# Steam checks, which build it the same way.
+checked=("${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY)
+pc5_sources=(title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c title/pc5_image.c title/pc5_json.c \
     title/pc5_library.c title/pc5_logs.c title/pc5_matrix.c title/pc5_pe.c title/pc5_settings.c title/pc5_source.c \
     title/pc5_stb.c title/pc5_ui.c title/pc5_update.c title/pc5_home.c title/pc5_psfwd.c title/pc5_zip.c title/pc5_qr.c title/pc5_report.c title/pc5_play.c \
-    title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_epic.c title/pc5_epic_manifest.c title/pc5_epic_job.c title/pc5_lzma.c title/pc5_inno.c title/pc5_gamezip.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_online.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c title/pc5_child_wire.c tests/pc5_ftp_host.c "${upstream[@]}" "${text_sources[@]}" "$out/libmbedtls-pc5.a" -lm -lpthread \
-    -o "$out/test_pc5"
-"$out/test_pc5" "$out/work" tests/fixtures "$out/programs" "$out/covers" "$out/fonts.bin"
-# Game maintenance › Clean up, and a game's own pictures going with it: nothing of an installed game goes.
-cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
-    tests/test_cleanup.c title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c title/pc5_image.c title/pc5_json.c \
-    title/pc5_library.c title/pc5_logs.c title/pc5_matrix.c title/pc5_pe.c title/pc5_settings.c title/pc5_source.c \
-    title/pc5_stb.c title/pc5_ui.c title/pc5_update.c title/pc5_home.c title/pc5_psfwd.c title/pc5_zip.c title/pc5_qr.c title/pc5_report.c title/pc5_play.c \
-    title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_epic.c title/pc5_epic_manifest.c title/pc5_epic_job.c title/pc5_lzma.c title/pc5_inno.c title/pc5_gamezip.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_online.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c title/pc5_child_wire.c tests/pc5_ftp_host.c "${upstream[@]}" "${text_sources[@]}" "$out/libmbedtls-pc5.a" -lm -lpthread \
-    -o "$out/test_cleanup"
-"$out/test_cleanup" "$out/work"
-
-# The INSTALL folder's FTP server as a client sees it: Python's ftplib against a server of its own.
-cc "${common[@]}" -O2 -DPC5_FTP_SERVE tests/pc5_ftp_host.c title/pc5_ftp.c title/pc5_base.c -lm -lpthread -o "$out/ftp-serve"
-timeout 120 python3 -I tests/test_ftp.py "$out/ftp-serve" "$out"
-# PC5's page for a browser as one sees it: Python's urllib against a server of its own, on a
-# copy of the games test_pc5 installed; the page in C made from its .html as it is now.
-python3 tools/make-web-page.py "$out/pc5_web_page.h"
-cmp -s "$out/pc5_web_page.h" title/pc5_web_page.h || { echo "title/pc5_web_page.h is older than its .html: run tools/make-web-page.py" >&2; exit 1; }
-python3 tools/make-loading-art.py "$out/pc5_loading_art.h"
-cmp -s "$out/pc5_loading_art.h" title/pc5_loading_art.h || { echo "title/pc5_loading_art.h is older than art/loading.jpg: run tools/make-loading-art.py" >&2; exit 1; }
-cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_WEB_SERVE tests/pc5_ftp_host.c \
+    title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_epic.c title/pc5_epic_manifest.c title/pc5_epic_job.c title/pc5_lzma.c title/pc5_inno.c title/pc5_gamezip.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_online.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c title/pc5_child_wire.c tests/pc5_ftp_host.c "${upstream[@]}" title/pc5_bidi.c)
+# PC5's page for a browser (pc5_web.c) served alone, for Python's urllib.
+web_flags=("${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_WEB_SERVE)
+web_sources=(tests/pc5_ftp_host.c \
     title/pc5_web.c title/pc5_ftp.c title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c \
     title/pc5_image.c title/pc5_json.c title/pc5_library.c title/pc5_logs.c title/pc5_matrix.c title/pc5_pe.c title/pc5_settings.c \
     title/pc5_source.c title/pc5_stb.c title/pc5_update.c title/pc5_home.c title/pc5_psfwd.c title/pc5_zip.c title/pc5_qr.c \
     title/pc5_report.c title/pc5_play.c title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c \
-    title/pc5_files.c title/pc5_textdoc.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_epic.c title/pc5_epic_manifest.c title/pc5_epic_job.c title/pc5_lzma.c title/pc5_inno.c title/pc5_gamezip.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_online.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c "${upstream[@]}" "${text_sources[@]}" "$out/libmbedtls-pc5.a" -lm -lpthread -o "$out/web-serve"
-timeout 300 python3 -I tests/test_web.py "$out/web-serve" "$out" "$out/work/data/prospero-win"
-python3 tests/test_arabic_web.py "$out/web-serve" "$out" "$out/work/data/prospero-win" "$out/arabic-web"
-# The zip PC5 wrote (pc5_zip.c) opens as any zip does, with what was put in it.
-python3 -c "import sys, zipfile
+    title/pc5_files.c title/pc5_textdoc.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_epic.c title/pc5_epic_manifest.c title/pc5_epic_job.c title/pc5_lzma.c title/pc5_inno.c title/pc5_gamezip.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_online.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c "${upstream[@]}" title/pc5_bidi.c)
+
+# --- Running side by side --------------------------------------------------------------------
+
+names=() pids=()
+# part NAME [after PART...] -- COMMAND...: COMMAND in the background, once the parts named have
+# passed, its output to parts/NAME.log; parts/NAME.status has its exit status when it ends.
+part() {
+    local name=$1 wanted=()
+    shift
+    if [[ $1 == after ]]; then
+        shift
+        while [[ $1 != -- ]]; do wanted+=("$1"); shift; done
+    fi
+    shift
+    (
+        trap 'status=$?; kill $(jobs -p) 2>/dev/null || true; echo "$status" > "$logs/$name.status"' EXIT
+        after "${wanted[@]}"
+        "$@"
+    ) > "$logs/$name.log" 2>&1 &
+    names+=("$name") pids+=($!)
+}
+after() {
+    local other
+    for other; do
+        until [[ -s $logs/$other.status ]]; do sleep 0.2; done
+        [[ $(<"$logs/$other.status") == 0 ]] || { echo "(not run: it needs $other, which failed)"; return 1; }
+    done
+}
+# low COMMAND...: COMMAND on a lower priority, with all it starts.
+low() { renice -n 10 -p "$BASHPID" >/dev/null; "$@"; }
+# parts: waits for them all and shows their output in order; fails if one did, naming it.
+parts() {
+    local i failed=()
+    for i in "${!pids[@]}"; do
+        wait "${pids[$i]}" || failed+=("${names[$i]}")
+        cat "$logs/${names[$i]}.log"
+    done
+    if (( ${#failed[@]} )); then
+        echo "tests/test.sh: failed: ${failed[*]} (each one's output above, and in $logs/)" >&2
+        exit 1
+    fi
+}
+# each COMMAND...: COMMAND in the background, at most $parallel at once (inside a part);
+# each_wait: waits for them, and fails if one did.
+each() {
+    local failed=$logs/$BASHPID.each
+    while (( $(jobs -rp | wc -l) >= parallel )); do wait -n || true; done
+    { "$@" || echo "failed: $*" >> "$failed"; } &
+}
+each_wait() {
+    wait
+    [[ ! -s $logs/$BASHPID.each ]] || { cat "$logs/$BASHPID.each"; return 1; }
+}
+# objects DIR FLAGS... -- SOURCES...: each source built into DIR/its name.o, $parallel at once.
+objects() {
+    local dir=$1 flags=() source
+    shift
+    while [[ $1 != -- ]]; do flags+=("$1"); shift; done
+    shift
+    mkdir -p "$dir"
+    for source; do each cc "${flags[@]}" -c "$source" -o "$dir/$(basename "$source" .c).o"; done
+    each_wait
+}
+# objects_of DIR SOURCES...: the objects' paths, in the sources' order (a library as it is).
+objects_of() {
+    local dir=$1 source
+    shift
+    for source; do
+        case $source in *.c) echo "$dir/$(basename "$source" .c).o" ;; *) echo "$source" ;; esac
+    done
+}
+
+# --- The parts -------------------------------------------------------------------------------
+
+# What the tests read: Windows programs (MinGW), made-up covers, the font atlas.
+make_programs() { python3 tests/make-test-programs.py "$out/programs" >/dev/null; }
+make_covers() { python3 tests/make-sample-covers.py "$out/covers" >/dev/null; }
+# The translations' template is the sources' and every lang/*.po is merged with it; the font
+# atlas has their letters, and Chinese, Japanese and Korean their own files where the build
+# fetched their fonts (tools/build.sh sources); the .po files beside it, as the app has them.
+check_translations() { python3 tools/update-po.py --check; }
+# The issue Actions' scripts (.github/scripts).
+check_github_scripts() { python3 tests/test_github_scripts.py >/dev/null; }
+make_fonts() {
+    local cjk=()
+    [[ -f $B/downloads/DroidSansFallbackFull.ttf ]] && cjk+=(--cjk "$B/downloads/DroidSansFallbackFull.ttf")
+    [[ -f $B/downloads/NotoSansKR-Regular.otf && -f $B/downloads/NotoSansKR-Bold.otf ]] &&
+        cjk+=(--korean "$B/downloads/NotoSansKR-Regular.otf" "$B/downloads/NotoSansKR-Bold.otf")
+    python3 tools/make-font.py "$out/fonts.bin" --lang lang "${cjk[@]}" >/dev/null
+    mkdir -p "$out/lang" && cp lang/*.po "$out/lang/"
+    # PC5's own pictures beside the fonts, as the app has them (pc5/ui/)
+    mkdir -p "$out/ui" && cp art/ui/* "$out/ui/"
+}
+make_fribidi() { bash tools/build-fribidi.sh "$out/fribidi" cc ar; }
+make_mbedtls() {
+    objects "$out/mbedtls" -std=c99 -O1 -I"$mbedtls/include" -I"$mbedtls/library" -Ititle "$config" -- "$mbedtls"/library/*.c
+    ar rcs "$out/libmbedtls-pc5.a" "$out"/mbedtls/*.o
+}
+make_pc5_objects() {
+    objects "$out/obj" "${checked[@]}" -- tests/test_pc5.c tests/test_cleanup.c tests/test_net.c tests/test_steam_download.c \
+        tests/test_steam_online.c "${pc5_sources[@]}"
+}
+make_web_objects() { objects "$out/obj-web" "${web_flags[@]}" -- "${web_sources[@]}"; }
+# link NAME SOURCES...: $out/NAME from the objects of SOURCES (made by make_pc5_objects).
+link() {
+    local name=$1 objects
+    shift
+    mapfile -t objects < <(objects_of "$out/obj" "$@")
+    cc "${checked[@]}" "${objects[@]}" -lm -lpthread -o "$out/$name"
+}
+
+check_rtl() {
+    cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
+        tests/test_bidi.c title/pc5_base.c "${text_sources[@]}" -lm -lpthread -o "$out/test_bidi"
+    cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+        tests/test_ui_rtl.c title/pc5_base.c title/pc5_draw.c title/pc5_image.c title/pc5_stb.c "${text_sources[@]}" -lm -lpthread -o "$out/test_ui_rtl"
+    "$out/test_ui_rtl" "$out/fonts.bin"
+    "$out/test_bidi"
+}
+
+check_pc5() {
+    link test_pc5 tests/test_pc5.c "${pc5_sources[@]}" "$out/fribidi/libfribidi-pc5.a" "$out/libmbedtls-pc5.a"
+    "$out/test_pc5" "$work" tests/fixtures "$out/programs" "$out/covers" "$out/fonts.bin"
+    # Game maintenance › Clean up, and a game's own pictures going with it: nothing of an installed game goes.
+    link test_cleanup tests/test_cleanup.c "${pc5_sources[@]}" "$out/fribidi/libfribidi-pc5.a" "$out/libmbedtls-pc5.a"
+    "$out/test_cleanup" "$work"
+    # The zip PC5 wrote (pc5_zip.c) opens as any zip does, with what was put in it.
+    python3 -c "import sys, zipfile
 z = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None
 assert z.read('text.log') == bytes(b'PC5 log line, repeated.\\n'[i % 24] for i in range(40000))
 assert z.read('game/users/prospero/noise.dmp') == bytes((((i * 2654435761) & 0xffffffff) >> 13) & 255 for i in range(3000))
 assert z.read('empty.txt') == b'' and z.read('k\\u00e4ytt\\u00e4j\\u00e4.txt') == b'x'
-for kept in sys.argv[2:]: assert zipfile.ZipFile(kept).testzip() is None" "$out/work/zip-test.zip" "$out"/work/logs-root/logs/*.zip
+for kept in sys.argv[2:]: assert zipfile.ZipFile(kept).testzip() is None" "$work/zip-test.zip" "$work"/logs-root/logs/*.zip
+}
+
+# The INSTALL folder's FTP server as a client sees it: Python's ftplib against a server of its own.
+check_ftp() {
+    cc "${common[@]}" -O2 -DPC5_FTP_SERVE tests/pc5_ftp_host.c title/pc5_ftp.c title/pc5_base.c -lm -lpthread -o "$out/ftp-serve"
+    timeout 120 python3 -I tests/test_ftp.py "$out/ftp-serve" "$out"
+}
+
+# PC5's page for a browser and the loading screen's art, in C, made from their files as they are now.
+check_generated() {
+    python3 tools/make-web-page.py "$out/pc5_web_page.h"
+    cmp -s "$out/pc5_web_page.h" title/pc5_web_page.h || { echo "title/pc5_web_page.h is older than its .html: run tools/make-web-page.py" >&2; exit 1; }
+    python3 tools/make-loading-art.py "$out/pc5_loading_art.h"
+    cmp -s "$out/pc5_loading_art.h" title/pc5_loading_art.h || { echo "title/pc5_loading_art.h is older than art/loading.jpg: run tools/make-loading-art.py" >&2; exit 1; }
+}
+# PC5's page for a browser as one sees it: Python's urllib against a server of its own, on a
+# copy of the games test_pc5 installed.
+check_web() {
+    local objects
+    mapfile -t objects < <(objects_of "$out/obj-web" "${web_sources[@]}" "$out/fribidi/libfribidi-pc5.a" "$out/libmbedtls-pc5.a")
+    cc "${web_flags[@]}" "${objects[@]}" -lm -lpthread -o "$out/web-serve"
+    timeout 300 python3 -I tests/test_web.py "$out/web-serve" "$out" "$work/data/prospero-win"
+    python3 tests/test_arabic_web.py "$out/web-serve" "$out" "$work/data/prospero-win" "$out/arabic-web"
+}
 
 # The HTTPS client, with mbedTLS built for this computer, against a local server: a
 # certificate from a test CA (trusted), one from nobody (refused), redirects, chunks.
-(
-    cd "$out/tls"
-    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ca.key -out ca.pem -days 2 \
-        -subj "/CN=PC5 Test CA" -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign" 2>/dev/null
-    openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout server.key -out server.csr \
-        -subj "/CN=localhost" 2>/dev/null
-    printf "subjectAltName=DNS:localhost\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n" > ext.cnf
-    openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out server.pem -days 2 \
-        -extfile ext.cnf 2>/dev/null
-    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout spare.key -out spare.pem -days 2 \
-        -subj "/CN=PC5 Spare CA" -addext "basicConstraints=critical,CA:TRUE" 2>/dev/null
-    openssl req -x509 -newkey rsa:2048 -nodes -keyout other.key -out other.pem -days 2 -subj "/CN=localhost" \
-        -addext "subjectAltName=DNS:localhost" 2>/dev/null
-)
-cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY -I"$mbedtls/include" \
-    "$config" tests/test_net.c title/pc5_net.c title/pc5_base.c "$out/libmbedtls-pc5.a" -o "$out/test_net"
-python3 tests/https_server.py 18443 "$out/tls/server.pem" "$out/tls/server.key" "$out/tls/ready1" 2>/dev/null &
-good=$!
-python3 tests/https_server.py 18444 "$out/tls/other.pem" "$out/tls/other.key" "$out/tls/ready2" 2>/dev/null &
-other=$!
-trap 'kill $good $other 2>/dev/null' EXIT
-for _ in $(seq 100); do [[ -f $out/tls/ready1 && -f $out/tls/ready2 ]] && break; sleep 0.1; done
-"$out/test_net" "$out/tls/spare.pem" "$out/tls/ca.pem" 18443 18444 2>/dev/null
+check_net() {
+    mkdir -p "$out/tls"
+    (
+        cd "$out/tls"
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ca.key -out ca.pem -days 2 \
+            -subj "/CN=PC5 Test CA" -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign" 2>/dev/null
+        openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout server.key -out server.csr \
+            -subj "/CN=localhost" 2>/dev/null
+        printf "subjectAltName=DNS:localhost\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n" > ext.cnf
+        openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out server.pem -days 2 \
+            -extfile ext.cnf 2>/dev/null
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout spare.key -out spare.pem -days 2 \
+            -subj "/CN=PC5 Spare CA" -addext "basicConstraints=critical,CA:TRUE" 2>/dev/null
+        openssl req -x509 -newkey rsa:2048 -nodes -keyout other.key -out other.pem -days 2 -subj "/CN=localhost" \
+            -addext "subjectAltName=DNS:localhost" 2>/dev/null
+    )
+    link test_net tests/test_net.c title/pc5_net.c title/pc5_base.c "$out/libmbedtls-pc5.a"
+    # The servers end with the part.
+    python3 tests/https_server.py 18443 "$out/tls/server.pem" "$out/tls/server.key" "$out/tls/ready1" 2>/dev/null &
+    python3 tests/https_server.py 18444 "$out/tls/other.pem" "$out/tls/other.key" "$out/tls/ready2" 2>/dev/null &
+    for _ in $(seq 100); do [[ -f $out/tls/ready1 && -f $out/tls/ready2 ]] && break; sleep 0.1; done
+    "$out/test_net" "$out/tls/spare.pem" "$out/tls/ca.pem" 18443 18444 2>/dev/null
+}
 
 # PC5's Steam download (several chunks at once) and its choice of content servers, against a depot
 # made up in memory; the job's file is included by the test, as its download() is its own.
-cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
-    tests/test_steam_download.c title/pc5_base.c title/pc5_json.c title/pc5_lzma.c title/pc5_zstd.c title/pc5_cab.c title/pc5_zip.c title/pc5_stb.c title/pc5_net.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c "$out/libmbedtls-pc5.a" -lm -lpthread \
-    -o "$out/test_steam_download"
-"$out/test_steam_download" "$out/steam-download"
-
+check_steam_download() {
+    link test_steam_download tests/test_steam_download.c title/pc5_base.c title/pc5_json.c title/pc5_lzma.c title/pc5_zstd.c title/pc5_cab.c title/pc5_zip.c title/pc5_stb.c title/pc5_net.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c "$out/libmbedtls-pc5.a"
+    "$out/test_steam_download" "$scratch/steam-download"
+}
 # PC5's Steam Online bridge: the tickets it gives the steam_api64.dll proxy, with Steam made up.
-cc "${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_HEAP_ONLY \
-    tests/test_steam_online.c title/pc5_base.c title/pc5_json.c title/pc5_lzma.c title/pc5_zstd.c title/pc5_cab.c title/pc5_zip.c title/pc5_stb.c title/pc5_net.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_auth.c title/pc5_steam_online.c "$out/libmbedtls-pc5.a" -lm -lpthread \
-    -o "$out/test_steam_online"
-"$out/test_steam_online" "$out/steam-online"
+check_steam_online() {
+    link test_steam_online tests/test_steam_online.c title/pc5_base.c title/pc5_json.c title/pc5_lzma.c title/pc5_zstd.c title/pc5_cab.c title/pc5_zip.c title/pc5_stb.c title/pc5_net.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_auth.c title/pc5_steam_online.c "$out/libmbedtls-pc5.a"
+    "$out/test_steam_online" "$scratch/steam-online"
+}
 
+check_wine() {
 # Wine patch 0935: the MOVs through %fs: that Wine's handler does when the kernel didn't apply
 # an FS base repair, taken from Wine's signal_x86_64.c with prospero-win's patches applied
 # (tools/build.sh sources fetches Wine; without it the check is left out, and says so).
@@ -335,6 +458,9 @@ grep -q GameNxApp "$out/wine-dialog/dialog_func.c" || { echo "test_wine_dialog: 
 cc -std=c11 -Wall -Wextra -Werror -I"$out/wine-dialog" tests/test_wine_dialog.c -o "$out/test_wine_dialog"
 "$out/test_wine_dialog"
 
+}
+
+check_videoout() {
 # patches/radv 0003 and 0005: which window's picture has the console's display, with the
 # swapchains games' logs showed (tests/test_videoout.c); the rules' header from the patch.
 mkdir -p "$out/videoout"
@@ -348,15 +474,21 @@ done
 cc -std=c11 -Wall -Wextra -Wpedantic -Werror -I"$out/videoout/src/vulkan/wsi" tests/test_videoout.c -o "$out/test_videoout"
 "$out/test_videoout"
 
-# Clang 18, as the console build uses it, finds nothing to warn about either.
-for file in title/pc5*.c; do
-    # The console's own system calls (FreeBSD headers): built by tools/build.sh only. pc5_console.c,
-    # the rest of the console's side, is checked here too, as the console build's warnings stop it.
-    case $file in *_ps5.c) continue ;; esac
-    clang-18 "${common[@]}" -I"$mbedtls/include" "$config" -O2 -fsyntax-only "$file"
-done
+}
 
-if [[ ${1:-} == --shots ]]; then
+# Clang 18, as the console build uses it, finds nothing to warn about either.
+check_clang() {
+    local file
+    for file in title/pc5*.c; do
+        # The console's own system calls (FreeBSD headers): built by tools/build.sh only. pc5_console.c,
+        # the rest of the console's side, is checked here too, as the console build's warnings stop it.
+        case $file in *_ps5.c) continue ;; esac
+        each clang-18 "${common[@]}" -I"$mbedtls/include" "$config" -O2 -fsyntax-only "$file"
+    done
+    each_wait
+}
+
+draw_shots() {
     cc "${common[@]}" -I"$mbedtls/include" "$config" -O2 tests/shots.c title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c \
         title/pc5_image.c title/pc5_json.c title/pc5_library.c title/pc5_logs.c title/pc5_matrix.c title/pc5_pe.c \
         title/pc5_settings.c title/pc5_source.c title/pc5_stb.c title/pc5_ui.c title/pc5_update.c title/pc5_home.c \
@@ -366,8 +498,9 @@ if [[ ${1:-} == --shots ]]; then
     "$out/draw-shots" "$out/shots" "$out/shotwork" "$out/covers" "$out/programs" "$out/fonts.bin"
     python3 -c "import sys, pathlib; from PIL import Image
 for p in sorted(pathlib.Path(sys.argv[1]).glob('*.ppm')): Image.open(p).save(p.with_suffix('.png')); p.unlink()" "$out/shots"
-fi
+}
 
+check_prospero_win() {
 # prospero-win's own host tests of the controllers PC5's patches change (patch 0050: the
 # compatible vibration mode set as each one opens).
 for t in test_pw_pad_ps5 test_pw_players_ps5; do
@@ -384,6 +517,9 @@ make -s -C "$PW" build/host/test_pw_title_id >/dev/null
 (cd "$PW" && python3 tests/test_title_identity.py && python3 tests/test_native_contract.py &&
     python3 tests/test_package_release.py)
 
+}
+
+check_art() {
 # The art is the one the script draws. Pillow's versions smooth edges a little differently
 # (Ubuntu's 10.2 and a newer one from pip), so it is compared picture to picture, not byte
 # for byte: at most 1 % of the pixels a little off, as an edge drawn by another Pillow is,
@@ -423,6 +559,9 @@ rms = ImageStat.Stat(ImageChops.difference(decoded.convert("RGB"), Image.open(f"
 if max(rms) > 4:
     sys.exit(f"make-dds: the picture decoded is far from what went in (rms {rms})")
 DDS
+}
+
+check_release_tools() {
 # The release's list of its files (tools/make-app.py), its PE modules' one date, the Windows
 # template's registry made the same each build (tools/make-prefix.py), and the update zip
 # (tools/make-update.py): the files that changed and the list, as they are in the app's zip.
@@ -556,4 +695,35 @@ RELEASE
 python3 -m py_compile tools/make-prefix.py tools/make-app.py tools/make-update.py tools/make-font.py tools/update-po.py art/make-art.py \
     tests/make-test-programs.py tests/make-sample-covers.py tests/make-test-msi.py
 bash -n tools/build.sh
+}
+
+# --- What runs, and after what ---------------------------------------------------------------
+# Building test_pc5 and running it take the longest, so its parts come first; the rest, on a
+# lower priority, use the processors it leaves.
+
+part programs -- make_programs
+part covers -- make_covers
+part fonts -- make_fonts
+part fribidi -- make_fribidi
+part mbedtls -- make_mbedtls
+part pc5-objects -- make_pc5_objects
+part test_pc5 after programs covers fonts fribidi mbedtls pc5-objects -- check_pc5
+part translations -- check_translations
+part github-scripts -- check_github_scripts
+part rtl after fonts fribidi -- low check_rtl
+part web-objects after pc5-objects -- low make_web_objects
+part web after test_pc5 web-objects -- check_web
+part generated -- low check_generated
+part ftp -- low check_ftp
+part net after mbedtls pc5-objects -- low check_net
+part steam-download after mbedtls pc5-objects -- low check_steam_download
+part steam-online after mbedtls pc5-objects -- low check_steam_online
+part wine -- low check_wine
+part videoout -- low check_videoout
+part clang after web-objects -- low check_clang
+if (( shots )); then part shots after programs covers fonts fribidi mbedtls -- low draw_shots; fi
+part prospero-win -- low check_prospero_win
+part art -- low check_art
+part release-tools -- low check_release_tools
+parts
 echo "host checks passed"
