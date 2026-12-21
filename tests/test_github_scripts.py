@@ -12,6 +12,7 @@ import compatibility_list   # noqa: E402
 import no_reply     # noqa: E402
 import auto_issues  # noqa: E402
 import malware_guard  # noqa: E402
+import linked_check  # noqa: E402
 
 def issue(number, shown, created, closed="", game="BeamNG.drive", notes=""):
     return {"number": number, "game": game, "shown": shown, "created": created, "closed_at": closed,
@@ -235,21 +236,25 @@ def auto_thresholds() -> None:
     assert set(found) == {("steam-1", "exit:c0000005"), ("steam-1", "exit:c0000409")}, "one key a game and signature"
     state = {"game": "steam-1", "sig": "exit:c0000005", "builds": ["h:1"], "newest": "2.6.3-test13"}
     assert not a.fixed_now(state, [r(5, "x", ending="closed", level="playable")]), "the same PC5 doesn't close it"
-    assert a.fixed_now(state, [r(5, "x", ending="closed", level="playable", pc5="2.6.3-test14")])
-    assert not a.fixed_now(state, [r(5, "x", ending="closed", level="playable", pc5="2.6.3-test14", build="z")])
-    assert a.fails_again(state, [r(9, "x", pc5="2.6.3")], closed_at=5) and not a.fails_again(state, [r(9, "x")], closed_at=5)
+    assert a.fixed_now(state, [r(5, "x", ending="closed", level="playable", pc5="2.6.3-test14", linked=1)])
+    assert not a.fixed_now(state, [r(5, "x", ending="closed", level="playable", pc5="2.6.3-test14")]), \
+        "only a linked console closes it"
+    assert not a.fixed_now(state, [r(5, "x", ending="closed", level="playable", pc5="2.6.3-test14", build="z", linked=1)])
+    assert a.fails_again(state, [r(9, "x", pc5="2.6.3", linked=1)], closed_at=5)
+    assert not a.fails_again(state, [r(9, "x", linked=1)], closed_at=5) and not a.fails_again(state, [r(9, "x", pc5="2.6.3")], closed_at=5)
 
 
 def auto_fix_ready_and_scrub() -> None:
     a = auto_issues
-    rows = [dict(id=1, at=10, game="g", ending="crashed", signature="s", pc5="2.6.3-test12"),
-            dict(id=2, at=30, game="g", ending="crashed", signature="s", pc5="2.6.3-test12"),
-            dict(id=3, at=40, game="g", ending="crashed", signature="s", pc5="2.6.3-test13"),
-            dict(id=4, at=50, game="g", ending="crashed", signature="t", pc5="2.6.3-test13")]
+    rows = [dict(id=1, at=10, game="g", ending="crashed", signature="s", pc5="2.6.3-test12", linked=1),
+            dict(id=2, at=30, game="g", ending="crashed", signature="s", pc5="2.6.3-test12", linked=1),
+            dict(id=3, at=40, game="g", ending="crashed", signature="s", pc5="2.6.3-test13", linked=1),
+            dict(id=4, at=50, game="g", ending="crashed", signature="t", pc5="2.6.3-test13", linked=1)]
     assert [r["id"] for r in a.fix_failures("g", {"s"}, rows, labelled_at=20)] == [3], "newer PC5, after the label"
+    assert a.fix_failures("g", {"s"}, [dict(r, linked=0) for r in rows], labelled_at=20) == [], "only linked consoles count"
     # BioGun #884: "fix ready" was for missing text; a crash of another kind is not the fix failing
     assert a.fix_failures("g", set(), rows, labelled_at=20) == [], "the issue's own crash unknown: nothing counts"
-    detailed = rows + [dict(id=6, at=60, game="g", ending="crashed", signature="s", pc5="2.6.3-test13", detailed=True)]
+    detailed = rows + [dict(id=6, at=60, game="g", ending="crashed", signature="s", pc5="2.6.3-test13", detailed=True, linked=1)]
     assert [r["id"] for r in a.fix_failures("g", {"s"}, detailed, labelled_at=20)] == [3], "more logging never counts"
     assert a.fix_failures("g", {"s"}, [dict(id=5, at=5, game="g", ending="closed", pc5="2.6.3-test13")] + rows[2:],
                           labelled_at=20) == [], "no PC5 newer than those out before the label"
@@ -294,10 +299,14 @@ def auto_summary_badges() -> None:
     a = auto_issues
     body = a.summary_body([])
     lines = body.splitlines()
-    assert lines[0] == a.SUMMARY_MARK and all(f"/v1/badge/{n}.svg)" in lines[2] for n in ("online", "consoles", "reports", "games"))
+    badges = next(line for line in lines if "/v1/badge/" in line)
+    assert lines[0] == a.SUMMARY_MARK and all(f"/v1/badge/{n}.svg)" in badges for n in ("online", "consoles", "reports", "games"))
     assert "###" not in body and "Nothing" not in body, "no actions: the badges only"
-    body = a.summary_body([["2026-12-19", "Opened", "#1", ""], ["2026-12-20", "Closed", "#1", "fixed"]])
-    assert body.index("### 2026-12-20") < body.index("### 2026-12-19") and "- Closed: #1 (fixed)" in body
+    body = a.summary_body([["2026-12-19", "join", "#1", "BeamNG.drive: exit:c0000005"],
+                           ["2026-12-20", "close", "#1", "BeamNG.drive: played on PC5 2.6.4"]])
+    assert body.index("### 2026-12-20") < body.index("### 2026-12-19")
+    assert "- BeamNG.drive — fixed on PC5 2.6.4 (#1)" in body and "- BeamNG.drive — reported again (#1)" in body, body
+    assert "###" not in a.summary_body([["2026-12-20", "Opened", "#1", ""]]), "only what can be acted on is listed"
 
 
 def malware_comments_hidden() -> None:
@@ -314,6 +323,47 @@ def malware_comments_hidden() -> None:
         assert not m.is_malware(good), good
 
 
+def linked_by_server_or_fails_open() -> None:
+    lc = linked_check
+    real_open, real_posted = lc.urllib.request.urlopen, lc.posted
+    asked = []
+
+    class Answer:
+        def __init__(self, body):
+            self.body = body
+        def __enter__(self):
+            return self
+        def __exit__(self, *_):
+            return False
+        def read(self):
+            return self.body
+
+    def server(said):
+        def urlopen(request, timeout=0):
+            asked.append(request.full_url)
+            if said is None:
+                raise lc.urllib.error.URLError("down")
+            return Answer(lc.json.dumps({"linked": said}).encode())
+        return urlopen
+
+    try:
+        lc.posted = lambda repo, login: False
+        lc.urllib.request.urlopen = server(True)
+        assert lc.linked("o/r", "Octo-Cat") is True
+        # the lower-case name's SHA-256 only, never the name
+        assert asked[-1].endswith("/v1/linked/3f933810bd3fee96fc529897306d9007545645440f183e33730d8bf18b92e1f7")
+        lc.urllib.request.urlopen = server(False)
+        assert lc.linked("o/r", "octo-cat") is False
+        lc.urllib.request.urlopen = server(None)
+        assert lc.linked("o/r", "octo-cat") is None   # the server down: nothing is closed
+        lc.posted = lambda repo, login: True           # posted through PC5: linked, whatever the server says
+        assert lc.linked("o/r", "octo-cat") is True
+        lc.urllib.request.urlopen = server(False)
+        assert lc.linked("o/r", "octo-cat") is True
+    finally:
+        lc.urllib.request.urlopen, lc.posted = real_open, real_posted
+
+
 def main() -> int:
     assert callable(compatibility_list.issue_reports) and "keep open" in no_reply.KEEP
     malware_comments_hidden()
@@ -327,10 +377,12 @@ def main() -> int:
     auto_thresholds()
     auto_fix_ready_and_scrub()
     auto_summary_badges()
+    linked_by_server_or_fails_open()
     print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is "
           "labelled; a version after a game's name goes to its own column; names are cleaned; a game a console played shows as working; "
           "unresolved only by its label; a fix-ready issue closes once a console played its game; automatic issues: "
-          "signatures, thresholds, fix-ready logs and cleaning; the summary's badges")
+          "signatures, thresholds, fix-ready logs and cleaning; the summary's badges; an account is linked as the "
+          "results server says, and a server that can't be asked closes nothing")
     return 0
 
 if __name__ == "__main__":
