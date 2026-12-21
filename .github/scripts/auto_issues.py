@@ -731,8 +731,7 @@ def main() -> int:
                     run.note("reopen", f"#{issue['number']}", f"{name}: fails again on PC5 {newest}")
                     run.act("PATCH", f"repos/{repo}/issues/{issue['number']}", {"state": "open"})
                     run.act("POST", f"repos/{repo}/issues/{issue['number']}/comments", {"body":
-                        f"Opened again: it still {signature_words(sig)} on PC5 {newest}, on "
-                        f"{len({r['console'] for r in again})} console(s).\n\n" + log_block(report_log(again[-1]), consoles)})
+                        f"Reopened: it still {signature_words(sig)} on PC5 {newest}.\n\n" + log_block(report_log(again[-1]), consoles)})
                     issue["state"] = "open"
             if issue["state"] == "open":
                 body = issue.get("body") or ""
@@ -773,8 +772,8 @@ def main() -> int:
             newest = max((r.get("pc5") or "" for r in played), key=version_key)
             run.note("close", f"#{issue['number']}", f"played on PC5 {newest}")
             run.act("POST", f"repos/{repo}/issues/{issue['number']}/comments", {"body":
-                f"PC5's automatic reports show consoles playing this build on PC5 {newest}, newer than the PC5 it failed "
-                f"on ({state['newest']}), so this is closed as fixed. A failure on a newer PC5 opens it again."})
+                f"Fixed: this build now plays on PC5 {newest} (it failed on {state['newest']}). "
+                f"If it fails again on a newer PC5, this issue reopens."})
             run.act("PATCH", f"repos/{repo}/issues/{issue['number']}", {"state": "closed", "state_reason": "completed"})
             issue["state"] = "closed"
             if run.live:
@@ -819,10 +818,9 @@ def main() -> int:
             continue
         run.note("fix failed", f"#{issue['number']}", f"fails on PC5 {row.get('pc5')}")
         run.act("POST", f"repos/{repo}/issues/{issue['number']}/comments", {"body": "\n\n".join(filter(None, [
-            f"PC5's automatic reports: the fix doesn't seem to be enough. A console failed with this game on PC5 "
-            f"{row.get('pc5')}, after `fix ready` was added: it {signature_words(row.get('signature') or '')} "
-            f"(signature `{row.get('signature')}`), firmware {row.get('firmware') or '?'}, build "
-            f"`{build_of(row).split(':')[0][:12]}`. `fix ready` is taken off.",
+            f"The fix doesn't resolve this yet: on PC5 {row.get('pc5')} it still "
+            f"{signature_words(row.get('signature') or '')} (`{row.get('signature')}`, firmware {row.get('firmware') or '?'}, "
+            f"build `{build_of(row).split(':')[0][:12]}`). Removing `fix ready`.",
             log_block(log, consoles), settings_table(row), f"<!-- pc5-auto-fix-log: {digest} {now} -->"]))})
         run.act("DELETE", f"repos/{repo}/issues/{issue['number']}/labels/{urllib.parse.quote(listing.FIX_LABEL)}")
 
@@ -865,26 +863,23 @@ def main() -> int:
             print(f"::warning::auto issues: the compatibility list wasn't asked for ({error})")
     return 0
 
-SUMMARY_INTRO = (
-    "What PC5's automatic crash reports changed on GitHub, by day (the last 14 days): issues opened again, "
-    "closed as fixed, joined by another player, or given a full log. Only things on real issues are listed: "
-    "crashes from players who haven't linked GitHub, and games PC5 doesn't support, are left out.")
-WAITING = "waiting for a linked player"   # older history entries: never shown, nobody can act on them
+SUMMARY_INTRO = "Daily summary of crash reports from players with a linked GitHub account. Updated automatically."
+WAITING = "waiting for a linked player"   # older history entries: never shown
 
 
-def plain_line(what: str, where: str, why: str) -> str:
-    """One of the summary's lines, in plain words: "#123 Game: closed as fixed (played on PC5 2.7.0)"."""
+def plain_line(what: str, where: str, why: str):
+    """One of the summary's lines, short: "Baldur's Gate 3 — closed as fixed (#123)"; None: not shown."""
     game, _, detail = why.partition(": ")
     if not detail:
         game, detail = "", why
-    words = {"update": "crash counts updated", "join": "another player's console has this crash too",
-             "reopen": "opened again", "close": "closed as fixed", "duplicate": "closed as a duplicate",
-             "fix failed": "the fix wasn't enough, `fix ready` taken off", "full log": "a full log was added",
-             "label": "labelled"}.get(what, what)
-    if what in ("update", "label", "join"):
-        detail = ""
-    return f"{where}" + (f" {listing.cell(game, 120)}" if game else "") + f": {words}" \
-        + (f" ({listing.cell(detail, 200)})" if detail else "")
+    found = re.search(r"PC5 (\S+)", detail)
+    version = f" on PC5 {found.group(1)}" if found else ""
+    words = {"update": "new crash reports", "join": "reported again", "reopen": "crashing again" + version,
+             "close": "fixed" + version, "fix failed": "fix not working" + version, "full log": "full log added",
+             "duplicate": f"closed as duplicate of {detail.replace('same as ', '')}"}.get(what)
+    if not words:
+        return None
+    return (f"{listing.cell(game, 120)} — " if game else "") + f"{words[:1].upper() + words[1:] if not game else words} ({where})"
 
 
 def entry_game(where: str, why: str) -> str:
@@ -912,11 +907,13 @@ def summary_body(history: list) -> str:
     lines = [SUMMARY_MARK, "", SUMMARY_INTRO, "", badges]
     by_day = {}
     for when, what, where, why in history:
-        by_day.setdefault(when, []).append(plain_line(what, listing.cell(where, 200), why))
+        line = plain_line(what, listing.cell(where, 200), why)
+        if line and line not in by_day.get(when, []):
+            by_day.setdefault(when, []).append(line)
     for when in sorted(by_day, reverse=True):
         lines += ["", f"### {when}", ""] + [f"- {line}" for line in by_day[when]]
     if not by_day:
-        lines += ["", "Nothing to do: no issue changed in the last 14 days."]
+        lines += ["", "No new reports."]
     lines += ["", f"<!-- pc5-auto-history: {json.dumps(history, separators=(',', ':'))} -->"]
     return "\n".join(lines)
 
