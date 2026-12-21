@@ -793,13 +793,14 @@ int pc5_github_login_hash(const char *login, char out[65])
     return 0;
 }
 
-int pc5_github_linked_body(const char *root, int (*random)(void *data, size_t size), const char *hash, char *out,
+int pc5_github_linked_body(const char *root, int (*random)(void *data, size_t size), const char *token, char *out,
                            size_t size)
 {
+    static const char allowed[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
     char id[33];
-    if (!hash || strlen(hash) != 64 || strspn(hash, "0123456789abcdef") != 64 || pc5_play_console_id(root, random, id))
-        return -1;
-    return pc5_format(out, size, "{\"console\":\"%s\",\"account\":\"%s\"}", id, hash);
+    size_t n = token ? strlen(token) : 0;
+    if (n < 20 || n > 255 || strspn(token, allowed) != n || pc5_play_console_id(root, random, id)) return -1;
+    return pc5_format(out, size, "{\"console\":\"%s\",\"token\":\"%s\"}", id, token);
 }
 
 /* github-linked.txt's time and hash: 0, or -1 when nothing was sent. */

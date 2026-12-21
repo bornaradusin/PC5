@@ -13042,10 +13042,15 @@ static void test_github_side(void)
               "the lower-case name's SHA-256: %s", hash);
         CHECK(pc5_github_login_hash("", hash) == -1 && !hash[0], "no name, no hash");
         pc5_github_login_hash("octo-cat", hash);
-        CHECK(!pc5_github_linked_body(root_dir, play_random, hash, body, sizeof(body)) && strstr(body, hash) &&
-                  !strstr(body, "octo") && !strncmp(body, "{\"console\":\"", 12),
-              "the console and the hash: %s", body);
-        CHECK(pc5_github_linked_body(root_dir, play_random, "octo-cat", body, sizeof(body)) == -1, "a hash only");
+        CHECK(!pc5_github_linked_body(root_dir, play_random, "ghu_abcdefghijklmnopqrstuvwxyz0123456789", body, sizeof(body)) &&
+                  strstr(body, "\"token\":\"ghu_abcdefghijklmnopqrstuvwxyz0123456789\"") && !strstr(body, "octo") &&
+                  !strstr(body, "account") && !strncmp(body, "{\"console\":\"", 12),
+              "the console and the token, for the server to check with GitHub: %s", body);
+        CHECK(pc5_github_linked_body(root_dir, play_random, hash, body, sizeof(body)) == 0, "any token-shaped text");
+        CHECK(pc5_github_linked_body(root_dir, play_random, "octo-cat", body, sizeof(body)) == -1 &&
+                  pc5_github_linked_body(root_dir, play_random, "ghu_abc\",\"account\":\"x0000000000000", body, sizeof(body)) == -1 &&
+                  pc5_github_linked_body(root_dir, play_random, NULL, body, sizeof(body)) == -1,
+              "nothing that isn't a token goes in it");
         pc5_github_linked_clear(root_dir);
         CHECK(!pc5_github_linked_told(root_dir) && pc5_github_linked_due(root_dir, at, hash), "nothing told yet");
         CHECK(!pc5_github_linked_mark(root_dir, at, hash) && pc5_github_linked_told(root_dir), "told");

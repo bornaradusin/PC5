@@ -13,9 +13,14 @@
 //   GET  /v1/link/client   {client_id}: the GitHub App's client id (public), for PC5's own device flow
 //   POST /v1/link/start, /v1/link/poll: gone (410): PC5 links with GitHub itself from 2.6.3-test13 on
 //   POST /v1/link/forget   {console}: the console's linked account forgotten (an older PC5's too)
-//   POST /v1/linked        {console, account}: the console is linked to a GitHub account in PC5;
-//                          account: the SHA-256 of its name in lower case (hex), never the name. Sent
-//                          when it's linked and once a day while it is; 20 consoles an address an hour
+//   POST /v1/linked        {console, token}: the console is linked to a GitHub account in PC5. token:
+//                          the account's GitHub user token (PC5 Reports'), over HTTPS, checked with
+//                          GitHub (POST /applications/<client id>/token, the App's client id and
+//                          secret): only a token of PC5 Reports' counts, and GitHub says whose it is.
+//                          Kept: the SHA-256 of that account's name in lower case (hex), never the
+//                          token or the name (neither is logged). A bare hash isn't taken. Sent when
+//                          it's linked and once a day while it is (a renamed account follows);
+//                          20 consoles an address an hour
 //   GET  /v1/linked/<sha256>  {linked: true | false}: whether a console is linked to that account, for
 //                          the check on issues opened on GitHub's site (linked_check.py) (public)
 //   GET  /v1/log/<id>      a report with its log (Authorization: Bearer ADMIN_TOKEN)
@@ -687,20 +692,56 @@ async function linkForget(env, body) {
   return json({ ok: true });
 }
 
-// A console linked to a GitHub account in PC5: {console, account}, account the SHA-256 of the
-// account's name in lower case. Only the hash is kept, for GET /v1/linked/<sha256>.
-async function linkedSet(request, env, body) {
-  if (!isConsole(body.console) || !isAccountHash(body.account)) return json({ error: "bad request" }, 400);
+// The account a PC5 Reports user token belongs to, as GitHub says (POST /applications/<client id>/token,
+// basic auth with the App's client id and secret): its name, or "" when GitHub says the token isn't
+// one of the App's (or it ran out). Throws when GitHub can't be asked or the secret isn't set. The
+// token goes to GitHub only: never kept, never logged.
+export async function githubTokenLogin(env, token, fetcher = fetch) {
+  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) throw new Error("no client secret");
+  const response = await fetcher(`https://api.github.com/applications/${encodeURIComponent(env.GITHUB_CLIENT_ID)}/token`, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${btoa(`${env.GITHUB_CLIENT_ID}:${env.GITHUB_CLIENT_SECRET}`)}`,
+      accept: "application/vnd.github+json",
+      "content-type": "application/json",
+      "user-agent": "pc5-results",
+      "x-github-api-version": "2022-11-28",
+    },
+    body: JSON.stringify({ access_token: token }),
+  });
+  if (response.status === 404 || response.status === 422) return "";   // not the App's token, or not one any more
+  if (!response.ok) throw new Error(`GitHub: ${response.status}`);
+  const answer = await response.json();
+  const login = answer && answer.user && typeof answer.user.login === "string" ? answer.user.login : "";
+  const app = answer && answer.app && answer.app.client_id;
+  return login && (!app || app === env.GITHUB_CLIENT_ID) ? login : "";
+}
+
+export const isUserToken = (token) => typeof token === "string" && /^[A-Za-z0-9_]{20,255}$/.test(token);
+
+// A console linked to a GitHub account in PC5: {console, token}. The token is checked with GitHub
+// (githubTokenLogin), and only its account's name's SHA-256 (in lower case) is kept, for
+// GET /v1/linked/<sha256>. A bare hash ({console, account}) is refused: anyone could send one.
+export async function linkedSet(request, env, body, fetcher = fetch) {
+  if (!body || !isConsole(body.console) || !isUserToken(body.token)) return json({ error: "bad request" }, 400);
   if (await env.DB.prepare("SELECT 1 FROM bans WHERE console = ?").bind(body.console).first()) return json({ ok: true }, 202);
   const now = nowS();
   const ip = await sha256Hex(`${env.IP_SALT || ""}:${request.headers.get("cf-connecting-ip") || ""}`);
   const others = await env.DB.prepare("SELECT COUNT(*) AS n FROM linked_accounts WHERE ip = ? AND at > ? AND console != ?")
     .bind(ip, now - 3600, body.console).first();
   if (others.n >= LINKED_PER_IP_HOUR) return json({ error: "too many" }, 429, { "retry-after": "3600" });
+  let login;
+  try {
+    login = await githubTokenLogin(env, body.token, fetcher);
+  } catch (error) {
+    console.log("linked: GitHub couldn't check a token:", String((error && error.message) || error).slice(0, 100));
+    return json({ error: "github" }, 503, { "retry-after": "3600" });
+  }
+  if (!login) return json({ error: "not linked" }, 401);
   await env.DB.prepare(
     `INSERT INTO linked_accounts (console, account, ip, at) VALUES (?, ?, ?, ?)
      ON CONFLICT(console) DO UPDATE SET account = excluded.account, ip = excluded.ip, at = excluded.at`
-  ).bind(body.console, body.account, ip, now).run();
+  ).bind(body.console, await sha256Hex(login.toLowerCase()), ip, now).run();
   return json({ ok: true });
 }
 

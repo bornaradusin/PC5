@@ -63,3 +63,76 @@ test("a linked account is its name's SHA-256 in hex, nothing else", async () => 
   assert.ok(!isAccountHash("3f933810bd3fee96fc529897306d9007545645440f183e33730d8bf18b92e1f"));
   assert.ok(!isAccountHash(undefined));
 });
+
+// A fake D1: what was bound to each statement is kept, so a test can see what would be stored.
+function fakeDb() {
+  const bound = [];
+  const statement = (sql) => ({
+    bind: (...args) => {
+      bound.push({ sql, args });
+      return {
+        first: async () => (/FROM bans/.test(sql) ? null : { n: 0 }),
+        run: async () => ({ meta: { changes: 1 } }),
+      };
+    },
+  });
+  return { bound, prepare: statement };
+}
+
+const CONSOLE = "0123456789abcdef0123456789abcdef";
+const TOKEN = "ghu_" + "a1B2".repeat(9);
+const request = () => new Request("https://x/v1/linked", { method: "POST", headers: { "cf-connecting-ip": "1.2.3.4" } });
+
+test("POST /v1/linked: a bare hash isn't taken", async () => {
+  const { linkedSet } = await import("../src/index.js");
+  const DB = fakeDb();
+  const env = { DB, GITHUB_CLIENT_ID: "Iv23li", GITHUB_CLIENT_SECRET: "s" };
+  const never = async () => { throw new Error("GitHub asked for a bare hash"); };
+  const hash = "3f933810bd3fee96fc529897306d9007545645440f183e33730d8bf18b92e1f7";
+  for (const body of [{ console: CONSOLE, account: hash }, { console: CONSOLE }, { console: CONSOLE, token: "x" }, { token: TOKEN }])
+    assert.equal((await linkedSet(request(), env, body, never)).status, 400, JSON.stringify(body));
+  assert.ok(!DB.bound.some((b) => /INSERT INTO linked_accounts/.test(b.sql)));
+});
+
+test("POST /v1/linked: the token is checked with GitHub, and only the account's name's hash is kept", async () => {
+  const { linkedSet } = await import("../src/index.js");
+  const DB = fakeDb();
+  const env = { DB, GITHUB_CLIENT_ID: "Iv23li", GITHUB_CLIENT_SECRET: "secret" };
+  const asked = [];
+  const github = async (url, init) => {
+    asked.push({ url, init });
+    return new Response(JSON.stringify({ user: { login: "Octo-Cat" }, app: { client_id: "Iv23li" } }), { status: 200 });
+  };
+  const response = await linkedSet(request(), env, { console: CONSOLE, token: TOKEN }, github);
+  assert.equal(response.status, 200);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].url, "https://api.github.com/applications/Iv23li/token");
+  assert.equal(asked[0].init.method, "POST");
+  assert.equal(asked[0].init.headers.authorization, `Basic ${btoa("Iv23li:secret")}`);
+  assert.deepEqual(JSON.parse(asked[0].init.body), { access_token: TOKEN });
+  const insert = DB.bound.find((b) => /INSERT INTO linked_accounts/.test(b.sql));
+  assert.deepEqual(insert.args.slice(0, 2), [CONSOLE, "3f933810bd3fee96fc529897306d9007545645440f183e33730d8bf18b92e1f7"]);
+  assert.ok(!JSON.stringify(DB.bound).includes(TOKEN), "the token is never stored");
+  assert.ok(!JSON.stringify(DB.bound).toLowerCase().includes("octo-cat"), "nor the name");
+});
+
+test("POST /v1/linked: a token GitHub doesn't know, another App's, or GitHub down: nothing kept", async () => {
+  const { linkedSet } = await import("../src/index.js");
+  const cases = [
+    [async () => new Response("{}", { status: 404 }), 401],
+    [async () => new Response("{}", { status: 422 }), 401],
+    [async () => new Response(JSON.stringify({ user: { login: "x" }, app: { client_id: "other" } }), { status: 200 }), 401],
+    [async () => new Response("{}", { status: 500 }), 503],
+    [async () => { throw new TypeError("network"); }, 503],
+  ];
+  for (const [github, status] of cases) {
+    const DB = fakeDb();
+    const response = await linkedSet(request(), { DB, GITHUB_CLIENT_ID: "Iv23li", GITHUB_CLIENT_SECRET: "s" },
+      { console: CONSOLE, token: TOKEN }, github);
+    assert.equal(response.status, status);
+    assert.ok(!DB.bound.some((b) => /INSERT INTO linked_accounts/.test(b.sql)));
+  }
+  const DB = fakeDb();   // no secret set: nothing is checked, nothing kept
+  assert.equal((await linkedSet(request(), { DB, GITHUB_CLIENT_ID: "Iv23li" }, { console: CONSOLE, token: TOKEN },
+    async () => { throw new Error("asked"); })).status, 503);
+});

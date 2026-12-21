@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's GitHub side, included at the end of pc5_ui.c:
  *   - Settings › Network › GitHub account: linked with GitHub's device flow, straight with GitHub.
- *     The token stays on the console (pc5_play.h); PC5's results server never sees the account.
+ *     The token is kept on the console (pc5_play.h); PC5's results server is shown it only to check
+ *     with GitHub whose it is, and keeps only the account's name's hash (github_linked_sync).
  *   - Report: a problem with the game just played, opened on GitHub as the player (or added to
  *     the issue open about it), after checks that may make it needless.
  *   - The confirmed failures the results server names for this console (/v1/status), opened or
@@ -412,13 +413,15 @@ static void github_poll(const char *root, char *notices, size_t size)
 /* ---- the linked account on PC5's results server ------------------------------------------------------ */
 
 /* Issues opened on GitHub's site are kept only from accounts linked to PC5 on a console
- * (.github/scripts/linked_check.py asks the server). Linked: the server is told this console's
- * account (its name's hash only, never the token) when it's linked (force) and once a day after,
- * the name asked of GitHub again (a renamed account). Not linked any more, or GitHub refused the
- * token: what was told is taken back. login: the account's name when it was just linked. */
+ * (.github/scripts/linked_check.py asks the server). Linked: the console's token goes to the server
+ * over HTTPS when it's linked (force) and once a day after; the server asks GitHub whose it is and
+ * keeps only that account's name's hash (pc5_github_linked_body), so no console can claim another
+ * account. The name is asked of GitHub again here too (a renamed account: told again at once). Not
+ * linked any more, or GitHub refused the token: what was told is taken back. login: the account's
+ * name when it was just linked. */
 static void github_linked_sync(const char *root, const char *login, int force)
 {
-    char id[33], body[160], hash[65], name[64] = "";
+    char id[33], body[400], hash[65], name[64] = "", auth[300];
     int status = 0, rc = 0;
     int64_t now = (int64_t)time(NULL);
     if (pc5_github_linked(root)) {
@@ -440,9 +443,15 @@ static void github_linked_sync(const char *root, const char *login, int force)
             if (!rc && pc5_github_login_hash(name, hash)) return;
         }
         if (!rc) {
-            if (pc5_github_linked_body(root, pc5_net_random, hash, body, sizeof(body)) ||
-                results_call("/v1/linked", body, NULL, &status) || status != 200)
+            /* the token as it is now (renewed above when it had run out), without "Bearer " */
+            rc = github_auth(root, auth, sizeof(auth), 0) || strncmp(auth, "Bearer ", 7) ||
+                 pc5_github_linked_body(root, pc5_net_random, auth + 7, body, sizeof(body));
+            memset(auth, 0, sizeof(auth));
+            if (rc || results_call("/v1/linked", body, NULL, &status) || status != 200) {
+                memset(body, 0, sizeof(body));
                 return;
+            }
+            memset(body, 0, sizeof(body));
             (void)pc5_github_linked_mark(root, now, hash);
             return;
         }

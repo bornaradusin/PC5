@@ -5,6 +5,8 @@
 #   GITHUB_APP_ID      the GitHub App's id
 #   GITHUB_APP_KEY     its private key (PEM, as GitHub gives it)
 #   GITHUB_CLIENT_ID   its client id (GitHub account linking, the device flow)
+#   GITHUB_CLIENT_SECRET  its client secret (the App's settings › Client secrets): POST /v1/linked checks a
+#                      console's user token with GitHub with it. Never in this file or the repository.
 #   ADMIN_TOKEN        a long random text: reading a private log, banning a console
 #   IP_SALT            a long random text: addresses are kept only as salted hashes
 name = "pc5-results"

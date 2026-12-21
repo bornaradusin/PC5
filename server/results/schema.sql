@@ -60,7 +60,8 @@ CREATE TABLE IF NOT EXISTS accounts (
 );
 
 -- A console linked to a GitHub account in PC5 (/v1/linked): the account's name's SHA-256 (in lower
--- case), never the name, for the check on issues opened on GitHub's site (linked_check.py).
+-- case), never the name or its token, for the check on issues opened on GitHub's site
+-- (linked_check.py). The name is GitHub's answer for the console's token (checked, not taken on trust).
 CREATE TABLE IF NOT EXISTS linked_accounts (
     console TEXT PRIMARY KEY,
     account TEXT NOT NULL,          -- SHA-256 of the account's name in lower case, in hex
