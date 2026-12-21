@@ -6,7 +6,10 @@
 //   POST /v1/report        a console's result (JSON, pc5_play_report's)
 //   POST /v1/flag          {console, game}: Report on the console: its newest result there looked at
 //   GET  /v1/games         every game's counts: consoles that got it to boot, its menu, played it
-//                          (playable_last: when one last played it, seconds since 1970; 0 if none)
+//                          (playable_last: when one last played it, seconds since 1970; 0 if none;
+//                          linked_playable, linked_playable_last, linked_playable_on: the same from
+//                          consoles linked to GitHub, the only ones that may change a game's status
+//                          beyond "needs testing" (compatibility_list.py))
 //   GET  /v1/link/client   {client_id}: the GitHub App's client id (public), for PC5's own device flow
 //   POST /v1/link/start, /v1/link/poll: gone (410): PC5 links with GitHub itself from 2.6.3-test13 on
 //   POST /v1/link/forget   {console}: what an older PC5 linked, forgotten
@@ -373,15 +376,16 @@ async function report(request, env, ctx, body) {
     report_kind: reported ? said.kind : "",
     report_text: reported ? said.text : "",
     detailed: body.detailed === true ? 1 : 0,
+    linked: body.linked === true ? 1 : 0,   // the console is linked to its player's GitHub account (PC5 says so)
   };
   if (row.log) row.log_key = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const inserted = await env.DB.prepare(
     `INSERT OR IGNORE INTO reports (at, console, ip, game, build, exe, pc5, firmware, started, seconds, level, ending,
-       reported, problem, detail, mode, settings, log, exit_code, pc5_id, cause, log_key, report_kind, report_text, detailed)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       reported, problem, detail, mode, settings, log, exit_code, pc5_id, cause, log_key, report_kind, report_text, detailed, linked)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(now, row.console, ip, row.game, row.build, row.exe, row.pc5, row.firmware, row.started, row.seconds, row.level,
          row.ending, reported ? 1 : 0, row.problem, row.detail, row.mode, row.settings, row.log, row.exit_code, row.pc5_id, row.cause, row.log_key,
-         row.report_kind, row.report_text, row.detailed).run();
+         row.report_kind, row.report_text, row.detailed, row.linked).run();
   if (!inserted.meta.changes) return json({ ok: true, duplicate: true }, 200);
   const reportId = inserted.meta.last_row_id;
   await env.DB.prepare(
@@ -452,7 +456,7 @@ async function adminReports(env, url) {
   const { results } = await env.DB.prepare(
     `SELECT r.id, r.at, r.console, r.game, r.pc5_id, r.build, r.exe, r.pc5, r.firmware, r.started, r.seconds, r.level,
        r.ending, r.reported, r.problem, r.cause, r.detail, r.mode, r.settings, r.exit_code, r.report_kind, r.report_text,
-       r.signature, r.detailed, r.log IS NOT NULL AS has_log, g.title, g.steam_appid, g.gog_id, g.product
+       r.signature, r.detailed, r.linked, r.log IS NOT NULL AS has_log, g.title, g.steam_appid, g.gog_id, g.product
      FROM reports r JOIN games g ON g.id = r.game
      WHERE r.id > ? AND r.console NOT IN (SELECT console FROM bans) ORDER BY r.id LIMIT ?`
   ).bind(after, limit).all();
@@ -602,18 +606,23 @@ async function games(env) {
        COUNT(DISTINCT CASE WHEN r.level != 'none' THEN r.console END) AS boots,
        COUNT(DISTINCT CASE WHEN r.ending IN ('crashed', 'failed') THEN r.console END) AS failing,
        COUNT(DISTINCT r.build) AS builds, MAX(r.at) AS last,
-       COALESCE(MAX(CASE WHEN r.level = 'playable' THEN r.at END), 0) AS playable_last
+       COALESCE(MAX(CASE WHEN r.level = 'playable' THEN r.at END), 0) AS playable_last,
+       COUNT(DISTINCT CASE WHEN r.level = 'playable' AND r.linked = 1 THEN r.console END) AS linked_playable,
+       COALESCE(MAX(CASE WHEN r.level = 'playable' AND r.linked = 1 THEN r.at END), 0) AS linked_playable_last
      FROM games g JOIN reports r ON r.game = g.id
      WHERE r.console NOT IN (SELECT console FROM bans)
      GROUP BY g.id ORDER BY g.title`
   ).all();
   const newest = await env.DB.prepare(
-    `SELECT game, pc5 FROM reports WHERE level = 'playable' AND console NOT IN (SELECT console FROM bans) GROUP BY game, pc5`
+    `SELECT game, pc5, MAX(linked) AS linked FROM reports WHERE level = 'playable' AND console NOT IN (SELECT console FROM bans) GROUP BY game, pc5`
   ).all();
-  const best = {};
-  for (const r of newest.results) if (!best[r.game] || versionCompare(r.pc5, best[r.game]) > 0) best[r.game] = r.pc5;
+  const best = {}, bestLinked = {};
+  for (const r of newest.results) {
+    if (!best[r.game] || versionCompare(r.pc5, best[r.game]) > 0) best[r.game] = r.pc5;
+    if (r.linked && (!bestLinked[r.game] || versionCompare(r.pc5, bestLinked[r.game]) > 0)) bestLinked[r.game] = r.pc5;
+  }
   return json(
-    { games: results.map((g) => ({ ...g, issue_open: !!g.issue_open, playable_on: best[g.id] || "" })), at: nowS() },
+    { games: results.map((g) => ({ ...g, issue_open: !!g.issue_open, playable_on: best[g.id] || "", linked_playable_on: bestLinked[g.id] || "" })), at: nowS() },
     200,
     { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" }
   );

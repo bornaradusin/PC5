@@ -55,7 +55,10 @@ PC5's own results (title/pc5_play.h: consoles whose players share them, through 
 server, server/results) go beside that: a game's row says how many consoles got it to start, to its
 menu and played it ("Auto: ..."), and a game nobody reported by hand but consoles played gets a
 row of its own from them alone, as working, reaching its menu or starting (AUTO_*), after what
-players say. With the server unreachable the page is made without them. An issue
+players say. Only consoles linked to their player's GitHub account (the server's linked_* counts)
+change an issue's or a report's status (played: works; a fix-ready issue closed as fixed); any
+console makes those automatic rows (started: needs testing; about 10 minutes played: working) and
+moves a game that needs testing on to working. With the server unreachable the page is made without them. An issue
 labelled "verified" or "verified in <version>" (only the repository's own people can label) marks
 its game as tested by them (VERIFIED).
 
@@ -297,7 +300,7 @@ def main() -> int:
     for row in issues:   # a fix-ready issue whose game a console played since: closed as fixed
         found = results.get(game_key(row["game"]))
         if (row["open"] and row["shown"] == FIX_READY and found and
-                fixed_by_results(row["fix_labelled"], int(found.get("playable_last") or 0), row["comments"], owner)
+                fixed_by_results(row["fix_labelled"], int(found.get("linked_playable_last") or 0), row["comments"], owner)
                 and close_fixed(row, found, owner, name)):
             row["shown"], row["open"] = FIXED, False
             row["pc5"] = found.get("playable_on") or row["pc5"]
@@ -783,9 +786,10 @@ def auto_results() -> dict:
             continue
         known = found.get(game_key(title))
         if known:   # the same game under two of PC5's ids: counted together
-            for key in ("playable", "menu", "boots", "failing", "builds"):
+            for key in ("playable", "menu", "boots", "failing", "builds", "linked_playable"):
                 known[key] = int(known.get(key) or 0) + int(game.get(key) or 0)
-            known["last"] = max(int(known.get("last") or 0), int(game.get("last") or 0))
+            for key in ("last", "playable_last", "linked_playable_last"):
+                known[key] = max(int(known.get(key) or 0), int(game.get(key) or 0))
         else:
             found[game_key(title)] = dict(game, title=title, version=version)
     return found
@@ -811,8 +815,13 @@ def auto_rows(rows: list, results: dict) -> list:
         found = results.pop(game_key(row["game"]), None)
         if found:
             row["auto"] = found
-            # played on a console (about 10 minutes of play): it runs, whatever its issue or report said
-            if int(found.get("playable") or 0) and row["shown"] in PLAYED_OVER:
+            # played on a console (about 10 minutes of play): it runs. Only a console linked to its
+            # player's GitHub account changes an issue's or a report's status so; any console moves a
+            # game that needs testing on to working (the automatic steps: started, then 10 minutes).
+            if int(found.get("linked_playable") or 0) and row["shown"] in PLAYED_OVER:
+                row["was"], row["shown"] = row["shown"], "Works perfectly"
+                row["pc5"] = found.get("linked_playable_on") or found.get("playable_on") or row["pc5"]
+            elif int(found.get("playable") or 0) and row["shown"] == NEEDS_TESTING:
                 row["was"], row["shown"] = row["shown"], "Works perfectly"
                 row["pc5"] = found.get("playable_on") or row["pc5"]
     made = []

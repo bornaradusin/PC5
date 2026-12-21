@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS reports (
     report_kind TEXT NOT NULL DEFAULT '',   -- a player's Report: crash, sound, picture, controls, performance, other
     report_text TEXT NOT NULL DEFAULT '',   -- and their words (500 characters at most)
     signature TEXT NOT NULL DEFAULT '',     -- the crash's signature (auto_issues.py works it out from the log)
-    detailed INTEGER NOT NULL DEFAULT 0     -- run again with more logging for a wanted entry: never counted
+    detailed INTEGER NOT NULL DEFAULT 0,    -- run again with more logging for a wanted entry: never counted
+    linked INTEGER NOT NULL DEFAULT 0       -- from a console linked to GitHub: may change a game's status
 );
 CREATE INDEX IF NOT EXISTS reports_console ON reports (console, at);
 CREATE INDEX IF NOT EXISTS reports_ip ON reports (ip, at);

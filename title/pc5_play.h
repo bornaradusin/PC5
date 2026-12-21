@@ -82,6 +82,8 @@ typedef struct Pc5PlayGame {
     uint64_t folder_bytes;      /* the game's folder as PC5 installed it: its size and files (0: not known) */
     uint32_t folder_files;
     int reported;               /* the player asked for it to be looked at (Report) */
+    int linked;                 /* the console is linked to its player's GitHub account: only such a
+                                   console's results may change a game's status beyond needs testing */
 } Pc5PlayGame;
 
 /* What a report says about the game whose session issue is (its title, store ids, program's build,

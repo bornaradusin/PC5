@@ -322,6 +322,7 @@ int pc5_play_report(Pc5Buf *out, const Pc5PlayResult *result, const Pc5LogIssue 
         pc5_buf_puts(out, "},\"mode\":") || json_text(out, result->mode) ||
         pc5_buf_puts(out, ",\"settings\":") || json_pairs(out, result->settings) ||
         (result->detailed ? pc5_buf_puts(out, ",\"detailed\":true") : 0) ||
+        (game->linked ? pc5_buf_puts(out, ",\"linked\":true") : 0) ||
         pc5_buf_puts(out, ",\"log\":") || json_string(out, log ? log : "", log ? log_length : 0) ||
         pc5_buf_puts(out, "}"))
         return -1;
@@ -566,6 +567,7 @@ int pc5_play_note(const char *root, const char *text, size_t length, const Pc5Lo
 
     if (pc5_play_read(text, length, issue, &result) || !result.tracked) return 1;
     if (pc5_play_game_info(root, issue, random, &game)) return -1;
+    game.linked = pc5_github_linked(root);
     if (!(log = malloc(log_length + 1))) return -1;
     memcpy(log, text + (length - log_length), log_length);
     pc5_logs_scrub_ids((unsigned char *)log, log_length);

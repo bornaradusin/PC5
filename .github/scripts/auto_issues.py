@@ -40,6 +40,8 @@ Each hour (.github/workflows/auto-issues.yml), with the repository variable AUTO
 - An automatic issue closes as fixed once a console played a build it failed with on a PC5 newer
   than its failures; a failure on a newer PC5 than those opens it again. (A "fix ready" issue a
   console plays the game of after the label is closed by compatibility_list.py.)
+- Only a console linked to its player's GitHub account (a report's "linked") closes, reopens or
+  takes "fix ready" off an issue; any console's failures count toward confirming one.
 - Everything that goes on GitHub is cleaned first: public addresses, Steam ids, e-mail and MAC
   addresses and account names out; never a console's id.
 
@@ -389,13 +391,13 @@ def fixed_now(state: dict, rows: list) -> bool:
     builds, newest = set(state.get("builds") or []), state.get("newest") or ""
     if str(state.get("sig", "")).startswith(("report:", "cause:")):
         return False   # a player's report of a game that runs, or a cause no newer PC5 changes: by hand
-    return any(r.get("level") == "playable" and r["game"] == state.get("game") and build_of(r) in builds
+    return any(r.get("linked") and r.get("level") == "playable" and r["game"] == state.get("game") and build_of(r) in builds
                and version_key(r.get("pc5")) > version_key(newest) for r in rows)
 
 
 def fails_again(state: dict, rows: list, closed_at: int) -> list:
     """Failures with an automatic issue's signature since it was closed, on a PC5 newer than its failures."""
-    return [r for r in rows if r["game"] == state.get("game") and r.get("signature") == state.get("sig")
+    return [r for r in rows if r.get("linked") and r["game"] == state.get("game") and r.get("signature") == state.get("sig")
             and r.get("ending") in BAD and int(r.get("at") or 0) > closed_at
             and version_key(r.get("pc5")) > version_key(state.get("newest") or "")]
 
@@ -408,7 +410,7 @@ def fix_failures(game: str, sigs: set, rows: list, labelled_at: int) -> list:
     if not sigs:
         return []
     newest = max((r.get("pc5") or "" for r in rows if int(r.get("at") or 0) <= labelled_at), key=version_key, default="")
-    return [r for r in rows if r["game"] == game and r.get("ending") in BAD and int(r.get("at") or 0) > labelled_at
+    return [r for r in rows if r.get("linked") and r["game"] == game and r.get("ending") in BAD and int(r.get("at") or 0) > labelled_at
             and r.get("level") != "playable"   # it was played before it crashed: that session ran
             and r.get("signature") in sigs and not r.get("detailed")
             and (not newest or version_key(r.get("pc5")) > version_key(newest))]
@@ -766,7 +768,7 @@ def main() -> int:
     # Automatic issues: closed once a console played a failing build on a newer PC5.
     for (game, sig), (issue, state) in ours.items():
         if issue["state"] == "open" and fixed_now(state, rows):
-            played = [r for r in rows if r["game"] == game and r.get("level") == "playable"
+            played = [r for r in rows if r.get("linked") and r["game"] == game and r.get("level") == "playable"
                       and build_of(r) in set(state["builds"]) and version_key(r.get("pc5")) > version_key(state["newest"])]
             newest = max((r.get("pc5") or "" for r in played), key=version_key)
             run.note("close", f"#{issue['number']}", f"played on PC5 {newest}")
