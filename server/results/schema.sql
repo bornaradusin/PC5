@@ -51,12 +51,24 @@ CREATE TABLE IF NOT EXISTS games (
     updated INTEGER NOT NULL
 );
 
--- A console linked to a GitHub account (the device flow): only the account's name is kept.
+-- A console linked to a GitHub account through an older PC5 (the device flow here): not used any more,
+-- emptied by /v1/link/forget.
 CREATE TABLE IF NOT EXISTS accounts (
     console TEXT PRIMARY KEY,
     login TEXT NOT NULL,
     at INTEGER NOT NULL
 );
+
+-- A console linked to a GitHub account in PC5 (/v1/linked): the account's name's SHA-256 (in lower
+-- case), never the name, for the check on issues opened on GitHub's site (linked_check.py).
+CREATE TABLE IF NOT EXISTS linked_accounts (
+    console TEXT PRIMARY KEY,
+    account TEXT NOT NULL,          -- SHA-256 of the account's name in lower case, in hex
+    ip TEXT NOT NULL,               -- the sender's address, salted and hashed (the hourly limit)
+    at INTEGER NOT NULL             -- when the console last said so (once a day while linked)
+);
+CREATE INDEX IF NOT EXISTS linked_accounts_account ON linked_accounts (account);
+CREATE INDEX IF NOT EXISTS linked_accounts_ip ON linked_accounts (ip, at);
 
 -- A link being made: GitHub's device code, until it expires.
 CREATE TABLE IF NOT EXISTS links (

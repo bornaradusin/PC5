@@ -12,7 +12,12 @@
 //                          beyond "needs testing" (compatibility_list.py))
 //   GET  /v1/link/client   {client_id}: the GitHub App's client id (public), for PC5's own device flow
 //   POST /v1/link/start, /v1/link/poll: gone (410): PC5 links with GitHub itself from 2.6.3-test13 on
-//   POST /v1/link/forget   {console}: what an older PC5 linked, forgotten
+//   POST /v1/link/forget   {console}: the console's linked account forgotten (an older PC5's too)
+//   POST /v1/linked        {console, account}: the console is linked to a GitHub account in PC5;
+//                          account: the SHA-256 of its name in lower case (hex), never the name. Sent
+//                          when it's linked and once a day while it is; 20 consoles an address an hour
+//   GET  /v1/linked/<sha256>  {linked: true | false}: whether a console is linked to that account, for
+//                          the check on issues opened on GitHub's site (linked_check.py) (public)
 //   GET  /v1/log/<id>      a report with its log (Authorization: Bearer ADMIN_TOKEN)
 //   GET  /v1/log/<id>/<key>.log  the log alone, for anyone with its link: the link goes on the game's
 //                          issue, so others can help. Paths were taken out on the console.
@@ -92,6 +97,7 @@ const KINDS = ["crash", "sound", "picture", "controls", "performance", "other"];
 const MAX_BODY = 1 << 20;
 const PER_CONSOLE_HOUR = 30;
 const PER_IP_HOUR = 120;
+const LINKED_PER_IP_HOUR = 20;
 const LEVELS = ["none", "boots", "menu", "playable"];
 const ENDINGS = ["closed", "crashed", "failed", "unknown"];
 
@@ -116,6 +122,7 @@ export default {
     await env.DB.prepare("DELETE FROM pings WHERE last_seen < ?").bind(now - LOG_DAYS * DAY).run();
     // The sender's hashed address is only for the hourly limit: forgotten after the logs' time.
     await env.DB.prepare("UPDATE reports SET ip = '' WHERE ip != '' AND at < ?").bind(now - LOG_DAYS * DAY).run();
+    await env.DB.prepare("UPDATE linked_accounts SET ip = '' WHERE ip != '' AND at < ?").bind(now - DAY).run();
   },
 };
 
@@ -193,6 +200,8 @@ async function route(request, env, ctx) {
   if (request.method === "GET" && path === "/v1/check") return check(request, env);
   if (request.method === "GET" && path === "/v1/wanted") return wantedList(env);
   if (request.method === "GET" && path === "/v1/link/client") return json({ client_id: env.GITHUB_CLIENT_ID || "" });
+  const account = /^\/v1\/linked\/([0-9a-f]{64})$/.exec(path);
+  if (request.method === "GET" && account) return linkedRead(env, account[1]);
   if (request.method === "GET" && path === "/v1/stats") return json(await stats(env), 200, NO_CACHE);
   const badgeName = /^\/v1\/badge\/(online|consoles|reports|games)\.svg$/.exec(path);
   if (request.method === "GET" && badgeName) {
@@ -237,9 +246,10 @@ async function route(request, env, ctx) {
   if (path === "/v1/report") return report(request, env, ctx, body);
   if (path === "/v1/flag") return flag(env, ctx, body);
   // Older PC5s linked an account through here: a PC5 from 2.6.3-test13 on links with GitHub itself,
-  // and nothing about an account is kept here any more.
+  // and only says that it's linked, with the account's name's hash (/v1/linked).
   if (path === "/v1/link/start" || path === "/v1/link/poll") return json({ error: "update PC5" }, 410);
   if (path === "/v1/link/forget") return linkForget(env, body);
+  if (path === "/v1/linked") return linkedSet(request, env, body);
   if (path === "/v1/ban") return ban(request, env, body);
   if (path === "/v1/full-log") return fullLog(env, body);
   if (path.startsWith("/v1/admin/")) {
@@ -290,6 +300,7 @@ function int(value) {
 }
 
 const isConsole = (id) => typeof id === "string" && /^[0-9a-f]{32}$/.test(id);
+export const isAccountHash = (hash) => typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash);
 const isGame = (id) => typeof id === "string" && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(id);
 
 async function sha256Hex(data) {
@@ -671,8 +682,33 @@ async function linkForget(env, body) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM accounts WHERE console = ?").bind(body.console),
     env.DB.prepare("DELETE FROM links WHERE console = ?").bind(body.console),
+    env.DB.prepare("DELETE FROM linked_accounts WHERE console = ?").bind(body.console),
   ]);
   return json({ ok: true });
+}
+
+// A console linked to a GitHub account in PC5: {console, account}, account the SHA-256 of the
+// account's name in lower case. Only the hash is kept, for GET /v1/linked/<sha256>.
+async function linkedSet(request, env, body) {
+  if (!isConsole(body.console) || !isAccountHash(body.account)) return json({ error: "bad request" }, 400);
+  if (await env.DB.prepare("SELECT 1 FROM bans WHERE console = ?").bind(body.console).first()) return json({ ok: true }, 202);
+  const now = nowS();
+  const ip = await sha256Hex(`${env.IP_SALT || ""}:${request.headers.get("cf-connecting-ip") || ""}`);
+  const others = await env.DB.prepare("SELECT COUNT(*) AS n FROM linked_accounts WHERE ip = ? AND at > ? AND console != ?")
+    .bind(ip, now - 3600, body.console).first();
+  if (others.n >= LINKED_PER_IP_HOUR) return json({ error: "too many" }, 429, { "retry-after": "3600" });
+  await env.DB.prepare(
+    `INSERT INTO linked_accounts (console, account, ip, at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(console) DO UPDATE SET account = excluded.account, ip = excluded.ip, at = excluded.at`
+  ).bind(body.console, body.account, ip, now).run();
+  return json({ ok: true });
+}
+
+async function linkedRead(env, account) {
+  const row = await env.DB.prepare(
+    "SELECT 1 FROM linked_accounts WHERE account = ? AND console NOT IN (SELECT console FROM bans) LIMIT 1"
+  ).bind(account).first();
+  return json({ linked: !!row }, 200, NO_CACHE);
 }
 
 // ---- the GitHub App --------------------------------------------------------------------------

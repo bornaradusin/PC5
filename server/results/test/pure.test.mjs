@@ -54,3 +54,12 @@ test("the counts' badges: thousands separated, text escaped", async () => {
   assert.match(svg, />1,234</);
   assert.doesNotMatch(badge("a<b", "1"), /a<b/);
 });
+
+test("a linked account is its name's SHA-256 in hex, nothing else", async () => {
+  const { isAccountHash } = await import("../src/index.js");
+  assert.ok(isAccountHash("3f933810bd3fee96fc529897306d9007545645440f183e33730d8bf18b92e1f7"));
+  assert.ok(!isAccountHash("octo-cat"));
+  assert.ok(!isAccountHash("3F933810BD3FEE96FC529897306D9007545645440F183E33730D8BF18B92E1F7"));
+  assert.ok(!isAccountHash("3f933810bd3fee96fc529897306d9007545645440f183e33730d8bf18b92e1f"));
+  assert.ok(!isAccountHash(undefined));
+});
