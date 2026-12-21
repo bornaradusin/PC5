@@ -23,7 +23,9 @@ Each hour (.github/workflows/auto-issues.yml), with the repository variable AUTO
 - A confirmed failure goes to the results server (/v1/admin/confirmed) with the consoles it is
   confirmed on, and an issue's title and text: a linked console among them that asks
   (/v1/status) opens that issue as its player, or joins the game's open issue (one comment), and
-  says so (/v1/opened). Nobody linked: the summary lists it, and nothing is opened.
+  says so (/v1/opened). Nobody linked: nothing is opened, and the summary doesn't list it (only the
+  Action's log says it waits). A game PC5 doesn't support (its guide in .github/game-guides closes
+  its issues as not planned) is never confirmed.
 - A player's Report (PC5, a linked account) is an issue of its own, made as the player, with
   the PC5_REPORT mark; it is the game's issue for what follows.
 - One issue a game and signature (its key in a hidden mark); two for one key or game made at once
@@ -58,6 +60,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import compatibility_list as listing   # noqa: E402  the same names and reading of an issue's game
+import game_guides                      # noqa: E402  the games PC5 doesn't support (a guide closing as not planned)
 
 SERVER = os.environ.get("PC5_RESULTS_SERVER", "https://pc5-results.pc5-results.workers.dev")
 FAIL_CONSOLES = 2          # consoles failing now with one build and signature: an issue
@@ -475,6 +478,30 @@ def game_name(row: dict) -> str:
     return listing.tidy_title(title)[0]
 
 
+_UNSUPPORTED = None
+
+
+def unsupported(*names) -> bool:
+    """A game PC5 doesn't support: one whose guide in .github/game-guides closes its issues as not
+    planned. Such a game is never confirmed, opened, joined or listed in the summary."""
+    global _UNSUPPORTED
+    if _UNSUPPORTED is None:
+        _UNSUPPORTED = [(names_, {listing.game_key(n) for n in names_})
+                        for _, names_, _, close in game_guides.guides() if close]
+    for name in names:
+        name = re.sub(r"\.exe$", "", (name or "").strip(), flags=re.I)
+        if not name:
+            continue
+        key = listing.game_key(name)
+        if any(key in keys or game_guides.names_game(name, guide) for guide, keys in _UNSUPPORTED):
+            return True
+    return False
+
+
+def row_unsupported(row: dict) -> bool:
+    return unsupported(game_name(row), row.get("title"), row.get("product"), row.get("exe"))
+
+
 # ---- issue text --------------------------------------------------------------------------------
 
 def counts_text(state: dict, rows: list) -> str:
@@ -684,6 +711,9 @@ def main() -> int:
     for (game, sig), found in sorted(confirmed(rows).items(), key=lambda item: item[1]["last"]):
         row = max(found["rows"], key=lambda r: int(r.get("at") or 0))
         name = game_name(row)
+        if row_unsupported(row):
+            print(f"auto issues: {name}: not supported in PC5, left out")
+            continue
         key = f"{game}|{sig}"
         state = {"game": game, "sig": sig, "builds": found["builds"], "newest": found["newest"], "last": found["last"]}
         item = {"key": key, "game": game, "sig": sig, "words": signature_words(sig), "debug": debug_channels(sig),
@@ -725,8 +755,9 @@ def main() -> int:
                                                     "sig": sig, "debug": debug_channels(sig)})
             continue
         title = f"{name}: {signature_words(sig)}"[:240]
-        run.note("waiting for a linked player", title,
-                 "; ".join(found["why"]) + f"; on {len(found['consoles'])} console(s), opened once a linked one asks")
+        # Nobody can act on it until a linked player's console asks: the Action's log only, not the summary.
+        print(f"auto issues: waiting for a linked player: {title} ({'; '.join(found['why'])}; "
+              f"on {len(found['consoles'])} console(s))")
         published.append(dict(item, issue=0, title=title,
                               body=issue_body(name, state, found, row, report_log(row), rows, consoles)))
     if run.live:
@@ -832,17 +863,58 @@ def main() -> int:
             print(f"::warning::auto issues: the compatibility list wasn't asked for ({error})")
     return 0
 
+SUMMARY_INTRO = (
+    "What PC5's automatic crash reports changed on GitHub, by day (the last 14 days): issues opened again, "
+    "closed as fixed, joined by another player, or given a full log. Only things on real issues are listed: "
+    "crashes from players who haven't linked GitHub, and games PC5 doesn't support, are left out.")
+WAITING = "waiting for a linked player"   # older history entries: never shown, nobody can act on them
+
+
+def plain_line(what: str, where: str, why: str) -> str:
+    """One of the summary's lines, in plain words: "#123 Game: closed as fixed (played on PC5 2.7.0)"."""
+    game, _, detail = why.partition(": ")
+    if not detail:
+        game, detail = "", why
+    words = {"update": "crash counts updated", "join": "another player's console has this crash too",
+             "reopen": "opened again", "close": "closed as fixed", "duplicate": "closed as a duplicate",
+             "fix failed": "the fix wasn't enough, `fix ready` taken off", "full log": "a full log was added",
+             "label": "labelled"}.get(what, what)
+    if what in ("update", "label", "join"):
+        detail = ""
+    return f"{where}" + (f" {listing.cell(game, 120)}" if game else "") + f": {words}" \
+        + (f" ({listing.cell(detail, 200)})" if detail else "")
+
+
+def entry_game(where: str, why: str) -> str:
+    """The game a history entry is about: "<game>: ..." in where (waiting) or why (an issue's)."""
+    return (why if where.startswith("#") else where).partition(": ")[0]
+
+
+def clean_history(history: list) -> list:
+    """One entry a day for each thing on each issue (the newest wins); none waiting for a linked
+    player, and none for a game PC5 doesn't support."""
+    kept = {}
+    for entry in history:
+        when, what, where, why = entry
+        if what == WAITING or unsupported(entry_game(where, why)):
+            continue
+        kept.pop((when, what, where), None)
+        kept[(when, what, where)] = entry
+    return list(kept.values())
+
+
 def summary_body(history: list) -> str:
-    """The summary issue's text: the results server's four badges (online now, consoles, reports, games),
-    then what was done on GitHub, by day; no other text."""
+    """The summary issue's text: what it is, the results server's four badges (online now, consoles,
+    reports, games), then what was done on GitHub, by day, newest first."""
     badges = " ".join(f"![{name}]({SERVER}/v1/badge/{name}.svg)" for name in ("online", "consoles", "reports", "games"))
-    lines = [SUMMARY_MARK, "", badges]
-    day = None
-    for when, what, where, why in reversed(history):
-        if when != day:
-            lines += ["", f"### {when}", ""]
-            day = when
-        lines.append(f"- {what}: {listing.cell(where, 200)}" + (f" ({listing.cell(why, 300)})" if why else ""))
+    lines = [SUMMARY_MARK, "", SUMMARY_INTRO, "", badges]
+    by_day = {}
+    for when, what, where, why in history:
+        by_day.setdefault(when, []).append(plain_line(what, listing.cell(where, 200), why))
+    for when in sorted(by_day, reverse=True):
+        lines += ["", f"### {when}", ""] + [f"- {line}" for line in by_day[when]]
+    if not by_day:
+        lines += ["", "Nothing to do: no issue changed in the last 14 days."]
     lines += ["", f"<!-- pc5-auto-history: {json.dumps(history, separators=(',', ':'))} -->"]
     return "\n".join(lines)
 
@@ -859,7 +931,8 @@ def write_summary(run: Run, issues: list, rows: list, mode: str, now: int) -> No
     today = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
     if run.live and mode == "on":
         history += [[today, what, where, why] for what, where, why in run.done]
-    history = [h for h in history if h[0] >= datetime.fromtimestamp(now - 14 * 86400, timezone.utc).strftime("%Y-%m-%d")][-300:]
+    history = [h for h in history if h[0] >= datetime.fromtimestamp(now - 14 * 86400, timezone.utc).strftime("%Y-%m-%d")]
+    history = clean_history(history)[-300:]
     repo = run.repo
 
     def pin(node_id: str, on: bool) -> None:
