@@ -71,10 +71,11 @@ known by trying it: PC5 makes no promise about any game.
 
 ## Reporting a problem
 
-Report problems as [GitHub issues](https://github.com/bornaradusin/PC5/issues), not in
-ProsperoStore's comments, with the game's log attached (from `/data/prospero-win/logs/`). When
-a game crashes, PC5 says so the next time it opens, and **△** there shows a QR code for
-GitHub's issue form, already filled in. See
+Report problems from PC5, with a GitHub account linked on your console (**Settings › Network ›
+GitHub account**): when a game goes wrong, press **△** on PC5's message and PC5 opens the
+[GitHub issue](https://github.com/bornaradusin/PC5/issues) as you, so you get replies. Issues
+from accounts not linked to a console are closed automatically. Please don't report in
+ProsperoStore's comments. See
 [Reporting a problem](https://github.com/bornaradusin/PC5/wiki/Reporting-a-problem).
 
 ## Helping

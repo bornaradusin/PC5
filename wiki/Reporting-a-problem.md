@@ -4,6 +4,8 @@ If a game won't start, crashes, or PC5 itself does something wrong, please repor
 
 Report problems as **GitHub issues**: <https://github.com/bornaradusin/PC5/issues>
 
+Reporting needs a **GitHub account linked to PC5** on your console (**Settings › Network › GitHub account**). PC5 then opens the issue as you, with the game's details, so you get replies and can answer them. Without a linked account, PC5 only sends anonymous results: they help the [game compatibility list](Game-compatibility) but don't open issues.
+
 Please don't report problems in ProsperoStore comments. Comments can't hold a log file, and they can't be followed up the way an issue can.
 
 ## Before you report
@@ -60,16 +62,13 @@ When a session went wrong, PC5 tells you the next time it opens, and names the z
 | *Game* had to be closed | The game didn't close when asked, so PC5 ended it. |
 | PC5 ended unexpectedly last time | PC5 itself stopped while it ran. Its log is `issue-<when>_launcher.zip`. |
 
-### Report on GitHub from PC5
+### Report from PC5
 
-In that message, press **△**. PC5 shows a QR code: scan it with your phone, and GitHub's issue form opens, already filled in with the game, its program, PC5's version, the console's firmware and what PC5 saw. Choose what goes wrong, say what happened, attach the zip PC5 names in **Log**, and submit.
+1. Link your GitHub account once: **Settings › Network › GitHub account**. Scan the code with your phone and enter the code PC5 shows. The account stays on your console.
+2. When a game goes wrong, press **△** on PC5's message.
+3. Choose what goes wrong and, if you like, say what happened.
 
-![Report on GitHub](images/report-on-github.png)
-*The QR code opens the issue form; the zip to attach is named beside it.*
-
-The QR code only opens the form: nothing is sent until you submit it, and the log goes only if you attach it.
-
-When a newer PC5 is out, **△** first offers it: the problem may already be fixed in it. **Update now** updates PC5 (or **Back**, where PC5 can't update itself), and **Report anyway** shows the QR code. PC5 asks GitHub for the newest version then, unless it asked in the last hour; when GitHub doesn't answer, the QR code shows straight away.
+PC5 first checks whether the problem is already known or fixed in a newer PC5. Then it opens the issue as you, or adds your report to the game's open issue. Replies show in **Settings › Network › My reports** and when PC5 opens.
 
 ### When there is no message
 
@@ -94,7 +93,7 @@ Sometimes the log doesn't show why a game stops, and the issue's answer asks for
 
 ## Opening the issue
 
-1. Press **△** on PC5's message and scan the code (see [Report on GitHub from PC5](#report-on-github-from-pc5)), or go to <https://github.com/bornaradusin/PC5/issues/new/choose> and choose **A game doesn't run** (**A problem with PC5** for PC5 itself). You need a GitHub account.
+1. The easiest way is from PC5: see [Report from PC5](#report-from-pc5). To open one on GitHub instead, go to <https://github.com/bornaradusin/PC5/issues/new/choose> and choose **A game doesn't run** (**A problem with PC5** for PC5 itself). This needs a GitHub account that has reported from PC5 before: other issues are closed automatically, with the steps to link a console.
 2. Give it a title that says what goes wrong, for example "Far Cry: closes before showing anything".
 3. Fill in the form, with the details from [What to include](#what-to-include). It can't be submitted until the fields it asks for are filled in, the zip in **Log** among them: drag it there and wait for it to upload.
 4. Submit.

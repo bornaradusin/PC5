@@ -1,0 +1,36 @@
+# Issues come from players with a GitHub account linked to PC5 on a console: one opened on
+# GitHub's site by any other account is told how to link and closed; its author's comment once
+# linked opens it again (.github/scripts/linked_check.py).
+name: Linked check
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write    # the comment, the label, closing and opening again
+  actions: write   # the compatibility list made again
+  contents: read
+
+concurrency:
+  group: linked-check-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # A comment matters only on an issue closed by this check.
+    if: >-
+      github.event.issue.pull_request == null &&
+      (github.event_name == 'issues' ||
+       (github.event.issue.state == 'closed' && contains(github.event.issue.labels.*.name, 'no linked console')))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - name: Check the author's link
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/linked_check.py
