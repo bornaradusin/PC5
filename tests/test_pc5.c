@@ -13127,6 +13127,56 @@ static void test_github_side(void)
         CHECK(strstr(out, "reply"), "a reply: %s", out);
         pc5_issue_news(&was, &now, 0, 0, 1, out, sizeof(out));
         CHECK(strstr(out, "enough"), "not enough: %s", out);
+        /* asked to test the fix in a PC5: said once, with the version */
+        pc5_copy(now.fix_version, sizeof(now.fix_version), "2.7.2");
+        now.fix_ready = was.fix_ready = 1;
+        pc5_issue_news(&was, &now, 0, 0, 0, out, sizeof(out));
+        CHECK(strstr(out, "PC5 2.7.2") && strstr(out, "test"), "test the fix: %s", out);
+        was = now;
+        pc5_issue_news(&was, &now, 0, 0, 0, out, sizeof(out));
+        CHECK(!out[0], "said once: %s", out);
+        /* how it stands, in words */
+        Pc5MyIssue state = one;
+        state.open = 1, state.fix_ready = 0, state.fix_version[0] = 0;
+        pc5_my_issue_state(&state, out, sizeof(out));
+        CHECK(!strcmp(out, "Being looked at"), "open: %s", out);
+        state.fix_ready = 1;
+        pc5_my_issue_state(&state, out, sizeof(out));
+        CHECK(!strcmp(out, "Fix out \xe2\x80\x94 please test"), "fix ready: %s", out);
+        pc5_copy(state.fix_version, sizeof(state.fix_version), "2.7.2");
+        pc5_my_issue_state(&state, out, sizeof(out));
+        CHECK(!strcmp(out, "Fix out in 2.7.2 \xe2\x80\x94 please test"), "fix ready, its PC5: %s", out);
+        state.open = 0;
+        pc5_my_issue_state(&state, out, sizeof(out));
+        CHECK(!strcmp(out, "Closed"), "closed: %s", out);
+        state.fixed = 1;
+        pc5_my_issue_state(&state, out, sizeof(out));
+        CHECK(!strcmp(out, "Fixed"), "fixed: %s", out);
+        /* the version from the Action's comment, and only from its mark */
+        pc5_test_fix_version("A fix for this is in PC5 2.7.2.\n\n<!-- pc5-test-fix: 2.7.2 -->", out, sizeof(out));
+        CHECK(!strcmp(out, "2.7.2"), "the mark's version: %s", out);
+        pc5_test_fix_version("<!-- pc5-test-fix: 2.6.3-test13 -->", out, sizeof(out));
+        CHECK(!strcmp(out, "2.6.3-test13"), "a test's: %s", out);
+        pc5_test_fix_version("Fixed in 2.7.2, please test", out, sizeof(out));
+        CHECK(!out[0], "no mark: %s", out);
+        pc5_test_fix_version("<!-- pc5-test-fix: 2.7.2\"><b> -->", out, sizeof(out));
+        CHECK(!out[0], "nothing but a version: %s", out);
+        /* kept with the list; a list from before it was kept reads too */
+        Pc5MyIssue kept[PC5_MY_ISSUES];
+        CHECK(!pc5_my_issues_save(root_dir, &state, 1) && pc5_my_issues_load(root_dir, kept, PC5_MY_ISSUES) == 1 &&
+                  !strcmp(kept[0].fix_version, "2.7.2"), "the version kept");
+        path(out, sizeof(out), "%s/pc5/github-issues.txt", root_dir);
+        write_text(out, "812\t1\t1\t1\t0\t0\t2\tsteam-220|abc\tHalf-Life 2\n");
+        CHECK(pc5_my_issues_load(root_dir, kept, PC5_MY_ISSUES) == 1 && kept[0].number == 812 && kept[0].fix_ready &&
+                  !kept[0].fix_version[0] && !strcmp(kept[0].title, "Half-Life 2"), "an older list");
+        /* the ones opened through PC5 that the list hasn't got: added, in the order of their numbers */
+        Pc5MyIssue found[3] = { { 0 } };
+        found[0].number = 812, found[1].number = 700, found[2].number = 950;
+        pc5_copy(found[1].title, sizeof(found[1].title), "Older one");
+        int merged = pc5_my_issues_merge(kept, 1, PC5_MY_ISSUES, found, 3);
+        CHECK(merged == 3 && kept[0].number == 700 && kept[1].number == 812 && kept[1].fix_ready && kept[2].number == 950 &&
+                  !strcmp(kept[0].title, "Older one"), "merged: %d", merged);
+        CHECK(pc5_my_issues_merge(kept, 3, 2, found, 0) == 2 && kept[0].number == 812 && kept[1].number == 950, "the newest kept");
     }
     /* one Report a game a day */
     CHECK(pc5_report_day_ok(root_dir, "dirt3", 20000) && !pc5_report_day_mark(root_dir, "dirt3", 20000) &&

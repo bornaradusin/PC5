@@ -1336,10 +1336,10 @@ int pc5_my_issues_load(const char *root, Pc5MyIssue *list, int max)
     if (read_pc5_file(root, "github-issues.txt", &text, 256 * 1024)) return 0;
     for (line = strtok_r((char *)text.data, "\n", &save); line && count < max; line = strtok_r(NULL, "\n", &save)) {
         Pc5MyIssue *m = &list[count];
-        char *field[9], *p = line, *tab;
+        char *field[10], *p = line, *tab;
         int n = 0;
         memset(m, 0, sizeof(*m));
-        while (n < 9) {
+        while (n < 10) {
             field[n++] = p;
             if (!(tab = strchr(p, '\t'))) break;
             *tab = 0;
@@ -1354,6 +1354,7 @@ int pc5_my_issues_load(const char *root, Pc5MyIssue *list, int max)
         m->comments = strtoll(field[6], NULL, 10);
         pc5_copy(m->key, sizeof(m->key), field[7]);
         pc5_copy(m->title, sizeof(m->title), field[8]);
+        if (n > 9) pc5_copy(m->fix_version, sizeof(m->fix_version), field[9]);   /* not in an older list */
         count++;
     }
     pc5_buf_free(&text);
@@ -1371,13 +1372,15 @@ int pc5_my_issues_save(const char *root, const Pc5MyIssue *list, int count)
     Pc5Buf text = { 0 };
     int rc = 0;
     for (int i = 0; i < count && !rc; i++) {
-        char key[160], title[PC5_NAME];
+        char key[160], title[PC5_NAME], fix[24];
         pc5_copy(key, sizeof(key), list[i].key[0] ? list[i].key : "-");
         pc5_copy(title, sizeof(title), list[i].title[0] ? list[i].title : "-");
+        pc5_copy(fix, sizeof(fix), list[i].fix_version);
         no_tabs(key);
         no_tabs(title);
-        rc = pc5_buf_printf(&text, "%d\t%d\t%d\t%d\t%d\t%d\t%lld\t%s\t%s\n", list[i].number, list[i].opened, list[i].open,
-                            list[i].fix_ready, list[i].fixed, list[i].news, (long long)list[i].comments, key, title);
+        no_tabs(fix);
+        rc = pc5_buf_printf(&text, "%d\t%d\t%d\t%d\t%d\t%d\t%lld\t%s\t%s\t%s\n", list[i].number, list[i].opened, list[i].open,
+                            list[i].fix_ready, list[i].fixed, list[i].news, (long long)list[i].comments, key, title, fix);
     }
     if (!rc) rc = write_pc5_file(root, "github-issues.txt", text.data ? (const char *)text.data : "", text.len);
     pc5_buf_free(&text);
@@ -1420,6 +1423,61 @@ int pc5_my_issues_has_key(const char *root, const char *key)
     return found;
 }
 
+static int by_number(const void *a, const void *b)
+{
+    const Pc5MyIssue *x = a, *y = b;
+    return (x->number > y->number) - (x->number < y->number);
+}
+
+int pc5_my_issues_merge(Pc5MyIssue *list, int count, int max, const Pc5MyIssue *found, int found_count)
+{
+    Pc5MyIssue *all;
+    int total = count;
+    if (count < 0 || max <= 0 || !(all = calloc((size_t)(count + (found_count > 0 ? found_count : 0)) + 1, sizeof(*all))))
+        return count < 0 ? 0 : count;
+    memcpy(all, list, sizeof(*all) * (size_t)count);
+    for (int i = 0; i < found_count; i++) {
+        int there = found[i].number <= 0;
+        for (int k = 0; k < total && !there; k++) there = all[k].number == found[i].number;
+        if (!there) all[total++] = found[i];
+    }
+    if (total > count) qsort(all, (size_t)total, sizeof(*all), by_number);
+    if (total > max) {   /* the newest kept */
+        memmove(all, all + (total - max), sizeof(*all) * (size_t)max);
+        total = max;
+    }
+    memcpy(list, all, sizeof(*all) * (size_t)total);
+    free(all);
+    return total;
+}
+
+void pc5_my_issue_state(const Pc5MyIssue *issue, char *out, size_t size)
+{
+    if (!issue->open)
+        pc5_tf(out, size, issue->fixed ? "Fixed" : "Closed");
+    else if (issue->fix_ready && issue->fix_version[0])
+        pc5_tf(out, size, "Fix out in %s \xe2\x80\x94 please test", issue->fix_version);
+    else if (issue->fix_ready)
+        pc5_tf(out, size, "Fix out \xe2\x80\x94 please test");
+    else
+        pc5_tf(out, size, "Being looked at");
+}
+
+void pc5_test_fix_version(const char *comment, char *out, size_t size)
+{
+    const char *mark = comment ? strstr(comment, "<!-- pc5-test-fix: ") : NULL;
+    size_t n = 0;
+    if (size) out[0] = 0;
+    if (!mark || !size) return;
+    mark += strlen("<!-- pc5-test-fix: ");
+    while (n + 1 < size && ((mark[n] >= '0' && mark[n] <= '9') || mark[n] == '.' || mark[n] == '-' ||
+                            (mark[n] >= 'a' && mark[n] <= 'z')))
+        n++;
+    if (mark[n] != ' ') n = 0;   /* not the mark's whole version */
+    memcpy(out, mark, n);
+    out[n] = 0;
+}
+
 void pc5_issue_news(const Pc5MyIssue *before, const Pc5MyIssue *now, int owner_said, int log_asked, int not_enough,
                     char *out, size_t size)
 {
@@ -1431,6 +1489,9 @@ void pc5_issue_news(const Pc5MyIssue *before, const Pc5MyIssue *now, int owner_s
         pc5_tf(out, size, "Your report on %s (#%d) was opened again.", game, now->number);
     else if (not_enough)
         pc5_tf(out, size, "The fix for %s (#%d) doesn't seem to be enough yet: it's being looked at again.", game, now->number);
+    else if (now->fix_version[0] && strcmp(before->fix_version, now->fix_version))
+        pc5_tf(out, size, "A fix for %s (#%d) is out in PC5 %s: please update and test it.", game, now->number,
+               now->fix_version);
     else if (!before->fix_ready && now->fix_ready)
         pc5_tf(out, size, "A fix for %s (#%d) is ready: update PC5 and try it again.", game, now->number);
     else if (log_asked)

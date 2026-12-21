@@ -329,14 +329,73 @@ static int text_has(const char *text, const char *word)
     return 0;
 }
 
-/* Each issue of the player's asked about again; what changed in words into notices (a line each). */
+/* The issues the linked account opened through PC5 (PC5 Reports, the GitHub App), newest first, as
+ * GitHub lists them: into found (their state and labels as they are now, so nothing reads as new).
+ * How many, or -1 when GitHub didn't answer. */
+static int github_mine(const char *root, Pc5MyIssue *found, int max)
+{
+    char login[64], path[200];
+    Pc5Buf answer;
+    Pc5Json json;
+    int status = 0, count = 0;
+    pc5_play_account(root, login, sizeof(login));
+    if (!login[0] || strspn(login, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-") != strlen(login) ||
+        pc5_format(path, sizeof(path), "/repos/%s/issues?creator=%s&state=all&sort=created&direction=desc&per_page=%d",
+                   PC5_GITHUB_REPO, login, max))
+        return -1;
+    if (github_api(root, path, NULL, &answer, 1 << 22, &status) || status != 200 || !answer.data ||
+        pc5_json_parse(&json, (const char *)answer.data, answer.len, 32768)) {
+        pc5_buf_free(&answer);
+        return -1;
+    }
+    for (uint32_t i = 0; count < max; i++) {
+        uint32_t issue = pc5_json_item(&json, 0, i), app, labels;
+        char slug[64] = "", text[64];
+        if (!issue) break;
+        app = pc5_json_get(&json, issue, "performed_via_github_app");
+        if (app) json_text_of(&json, app, "slug", slug, sizeof(slug));
+        if (strcmp(slug, "pc5-reports") || pc5_json_get(&json, issue, "pull_request")) continue;
+        Pc5MyIssue *mine = &found[count];
+        memset(mine, 0, sizeof(*mine));
+        json_text_of(&json, issue, "number", text, sizeof(text));
+        mine->number = atoi(text);
+        mine->opened = 1;
+        json_text_of(&json, issue, "state", text, sizeof(text));
+        mine->open = strcmp(text, "closed") != 0;
+        labels = pc5_json_get(&json, issue, "labels");
+        mine->fix_ready = labels && has_label(&json, labels, "fix ready");
+        mine->fixed = labels && has_label(&json, labels, "fixed (automatic)");
+        json_text_of(&json, issue, "comments", text, sizeof(text));
+        mine->comments = atoll(text);
+        json_text_of(&json, issue, "title", mine->title, sizeof(mine->title));
+        if (mine->number > 0) count++;
+    }
+    pc5_json_free(&json);
+    pc5_buf_free(&answer);
+    return count;
+}
+
+/* Each issue of the player's asked about again (and the ones they opened through PC5 that the list
+ * hasn't got, from GitHub); what changed in words into notices (a line each). */
 static void github_poll(const char *root, char *notices, size_t size)
 {
-    Pc5MyIssue *list = calloc(PC5_MY_ISSUES, sizeof(*list));
-    int count, changed = 0;
+    Pc5MyIssue *list = calloc(PC5_MY_ISSUES, sizeof(*list)), *found = calloc(PC5_MY_ISSUES, sizeof(*found));
+    int count, changed = 0, mine;
     notices[0] = 0;
-    if (!list) return;
+    if (!list || !found) {
+        free(list);
+        free(found);
+        return;
+    }
     count = pc5_my_issues_load(root, list, PC5_MY_ISSUES);
+    mine = github_mine(root, found, PC5_MY_ISSUES);
+    for (int i = 0; i < mine && !changed; i++) {   /* one the list hasn't got: added, and the list saved */
+        int there = 0;
+        for (int k = 0; k < count && !there; k++) there = list[k].number == found[i].number;
+        changed = !there;
+    }
+    if (changed) count = pc5_my_issues_merge(list, count, PC5_MY_ISSUES, found, mine);
+    free(found);
     for (int i = 0; i < count; i++) {
         Pc5MyIssue now = list[i];
         Pc5Buf answer;
@@ -391,6 +450,11 @@ static void github_poll(const char *root, char *notices, size_t size)
                     }
                     if (text_has(body, "fix doesn't seem to be enough") || text_has(body, "fix doesn\xe2\x80\x99t seem to be enough"))
                         not_enough = 1;
+                    {   /* the player asked to test the fix in a PC5 (.github/scripts/auto_issues.py) */
+                        char version[sizeof(now.fix_version)];
+                        pc5_test_fix_version(body, version, sizeof(version));
+                        if (version[0]) pc5_copy(now.fix_version, sizeof(now.fix_version), version);
+                    }
                     free(body);
                 }
                 pc5_json_free(&json);
@@ -1052,9 +1116,8 @@ static void my_reports_open(Pc5Ui *ui)
 static void my_report_row(Pc5Ui *ui, Pc5Canvas *c, int i, float x, float y, float w, int chosen)
 {
     const Pc5MyIssue *mine = &ui->mine[ui->mine_count - 1 - i];   /* newest first */
-    char line[300];
-    const char *state = !mine->open ? (mine->fixed ? T("Fixed") : T("Closed"))
-                      : mine->fix_ready ? T("Fix ready: update PC5 and try again") : T("Open");
+    char line[300], state[120];
+    pc5_my_issue_state(mine, state, sizeof(state));
     (void)chosen;
     pc5_tf(line, sizeof(line), "#%d \xc2\xb7 %s \xc2\xb7 %s%s", mine->number, mine->opened ? T("opened by you") : T("joined"),
              state, mine->news ? T(" \xc2\xb7 new") : "");

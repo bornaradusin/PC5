@@ -235,6 +235,8 @@ typedef struct Pc5MyIssue {
     int64_t comments;           /* its comments, as last seen */
     char key[160];              /* the game and signature (game|sig), or the game's key for a Report */
     char title[PC5_NAME];       /* the game's */
+    char fix_version[24];       /* the PC5 the player was asked to test the fix in ("<!-- pc5-test-fix: X -->",
+                                   .github/scripts/auto_issues.py), "" none */
 } Pc5MyIssue;
 int pc5_my_issues_load(const char *root, Pc5MyIssue *list, int max);   /* how many */
 int pc5_my_issues_save(const char *root, const Pc5MyIssue *list, int count);
@@ -242,10 +244,20 @@ int pc5_my_issues_save(const char *root, const Pc5MyIssue *list, int count);
 int pc5_my_issues_add(const char *root, const Pc5MyIssue *issue);
 /* 1 when the player already joined or opened one for key. */
 int pc5_my_issues_has_key(const char *root, const char *key);
+/* The issues the player opened through PC5 that the list hasn't got (another console's, or a list
+ * lost): each of found added unless its number is there, then the list in the order of its numbers,
+ * the newest PC5_MY_ISSUES kept. How many there are now (at most max). */
+int pc5_my_issues_merge(Pc5MyIssue *list, int count, int max, const Pc5MyIssue *found, int found_count);
+/* How an issue stands, in words for My reports: "Fixed", "Closed", "Fix out in 2.7.2 — please test"
+ * (fix_ready, with the PC5 the player was asked to test), "Being looked at". */
+void pc5_my_issue_state(const Pc5MyIssue *issue, char *out, size_t size);
+/* The PC5 version a comment asks the player to test a fix in ("<!-- pc5-test-fix: X -->"), into out
+ * ("" when it doesn't). */
+void pc5_test_fix_version(const char *comment, char *out, size_t size);
 
 /* What changed on an issue since it was last seen, in words for a notice ("" none): it was
- * closed (fixed when fixed), a fix is ready (update PC5 and try again), the owner replied, a log
- * was asked for, or the fix wasn't enough. owner_said: the repository owner commented since;
+ * closed (fixed when fixed), a fix is ready (update PC5 and try again), the player was asked to test
+ * it in a PC5 (fix_version), the owner replied, a log was asked for, or the fix wasn't enough. owner_said: the repository owner commented since;
  * log_asked: a comment since asks for a log; not_enough: "fix doesn't seem to be enough". */
 void pc5_issue_news(const Pc5MyIssue *before, const Pc5MyIssue *now, int owner_said, int log_asked, int not_enough,
                     char *out, size_t size);
