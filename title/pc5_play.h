@@ -133,7 +133,8 @@ int pc5_play_account_set(const char *root, const char *login);   /* "" forgets i
  * A problem goes on GitHub only from a console linked to its player's GitHub account, as the
  * player: PC5 links it itself with GitHub's device flow (PC5 Reports, the GitHub App: issues on
  * PC5's repository only), and keeps the account's token on the console alone. The results
- * server never sees an account or a token: it only says which failures are confirmed
+ * server never sees a token or an account's name (only its hash, pc5_github_linked_body): it
+ * only says which failures are confirmed
  * (/v1/status), which issue a game has (/v1/issue-for) and which logs are wanted (/v1/wanted).
  * A console not linked sends its anonymous results and nothing else. */
 #define PC5_GITHUB_CLIENT_ID "Iv23liOgEDi2BDHBQS3d"   /* PC5 Reports' client id (public, as any device flow's) */
@@ -170,6 +171,22 @@ int pc5_github_token_save(const char *root, const Pc5GithubToken *token);
 void pc5_github_forget(const char *root);
 /* 1 when the console is linked: an account's name and its token. */
 int pc5_github_linked(const char *root);
+
+/* The linked account on PC5's results server, for the check on issues opened on GitHub's site
+ * (.github/scripts/linked_check.py): {"console": the reports' random id, "account": the SHA-256 of
+ * the account's name in lower case}, never the name or the token. Sent when the console is linked,
+ * once a day while it stays linked (POST /v1/linked), and taken back when it isn't (POST
+ * /v1/link/forget). <root>/pc5/github-linked.txt says what was sent: "<time>\n<hash>\n".
+ * pc5_github_login_hash: the hash in hex (65 with its 0), -1 for an empty name. */
+int pc5_github_login_hash(const char *login, char out[65]);
+int pc5_github_linked_body(const char *root, int (*random)(void *data, size_t size), const char *hash, char *out,
+                           size_t size);
+/* 1 when the server should be told again (nothing sent, a day since, or another account). */
+int pc5_github_linked_due(const char *root, int64_t now, const char *hash);
+int pc5_github_linked_mark(const char *root, int64_t now, const char *hash);
+/* 1 when something was sent and not taken back yet (the server still has it). */
+int pc5_github_linked_told(const char *root);
+void pc5_github_linked_clear(const char *root);
 
 /* key's value in an x-www-form-urlencoded answer (GitHub's device flow), decoded into out: 0, or -1
  * when it isn't there. */

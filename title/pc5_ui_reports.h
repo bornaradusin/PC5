@@ -409,13 +409,60 @@ static void github_poll(const char *root, char *notices, size_t size)
     free(list);
 }
 
+/* ---- the linked account on PC5's results server ------------------------------------------------------ */
+
+/* Issues opened on GitHub's site are kept only from accounts linked to PC5 on a console
+ * (.github/scripts/linked_check.py asks the server). Linked: the server is told this console's
+ * account (its name's hash only, never the token) when it's linked (force) and once a day after,
+ * the name asked of GitHub again (a renamed account). Not linked any more, or GitHub refused the
+ * token: what was told is taken back. login: the account's name when it was just linked. */
+static void github_linked_sync(const char *root, const char *login, int force)
+{
+    char id[33], body[160], hash[65], name[64] = "";
+    int status = 0, rc = 0;
+    int64_t now = (int64_t)time(NULL);
+    if (pc5_github_linked(root)) {
+        if (login && login[0]) pc5_copy(name, sizeof(name), login);
+        else pc5_play_account(root, name, sizeof(name));
+        if (pc5_github_login_hash(name, hash) || (!force && !pc5_github_linked_due(root, now, hash))) return;
+        if (!login || !login[0]) {   /* the account as GitHub has it now */
+            Pc5Buf user;
+            Pc5Json json;
+            rc = github_api(root, "/user", NULL, &user, 65536, &status);
+            if (!rc && status == 200 && user.data && !pc5_json_parse(&json, (const char *)user.data, user.len, 2048)) {
+                json_text_of(&json, 0, "login", name, sizeof(name));
+                pc5_json_free(&json);
+            } else if (!rc) {
+                name[0] = 0;
+            }
+            pc5_buf_free(&user);
+            if (rc == -1 || (!rc && !name[0])) return;   /* offline, or no answer worth keeping: next time */
+            if (!rc && pc5_github_login_hash(name, hash)) return;
+        }
+        if (!rc) {
+            if (pc5_github_linked_body(root, pc5_net_random, hash, body, sizeof(body)) ||
+                results_call("/v1/linked", body, NULL, &status) || status != 200)
+                return;
+            (void)pc5_github_linked_mark(root, now, hash);
+            return;
+        }
+        /* rc -2: GitHub refused the token: not linked as far as anyone can tell */
+    }
+    if (!pc5_github_linked_told(root) || pc5_play_console_id(root, pc5_net_random, id) ||
+        pc5_format(body, sizeof(body), "{\"console\":\"%s\"}", id))
+        return;
+    if (!results_call("/v1/link/forget", body, NULL, &status) && status == 200) pc5_github_linked_clear(root);
+}
+
 /* ---- the sender's thread: after the results, the player's issues --------------------------------- */
 
-/* Called on the results' thread once they are sent: the detailed logs waiting, and when the console is
- * linked, Report's issues waiting and the confirmed failures. */
+/* Called on the results' thread once they are sent: the detailed logs waiting, the linked account
+ * on the results server, and when the console is linked, Report's issues waiting and the confirmed
+ * failures. */
 static void github_after_send(const char *root)
 {
     (void)pc5_play_send_dir(root, "full-logs", PC5_FULL_LOG_URL, share_post, NULL);
+    github_linked_sync(root, NULL, 0);
     if (!pc5_github_linked(root)) return;
     outbox_send(root);
     github_auto(root);
@@ -441,9 +488,11 @@ static void *link_worker(void *arg)
         char id[33], body[96];
         pc5_github_forget(job->root);
         result = LINK_UNLINKED;
-        /* what an older PC5 linked through PC5's results server, forgotten there too */
-        if (!pc5_play_console_id(job->root, pc5_net_random, id) && !pc5_format(body, sizeof(body), "{\"console\":\"%s\"}", id))
-            (void)results_call("/v1/link/forget", body, NULL, &status);
+        /* forgotten on PC5's results server too (and what an older PC5 linked through it): offline,
+         * github_linked_sync takes it back later */
+        if (!pc5_play_console_id(job->root, pc5_net_random, id) && !pc5_format(body, sizeof(body), "{\"console\":\"%s\"}", id) &&
+            !results_call("/v1/link/forget", body, NULL, &status) && status == 200)
+            pc5_github_linked_clear(job->root);
         goto done;
     }
     if (pc5_format(form, sizeof(form), "client_id=%s", PC5_GITHUB_CLIENT_ID) ||
@@ -487,6 +536,7 @@ static void *link_worker(void *arg)
                 if (login[0] && !pc5_play_account_set(job->root, login)) {
                     pc5_copy(ui->link.login, sizeof(ui->link.login), login);
                     result = LINK_DONE;
+                    github_linked_sync(job->root, login, 1);   /* offline: once PC5 has sent its results */
                 } else {
                     pc5_github_forget(job->root);
                 }
@@ -568,8 +618,8 @@ static void github_link_screen(Pc5Ui *ui, Pc5Canvas *c)
                                  T("Scan the code with your phone, or open github.com/login/device on a PC, sign in and enter:"), 0) + 40;
         pc5_text(c, &ui->fonts, PC5_FACE_TITLE, tx, at + 50, C_ACCENT, ui->link.code, 0, 0);
         pc5_text_wrap(c, &ui->fonts, PC5_FACE_BODY, tx, at + 140, tw, 4, 42, C_DIM,
-                      T("The account stays on this console: PC5's server never learns it. Keep this window open until it "
-                        "says linked."), 0);
+                      T("The account's key stays on this console. PC5's server is told it's linked, never its name. Keep "
+                        "this window open until it says linked."), 0);
     } else {
         const char *text = state == LINK_ASKING ? T("Asking GitHub...")
                          : state == LINK_UNLINKED ? T("Unlinked. Reporting a problem needs a linked account again.")
@@ -947,8 +997,8 @@ static void reports_draw(Pc5Ui *ui, Pc5Canvas *c)
     case REP_LINK_ASK:
         confirm_dialog(ui, c, T("Reporting a problem needs a GitHub account"),
                        T("Link yours in Settings \xe2\x80\xba Network \xe2\x80\xba GitHub account: the report is opened as you, "
-                         "and you get updates about it right here in PC5. Without one, PC5 still sends its anonymous "
-                         "results, which open an issue by themselves when a game keeps failing on several consoles."),
+                         "and you get updates about it right here in PC5. Without one, PC5 still shares its anonymous "
+                         "results for the compatibility list, but can't report a problem."),
                        T("Link now"), T("Back"), 0, NULL);
         break;
     case REP_CHECKING:

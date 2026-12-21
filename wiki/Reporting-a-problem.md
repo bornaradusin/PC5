@@ -64,7 +64,7 @@ When a session went wrong, PC5 tells you the next time it opens, and names the z
 
 ### Report from PC5
 
-1. Link your GitHub account once: **Settings › Network › GitHub account**. Scan the code with your phone and enter the code PC5 shows. The account stays on your console.
+1. Link your GitHub account once: **Settings › Network › GitHub account**. Scan the code with your phone and enter the code PC5 shows. The account's key stays on your console; PC5's server only learns that the account is linked, not its name.
 2. When a game goes wrong, press **△** on PC5's message.
 3. Choose what goes wrong and, if you like, say what happened.
 
@@ -93,7 +93,7 @@ Sometimes the log doesn't show why a game stops, and the issue's answer asks for
 
 ## Opening the issue
 
-1. The easiest way is from PC5: see [Report from PC5](#report-from-pc5). To open one on GitHub instead, go to <https://github.com/bornaradusin/PC5/issues/new/choose> and choose **A game doesn't run** (**A problem with PC5** for PC5 itself). This needs a GitHub account that has reported from PC5 before: other issues are closed automatically, with the steps to link a console.
+1. The easiest way is from PC5: see [Report from PC5](#report-from-pc5). To open one on GitHub instead, go to <https://github.com/bornaradusin/PC5/issues/new/choose> and choose **A game doesn't run** (**A problem with PC5** for PC5 itself). This needs your GitHub account linked in PC5 (**Settings › Network › GitHub account**): issues from other accounts are closed automatically, with the steps to link.
 2. Give it a title that says what goes wrong, for example "Far Cry: closes before showing anything".
 3. Fill in the form, with the details from [What to include](#what-to-include). It can't be submitted until the fields it asks for are filled in, the zip in **Log** among them: drag it there and wait for it to upload.
 4. Submit.

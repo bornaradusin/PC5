@@ -13033,6 +13033,29 @@ static void test_github_side(void)
         pc5_play_account(root_dir, out, sizeof(out));
         CHECK(!pc5_github_linked(root_dir) && !out[0], "unlinked: token and name gone");
     }
+    /* the linked account on the results server: its name's hash only, told once a day */
+    {
+        char hash[65], body[200];
+        int64_t at = 1800000000;
+        CHECK(!pc5_github_login_hash("Octo-Cat", hash) &&
+                  !strcmp(hash, "3f933810bd3fee96fc529897306d9007545645440f183e33730d8bf18b92e1f7"),
+              "the lower-case name's SHA-256: %s", hash);
+        CHECK(pc5_github_login_hash("", hash) == -1 && !hash[0], "no name, no hash");
+        pc5_github_login_hash("octo-cat", hash);
+        CHECK(!pc5_github_linked_body(root_dir, play_random, hash, body, sizeof(body)) && strstr(body, hash) &&
+                  !strstr(body, "octo") && !strncmp(body, "{\"console\":\"", 12),
+              "the console and the hash: %s", body);
+        CHECK(pc5_github_linked_body(root_dir, play_random, "octo-cat", body, sizeof(body)) == -1, "a hash only");
+        pc5_github_linked_clear(root_dir);
+        CHECK(!pc5_github_linked_told(root_dir) && pc5_github_linked_due(root_dir, at, hash), "nothing told yet");
+        CHECK(!pc5_github_linked_mark(root_dir, at, hash) && pc5_github_linked_told(root_dir), "told");
+        CHECK(!pc5_github_linked_due(root_dir, at + 3600, hash), "not again the same day");
+        CHECK(pc5_github_linked_due(root_dir, at + 86400, hash), "again a day later");
+        CHECK(pc5_github_linked_due(root_dir, at + 60, "0000000000000000000000000000000000000000000000000000000000000000"),
+              "again for another account");
+        pc5_github_linked_clear(root_dir);
+        CHECK(!pc5_github_linked_told(root_dir), "taken back");
+    }
     /* a detailed run: once, and only light logging */
     {
         char debug[256], dir[PC5_PATH];

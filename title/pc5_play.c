@@ -777,6 +777,74 @@ int pc5_github_linked(const char *root)
     return login[0] && !pc5_github_token_load(root, &token);
 }
 
+int pc5_github_login_hash(const char *login, char out[65])
+{
+    Pc5Sha256 sha;
+    uint8_t digest[32];
+    out[0] = 0;
+    if (!login || !login[0]) return -1;
+    pc5_sha256_init(&sha);
+    for (const char *p = login; *p; p++) {
+        char c = *p >= 'A' && *p <= 'Z' ? (char)(*p - 'A' + 'a') : *p;
+        pc5_sha256_update(&sha, &c, 1);
+    }
+    pc5_sha256_final(&sha, digest);
+    for (int i = 0; i < 32; i++) snprintf(out + 2 * i, 3, "%02x", digest[i]);
+    return 0;
+}
+
+int pc5_github_linked_body(const char *root, int (*random)(void *data, size_t size), const char *hash, char *out,
+                           size_t size)
+{
+    char id[33];
+    if (!hash || strlen(hash) != 64 || strspn(hash, "0123456789abcdef") != 64 || pc5_play_console_id(root, random, id))
+        return -1;
+    return pc5_format(out, size, "{\"console\":\"%s\",\"account\":\"%s\"}", id, hash);
+}
+
+/* github-linked.txt's time and hash: 0, or -1 when nothing was sent. */
+static int linked_sent(const char *root, int64_t *at, char hash[65])
+{
+    Pc5Buf text;
+    long long when = 0;
+    int rc;
+    *at = 0;
+    hash[0] = 0;
+    if (read_pc5_file(root, "github-linked.txt", &text, 256)) return -1;
+    rc = sscanf((const char *)text.data, "%lld %64[0-9a-f]", &when, hash) == 2 && strlen(hash) == 64 ? 0 : -1;
+    pc5_buf_free(&text);
+    *at = (int64_t)when;
+    return rc;
+}
+
+int pc5_github_linked_due(const char *root, int64_t now, const char *hash)
+{
+    int64_t at;
+    char sent[65];
+    if (linked_sent(root, &at, sent)) return 1;
+    return strcmp(sent, hash) || now < at || now - at >= 86400;
+}
+
+int pc5_github_linked_mark(const char *root, int64_t now, const char *hash)
+{
+    char text[96];
+    if (pc5_format(text, sizeof(text), "%lld\n%s\n", (long long)now, hash)) return -1;
+    return write_pc5_file(root, "github-linked.txt", text, strlen(text));
+}
+
+int pc5_github_linked_told(const char *root)
+{
+    int64_t at;
+    char sent[65];
+    return !linked_sent(root, &at, sent);
+}
+
+void pc5_github_linked_clear(const char *root)
+{
+    char path[PC5_PATH];
+    if (!pc5_file(root, "github-linked.txt", path, sizeof(path))) unlink(path);
+}
+
 static int hex_digit(int c)
 {
     return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
