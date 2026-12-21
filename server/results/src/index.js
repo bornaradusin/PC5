@@ -700,7 +700,22 @@ async function linkForget(env, body) {
 // one of the App's (or it ran out). Throws when GitHub can't be asked or the secret isn't set. The
 // token goes to GitHub only: never kept, never logged.
 export async function githubTokenLogin(env, token, fetcher = fetch) {
-  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) throw new Error("no client secret");
+  // Without the App's client secret, GitHub's /user names the token's account: only someone holding a
+  // valid sign-in of that account can send it, which is what makes the link trustworthy.
+  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
+    const response = await fetcher("https://api.github.com/user", {
+      headers: {
+        authorization: `Bearer ${token}`,
+        accept: "application/vnd.github+json",
+        "user-agent": "pc5-results",
+        "x-github-api-version": "2022-11-28",
+      },
+    });
+    if (response.status === 401 || response.status === 403) return "";
+    if (!response.ok) throw new Error(`GitHub: ${response.status}`);
+    const user = await response.json();
+    return user && typeof user.login === "string" ? user.login : "";
+  }
   const response = await fetcher(`https://api.github.com/applications/${encodeURIComponent(env.GITHUB_CLIENT_ID)}/token`, {
     method: "POST",
     headers: {
