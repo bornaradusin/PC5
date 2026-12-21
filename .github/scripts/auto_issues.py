@@ -45,8 +45,8 @@ Each hour (.github/workflows/auto-issues.yml), with the repository variable AUTO
 - A new automatic issue whose game a linked console played, on the same build, on an earlier PC5
   than the one it fails on since: the REGRESSION label and one line ("Worked on 2.7.0, failing
   since 2.7.1.").
-- "fix ready" on a player's issue: its reporter is asked once to test the newest published PC5
-  (TEST_FIX); their own linked console (the results server's account hash for it) playing the game
+- "fix ready" on a player's issue: its reporter is asked once to test the newest published PC5,
+  once one newer than the PC5 it was reported on is out (TEST_FIX); their own linked console (the results server's account hash for it) playing the game
   on that PC5 or newer afterwards closes it as fixed (compatibility_list.close_fixed).
 - The summary lists where crashes happen most across games (a module in several games' crash
   signatures, from linked consoles, the last SUMMARY_DAYS): the top PLACES.
@@ -495,6 +495,30 @@ def test_fix_comment(version: str) -> str:
             f"\n\n<!-- pc5-test-fix: {version} -->")
 
 
+def reported_on(issue: dict) -> str:
+    """The PC5 an issue was reported on: its marks' (the newest failing PC5, or Report's), else its
+    "PC5 version" field; "" when it doesn't say."""
+    body = issue.get("body") or ""
+    for mark, key in ((MARK, "newest"), (PC5_REPORT, "pc5")):
+        found = mark.search(body)
+        if found:
+            try:
+                version = json.loads(found.group(1)).get(key) or ""
+            except ValueError:
+                version = ""
+            if version_key(version) >= (0,):
+                return version
+    found = re.match(r"\s*(?:PC5\s*)?v?(\d+\.\d+\.\d+(?:-test\d+)?)", listing.answers(body).get("PC5 version", ""), re.I)
+    return found.group(1) if found else ""
+
+
+def fix_to_test(issue: dict, newest_release: str) -> bool:
+    """The newest published PC5 may have the fix: one newer than the PC5 the issue was reported on
+    (a PC5 it was reported on can't have it: the next release will)."""
+    reported = reported_on(issue)
+    return bool(newest_release) and (not reported or version_key(newest_release) > version_key(reported))
+
+
 def reporter_played(issue: dict, games: set, version: str, since: int, rows: list) -> list:
     """The issue's reporter's own linked console (the server's hash of the account it's linked to)
     playing one of its games on PC5 version or newer, after since."""
@@ -934,7 +958,7 @@ def main() -> int:
         asked = [c for c in comments if TEST_FIX.search(c.get("body") or "")]
         game = listing.cell(issue["title"].partition(":")[0], 80)
         if not asked:
-            if newest_release:
+            if fix_to_test(issue, newest_release):
                 run.note("test fix", f"#{issue['number']}", f"{game}: PC5 {newest_release}")
                 run.act("POST", f"repos/{repo}/issues/{issue['number']}/comments", {"body": test_fix_comment(newest_release)})
             continue

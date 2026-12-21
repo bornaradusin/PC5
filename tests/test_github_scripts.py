@@ -521,6 +521,12 @@ def auto_regression_places_and_fix_test() -> None:
     assert not a.reporter_played(issue, {"steam-1"}, "2.7.2", 1797000030, played), "played before it was asked"
     assert not a.reporter_played(issue, {"steam-2"}, "2.7.2", 1797000000, played), "another game"
     assert a.issue_server_games(gh_issue(1, '<!-- pc5-report: {"game":"steam-1"} -->'), [], {}) == {"steam-1"}
+    # Asked only once a PC5 newer than the one it was reported on is out: that one can't have the fix.
+    assert a.fix_to_test(gh_issue(1, form("A", pc5="2.7.0")), "2.7.1") and not a.fix_to_test(gh_issue(1, form("A", pc5="2.7.0")), "2.7.0")
+    assert not a.fix_to_test(gh_issue(1, form("A", pc5="2.7.1-test2")), "2.7.0") and a.fix_to_test(gh_issue(1, form("A", pc5="")), "2.7.0")
+    assert not a.fix_to_test(gh_issue(1, '<!-- pc5-report: {"game":"g","pc5":"2.7.1"} -->'), "2.7.1")
+    assert a.fix_to_test(gh_issue(1, '<!-- pc5-auto: {"game":"g","newest":"2.6.3-test13"} -->'), "2.7.0")
+    assert not a.fix_to_test(gh_issue(1, form("A")), "")
 
 
 def release_notes_drafted() -> None:
