@@ -51,7 +51,9 @@
 //                          one for each: the entry is then done, and no other console is asked
 //
 // For PC5's automatic issues (.github/scripts/auto_issues.py, a GitHub Action), with ADMIN_TOKEN:
-//   GET  /v1/admin/reports?after=<id>&limit=<n>   reports in id order, without their logs
+//   GET  /v1/admin/reports?after=<id>&limit=<n>   reports in id order, without their logs; account: the
+//                          hash of the GitHub account the console is linked to now ("" none), so the
+//                          Action can tell an issue's reporter's own console (POST /v1/linked)
 //   POST /v1/admin/signature  {items: [{id, signature}]}: a report's crash signature, worked out
 //                          from its log by the Action, kept so each log is read once
 //   GET  /v1/admin/mode, POST /v1/admin/mode {mode}: "action" (auto_issues.py works on GitHub) or
@@ -472,8 +474,9 @@ async function adminReports(env, url) {
   const { results } = await env.DB.prepare(
     `SELECT r.id, r.at, r.console, r.game, r.pc5_id, r.build, r.exe, r.pc5, r.firmware, r.started, r.seconds, r.level,
        r.ending, r.reported, r.problem, r.cause, r.detail, r.mode, r.settings, r.exit_code, r.report_kind, r.report_text,
-       r.signature, r.detailed, r.linked, r.log IS NOT NULL AS has_log, g.title, g.steam_appid, g.gog_id, g.product
-     FROM reports r JOIN games g ON g.id = r.game
+       r.signature, r.detailed, r.linked, r.log IS NOT NULL AS has_log, g.title, g.steam_appid, g.gog_id, g.product,
+       COALESCE(la.account, '') AS account
+     FROM reports r JOIN games g ON g.id = r.game LEFT JOIN linked_accounts la ON la.console = r.console
      WHERE r.id > ? AND r.console NOT IN (SELECT console FROM bans) ORDER BY r.id LIMIT ?`
   ).bind(after, limit).all();
   return json({ reports: results, next: results.length === limit ? results[results.length - 1].id : 0 });

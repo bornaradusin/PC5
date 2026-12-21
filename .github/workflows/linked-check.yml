@@ -1,7 +1,9 @@
 # Issues come from players with a GitHub account linked to PC5 on a console (PC5's results server
 # says so, or they posted through PC5; the server down: nothing is closed): one opened on
 # GitHub's site by any other account is told how to link and closed; its author's comment once
-# linked opens it again (.github/scripts/linked_check.py).
+# linked opens it again (.github/scripts/linked_check.py). An issue that stays open is looked at
+# once more (issue_triage.py): one about a game with an open issue already is closed as a duplicate,
+# its details on that issue; one without a log is asked for it (no-reply.yml closes it after two days).
 name: Linked check
 
 on:
@@ -11,7 +13,7 @@ on:
     types: [created]
 
 permissions:
-  issues: write    # the comment, the label, closing and opening again
+  issues: write    # the comments, the labels, closing and opening again
   actions: write   # the compatibility list made again
   contents: read
 

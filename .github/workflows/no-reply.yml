@@ -1,6 +1,6 @@
 # An issue whose reporter hasn't answered the maintainer for two days is closed, its game
-# shown in the compatibility list as needing testing; a reply opens it again
-# (.github/scripts/no_reply.py).
+# shown in the compatibility list as needing testing; a reply opens it again. So is one asked
+# for its log two days ago without a word from its author since (.github/scripts/no_reply.py).
 name: No reply
 
 on:
@@ -26,8 +26,11 @@ concurrency:
 
 jobs:
   issues:
-    # A comment matters only on an issue closed for no reply.
-    if: github.event_name != 'issue_comment' || (github.event.issue.state == 'closed' && contains(github.event.issue.labels.*.name, 'needs testing'))
+    # A comment matters only on an issue closed for no reply, or one asked for its log.
+    if: >-
+      github.event_name != 'issue_comment' ||
+      contains(github.event.issue.labels.*.name, 'needs log') ||
+      (github.event.issue.state == 'closed' && contains(github.event.issue.labels.*.name, 'needs testing'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

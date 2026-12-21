@@ -13,6 +13,8 @@ import no_reply     # noqa: E402
 import auto_issues  # noqa: E402
 import malware_guard  # noqa: E402
 import linked_check  # noqa: E402
+import issue_triage  # noqa: E402
+import release_notes  # noqa: E402
 
 def issue(number, shown, created, closed="", game="BeamNG.drive", notes=""):
     return {"number": number, "game": game, "shown": shown, "created": created, "closed_at": closed,
@@ -364,6 +366,185 @@ def linked_by_server_or_fails_open() -> None:
         lc.urllib.request.urlopen, lc.posted = real_open, real_posted
 
 
+def form(game="", pc5="2.7.0", log="", what="It crashes at the menu", extra=""):
+    return (f"### Game\n\n{game}\n\n### Program\n\ngame.exe\n\n### PC5 version\n\n{pc5}\n\n### Firmware\n\n9.60\n\n"
+            f"### Where is your copy from?\n\nSteam\n\n### What goes wrong\n\nStops with an error\n\n"
+            f"### What happened\n\n{what}\n\n### Log\n\n{log or '_No response_'}{extra}")
+
+
+def gh_issue(number, body, login="player", association="NONE", state="open", labels=(), app=None):
+    return {"number": number, "title": f"Issue {number}", "body": body, "state": state, "user": {"login": login, "type": "User"},
+            "author_association": association, "labels": [{"name": n} for n in labels],
+            "performed_via_github_app": {"slug": app} if app else None, "node_id": f"I_{number}"}
+
+
+ZIP = "https://github.com/user-attachments/files/24123456/issue-2026-12-20_14-17_gtav.zip"
+
+
+def duplicates_by_game() -> None:
+    t = issue_triage
+    # The same game by game-names.txt's names (#1 "GTAV" and #9 "Grand Theft Auto V"): a duplicate of the older open one.
+    first = gh_issue(1, form("GTAV", log=ZIP))
+    other = gh_issue(5, form("Half-Life 2", log=ZIP))
+    new = gh_issue(9, form("grand theft auto v", log=ZIP))
+    assert t.original_of(new, [first, other]) is first
+    assert t.original_of(gh_issue(9, form("Portal 2")), [first, other]) is None
+    assert t.original_of(new, [dict(first, state="closed")]) is None, "only an open issue"
+    assert t.original_of(gh_issue(0, form("GTAV")), [first]) is None, "only one opened before it"
+    # A field PC5 or the form leaves as "Not known" names no game.
+    assert t.original_of(gh_issue(9, form("Not known")), [gh_issue(1, form("Not known"))]) is None
+    # The results server's key in PC5's marks counts too, whatever the names.
+    marked = gh_issue(2, form("Foo") + '\n<!-- pc5-report: {"game":"steam-271590","kind":"crash"} -->')
+    auto = gh_issue(7, "### Game\n\nBar\n<!-- pc5-auto: {\"game\":\"steam-271590\",\"sig\":\"x\"} -->")
+    assert t.original_of(auto, [marked]) is marked
+    # The repository's own people and bots are never closed so.
+    assert t.trusted(gh_issue(3, "", association="OWNER")) and t.trusted(gh_issue(3, "", association="COLLABORATOR"))
+    assert t.trusted({"user": {"login": "github-actions[bot]", "type": "Bot"}}) and not t.trusted(new)
+    # What goes on the open issue: the duplicate's details and its log, no one's name; the note, short.
+    said = t.also_seen(dict(new, user={"login": "secret-player"}))
+    assert said.startswith("Also seen by another player (#9).") and "| PC5 version | 2.7.0 |" in said
+    assert "| Firmware | 9.60 |" in said and ZIP in said and "secret-player" not in said
+    assert t.ALSO_SEEN.format(9) in said
+    assert t.duplicate_note(1) == ("Thanks — this looks like the same problem as #1, so we'll track it there. "
+                                   "Your details have been added to that issue.")
+
+
+def logs_asked_for() -> None:
+    t = issue_triage
+    assert t.has_log(gh_issue(1, form("A", log=ZIP)))
+    assert t.has_log(gh_issue(1, form("A", log="<details><summary>The end of the log</summary>\n\n```\nREC seq=1\n```")))
+    assert t.has_log(gh_issue(1, form("A", log="https://pc5-results.pc5-results.workers.dev/v1/log/12/" + "a" * 32 + ".log")))
+    bare = gh_issue(1, form("A", log="No log was sent with this report."))
+    assert not t.has_log(bare)
+    assert t.has_log(bare, [{"user": {"login": "player"}, "body": f"here: {ZIP}"}]), "attached by its author later"
+    assert not t.has_log(bare, [{"user": {"login": "someone"}, "body": f"mine: {ZIP}"}]), "someone else's isn't this issue's"
+    assert t.has_log(bare, [{"user": {"login": "github-actions[bot]"}, "body": "<!-- pc5-auto-full-log: 3 -->"}])
+    assert "Web page" in t.NUDGE and "2 days" in t.NUDGE and t.NUDGE_MARK in t.NUDGE
+    # Closed after no_reply.WAIT (the time an issue waits on its reporter) without its author's word.
+    from datetime import datetime, timedelta, timezone
+    now = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
+    asked = {"user": {"login": "github-actions[bot]", "type": "Bot"}, "body": t.NUDGE, "created_at": "2026-12-19T11:00:00Z"}
+    assert no_reply.WAIT == timedelta(days=2)
+    assert no_reply.log_overdue(bare, [asked], now)
+    assert not no_reply.log_overdue(bare, [dict(asked, created_at="2026-12-19T13:00:00Z")], now), "not 2 days yet"
+    reply = {"user": {"login": "Player", "type": "User"}, "body": "it froze", "created_at": "2026-12-20T00:00:00Z"}
+    assert not no_reply.log_overdue(bare, [asked, reply], now), "its author answered"
+    assert not no_reply.log_overdue(bare, [], now), "never asked"
+    # Its author's reply takes the label off (and opens it again when closed); nobody else's does.
+    labelled = dict(bare, labels=[{"name": t.NEEDS_LOG}], state="closed")
+    assert no_reply.log_answered(labelled, {"login": "player", "type": "User"})
+    assert not no_reply.log_answered(labelled, {"login": "bornaradusin", "type": "User"})
+    assert not no_reply.log_answered(bare, {"login": "player", "type": "User"})
+    calls = []
+    real_api, real_dry = no_reply.api, no_reply.DRY_RUN
+    no_reply.api, no_reply.DRY_RUN = (lambda method, path, body=None: calls.append((method, path, body))), False
+    try:
+        assert no_reply.reopen("o/r", "bornaradusin", {"issue": labelled, "comment": {"user": {"login": "player", "type": "User"}}}) == 1
+        assert calls == [("DELETE", "repos/o/r/issues/1/labels/needs%20log", None), ("PATCH", "repos/o/r/issues/1", {"state": "open"})]
+        calls.clear()
+        assert no_reply.close_no_log("o/r", dict(bare, title="A"), [asked], now) == 1
+        assert [c[0] for c in calls] == ["POST", "PATCH"] and calls[1][2] == {"state": "closed", "state_reason": "not_planned"}
+        assert t.NUDGE_CLOSED_MARK in calls[0][2]["body"]
+    finally:
+        no_reply.api, no_reply.DRY_RUN = real_api, real_dry
+
+
+def linked_issue_triaged() -> None:
+    # On a fixture: what linked_check.py would send for a new issue (nothing reaches GitHub).
+    lc = linked_check
+    calls, open_now = [], [gh_issue(1, form("GTAV", log=ZIP)), gh_issue(4, "### Game\n\nOther")]
+    real = lc.gh, lc.pages
+    lc.gh = lambda method, path, body=None: calls.append((method, path, body)) or {}
+    lc.pages = lambda path, most=50: iter(open_now if path.endswith("state=open") else [])
+    try:
+        assert lc.triage_issue("o/r", gh_issue(9, form("Grand Theft Auto V", log=ZIP))) == "duplicate"
+        assert [(m, p_) for m, p_, _ in calls] == [("POST", "repos/o/r/issues/1/comments"), ("POST", "repos/o/r/issues/9/comments"),
+                                                  ("PATCH", "repos/o/r/issues/9")]
+        assert "Also seen by another player" in calls[0][2]["body"] and "#1" in calls[1][2]["body"]
+        assert calls[2][2] == {"state": "closed", "state_reason": "duplicate"}
+        calls.clear()
+        assert lc.triage_issue("o/r", gh_issue(9, form("Portal 2"))) == "needs log"
+        assert calls[-2][2]["body"] == issue_triage.NUDGE and calls[-1][2] == {"labels": [issue_triage.NEEDS_LOG]}
+        calls.clear()
+        assert lc.triage_issue("o/r", gh_issue(9, form("Portal 2", log=ZIP))) == "" and not calls, "a log: nothing"
+        assert lc.triage_issue("o/r", gh_issue(9, form("GTAV"), association="COLLABORATOR")) == "" and not calls, \
+            "the repository's own people's issues are left alone"
+        assert lc.triage_issue("o/r", gh_issue(9, form("Portal 2"), labels=["enhancement"])) == "" and not calls
+    finally:
+        lc.gh, lc.pages = real
+
+
+def auto_regression_places_and_fix_test() -> None:
+    a = auto_issues
+    def r(id_, pc5, level="menu", ending="crashed", sig="page-fault:read@d3d11.dll", game="steam-1", linked=1, **extra):
+        return dict(id=id_, at=1797000000 + id_, game=game, build="h:1:9:9", ending=ending, signature=sig if ending in a.BAD else "",
+                    pc5=pc5, level=level, linked=linked, console="c", **extra)
+    rows = [r(1, "2.7.0", level="playable", ending="closed"), r(2, "2.7.1"), r(3, "2.7.1"), r(4, "2.7.2")]
+    assert a.regression("steam-1", "page-fault:read@d3d11.dll", ["h:1"], rows) == ("2.7.0", "2.7.1")
+    assert a.regression("steam-1", "page-fault:read@d3d11.dll", ["other"], rows) is None, "another build"
+    assert a.regression("steam-1", "page-fault:read@d3d11.dll", ["h:1"], [dict(rows[0], linked=0)] + rows[1:]) is None, \
+        "only a linked console's play counts"
+    assert a.regression("steam-1", "page-fault:read@d3d11.dll", ["h:1"], rows[1:]) is None, "never worked"
+    body = a.issue_body("Game", {"game": "steam-1", "sig": "exit:c0000005", "builds": ["h:1"], "newest": "2.7.1", "last": 1797000000,
+                                 "regression": ["2.7.0", "2.7.1"]}, {"why": ["x"], "rows": []}, rows[1], "", rows, set())
+    assert "Worked on 2.7.0, failing since 2.7.1." in body
+    # Where crashes happen most: a module in two games or more, linked consoles only, the top 5.
+    now = 1797000100
+    many = [r(10, "2.7.1", game="steam-1", sig="exception:c0000005@libgallium_wgl.dll"),
+            r(11, "2.7.1", game="steam-2", sig="page-fault:read@libgallium_wgl.dll"),
+            r(12, "2.7.1", game="steam-3", sig="page-fault:read@libgallium_wgl.dll"),
+            r(13, "2.7.1", game="steam-3", sig="page-fault:read@xaudio2_9.dll"),
+            r(14, "2.7.1", game="steam-4", sig="page-fault:read@xaudio2_9.dll", linked=0),
+            r(15, "2.7.1", game="steam-5", sig="page-fault:read@game"), r(16, "2.7.1", game="steam-6", sig="page-fault:read@game"),
+            r(17, "2.7.1", game="steam-7", sig="exit:c0000005")]
+    real = a.row_unsupported
+    a.row_unsupported = lambda row: False
+    try:
+        assert a.crash_places(many, now) == [("libgallium_wgl.dll", 3)]
+        assert a.crash_places([dict(x, at=1) for x in many], now) == [], "only the last days"
+    finally:
+        a.row_unsupported = real
+    body = a.summary_body([], [("libgallium_wgl.dll", 3)])
+    assert "### Most common crash places" in body and "- `libgallium_wgl.dll` — 3 games" in body
+    assert "crash places" not in a.summary_body([]), "nothing to say: no section"
+    assert "- Game — asked to test the fix in PC5 2.7.2 (#5)" in a.summary_body([["2026-12-21", "test fix", "#5", "Game: PC5 2.7.2"]])
+    # "fix ready": the reporter asked to test; their own linked console playing it on that PC5 closes it.
+    import hashlib
+    said = a.test_fix_comment("2.7.2")
+    assert a.TEST_FIX.search(said).group(1) == "2.7.2" and "PC5 2.7.2" in said
+    mine = hashlib.sha256(b"octo-cat").hexdigest()
+    issue = {"user": {"login": "Octo-Cat"}}
+    played = [r(20, "2.7.2", level="playable", ending="closed", account=mine)]
+    assert a.reporter_played(issue, {"steam-1"}, "2.7.2", 1797000000, played)
+    assert not a.reporter_played(issue, {"steam-1"}, "2.7.2", 1797000000, [dict(played[0], pc5="2.7.1")]), "an older PC5"
+    assert not a.reporter_played(issue, {"steam-1"}, "2.7.2", 1797000000, [dict(played[0], account="x")]), "another console"
+    assert not a.reporter_played(issue, {"steam-1"}, "2.7.2", 1797000030, played), "played before it was asked"
+    assert not a.reporter_played(issue, {"steam-2"}, "2.7.2", 1797000000, played), "another game"
+    assert a.issue_server_games(gh_issue(1, '<!-- pc5-report: {"game":"steam-1"} -->'), [], {}) == {"steam-1"}
+
+
+def release_notes_drafted() -> None:
+    rn = release_notes
+    assert rn.next_version("2.7.0", "2.7.0") == "2.7.1" and rn.next_version("2.7.0", "2.7.2") == "2.7.2"
+    assert rn.next_version("2.7.0", "2.6.3-test13") == "2.7.1" and rn.next_version("", "2.7.0") == "2.7.0"
+    since = "2026-12-10T00:00:00Z"
+    def closed(number, title, body="", labels=(), reason="completed", at="2026-12-15T00:00:00Z", **extra):
+        return dict(number=number, title=title, body=body, labels=[{"name": n} for n in labels], state_reason=reason,
+                    closed_at=at, **extra)
+    issues = [closed(5, "GTAV: crashes or closes (reported in PC5)", form("GTAV")), closed(7, "Faster library", labels=["enhancement"]),
+              closed(8, "Updater fails")]
+    assert all(rn.included(i, since) for i in issues)
+    assert not rn.included(closed(9, "x", reason="duplicate"), since) and not rn.included(closed(9, "x", reason="not_planned"), since)
+    assert not rn.included(closed(9, "x", at="2026-12-01T00:00:00Z"), since), "closed before the release"
+    assert not rn.included(closed(9, "x", labels=["fixed (automatic)"]), since), "fixed in a release out already"
+    assert not rn.included(closed(9, "x", pull_request={}), since)
+    text = rn.draft("2.7.1", "2.7.0", since, issues)
+    assert text.index("### Improved") < text.index("### Fixed")
+    assert "- Faster library (#7)" in text and "- Updater fails (#8)" in text
+    assert "- **Grand Theft Auto V** (#5): crashes or closes" in text, text
+    assert "No issues" in rn.draft("2.7.1", "2.7.0", since, [])
+
+
 def main() -> int:
     assert callable(compatibility_list.issue_reports) and "keep open" in no_reply.KEEP
     malware_comments_hidden()
@@ -378,11 +559,18 @@ def main() -> int:
     auto_fix_ready_and_scrub()
     auto_summary_badges()
     linked_by_server_or_fails_open()
+    duplicates_by_game()
+    logs_asked_for()
+    linked_issue_triaged()
+    auto_regression_places_and_fix_test()
+    release_notes_drafted()
     print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is "
           "labelled; a version after a game's name goes to its own column; names are cleaned; a game a console played shows as working; "
           "unresolved only by its label; a fix-ready issue closes once a console played its game; automatic issues: "
           "signatures, thresholds, fix-ready logs and cleaning; the summary's badges; an account is linked as the "
-          "results server says, and a server that can't be asked closes nothing")
+          "results server says, and a server that can't be asked closes nothing; duplicates by game go to the open issue with "
+          "their details; an issue without a log is asked once and closed after two days, opened again on its author's "
+          "reply; regressions, crash places, the reporter asked to test a fix; release notes drafted")
     return 0
 
 if __name__ == "__main__":

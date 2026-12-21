@@ -14,6 +14,10 @@ nothing is done: the issue stays open, unlabelled, so an outage never closes a r
   own people (owner, members, collaborators) and bots are left alone, as are issues PC5 opened.
 - A comment by its author on such an issue (issue_comment: created): checked again; linked now, the
   issue opens again and the label comes off.
+- An issue that stays open (its author linked, or PC5 opened it) is looked at once more
+  (issue_triage.py): about a game with an open issue already, it is closed as a duplicate and its
+  details go on that issue; without a log, it is asked for one (no_reply.py closes it after two days
+  without a reply, and opens it again on its author's).
 
 Issues opened before this ran are never looked at. Run with GITHUB_TOKEN, GITHUB_REPOSITORY and
 GITHUB_EVENT_NAME, GITHUB_EVENT_PATH (the Action's event).
@@ -27,6 +31,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import compatibility_list as listing   # noqa: E402  the issues' games by number (games-by-issue.txt)
+import issue_triage as triage          # noqa: E402  duplicates and logs
 
 SERVER = os.environ.get("PC5_RESULTS_SERVER", "https://pc5-results.pc5-results.workers.dev")
 APP = "pc5-reports"                 # the GitHub App PC5 links accounts with (PC5_GITHUB_CLIENT_ID's)
@@ -68,7 +76,7 @@ def pages(path: str, most: int = 50):
 
 
 def by_pc5(item: dict) -> bool:
-    return ((item.get("performed_via_github_app") or {}).get("slug") or "") == APP
+    return triage.by_pc5(item)
 
 
 def server_linked(login: str):
@@ -106,9 +114,43 @@ def posted(repo: str, login: str) -> bool:
 
 
 def exempt(issue: dict) -> bool:
-    user = issue.get("user") or {}
-    return (by_pc5(issue) or user.get("type") == "Bot" or issue.get("author_association") in TRUSTED
-            or "pull_request" in issue)
+    """Never asked to link: PC5 opened it (as a linked player), or the repository's own people or a bot."""
+    return by_pc5(issue) or triage.trusted(issue) or "pull_request" in issue
+
+
+def triage_issue(repo: str, issue: dict) -> str:
+    """A player's issue that stays open, looked at once: "duplicate" (closed, its details on the open
+    issue about its game), "needs log" (asked for one), or "" (left as it is). The repository's own
+    people's and bots' issues are left alone."""
+    if triage.trusted(issue) or "pull_request" in issue:
+        return ""
+    number = issue["number"]
+    named = listing.games_by_issue()
+    open_issues = [i for i in pages(f"repos/{repo}/issues?state=open") if "pull_request" not in i and i["number"] != number]
+    original = triage.original_of(issue, open_issues, named)
+    if original:
+        comments = [c.get("body") or "" for c in pages(f"repos/{repo}/issues/{original['number']}/comments", 10)]
+        if not any(triage.ALSO_SEEN.format(number) in c for c in comments):
+            gh("POST", f"repos/{repo}/issues/{original['number']}/comments", {"body": triage.also_seen(issue)})
+        gh("POST", f"repos/{repo}/issues/{number}/comments", {"body": triage.duplicate_note(original["number"])})
+        gh("PATCH", f"repos/{repo}/issues/{number}", {"state": "closed", "state_reason": "duplicate"})
+        print(f"linked check: #{number}: the same game as #{original['number']}, closed as a duplicate")
+        return "duplicate"
+    body = issue.get("body") or ""
+    labels = {label["name"].casefold() for label in issue.get("labels") or []}
+    if triage.MARKS[0].search(body) or labels & {"enhancement", "keep open", "automatic"}:
+        return ""   # an automatic issue's log comes from the consoles; an idea needs none
+    comments = list(pages(f"repos/{repo}/issues/{number}/comments", 10))
+    if triage.has_log(issue, comments) or any(triage.NUDGE_MARK in (c.get("body") or "") for c in comments):
+        return ""
+    try:
+        gh("POST", f"repos/{repo}/labels", {"name": triage.NEEDS_LOG, "color": "fbca04", "description": triage.NEEDS_LOG_ABOUT})
+    except urllib.error.HTTPError:
+        pass   # there already
+    gh("POST", f"repos/{repo}/issues/{number}/comments", {"body": triage.NUDGE})
+    gh("POST", f"repos/{repo}/issues/{number}/labels", {"labels": [triage.NEEDS_LOG]})
+    print(f"linked check: #{number}: no log, asked for one")
+    return "needs log"
 
 
 def main() -> int:
@@ -117,16 +159,18 @@ def main() -> int:
     issue = event.get("issue") or {}
     number, login = issue.get("number"), (issue.get("user") or {}).get("login", "")
     labels = {label["name"] for label in issue.get("labels") or []}
-    if not number or exempt(issue):
+    if not number or triage.trusted(issue) or "pull_request" in issue:
         return 0
     if os.environ.get("GITHUB_EVENT_NAME") == "issues":
         if event.get("action") != "opened":
             return 0
-        state = linked(repo, login)
+        state = True if by_pc5(issue) else linked(repo, login)
         if state is None:
             print(f"linked check: #{number} by {login}: the results server can't be asked, left open")
             return 0
         if state:
+            if triage_issue(repo, issue) == "duplicate":
+                remake_list(repo)
             return 0
         try:
             gh("POST", f"repos/{repo}/labels", {"name": NO_LINK, "color": "d4c5f9", "description": NO_LINK_ABOUT})
@@ -145,11 +189,16 @@ def main() -> int:
         gh("PATCH", f"repos/{repo}/issues/{number}", {"state": "open"})
         gh("POST", f"repos/{repo}/issues/{number}/comments", {"body": REOPENED})
         print(f"linked check: #{number} by {login}: linked now, reopened")
+        triage_issue(repo, dict(issue, state="open"))
+    remake_list(repo)
+    return 0
+
+
+def remake_list(repo: str) -> None:
     try:   # the list made again: the Action's own changes start no other workflow
         gh("POST", f"repos/{repo}/actions/workflows/compatibility.yml/dispatches", {"ref": "main"})
     except urllib.error.HTTPError as error:
         print(f"::warning::linked check: the compatibility list wasn't asked for ({error})")
-    return 0
 
 
 if __name__ == "__main__":

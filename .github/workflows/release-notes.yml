@@ -1,0 +1,31 @@
+# A first draft of the next release's notes from the issues closed since the newest published
+# release (.github/scripts/release_notes.py): in the run's summary and as its artifact, for the
+# maintainer to copy into release-notes/<version>.md and write up. Nothing is committed, and no
+# version is made or changed. Run it from the Actions tab: Release notes draft › Run workflow.
+name: Release notes draft
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /.github/scripts/
+            /title/pc5.h
+          sparse-checkout-cone-mode: false
+      - name: Draft the notes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/release_notes.py --out release-notes-draft.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes-draft
+          path: release-notes-draft.md
