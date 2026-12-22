@@ -787,3 +787,4 @@ controller's speaker.
 | 508 | test13: open PC5 and leave it on the library; start a game and play 10 minutes | `/v1/stats` online counts the console | `PC5 net` none failing for `/v1/ping`; the server keeps only the random id, version and time |
 | 509 | 2.7.2: linked to GitHub and online, open PC5 and leave it on the library for a minute; play a game, exit it, wait another minute (#1040) | PC5 stays open both times | no `issue-…_launcher.zip` in `logs/` the next time PC5 opens |
 | 510 | 2.7.2: linked, a game just played: Report a problem | it checks for an open issue and goes on to what went wrong; PC5 stays open | `PC5 net` none failing for the results server |
+| 511 | After 2.7.2: linked, Settings › Network › GitHub account: Cancel (chosen first) or ○; then the row again and Unlink | "Unlink @… from PC5?"; Cancel and ○ go back to the row, still linked; Unlink says it's unlinked | `PC5 github unlink ask`, then `PC5 github link forget` only for Unlink |

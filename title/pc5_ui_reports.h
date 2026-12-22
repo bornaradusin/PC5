@@ -11,7 +11,7 @@
  *   - A game run once more with detailed logging when its issue wants the log (/v1/wanted).
  * Issues need a linked account: an unlinked console only sends its anonymous results. */
 
-enum { LINK_IDLE, LINK_ASKING, LINK_SHOWING, LINK_DONE, LINK_FAILED, LINK_UNLINKED };
+enum { LINK_IDLE, LINK_ASKING, LINK_SHOWING, LINK_DONE, LINK_FAILED, LINK_UNLINKED, LINK_UNLINK_ASK };
 
 /* Report's steps (ui->rep.step, on S_REPORTING). */
 enum { REP_LINK_ASK, REP_CHECKING, REP_JOIN_ASK, REP_WORKS_ASK, REP_KIND, REP_TYPING, REP_SENDING };
@@ -631,9 +631,9 @@ done:
     return NULL;
 }
 
-/* Settings › Network › GitHub account: linked, it's unlinked; not, GitHub's code to enter is asked
- * for and shown with a QR code of GitHub's page for it. */
-static void github_link_open(Pc5Ui *ui)
+/* Linked, the account is unlinked; not, GitHub's code to enter is asked for and shown with a QR
+ * code of GitHub's page for it. */
+static void github_link_start(Pc5Ui *ui)
 {
     LinkJob *job;
     pthread_t thread;
@@ -656,13 +656,38 @@ static void github_link_open(Pc5Ui *ui)
     go(ui, S_GITHUB_LINK);
 }
 
+/* Settings › Network › GitHub account: linked, unlinking it is asked about first (Cancel chosen);
+ * not, linking starts. */
+static void github_link_open(Pc5Ui *ui)
+{
+    if (atomic_load(&ui->link.busy)) return;
+    if (!pc5_github_linked(ui->root)) {
+        github_link_start(ui);
+        return;
+    }
+    pc5_play_account(ui->root, ui->link.login, sizeof(ui->link.login));
+    atomic_store(&ui->link.state, LINK_UNLINK_ASK);
+    ui->button = 0;
+    say(ui, "PC5 github unlink ask");
+    go(ui, S_GITHUB_LINK);
+}
+
 static void github_link_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back)
 {
     int state = atomic_load(&ui->link.state);
+    if (state == LINK_UNLINK_ASK) {
+        if (k & (PC5_KEY_LEFT | PC5_KEY_RIGHT)) { ui->button = !ui->button; ui->dirty = 1; }
+        if ((k & accept) && ui->button) {
+            github_link_start(ui);
+            return;
+        }
+    }
     if (k & (back | accept)) {
         SettingRow rows[PAGE_ROWS];
         int count = page_rows(&ui->settings, PAGE_NETWORK, 0, rows), at = 0;
-        if ((k & accept) && state != LINK_DONE && state != LINK_FAILED && state != LINK_UNLINKED) return;
+        if ((k & accept) && state != LINK_DONE && state != LINK_FAILED && state != LINK_UNLINKED &&
+            state != LINK_UNLINK_ASK)
+            return;
         atomic_store(&ui->link.stop, 1);
         for (int i = 0; i < count; i++)
             if (rows[i] == SR_GITHUB) at = i;
@@ -681,6 +706,13 @@ static void github_link_screen(Pc5Ui *ui, Pc5Canvas *c)
     int state = atomic_load(&ui->link.state), tx = (int)x + 80, at = (int)y + 190;
     char line[300];
     settings_screen(ui, c);
+    if (state == LINK_UNLINK_ASK) {
+        pc5_tf(line, sizeof(line), "Unlink @%s from PC5?", ui->link.login);
+        confirm_dialog(ui, c, line, T("You can't report a problem, and updates about your reports stop, until you link an "
+                                      "account again. Reports you already made stay on GitHub."),
+                       T("Cancel"), T("Unlink"), 1, NULL);
+        return;
+    }
     dim(c, 170);
     panel(c, x, y, w, h);
     pc5_text(c, &ui->fonts, PC5_FACE_HEAD, tx, (int)y + 100, C_TEXT, T("GitHub account"), 0, 0);

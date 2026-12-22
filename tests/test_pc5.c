@@ -10325,6 +10325,35 @@ static void test_install_folder_screens(const char *fonts)
     pc5_ui_draw(ui, &canvas);
     save_shot(&canvas, "settings-network");
     CHECK(!cuts_after(ui, 0, &canvas), "Network's rows: no text cut short");
+    {
+        /* GitHub account, linked: unlinking is asked about, Cancel chosen first; Back and Cancel keep
+         * the link, Unlink takes it away. */
+        Pc5GithubToken token = { 0 };
+        pc5_copy(token.access, sizeof(token.access), "ghu_test");
+        CHECK(!pc5_github_token_save(root, &token) && !pc5_play_account_set(root, "octo-cat"), "linked");
+        for (int i = 0; i < 2; i++) press(ui, PC5_KEY_DOWN, &canvas);
+        press(ui, PC5_KEY_ACCEPT, &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "github-link") && pc5_github_linked(root), "unlinking asked about: %s", pc5_ui_screen(ui));
+        pc5_ui_draw(ui, &canvas);
+        save_shot(&canvas, "github-unlink");
+        CHECK(!cuts_after(ui, 0, &canvas), "the question: no text cut short");
+        press(ui, PC5_KEY_ACCEPT, &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "settings") && pc5_github_linked(root), "Cancel: still linked: %s", pc5_ui_screen(ui));
+        press(ui, PC5_KEY_ACCEPT, &canvas);
+        press(ui, PC5_KEY_RIGHT, &canvas);
+        press(ui, PC5_KEY_BACK, &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "settings") && pc5_github_linked(root), "Back: still linked: %s", pc5_ui_screen(ui));
+        press(ui, PC5_KEY_ACCEPT, &canvas);
+        press(ui, PC5_KEY_RIGHT, &canvas);
+        press(ui, PC5_KEY_ACCEPT, &canvas);
+        /* on a thread; then Done, back to the row */
+        for (int i = 0; i < 5000 && strcmp(pc5_ui_screen(ui), "settings"); i++) {
+            usleep(1000);
+            press(ui, PC5_KEY_ACCEPT, &canvas);
+        }
+        CHECK(!strcmp(pc5_ui_screen(ui), "settings") && !pc5_github_linked(root), "Unlink: unlinked: %s", pc5_ui_screen(ui));
+        for (int i = 0; i < 2; i++) press(ui, PC5_KEY_UP, &canvas);
+    }
     run("python3 -I -c \"import ftplib, sys\n"
         "for user, word in (('kevin', 'nope'), ('other', 'pass word'), ('anonymous', '')):\n"
         "    f = ftplib.FTP(); f.connect('127.0.0.1', 2125, timeout=10)\n"
