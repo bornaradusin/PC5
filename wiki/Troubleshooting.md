@@ -1,5 +1,28 @@
 When something doesn't work, PC5 usually says why in a message. This page lists PC5's messages and common problems, grouped by what you were doing, with what to do about each. If your problem isn't here, or the steps don't help, [report it](Reporting-a-problem) with the game's log.
 
+## PC5 crashes after linking GitHub
+
+In PC5 2.7.0 and 2.7.1, PC5 can close by itself soon after it opens, or after you leave a game, once a GitHub account is linked and the console is online. **PC5 2.7.2 fixes it.** Your games and saves aren't affected.
+
+**If PC5 stays open long enough to update**, update to 2.7.2 or newer (see [Updating PC5](Installing-and-updating#updating-pc5)). There's nothing else to do: your account stays linked.
+
+**If it closes too soon:**
+
+1. Turn off the internet in the PS5's own settings.
+2. Open PC5. It stays open while the console is offline.
+3. Go to **Settings › Network › GitHub account** and press **✕** to unlink the account.
+4. Turn the internet on again and open PC5.
+5. Update PC5 to 2.7.2 or newer. If 2.7.2 isn't out yet, leave the account unlinked until it is: PC5 works normally without it.
+6. Link your account again in **Settings › Network › GitHub account**.
+
+**If you can't unlink it in PC5**, close PC5 and delete these files with a file manager or over FTP, then do steps 4 to 6. Delete only these: the folders beside them hold your games and settings.
+
+- `/data/prospero-win/pc5/github-token.txt`
+- `/data/prospero-win/pc5/github-account.txt`
+- `/data/prospero-win/pc5/github-linked.txt`
+
+If PC5 2.7.2 or newer still closes by itself, [report it](Reporting-a-problem) with the newest `issue-…_launcher.zip` from `/data/prospero-win/logs`.
+
 ## Installing games
 
 | PC5 says | What to do |
