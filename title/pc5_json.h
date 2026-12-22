@@ -18,10 +18,15 @@ typedef struct Pc5Json {
     const char *text;
     Pc5JsonToken *tokens;
     uint32_t count;
+    Pc5Buf kept;             /* the text itself, when it's the JSON's own (pc5_json_take) */
 } Pc5Json;
 
-/* 0, or -1 for text that is not JSON (or too big: max_tokens). */
+/* 0, or -1 for text that is not JSON (or too big: max_tokens). The text isn't copied: it has to
+ * stay until pc5_json_free. */
 int pc5_json_parse(Pc5Json *json, const char *text, size_t length, uint32_t max_tokens);
+/* The same for an answer the JSON keeps as its own until pc5_json_free (text is empty after it,
+ * also when it's -1), for a function that hands its JSON on (#1040). */
+int pc5_json_take(Pc5Json *json, Pc5Buf *text, uint32_t max_tokens);
 void pc5_json_free(Pc5Json *json);
 /* An object's value for key, an array's item; 0 when there is none (token 0
  * is the whole document, so it is never a child). */

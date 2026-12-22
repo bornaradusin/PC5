@@ -192,6 +192,20 @@ static void test_json(void)
     CHECK(pc5_json_parse(&json, "{\"a\":\"b", 7, 10), "open string refused");
     CHECK(pc5_json_parse(&json, "[[[[[[1]]]]]]", 13, 3), "token limit");
 
+    /* An answer handed on with its JSON (results_call): its text is read after the buffer it came
+     * in is freed, which crashed PC5 on every console linked to GitHub (#1040). */
+    CHECK(!pc5_buf_puts(&data, "{\"items\":[{\"key\":\"steam-1|x\",\"issue\":7}]}") && !pc5_json_take(&json, &data, 100),
+          "an answer taken");
+    CHECK(!data.data && !data.len, "the answer is the JSON's");
+    pc5_buf_free(&data);
+    uint32_t item = pc5_json_item(&json, pc5_json_get(&json, 0, "items"), 0);
+    pc5_json_text(&json, pc5_json_get(&json, item, "key"), text, sizeof(text));
+    CHECK(!strcmp(text, "steam-1|x"), "read after the buffer is freed: %s", text);
+    pc5_json_free(&json);
+    CHECK(!json.text && !json.kept.data, "the answer freed with its JSON");
+    CHECK(!pc5_buf_puts(&data, "{\"items\":") && pc5_json_take(&json, &data, 100) && !data.data, "a cut answer refused");
+    CHECK(pc5_json_take(&json, &data, 100), "no answer refused");
+
     path(file, sizeof(file), "%s/gog-catalog.json", fixtures);
     CHECK(!pc5_read_file(file, &data, 1 << 20), "gog fixture");
     CHECK(!pc5_json_parse(&json, (char *)data.data, data.len, 10000), "gog parses");

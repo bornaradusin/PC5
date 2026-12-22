@@ -3818,7 +3818,10 @@ static void share_send(Pc5Ui *ui)
     say(ui, "PC5 results sending=%d", waiting);
 }
 
-/* POST body to the results server's path; its answer (JSON) parsed into json. 0, or -1. */
+/* POST body to the results server's path; its answer (JSON) parsed into json, which keeps the
+ * answer's text until pc5_json_free. 0, or -1. A confirmed failure of /v1/status is 19 tokens
+ * and a few KB, and a console may be one of many. */
+enum { RESULTS_ANSWER = 1 << 20, RESULTS_TOKENS = 4096 };
 static int results_call(const char *path, const char *body, Pc5Json *json, int *status)
 {
     char url[256];
@@ -3826,8 +3829,9 @@ static int results_call(const char *path, const char *body, Pc5Json *json, int *
     int rc;
     *status = 0;
     if (pc5_format(url, sizeof(url), "%s%s", PC5_PLAY_SERVER, path)) return -1;
-    rc = pc5_net_request(NULL, "POST", url, "application/json", body, strlen(body), &answer, 16384, status, NULL, NULL, 0);
-    if (!rc && json) rc = answer.data ? pc5_json_parse(json, (const char *)answer.data, answer.len, 64) : -1;
+    rc = pc5_net_request(NULL, "POST", url, "application/json", body, strlen(body), &answer, RESULTS_ANSWER, status,
+                         NULL, NULL, 0);
+    if (!rc && json) rc = pc5_json_take(json, &answer, RESULTS_TOKENS);
     pc5_buf_free(&answer);
     return rc;
 }

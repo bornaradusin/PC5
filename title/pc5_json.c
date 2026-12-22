@@ -128,7 +128,7 @@ int pc5_json_parse(Pc5Json *json, const char *text, size_t length, uint32_t max_
 {
     Parser p = { text, length, 0, NULL, 0, max_tokens, 0 };
 
-    *json = (Pc5Json){ text, NULL, 0 };
+    *json = (Pc5Json){ .text = text };
     if (!text || length > UINT32_MAX - 1 || !max_tokens) return -1;
     if (!(p.tokens = pc5_alloc(sizeof(Pc5JsonToken) * max_tokens))) return -1;
     if (parse_value(&p)) {
@@ -145,9 +145,25 @@ int pc5_json_parse(Pc5Json *json, const char *text, size_t length, uint32_t max_
     return 0;
 }
 
+int pc5_json_take(Pc5Json *json, Pc5Buf *text, uint32_t max_tokens)
+{
+    int rc = pc5_json_parse(json, (const char *)text->data, text->len, max_tokens);
+
+    if (rc) {
+        pc5_buf_free(text);
+        json->text = NULL;
+        return rc;
+    }
+    json->kept = *text;
+    *text = (Pc5Buf){ 0 };
+    return 0;
+}
+
 void pc5_json_free(Pc5Json *json)
 {
     pc5_free(json->tokens);
+    pc5_buf_free(&json->kept);
+    json->text = NULL;
     json->tokens = NULL;
     json->count = 0;
 }

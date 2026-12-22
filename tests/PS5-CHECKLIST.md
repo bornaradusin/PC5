@@ -785,3 +785,5 @@ controller's speaker.
 | 506 | test13: unlinked, open PC5 four times | the notice that reporting needs a GitHub account the first three times only | `PC5 github notice=1` to `3`; `github_notices = 3` in `pc5/settings.txt` |
 | 507 | test13: a game whose issue wants a detailed log (/v1/wanted), after it fails | "Run … once more with detailed logging?"; Run now starts it; its log is sent whole | `PC5 detailed set game=… issue=…`, the game's `PC5 detailed log issue=… debug=…`, then `pc5/full-logs/` emptied |
 | 508 | test13: open PC5 and leave it on the library; start a game and play 10 minutes | `/v1/stats` online counts the console | `PC5 net` none failing for `/v1/ping`; the server keeps only the random id, version and time |
+| 509 | 2.7.2: linked to GitHub and online, open PC5 and leave it on the library for a minute; play a game, exit it, wait another minute (#1040) | PC5 stays open both times | no `issue-…_launcher.zip` in `logs/` the next time PC5 opens |
+| 510 | 2.7.2: linked, a game just played: Report a problem | it checks for an open issue and goes on to what went wrong; PC5 stays open | `PC5 net` none failing for the results server |
