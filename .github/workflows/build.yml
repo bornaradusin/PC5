@@ -500,11 +500,26 @@ jobs:
           echo "Draft release $tag is ready: check it and publish it from the Releases page." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Only the newest work kept
-        # Each Wine piece's last build is what the next one starts from: older ones are left
-        # to nothing, so they don't push the pieces out of the 10 GB GitHub keeps.
+        # Each Wine piece's last build is what the next one starts from, and each piece is kept
+        # under the key this build used: older ones are left to nothing, so they don't push the
+        # pieces out of the 10 GB GitHub keeps. A build of main clears every branch's older ones;
+        # a build of another branch only its own, so it never takes main's.
         continue-on-error: true
+        env:
+          KEYS: >-
+            ${{ needs.keys.outputs.radv }} ${{ needs.keys.outputs.hostwine }} ${{ needs.keys.outputs.wineps5 }}
+            ${{ needs.keys.outputs.dxvk }} ${{ needs.keys.outputs.vkd3d }} ${{ needs.keys.outputs.zink }}
         run: |
+          [ "$GITHUB_REF" = refs/heads/main ] && scope=true || scope=".ref == \"$GITHUB_REF\""
+          ids() { # prefix, which of $caches (this scope's, newest first) to delete
+            gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=$1&sort=created_at&direction=desc&per_page=100" \
+              --jq "[.actions_caches[] | select($scope)] as \$caches | $2 | .id"
+          }
+          drop() { while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" > /dev/null && echo "deleted cache $id"; done; }
           for prefix in tools-work- hostwine-work- wineps5-work-; do
-            gh cache list --key "$prefix" --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id' |
-              while read -r id; do gh cache delete "$id"; done
+            ids "$prefix" '$caches[1:][]' | drop
+          done
+          for key in $KEYS; do
+            prefix=${key%%-*}-
+            ids "$prefix" "\$caches[] | select(.key != \"$key\" and (.key | startswith(\"${prefix}work-\") | not))" | drop
           done
