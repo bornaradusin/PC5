@@ -1291,8 +1291,8 @@ int pc5_handoff_take(const char *root, const char *id, char *error, size_t size)
 {
     char file[PC5_PATH], dir[PC5_PATH], path[PC5_PATH], relative[PC5_PATH], cwd[PC5_PATH], arguments[512],
          folder[PC5_PATH], own[256], count_file[PC5_PATH], note[16];
-    static char text[4096];
-    const char *line[3] = { "", "", "" };
+    static char text[4096], parent[PC5_PATH * 2 + 4096 + 8];
+    const char *line[6] = { "", "", "", "", "", "" };
     Pc5Buf handed = { 0 }, count_text = { 0 };
     Pc5Info info;
     Pc5Controls controls;
@@ -1309,7 +1309,7 @@ int pc5_handoff_take(const char *root, const char *id, char *error, size_t size)
     }
     unlink(file);   /* taken, whatever comes of it */
     char *at = (char *)handed.data;
-    for (int i = 0; i < 3 && at; i++) {
+    for (int i = 0; i < 6 && at; i++) {
         char *end = strchr(at, '\n');
         if (end) {
             if (end > at && end[-1] == '\r') end[-1] = 0;
@@ -1318,6 +1318,9 @@ int pc5_handoff_take(const char *root, const char *id, char *error, size_t size)
         line[i] = at;
         at = end;
     }
+    /* The launcher's own lines after the program's (Wine patch 1125), kept for below. */
+    parent[0] = 0;
+    if (line[3][0]) snprintf(parent, sizeof(parent), "%s\n%s\n%s\n", line[3], line[4], line[5]);
     pc5_info_read(root, id, &info);
     /* Its program: in the game's folder, there, a Windows program. Resolve case-insensitively
      * on the console's case-sensitive filesystem so launchers whose CreateProcess path differs
@@ -1399,28 +1402,27 @@ int pc5_handoff_take(const char *root, const char *id, char *error, size_t size)
             text[n] = 0;
     }
     {
-        /* Remember the launcher's basename so the handed-off program can see it
-         * in CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS) (Wine patch 1082). */
+        /* The launcher, for the program it started, which sees it as its parent (Wine patches
+         * 1082 and 1125, pc5_handoff_parent): its path, command line and working folder, as
+         * Wine wrote them after the program's; from an older Wine, its path in its profile. */
         Pc5Buf prev = { 0 };
         char parent_file[PC5_PATH];
-        const char *parent = NULL;
-        if (!pc5_read_file(path, &prev, 16384) && !pc5_buf_terminate(&prev)) {
+        const char *exe = NULL;
+        if (!parent[0] && !pc5_read_file(path, &prev, 16384) && !pc5_buf_terminate(&prev)) {
             for (char *p = (char *)prev.data; p && *p; ) {
                 char *nl = strchr(p, '\n');
                 if (nl) *nl = 0;
                 if (!strncmp(p, "executable = ", 13)) {
-                    const char *exe = p + 13;
+                    exe = p + 13;
                     size_t elen = strlen(exe);
                     while (elen && (exe[elen - 1] == '\r' || exe[elen - 1] == ' ')) ((char *)exe)[--elen] = 0;
-                    const char *s1 = strrchr(exe, '\\'), *s2 = strrchr(exe, '/');
-                    const char *s = s1 && s2 ? (s1 > s2 ? s1 : s2) : (s1 ? s1 : s2);
-                    parent = s ? s + 1 : exe;
                     break;
                 }
                 p = nl ? nl + 1 : NULL;
             }
+            if (exe && exe[0]) snprintf(parent, sizeof(parent), "%s\n", exe);
         }
-        if (parent && parent[0] &&
+        if (parent[0] &&
             !pc5_format(parent_file, sizeof(parent_file), "%s/prefixes/%s/pc5/handoff-parent.txt", root, id))
             pc5_write_file(parent_file, parent, strlen(parent));
         pc5_buf_free(&prev);
@@ -1432,6 +1434,40 @@ int pc5_handoff_take(const char *root, const char *id, char *error, size_t size)
     snprintf(path, sizeof(path), "%s.profile", id);
     index_update(root, path, 1);
     return 1;
+}
+
+int pc5_handoff_parent(const char *root, const char *id, Pc5HandoffParent *parent)
+{
+    char file[PC5_PATH];
+    Pc5Buf text = { 0 };
+    char *line[3] = { NULL, NULL, NULL }, *at;
+    int found = 0;
+
+    memset(parent, 0, sizeof(*parent));
+    if (pc5_format(file, sizeof(file), "%s/prefixes/%s/pc5/handoff-parent.txt", root, id)) return 0;
+    if (!pc5_read_file(file, &text, 16384) && !pc5_buf_terminate(&text)) {
+        at = (char *)text.data;
+        for (int i = 0; i < 3 && at; i++) {
+            char *end = strchr(at, '\n');
+            if (end) *end++ = 0;
+            size_t n = strlen(at);
+            while (n && (at[n - 1] == '\r' || at[n - 1] == ' ')) at[--n] = 0;
+            line[i] = at;
+            at = end;
+        }
+        /* Its file name: after its folder, or all of it (as PC5 wrote it before). */
+        const char *name = line[0] ? strrchr(line[0], '\\') : NULL;
+        name = name ? name + 1 : line[0];
+        if (name && name[0] && !pc5_format(parent->name, sizeof(parent->name), "%s", name)) {
+            found = 1;
+            if (name != line[0]) pc5_format(parent->path, sizeof(parent->path), "%s", line[0]);
+            if (line[1] && pc5_format(parent->command, sizeof(parent->command), "%s", line[1])) parent->command[0] = 0;
+            if (line[2] && pc5_format(parent->dir, sizeof(parent->dir), "%s", line[2])) parent->dir[0] = 0;
+        }
+        unlink(file);
+    }
+    pc5_buf_free(&text);
+    return found;
 }
 
 /* ---- the library ------------------------------------------------------------------- */

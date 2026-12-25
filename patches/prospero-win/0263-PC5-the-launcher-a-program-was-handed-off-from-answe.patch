@@ -1,0 +1,698 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Fri, 25 Dec 2026 12:00:00 +0000
+Subject: [PATCH] PC5: the launcher a program was handed off from answers as a
+ process of its own (Wine patch 1125)
+
+Red Dead Redemption 2 (#874) opens its parent, the launcher that ended at the hand-off, with PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, which reads the process's memory. Wine patch 1114's handle to the program itself was named as the launcher only by GetModuleFileNameEx with no module, QueryFullProcessImageName and GetProcessImageFileName: GetModuleBaseName, EnumProcessModules, the PEB, its process ID and command line still said it was the game, and the game started the launcher again. NtOpenProcess now gives the handle, and NtQueryInformationProcess answers for it as for the launcher, with a PEB of the launcher's own (64- and 32-bit) in the program's memory. ps5_hand_off writes the launcher's own path, command line and working folder after the program's, for PC5 to pass on. Patch 1114's kernelbase part is taken out.
+---
+ ...-launcher-answers-as-its-own-process.patch | 677 ++++++++++++++++++
+ 1 file changed, 677 insertions(+)
+ create mode 100644 wine/patches/1125-ntdll-ps5-handed-off-launcher-answers-as-its-own-process.patch
+
+diff --git a/wine/patches/1125-ntdll-ps5-handed-off-launcher-answers-as-its-own-process.patch b/wine/patches/1125-ntdll-ps5-handed-off-launcher-answers-as-its-own-process.patch
+new file mode 100644
+index 0000000..3d8d97e
+--- /dev/null
++++ b/wine/patches/1125-ntdll-ps5-handed-off-launcher-answers-as-its-own-process.patch
+@@ -0,0 +1,677 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Fri, 25 Dec 2026 12:00:00 +0000
++Subject: [PATCH] ntdll: PS5: the launcher a program was handed off from
++ answers as a process of its own.
++
++PC5 runs one program at a time: when a launcher starts the game, the
++launcher ends and PC5 starts the game in its place (a hand-off). Red Dead
++Redemption 2 (#874) checks its launcher by opening its parent process with
++PROCESS_QUERY_INFORMATION | PROCESS_VM_READ. Wine patch 1114 gave it a
++handle to itself, named as the launcher only through GetModuleFileNameEx
++with no module, QueryFullProcessImageName and GetProcessImageFileName; the
++rest still said it was the game (GetModuleBaseName, EnumProcessModules,
++GetModuleFileNameEx with the module, the PEB read through ReadProcessMemory,
++GetProcessId), and the game started the launcher again.
++
++The handle now comes from NtOpenProcess, so a program that calls it
++directly gets it too, and NtQueryInformationProcess answers for it as for
++the launcher: its process ID and parent as the process list gives them
++(Wine patch 1082), its image name, its command line, whether it is 32-bit,
++and a PEB of its own in the program's memory (64-bit, and 32-bit 0x1000 on,
++below 2 GB) with the launcher's image from its file's headers as the one
++module, and its parameters: its path, command line and working folder, as
++ps5_hand_off now writes them after the program's (PW_HANDOFF_PARENT_PATH,
++PW_HANDOFF_PARENT_COMMAND and PW_HANDOFF_PARENT_DIR from PC5). Everything
++read through the handle is then the launcher's, as on Windows, where the
++launcher is still running, waiting for its game. Patch 1114's kernelbase
++part is taken out.
++---
++ dlls/kernelbase/debug.c      |  15 +-
++ dlls/kernelbase/kernelbase.h |   1 -
++ dlls/kernelbase/process.c    |  86 +------
++ dlls/ntdll/unix/process.c    | 442 ++++++++++++++++++++++++++++++++++-
++ 4 files changed, 440 insertions(+), 104 deletions(-)
++
++diff --git a/dlls/kernelbase/debug.c b/dlls/kernelbase/debug.c
++index ea6bf0d..db7d98b 100644
++--- a/dlls/kernelbase/debug.c
+++++ b/dlls/kernelbase/debug.c
++@@ -1692,20 +1692,7 @@ static NTSTATUS get_process_image_file_name( HANDLE process, BYTE *buffer, size_
++                                              void **dynamic_buffer, UNICODE_STRING **result )
++ {
++     NTSTATUS status;
++-    DWORD needed, len;
++-
++-    /* PS5: a launcher that ended at a hand-off, opened by the program it started (kernelbase's
++-     * OpenProcess): its own path, in the program's folder. */
++-    if (buffer_size > sizeof(UNICODE_STRING) + sizeof(WCHAR) &&
++-        (len = handoff_parent_image( process, (WCHAR *)(buffer + sizeof(UNICODE_STRING)),
++-                                     (buffer_size - sizeof(UNICODE_STRING)) / sizeof(WCHAR) )))
++-    {
++-        *result = (UNICODE_STRING *)buffer;
++-        (*result)->Buffer = (WCHAR *)(buffer + sizeof(UNICODE_STRING));
++-        (*result)->Length = len * sizeof(WCHAR);
++-        (*result)->MaximumLength = (len + 1) * sizeof(WCHAR);
++-        return STATUS_SUCCESS;
++-    }
+++    DWORD needed;
++ 
++     /* FIXME: Use ProcessImageFileName for the PROCESS_NAME_NATIVE case */
++     status = NtQueryInformationProcess( process, ProcessImageFileNameWin32, buffer,
++diff --git a/dlls/kernelbase/kernelbase.h b/dlls/kernelbase/kernelbase.h
++index 0bb95d9..7956cb3 100644
++--- a/dlls/kernelbase/kernelbase.h
+++++ b/dlls/kernelbase/kernelbase.h
++@@ -39,7 +39,6 @@ extern void init_locale( HMODULE module );
++ extern void init_console(void);
++ extern void init_debugger(void);
++ extern BOOL is_console_handle( HANDLE );
++-extern DWORD handoff_parent_image( HANDLE process, WCHAR *name, DWORD size );
++ 
++ extern const WCHAR windows_dir[];
++ extern const WCHAR system_dir[];
++diff --git a/dlls/kernelbase/process.c b/dlls/kernelbase/process.c
++index 5842236..315f3b0 100644
++--- a/dlls/kernelbase/process.c
+++++ b/dlls/kernelbase/process.c
++@@ -1142,87 +1142,6 @@ BOOL WINAPI GetProcessInformation( HANDLE process, PROCESS_INFORMATION_CLASS inf
++ }
++ 
++ 
++-/* PS5: PC5 runs one program at a time, so a launcher has ended by the time the program it
++- * started runs (a hand-off), and PC5 then sets PW_HANDOFF_PARENT to the launcher's file name.
++- * A program that checks its launcher by opening its parent process (Red Dead Redemption 2,
++- * #874) gets a handle to itself instead, and the image name asked for through that handle is
++- * the launcher's, in the program's own folder. CreateToolhelp32Snapshot lists the launcher
++- * with the same process ID (Wine patch 1082). */
++-static HANDLE handoff_parent_handle;
++-
++-/* The parent the process list gives this process, as CreateToolhelp32Snapshot lists it (Wine
++- * patch 1082): on the PS5, where the system's own processes are shown, a program PC5 started
++- * has the stand-in explorer.exe (1024) as its parent, while ProcessBasicInformation says 0. */
++-static DWORD handoff_parent_pid(void)
++-{
++-    PROCESS_BASIC_INFORMATION pbi;
++-    SYSTEM_PROCESS_INFORMATION *spi;
++-    NTSTATUS status = STATUS_NO_MEMORY;
++-    DWORD self = GetCurrentProcessId(), pid = 0;
++-    ULONG size = 0x40000, off = 0;
++-    void *buf;
++-
++-    while ((buf = HeapAlloc( GetProcessHeap(), 0, size )))
++-    {
++-        status = NtQuerySystemInformation( SystemProcessInformation, buf, size, NULL );
++-        if (status != STATUS_INFO_LENGTH_MISMATCH || size >= 0x1000000) break;
++-        HeapFree( GetProcessHeap(), 0, buf );
++-        size *= 2;
++-    }
++-    if (buf && !status)
++-    {
++-        spi = buf;
++-        do
++-        {
++-            spi = (SYSTEM_PROCESS_INFORMATION *)((char *)spi + off);
++-            if (HandleToUlong( spi->UniqueProcessId ) == self)
++-            {
++-                pid = HandleToUlong( spi->ParentProcessId );
++-                break;
++-            }
++-        } while ((off = spi->NextEntryOffset));
++-    }
++-    HeapFree( GetProcessHeap(), 0, buf );
++-    if (!pid && !NtQueryInformationProcess( GetCurrentProcess(), ProcessBasicInformation, &pbi, sizeof(pbi), NULL ))
++-        pid = (DWORD)pbi.InheritedFromUniqueProcessId;
++-    return pid ? pid : 4; /* as Wine patch 1082 lists it */
++-}
++-
++-static HANDLE open_handoff_parent( DWORD access, BOOL inherit, DWORD id )
++-{
++-    WCHAR parent[MAX_PATH];
++-    HANDLE handle;
++-
++-    if (!GetEnvironmentVariableW( L"PW_HANDOFF_PARENT", parent, ARRAY_SIZE(parent) ) || !parent[0]) return NULL;
++-    if (id != handoff_parent_pid()) return NULL;
++-    if (!DuplicateHandle( GetCurrentProcess(), GetCurrentProcess(), GetCurrentProcess(), &handle,
++-                          access, inherit, 0 ))
++-        return NULL;
++-    ERR( "wine-ps5: process %04lx opened as its launcher %s, which ended at the hand-off\n",
++-         id, debugstr_w(parent) );
++-    handoff_parent_handle = handle;
++-    return handle;
++-}
++-
++-/* The launcher's path for a handle open_handoff_parent gave, in name (size characters). */
++-DWORD handoff_parent_image( HANDLE process, WCHAR *name, DWORD size )
++-{
++-    WCHAR parent[MAX_PATH], path[MAX_PATH], *slash;
++-    DWORD len;
++-
++-    if (!process || process != handoff_parent_handle) return 0;
++-    if (NtCompareObjects( process, GetCurrentProcess() )) return 0; /* closed, and the value reused */
++-    if (!GetEnvironmentVariableW( L"PW_HANDOFF_PARENT", parent, ARRAY_SIZE(parent) ) || !parent[0]) return 0;
++-    if (!GetModuleFileNameW( NULL, path, ARRAY_SIZE(path) ) || !(slash = wcsrchr( path, '\\' ))) return 0;
++-    slash[1] = 0;
++-    if (lstrlenW( path ) + lstrlenW( parent ) + 1 > ARRAY_SIZE(path)) return 0;
++-    lstrcatW( path, parent );
++-    len = lstrlenW( path );
++-    if (len + 1 > size) return 0;
++-    memcpy( name, path, (len + 1) * sizeof(WCHAR) );
++-    return len;
++-}
++-
++ /*********************************************************************
++  *           OpenProcess   (kernelbase.@)
++  */
++@@ -1231,7 +1150,6 @@ HANDLE WINAPI DECLSPEC_HOTPATCH OpenProcess( DWORD access, BOOL inherit, DWORD i
++     HANDLE handle;
++     OBJECT_ATTRIBUTES attr;
++     CLIENT_ID cid;
++-    NTSTATUS status;
++ 
++     if (GetVersion() & 0x80000000) access = PROCESS_ALL_ACCESS;
++ 
++@@ -1240,9 +1158,7 @@ HANDLE WINAPI DECLSPEC_HOTPATCH OpenProcess( DWORD access, BOOL inherit, DWORD i
++     cid.UniqueProcess = ULongToHandle(id);
++     cid.UniqueThread  = 0;
++ 
++-    status = NtOpenProcess( &handle, access, &attr, &cid );
++-    if (status == STATUS_INVALID_CID && (handle = open_handoff_parent( access, inherit, id ))) return handle;
++-    if (!set_ntstatus( status )) return NULL;
+++    if (!set_ntstatus( NtOpenProcess( &handle, access, &attr, &cid ))) return NULL;
++     return handle;
++ }
++ 
++diff --git a/dlls/ntdll/unix/process.c b/dlls/ntdll/unix/process.c
++index c612d3a..1c477ff 100644
++--- a/dlls/ntdll/unix/process.c
+++++ b/dlls/ntdll/unix/process.c
++@@ -792,8 +792,9 @@ static const char *ps5_arguments( char *line )
++  * ending in a backslash) in the environment, a Windows program in that folder, other than
++  * the one running and not a helper by its name or its command line (a crash reporter, an
++  * installer, an updater, a settings tool), is written to the file instead: its path, its
++- * command line and its working folder, a line each, in UTF-8. This process then ends, and
++- * the title starts that program in its place (PC5). Returns only when that doesn't apply. */
+++ * command line and its working folder, then this program's own (the launcher the program
+++ * will see as its parent: open_handoff_parent), a line each, in UTF-8. This process then ends,
+++ * and the title starts that program in its place (PC5). Returns only when that doesn't apply. */
++ static void ps5_hand_off( const RTL_USER_PROCESS_PARAMETERS *params, const struct pe_image_info *pe_info )
++ {
++     static const char * const helpers[] =
++@@ -818,7 +819,8 @@ static void ps5_hand_off( const RTL_USER_PROCESS_PARAMETERS *params, const struc
++      * database and the address its reports are sent to */
++     static const char * const helper_args[] = { "--database=", "crashpad", "--url=" };
++     const char *file = getenv( "PW_HANDOFF" ), *dir = getenv( "PW_HANDOFF_DIR" ), *name;
++-    char image[1024], current[1024], command[4096], cwd[1024], lower[256], text[6200];
+++    char image[1024], current[1024], command[4096], cwd[1024], lower[256], text[12400];
+++    char own_command[4096], own_cwd[1024];
++     size_t i;
++     int fd, ok, len;
++ 
++@@ -871,12 +873,14 @@ static void ps5_hand_off( const RTL_USER_PROCESS_PARAMETERS *params, const struc
++         return;
++     }
++     ps5_utf8( &params->CurrentDirectory.DosPath, cwd, sizeof(cwd) );
+++    ps5_utf8( &peb->ProcessParameters->CommandLine, own_command, sizeof(own_command) );
+++    ps5_utf8( &peb->ProcessParameters->CurrentDirectory.DosPath, own_cwd, sizeof(own_cwd) );
++     if ((fd = open( file, O_WRONLY | O_CREAT | O_TRUNC, 0644 )) == -1)
++     {
++         fprintf( stderr, "wine-ps5: hand-off to %s: %s can't be written (%d)\n", image, file, errno );
++         return;
++     }
++-    len = snprintf( text, sizeof(text), "%s\n%s\n%s\n", image, command, cwd );
+++    len = snprintf( text, sizeof(text), "%s\n%s\n%s\n%s\n%s\n%s\n", image, command, cwd, current, own_command, own_cwd );
++     ok = len > 0 && len < (int)sizeof(text) && write( fd, text, len ) == len;
++     ok = !close( fd ) && ok;
++     if (!ok)
++@@ -1369,6 +1373,425 @@ static BOOL ps5_is_own_process( HANDLE handle )
++ }
++ #endif
++ 
+++#ifdef __PROSPERO__
+++/* PS5: PC5 runs one program at a time, so when a launcher starts its game, the launcher ends and
+++ * the title starts the game in its place (a hand-off, ps5_hand_off). The game is then told of its
+++ * launcher: PW_HANDOFF_PARENT (its file name, Wine patch 1082 lists it in the process list) and
+++ * PW_HANDOFF_PARENT_PATH, PW_HANDOFF_PARENT_COMMAND and PW_HANDOFF_PARENT_DIR (its path, command
+++ * line and working folder, as ps5_hand_off wrote them). On Windows the launcher is still running,
+++ * waiting for its game. A program that opens its parent's ID (Red Dead Redemption 2, #874) gets a
+++ * handle to itself, answered as the launcher: its process ID, its parent as the process list gives
+++ * it, its image name and command line, and a PEB of its own in this process's memory (its image,
+++ * the launcher alone in its module list, its parameters), so what is read through the handle
+++ * (EnumProcessModules, GetModuleBaseName, GetModuleFileNameEx, GetModuleInformation,
+++ * ReadProcessMemory of its PEB) is the launcher's too, for a 32-bit launcher through its 32-bit
+++ * PEB. Waiting on it waits, as on a launcher waiting for its game. */
+++
+++#define HANDOFF_PARENT_HANDLES 16
+++
+++typedef struct
+++{
+++    LIST_ENTRY32     InLoadOrderLinks;
+++    LIST_ENTRY32     InMemoryOrderLinks;
+++    LIST_ENTRY32     InInitializationOrderLinks;
+++    ULONG            DllBase;
+++    ULONG            EntryPoint;
+++    ULONG            SizeOfImage;
+++    UNICODE_STRING32 FullDllName;
+++    UNICODE_STRING32 BaseDllName;
+++    ULONG            Flags;
+++    SHORT            LoadCount;
+++    SHORT            TlsIndex;
+++    LIST_ENTRY32     HashLinks;
+++    ULONG            TimeDateStamp;
+++} HANDOFF_LDR_ENTRY32;   /* the start of LDR_DATA_TABLE_ENTRY in a 32-bit process */
+++
+++static pthread_mutex_t handoff_parent_mutex = PTHREAD_MUTEX_INITIALIZER;
+++static HANDLE handoff_parent_handles[HANDOFF_PARENT_HANDLES];
+++static LONG handoff_parent_opened;   /* handles given so far, read without the lock */
+++static ULONG handoff_parent_id;      /* its process ID, once asked for */
+++static char *handoff_parent_block;   /* its PEB, then its 32-bit PEB 0x1000 on, then the rest */
+++static BOOL handoff_parent_32bit;
+++static WCHAR handoff_parent_path[MAX_PATH], handoff_parent_command[2048];
+++static const WCHAR nt_prefixW[] = {'\\','?','?','\\',0}, quoteW[] = {'"',0}, backslashW[] = {'\\',0}, emptyW[] = {0};
+++
+++/* An environment variable as WCHARs in buf (size characters), 0 when it is missing or empty. */
+++static DWORD handoff_parent_env( const char *name, WCHAR *buf, DWORD size )
+++{
+++    const char *value = getenv( name );
+++    DWORD len;
+++
+++    buf[0] = 0;
+++    if (!value || !*value) return 0;
+++    len = ntdll_umbstowcs( value, strlen( value ), buf, size - 1 );
+++    buf[len] = 0;
+++    return len;
+++}
+++
+++/* This process's parent as the process list gives it, which is where Wine patch 1082 lists the
+++ * launcher: on the PS5 the stand-in explorer.exe (1024), 4 when there is none. */
+++static ULONG handoff_parent_pid(void)
+++{
+++    SYSTEM_PROCESS_INFORMATION *spi;
+++    PROCESS_BASIC_INFORMATION pbi;
+++    ULONG size = 0x40000, off = 0, pid = 0, self = HandleToULong( NtCurrentTeb()->ClientId.UniqueProcess );
+++    NTSTATUS status = STATUS_NO_MEMORY;
+++    char *buf = NULL;
+++
+++    for (;;)
+++    {
+++        free( buf );
+++        if (!(buf = malloc( size ))) break;
+++        status = NtQuerySystemInformation( SystemProcessInformation, buf, size, NULL );
+++        if (status != STATUS_INFO_LENGTH_MISMATCH || size >= 0x1000000) break;
+++        size *= 2;
+++    }
+++    if (buf && !status)
+++    {
+++        spi = (SYSTEM_PROCESS_INFORMATION *)buf;
+++        do
+++        {
+++            spi = (SYSTEM_PROCESS_INFORMATION *)((char *)spi + off);
+++            if (HandleToULong( spi->UniqueProcessId ) == self)
+++            {
+++                pid = HandleToULong( spi->ParentProcessId );
+++                break;
+++            }
+++        } while ((off = spi->NextEntryOffset));
+++    }
+++    free( buf );
+++    if (!pid && !NtQueryInformationProcess( NtCurrentProcess(), ProcessBasicInformation, &pbi, sizeof(pbi), NULL ))
+++        pid = (ULONG)pbi.InheritedFromUniqueProcessId;
+++    return pid ? pid : 4;
+++}
+++
+++/* The launcher's image from its file's headers: its base, size, entry point, time stamp and
+++ * bitness (the program's own bitness, and its usual base, when the file can't be read). */
+++static void handoff_parent_image( ULONG64 *base, ULONG *size, ULONG *entry, ULONG *stamp )
+++{
+++    WCHAR name[MAX_PATH + 4];
+++    union { IMAGE_DOS_HEADER dos; char data[4096]; } buf;
+++    const IMAGE_NT_HEADERS64 *nt;
+++    UNICODE_STRING str;
+++    OBJECT_ATTRIBUTES attr;
+++    IO_STATUS_BLOCK io;
+++    LARGE_INTEGER offset = { 0 };
+++    HANDLE file;
+++    ULONG len = 0;
+++
+++    handoff_parent_32bit = wow_peb != NULL;
+++    *base = handoff_parent_32bit ? 0x400000 : 0x140000000;
+++    *size = 0x1000;
+++    *entry = *stamp = 0;
+++    wcscpy( name, nt_prefixW );
+++    wcscat( name, handoff_parent_path );
+++    init_unicode_string( &str, name );
+++    InitializeObjectAttributes( &attr, &str, OBJ_CASE_INSENSITIVE, 0, NULL );
+++    if (NtCreateFile( &file, GENERIC_READ | SYNCHRONIZE, &attr, &io, NULL, 0, FILE_SHARE_READ | FILE_SHARE_DELETE,
+++                      FILE_OPEN, FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE, NULL, 0 ))
+++        return;
+++    if (!NtReadFile( file, 0, NULL, NULL, &io, buf.data, sizeof(buf.data), &offset, NULL )) len = io.Information;
+++    NtClose( file );
+++    if (len < sizeof(buf.dos) + sizeof(*nt) || buf.dos.e_magic != IMAGE_DOS_SIGNATURE ||
+++        (ULONG)buf.dos.e_lfanew > len - sizeof(*nt))
+++        return;
+++    nt = (const IMAGE_NT_HEADERS64 *)(buf.data + buf.dos.e_lfanew);
+++    if (nt->Signature != IMAGE_NT_SIGNATURE) return;
+++    if (nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC)
+++    {
+++        handoff_parent_32bit = FALSE;
+++        *base = nt->OptionalHeader.ImageBase;
+++        *size = nt->OptionalHeader.SizeOfImage;
+++        *entry = nt->OptionalHeader.AddressOfEntryPoint;
+++    }
+++    else if (nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR32_MAGIC)
+++    {
+++        const IMAGE_NT_HEADERS32 *nt32 = (const IMAGE_NT_HEADERS32 *)nt;
+++
+++        handoff_parent_32bit = TRUE;
+++        *base = nt32->OptionalHeader.ImageBase;
+++        *size = nt32->OptionalHeader.SizeOfImage;
+++        *entry = nt32->OptionalHeader.AddressOfEntryPoint;
+++    }
+++    else return;
+++    *stamp = nt->FileHeader.TimeDateStamp;
+++}
+++
+++/* size bytes of the block, from *next on. */
+++static void *handoff_parent_take( char **next, size_t size )
+++{
+++    void *ptr = *next;
+++
+++    *next += (size + 15) & ~(size_t)15;
+++    return ptr;
+++}
+++
+++/* A string of the block, as a UNICODE_STRING and as a 32-bit one. */
+++static WCHAR *handoff_parent_string( char **next, const WCHAR *text, UNICODE_STRING *str, UNICODE_STRING32 *str32 )
+++{
+++    size_t len = wcslen( text ) * sizeof(WCHAR);
+++    WCHAR *copy = handoff_parent_take( next, len + sizeof(WCHAR) );
+++
+++    memcpy( copy, text, len + sizeof(WCHAR) );
+++    str->Buffer = copy;
+++    str->Length = str32->Length = len;
+++    str->MaximumLength = str32->MaximumLength = len + sizeof(WCHAR);
+++    str32->Buffer = PtrToUlong( copy );
+++    return copy;
+++}
+++
+++/* The launcher as a process of its own: its strings from the environment, and its PEB, 64-bit and
+++ * 32-bit, below 2 GB so that a 32-bit program can read them too (wow64 gives it the 64-bit PEB's
+++ * address + 0x1000 as the 32-bit one). Called once, with the lock held. */
+++static void handoff_parent_make( const WCHAR *file_name )
+++{
+++    WCHAR dir[MAX_PATH], *slash;
+++    const UNICODE_STRING *own = &peb->ProcessParameters->ImagePathName;
+++    UNICODE_STRING full, base_name, cmd, cwd, title;
+++    UNICODE_STRING32 full32, base_name32, cmd32, cwd32, title32;
+++    PEB *peb64;
+++    PEB32 *peb32;
+++    PEB_LDR_DATA *ldr;
+++    PEB_LDR_DATA32 *ldr32;
+++    LDR_DATA_TABLE_ENTRY *module;
+++    HANDOFF_LDR_ENTRY32 *module32;
+++    RTL_USER_PROCESS_PARAMETERS *params;
+++    RTL_USER_PROCESS_PARAMETERS32 *params32;
+++    SIZE_T size = 0x10000;
+++    void *addr = NULL;
+++    ULONG64 image_base;
+++    ULONG image_size, entry, stamp;
+++    char *next;
+++
+++    /* Its path: as ps5_hand_off wrote it, else its file name in this program's folder. */
+++    if (!handoff_parent_env( "PW_HANDOFF_PARENT_PATH", handoff_parent_path, ARRAY_SIZE(handoff_parent_path) ))
+++    {
+++        size_t len = own->Buffer ? own->Length / sizeof(WCHAR) : 0;
+++
+++        while (len && own->Buffer[len - 1] != '\\') len--;
+++        if (len + wcslen( file_name ) < ARRAY_SIZE(handoff_parent_path))
+++        {
+++            memcpy( handoff_parent_path, own->Buffer, len * sizeof(WCHAR) );
+++            handoff_parent_path[len] = 0;
+++            wcscat( handoff_parent_path, file_name );
+++        }
+++    }
+++    /* Its command line, else its path quoted, as Windows gives a program started with none. */
+++    if (!handoff_parent_env( "PW_HANDOFF_PARENT_COMMAND", handoff_parent_command, ARRAY_SIZE(handoff_parent_command) ) &&
+++        wcslen( handoff_parent_path ) + 3 < ARRAY_SIZE(handoff_parent_command))
+++    {
+++        wcscpy( handoff_parent_command, quoteW );
+++        wcscat( handoff_parent_command, handoff_parent_path );
+++        wcscat( handoff_parent_command, quoteW );
+++    }
+++    /* Its working folder, else its own folder, ending in a backslash as in a PEB. */
+++    if (!handoff_parent_env( "PW_HANDOFF_PARENT_DIR", dir, ARRAY_SIZE(dir) - 1 ))
+++    {
+++        wcscpy( dir, handoff_parent_path );
+++        if ((slash = wcsrchr( dir, '\\' ))) slash[1] = 0;
+++    }
+++    if (dir[0] && dir[wcslen( dir ) - 1] != '\\') wcscat( dir, backslashW );
+++    if (!handoff_parent_path[0]) return;
+++
+++    handoff_parent_image( &image_base, &image_size, &entry, &stamp );
+++    if (NtAllocateVirtualMemory( NtCurrentProcess(), &addr, 0x7fffffff, &size, MEM_RESERVE | MEM_COMMIT,
+++                                 PAGE_READWRITE ))
+++        return;
+++    next = (char *)addr + 0x2000;
+++    peb64 = addr;
+++    peb32 = (PEB32 *)((char *)addr + 0x1000);
+++
+++    handoff_parent_string( &next, handoff_parent_path, &full, &full32 );
+++    slash = wcsrchr( full.Buffer, '\\' );
+++    handoff_parent_string( &next, slash ? slash + 1 : full.Buffer, &base_name, &base_name32 );
+++    handoff_parent_string( &next, handoff_parent_command, &cmd, &cmd32 );
+++    handoff_parent_string( &next, dir, &cwd, &cwd32 );
+++    handoff_parent_string( &next, handoff_parent_path, &title, &title32 );
+++
+++    /* 64-bit: this process's PEB with the launcher's image, modules and parameters. */
+++    ldr = handoff_parent_take( &next, sizeof(*ldr) );
+++    module = handoff_parent_take( &next, sizeof(*module) );
+++    params = handoff_parent_take( &next, sizeof(*params) );
+++    memcpy( peb64, peb, sizeof(*peb64) );
+++    peb64->BeingDebugged = FALSE;
+++    peb64->ImageBaseAddress = (HMODULE)(ULONG_PTR)image_base;
+++    peb64->LdrData = ldr;
+++    peb64->ProcessParameters = params;
+++    ldr->Length = sizeof(*ldr);
+++    ldr->Initialized = TRUE;
+++    ldr->InLoadOrderModuleList.Flink = ldr->InLoadOrderModuleList.Blink = &module->InLoadOrderLinks;
+++    ldr->InMemoryOrderModuleList.Flink = ldr->InMemoryOrderModuleList.Blink = &module->InMemoryOrderLinks;
+++    ldr->InInitializationOrderModuleList.Flink = ldr->InInitializationOrderModuleList.Blink =
+++        &ldr->InInitializationOrderModuleList;   /* the program's image isn't initialized as a DLL is */
+++    module->InLoadOrderLinks.Flink = module->InLoadOrderLinks.Blink = &ldr->InLoadOrderModuleList;
+++    module->InMemoryOrderLinks.Flink = module->InMemoryOrderLinks.Blink = &ldr->InMemoryOrderModuleList;
+++    module->InInitializationOrderLinks.Flink = module->InInitializationOrderLinks.Blink =
+++        &module->InInitializationOrderLinks;
+++    module->HashLinks.Flink = module->HashLinks.Blink = &module->HashLinks;
+++    module->DllBase = (void *)(ULONG_PTR)image_base;
+++    module->EntryPoint = entry ? (char *)module->DllBase + entry : NULL;
+++    module->SizeOfImage = image_size;
+++    module->FullDllName = full;
+++    module->BaseDllName = base_name;
+++    module->LoadCount = -1;
+++    module->TimeDateStamp = stamp;
+++    params->AllocationSize = params->Size = sizeof(*params);
+++    params->Flags = PROCESS_PARAMS_FLAG_NORMALIZED;
+++    params->CurrentDirectory.DosPath = cwd;
+++    params->ImagePathName = full;
+++    params->CommandLine = cmd;
+++    params->WindowTitle = title;
+++    params->Environment = peb->ProcessParameters->Environment;
+++    params->EnvironmentSize = peb->ProcessParameters->EnvironmentSize;
+++
+++    /* 32-bit: the same, read by a 32-bit program, or through a 32-bit launcher's handle. */
+++    ldr32 = handoff_parent_take( &next, sizeof(*ldr32) );
+++    module32 = handoff_parent_take( &next, 0x100 );   /* room for all of a 32-bit LDR_DATA_TABLE_ENTRY */
+++    params32 = handoff_parent_take( &next, sizeof(*params32) );
+++    if (wow_peb) memcpy( peb32, wow_peb, sizeof(*peb32) );
+++    else
+++    {
+++        peb32->OSMajorVersion = peb->OSMajorVersion;
+++        peb32->OSMinorVersion = peb->OSMinorVersion;
+++        peb32->OSBuildNumber = peb->OSBuildNumber;
+++        peb32->OSPlatformId = peb->OSPlatformId;
+++        peb32->NumberOfProcessors = peb->NumberOfProcessors;
+++        peb32->ImageSubSystem = peb->ImageSubSystem;
+++        peb32->ImageSubSystemMajorVersion = peb->ImageSubSystemMajorVersion;
+++        peb32->SessionId = peb->SessionId;
+++    }
+++    peb32->BeingDebugged = FALSE;
+++    peb32->ImageBaseAddress = (ULONG)image_base;
+++    peb32->LdrData = PtrToUlong( ldr32 );
+++    peb32->ProcessParameters = PtrToUlong( params32 );
+++    ldr32->Length = sizeof(*ldr32);
+++    ldr32->Initialized = TRUE;
+++    ldr32->InLoadOrderModuleList.Flink = ldr32->InLoadOrderModuleList.Blink = PtrToUlong( &module32->InLoadOrderLinks );
+++    ldr32->InMemoryOrderModuleList.Flink = ldr32->InMemoryOrderModuleList.Blink = PtrToUlong( &module32->InMemoryOrderLinks );
+++    ldr32->InInitializationOrderModuleList.Flink = ldr32->InInitializationOrderModuleList.Blink =
+++        PtrToUlong( &ldr32->InInitializationOrderModuleList );
+++    module32->InLoadOrderLinks.Flink = module32->InLoadOrderLinks.Blink = PtrToUlong( &ldr32->InLoadOrderModuleList );
+++    module32->InMemoryOrderLinks.Flink = module32->InMemoryOrderLinks.Blink = PtrToUlong( &ldr32->InMemoryOrderModuleList );
+++    module32->InInitializationOrderLinks.Flink = module32->InInitializationOrderLinks.Blink =
+++        PtrToUlong( &module32->InInitializationOrderLinks );
+++    module32->HashLinks.Flink = module32->HashLinks.Blink = PtrToUlong( &module32->HashLinks );
+++    module32->DllBase = (ULONG)image_base;
+++    module32->EntryPoint = entry ? (ULONG)image_base + entry : 0;
+++    module32->SizeOfImage = image_size;
+++    module32->FullDllName = full32;
+++    module32->BaseDllName = base_name32;
+++    module32->LoadCount = -1;
+++    module32->TimeDateStamp = stamp;
+++    params32->AllocationSize = params32->Size = sizeof(*params32);
+++    params32->Flags = PROCESS_PARAMS_FLAG_NORMALIZED;
+++    params32->CurrentDirectory.DosPath = cwd32;
+++    params32->ImagePathName = full32;
+++    params32->CommandLine = cmd32;
+++    params32->WindowTitle = title32;
+++    if (wow_peb) params32->Environment = PtrToUlong( peb->ProcessParameters->Environment );
+++
+++    handoff_parent_block = addr;
+++}
+++
+++/* A process ID nothing has: the launcher's, when it is this process's parent and the program was
+++ * handed off to. *handle is then this process, opened with the access asked for. */
+++static NTSTATUS open_handoff_parent( HANDLE *handle, ACCESS_MASK access, const OBJECT_ATTRIBUTES *attr,
+++                                     const CLIENT_ID *id )
+++{
+++    WCHAR name[MAX_PATH];
+++    ULONG pid = HandleToULong( id->UniqueProcess );
+++    NTSTATUS status;
+++    unsigned int i;
+++
+++    if (!handoff_parent_env( "PW_HANDOFF_PARENT", name, ARRAY_SIZE(name) )) return STATUS_INVALID_CID;
+++    if (!handoff_parent_id) handoff_parent_id = handoff_parent_pid();
+++    if (pid != handoff_parent_id) return STATUS_INVALID_CID;
+++    if ((status = NtDuplicateObject( NtCurrentProcess(), NtCurrentProcess(), NtCurrentProcess(), handle, access,
+++                                     attr ? attr->Attributes & OBJ_INHERIT : 0, 0 )))
+++        return status;
+++    mutex_lock( &handoff_parent_mutex );
+++    if (!handoff_parent_block) handoff_parent_make( name );
+++    for (i = 0; i < HANDOFF_PARENT_HANDLES - 1 && handoff_parent_handles[i] && handoff_parent_handles[i] != *handle; i++)
+++        if (NtCompareObjects( handoff_parent_handles[i], NtCurrentProcess() )) break;   /* closed: its place is free */
+++    handoff_parent_handles[i] = *handle;
+++    InterlockedIncrement( &handoff_parent_opened );
+++    mutex_unlock( &handoff_parent_mutex );
+++    ERR( "wine-ps5: process %04x opened as its launcher %s, which ended at the hand-off\n", (int)pid,
+++         debugstr_w(handoff_parent_path[0] ? handoff_parent_path : name) );
+++    return STATUS_SUCCESS;
+++}
+++
+++/* Whether handle is one open_handoff_parent gave (and not closed, its value given to another). */
+++static BOOL is_handoff_parent( HANDLE handle )
+++{
+++    unsigned int i;
+++
+++    if (!handoff_parent_opened || !handle || handle == NtCurrentProcess()) return FALSE;
+++    mutex_lock( &handoff_parent_mutex );
+++    for (i = 0; i < HANDOFF_PARENT_HANDLES; i++) if (handoff_parent_handles[i] == handle) break;
+++    mutex_unlock( &handoff_parent_mutex );
+++    if (i == HANDOFF_PARENT_HANDLES) return FALSE;
+++    if (!NtCompareObjects( handle, NtCurrentProcess() )) return TRUE;
+++    mutex_lock( &handoff_parent_mutex );
+++    if (handoff_parent_handles[i] == handle) handoff_parent_handles[i] = 0;
+++    mutex_unlock( &handoff_parent_mutex );
+++    return FALSE;
+++}
+++
+++/* A string the size of a reply: a UNICODE_STRING, then the text, for ProcessImageFileName and the
+++ * like. */
+++static NTSTATUS handoff_parent_reply( const WCHAR *prefix, const WCHAR *text, void *info, ULONG size, ULONG *ret_len )
+++{
+++    UNICODE_STRING *str = info;
+++    ULONG len = (wcslen( prefix ) + wcslen( text )) * sizeof(WCHAR);
+++
+++    if (ret_len) *ret_len = sizeof(*str) + len + sizeof(WCHAR);
+++    if (size < sizeof(*str) + len + sizeof(WCHAR)) return STATUS_INFO_LENGTH_MISMATCH;
+++    str->Buffer = (WCHAR *)(str + 1);
+++    wcscpy( str->Buffer, prefix );
+++    wcscat( str->Buffer, text );
+++    str->Length = len;
+++    str->MaximumLength = len + sizeof(WCHAR);
+++    return STATUS_SUCCESS;
+++}
+++
+++/* What the launcher's handle answers itself: TRUE with *status, else it answers as this process. */
+++static BOOL handoff_parent_info( PROCESSINFOCLASS class, void *info, ULONG size, ULONG *ret_len, NTSTATUS *status )
+++{
+++    if (!handoff_parent_block) return FALSE;
+++    switch (class)
+++    {
+++    case ProcessBasicInformation:
+++        if ((*status = NtQueryInformationProcess( NtCurrentProcess(), class, info, size, ret_len ))) return TRUE;
+++        ((PROCESS_BASIC_INFORMATION *)info)->UniqueProcessId = handoff_parent_id;
+++        ((PROCESS_BASIC_INFORMATION *)info)->InheritedFromUniqueProcessId = 0;   /* as Wine patch 1082 lists it */
+++        ((PROCESS_BASIC_INFORMATION *)info)->PebBaseAddress = (PEB *)handoff_parent_block;
+++        return TRUE;
+++    case ProcessWow64Information:
+++        if (ret_len) *ret_len = sizeof(ULONG_PTR);
+++        if (size != sizeof(ULONG_PTR)) *status = STATUS_INFO_LENGTH_MISMATCH;
+++        else
+++        {
+++            *(ULONG_PTR *)info = handoff_parent_32bit ? (ULONG_PTR)(handoff_parent_block + 0x1000) : 0;
+++            *status = STATUS_SUCCESS;
+++        }
+++        return TRUE;
+++    case ProcessImageFileName:   /* the NT path, \??\C:\..., as the server gives it */
+++        *status = handoff_parent_reply( handoff_parent_path[1] == ':' ? nt_prefixW : emptyW,
+++                                        handoff_parent_path, info, size, ret_len );
+++        return TRUE;
+++    case ProcessImageFileNameWin32:
+++        *status = handoff_parent_reply( emptyW, handoff_parent_path, info, size, ret_len );
+++        return TRUE;
+++    case ProcessCommandLineInformation:
+++        *status = handoff_parent_reply( emptyW, handoff_parent_command, info, size, ret_len );
+++        return TRUE;
+++    default:
+++        return FALSE;
+++    }
+++}
+++#endif
+++
++ #define UNIMPLEMENTED_INFO_CLASS(c) \
++     case c: \
++         FIXME( "(process=%p) Unimplemented information class: " #c "\n", handle); \
++@@ -1389,6 +1812,14 @@ NTSTATUS WINAPI NtQueryInformationProcess( HANDLE handle, PROCESSINFOCLASS class
++ 
++     TRACE( "(%p,0x%08x,%p,0x%08x,%p)\n", handle, class, info, size, ret_len );
++ 
+++#ifdef __PROSPERO__
+++    {
+++        NTSTATUS status;
+++
+++        if (is_handoff_parent( handle ) && handoff_parent_info( class, info, size, ret_len, &status )) return status;
+++    }
+++#endif
+++
++     switch (class)
++     {
++     case PW_QPC_PROCESS_INFO:
++@@ -2262,6 +2693,9 @@ NTSTATUS WINAPI NtOpenProcess( HANDLE *handle, ACCESS_MASK access,
++         if (!status) *handle = wine_server_ptr_handle( reply->handle );
++     }
++     SERVER_END_REQ;
+++#ifdef __PROSPERO__
+++    if (status == STATUS_INVALID_CID) status = open_handoff_parent( handle, access, attr, id );
+++#endif
++     return status;
++ }
++ 
+-- 
+2.56.1.windows.1
+

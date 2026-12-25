@@ -96,6 +96,17 @@ int pc5_profile_refresh(const char *root, const char *id, char *error, size_t si
 int pc5_game_winepath(const char *root, const char *id, char *out, size_t size);
 int pc5_handoff_env(const char *root, const char *id, char *file, size_t file_size, char *dir, size_t dir_size);
 int pc5_handoff_take(const char *root, const char *id, char *error, size_t size);
+/* The launcher a program was handed off from, which the program sees as its parent (Wine
+ * patches 1082 and 1125): its file name, its path, command line and working folder as
+ * Windows names them ("" when Wine didn't say), taken from what pc5_handoff_take kept for
+ * the game's next start. 1 when there is one, 0 when not. */
+typedef struct {
+    char name[260];
+    char path[PC5_PATH];
+    char command[4096];
+    char dir[PC5_PATH];
+} Pc5HandoffParent;
+int pc5_handoff_parent(const char *root, const char *id, Pc5HandoffParent *parent);
 /* The program a PC5 game starts, on the console: its program, or the one its batch file
  * (.bat or .cmd) starts. 0, or -1 when there is none. */
 int pc5_game_program(const char *root, const char *id, char *out, size_t size);
