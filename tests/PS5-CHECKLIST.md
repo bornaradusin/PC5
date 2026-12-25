@@ -793,3 +793,11 @@ controller's speaker.
 | 514 | A game with an older build: **Steam update**, ○ to leave it running, △ and Play; then the row again | Play says the game is updating; the row shows the progress again; once done the game starts with PC5's Steam files in place | `PC5 Steam update app …: N files changed` |
 | 515 | A Steam Online game copied from USB: △ › Manage | no **Steam update** row; **Update** (from USB) as before | |
 | 516 | **Steam update** twice on a game at Steam's newest build, then on a game with a newer build (after one update on this PC5) | the second check is quicker; a newer build fetches only the changed depots' file lists | `PC5 Steam packages: N, 0 asked about` the second time; `.pc5-steam/manifests/` in the game's folder |
+
+## Ultrawide resolution
+
+| # | Do | Expect | In the log |
+|---|----|--------|------------|
+| 517 | A game that supports ultrawide: △ › Graphics › Resolution 3440x1440, Aspect ratio Keep; start it and look in its own video options | 3440x1440 is offered and used; more shows at the sides; black bars above and below | `PC5 controls … resolution=3440x1440`; `PW_WINE64 profile … desktop=3440x1440`; `PC5 HDMI 3440x1440 accepted`; `wsi/videoout: 3440x1440 output asked for …` |
+| 518 | The same with Aspect ratio Stretch, on an ultrawide monitor set to stretch 16:9 | the whole monitor, round things round | `… presents stretched to 3840x2160 at (0, 0) …` |
+| 519 | The same with Frame generation 30 → 60 fps (regression check for 517) | smooth, the picture whole | `pw_framegen: swapchain 3440x1440` |

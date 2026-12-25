@@ -1509,6 +1509,16 @@ static void test_install(void)
         pw_wine_library_load(pw, root);
         profile = pw_wine_library_find(pw, "neondrift");
         CHECK(profile && profile->display.width == 2560 && profile->display.height == 1440, "1440p desktop");
+        controls.resolution = 3;
+        pc5_controls_save(root, "neondrift", &controls);
+        controls.resolution = 0;
+        pc5_controls_load(root, "neondrift", &controls);
+        CHECK(controls.resolution == 3, "Resolution 3440x1440 read back: %d", controls.resolution);
+        pc5_profile_refresh(root, "neondrift", error, sizeof(error));
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && profile->display.width == 3440 && profile->display.height == 1440 &&
+              profile->display.scaling == PW_GAME_SCALING_FIT, "ultrawide desktop, its own shape");
         controls.resolution = 0;
         pc5_controls_save(root, "neondrift", &controls);
         pc5_profile_refresh(root, "neondrift", error, sizeof(error));
@@ -5565,6 +5575,9 @@ static struct {
     int handle;                   /* the controller the last light bar or triggers call went to */
 } pad_seen;
 
+static struct { int calls, result; } hdmi_seen;
+static int fake_hdmi_ultrawide(void) { hdmi_seen.calls++; return hdmi_seen.result; }
+
 static int fake_light(int handle, uint32_t rgb) { pad_seen.handle = handle; pad_seen.light = rgb; pad_seen.lights++; return 0; }
 static int fake_light_reset(int handle) { pad_seen.handle = handle; pad_seen.resets++; return 0; }
 static int fake_triggers(int handle, const Pc5Trigger *l2, const Pc5Trigger *r2)
@@ -7462,7 +7475,7 @@ static void early_wait(uint32_t ms)
 static void test_game(const char *fonts_path)
 {
     char game_root[PC5_PATH], app[PC5_PATH], file[PC5_PATH];
-    const Pc5GameOps ops = { .light_bar = fake_light, .light_bar_reset = fake_light_reset, .triggers = fake_triggers,
+    const Pc5GameOps ops = { .hdmi_ultrawide = fake_hdmi_ultrawide, .light_bar = fake_light, .light_bar_reset = fake_light_reset, .triggers = fake_triggers,
                              .cursor = fake_cursor, .cursor_magnify = fake_cursor_magnify, .cpu_time_us = fake_cpu_time_us, .cpu_count = fake_cpu_count,
                              .temperature = fake_temperature, .memory = fake_memory };
     Pc5GameSession game;
@@ -7557,6 +7570,25 @@ static void test_game(const char *fonts_path)
             pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
             env = getenv("PW_PC5_HIGH_REFRESH");
             CHECK(game.settings.high_refresh && env && !strcmp(env, "1"), "120 Hz output on");
+            /* Resolution 3440x1440 asks for that HDMI mode; refused, all is as without it */
+            CHECK(!hdmi_seen.calls && !getenv("PW_PC5_HDMI_UW"), "no HDMI mode asked for a 16:9 game");
+            controls.resolution = 3;
+            pc5_controls_save(game_root, "liberty", &controls);
+            hdmi_seen.result = (int)0x802a000b;
+            pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+            env = getenv("PW_PC5_HIGH_REFRESH");
+            CHECK(hdmi_seen.calls == 1 && !getenv("PW_PC5_HDMI_UW") && env && !strcmp(env, "1"),
+                  "3440x1440 refused: 16:9, its 120 Hz kept");
+            hdmi_seen.result = 0;
+            pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+            env = getenv("PW_PC5_HIGH_REFRESH");
+            CHECK(hdmi_seen.calls == 2 && env && !strcmp(env, "0"), "3440x1440 accepted: 60 Hz");
+            env = getenv("PW_PC5_HDMI_UW");
+            CHECK(env && !strcmp(env, "1"), "and RADV is told");
+            controls.resolution = 0;
+            pc5_controls_save(game_root, "liberty", &controls);
+            pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+            CHECK(hdmi_seen.calls == 2 && !getenv("PW_PC5_HDMI_UW"), "and not for the next 16:9 game");
             high.high_refresh = 0;
             pc5_settings_save(game_root, &high);
         }
@@ -9030,13 +9062,25 @@ static void test_screens(const char *fonts)
     press(ui, PC5_KEY_BACK, &canvas);
     press(ui, PC5_KEY_RIGHT, &canvas);
     CHECK(controls_has("orbital-nine", "frame_rate_cap = off\n"), "and off, with no 40 or 60 at 60 Hz");
-    press(ui, PC5_KEY_DOWN, &canvas);       /* Resolution: 1440p, 4K, back round to 1080p */
+    press(ui, PC5_KEY_DOWN, &canvas);       /* Resolution: 1440p, 4K, ultrawide, back round to 1080p */
     press(ui, PC5_KEY_ACCEPT, &canvas);
     CHECK(controls_has("orbital-nine", "resolution = 1440p\n"), "Resolution 1440p");
     press(ui, PC5_KEY_RIGHT, &canvas);
     CHECK(controls_has("orbital-nine", "resolution = 2160p\n"), "then 4K");
     press(ui, PC5_KEY_RIGHT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 3440x1440\n"), "then ultrawide");
+    pc5_ui_draw(ui, &canvas);
+    save_shot(&canvas, "game-menu-resolution-ultrawide");
+    press(ui, PC5_KEY_SQUARE, &canvas);
+    pc5_ui_draw(ui, &canvas);
+    save_shot(&canvas, "game-menu-resolution-about");
+    press(ui, PC5_KEY_BACK, &canvas);
+    press(ui, PC5_KEY_RIGHT, &canvas);
     CHECK(controls_has("orbital-nine", "resolution = 1080p\n"), "then 1080p again");
+    press(ui, PC5_KEY_LEFT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 3440x1440\n"), "back to ultrawide");
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 1080p\n"), "and 1080p");
     press(ui, PC5_KEY_DOWN, &canvas);       /* Aspect ratio: Stretch, then Keep again */
     press(ui, PC5_KEY_ACCEPT, &canvas);
     CHECK(controls_has("orbital-nine", "aspect_ratio = stretch\n"), "Aspect ratio: Stretch");

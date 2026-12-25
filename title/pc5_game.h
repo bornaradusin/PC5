@@ -89,6 +89,9 @@ typedef struct Pc5GameOps {
     int (*keyboard_close)(void);
     /* The console's language (pc5_console_language), for a USB keyboard's layout; NULL: US. */
     int (*console_language)(void);
+    /* HDMI output at 3440x1440 for this game (pc5_hdmi_ultrawide): 0 when the console accepted,
+     * else an error, the output as it was. NULL where there is none. */
+    int (*hdmi_ultrawide)(void);
 } Pc5GameOps;
 
 /* The on-screen keyboard's text, in UTF-16 units with the terminator. */

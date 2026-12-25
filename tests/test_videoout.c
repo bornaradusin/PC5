@@ -4,6 +4,7 @@
  * game fixed by these rules stays here, so a change to them that would break it
  * again fails this test before it reaches a release. */
 #include "wsi_common_videoout_takeover.h"
+#include "wsi_common_videoout_ultrawide.h"
 
 #include <stdio.h>
 
@@ -127,6 +128,16 @@ int main(void)
     CHECK(take(window(1, 320, 200, 1, 1000), window(2, 10, 10, 0, 0), 9000) == WSI_VIDEOOUT_REFUSED, "a 10x10 probe");
     CHECK(wsi_videoout_window_sized(320, 200) && !wsi_videoout_window_sized(319, 200) && !wsi_videoout_window_sized(320, 199),
           "a window's picture is 320x200 or more");
+
+    /* 3440x1440 framebuffers (patches/radv 0017): only where PC5's request was accepted and the
+     * output has that size; the console accepts one it then answers with its 16:9 mode. */
+    CHECK(!wsi_videoout_ultrawide_output(NULL, 3440, 1440), "not asked for: 16:9");
+    CHECK(!wsi_videoout_ultrawide_output("0", 3440, 1440), "off: 16:9");
+    CHECK(wsi_videoout_ultrawide_output("1", 3440, 1440), "accepted and applied: ultrawide");
+    CHECK(!wsi_videoout_ultrawide_output("1", 1920, 1080), "accepted, 1080p sent: 16:9");
+    CHECK(!wsi_videoout_ultrawide_output("1", 3840, 2160), "accepted, 4K sent: 16:9");
+    CHECK(!wsi_videoout_ultrawide_output("1", 0, 0), "VideoOut doesn't tell: 16:9");
+    CHECK(wsi_videoout_ultrawide_output("force", 1920, 1080), "forced: ultrawide");
 
     if (failures) return 1;
     puts("test_videoout: ok");

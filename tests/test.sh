@@ -465,9 +465,9 @@ check_videoout() {
 # swapchains games' logs showed (tests/test_videoout.c); the rules' header from the patch.
 mkdir -p "$out/videoout"
 for patch in patches/radv/*.patch; do
-    grep -q '^+++ b/src/vulkan/wsi/wsi_common_videoout_takeover\.h' "$patch" || continue
+    grep -qE '^\+\+\+ b/src/vulkan/wsi/wsi_common_videoout_(takeover|ultrawide)\.h' "$patch" || continue
     GIT_CEILING_DIRECTORIES=$out git -C "$out/videoout" apply --include=src/vulkan/wsi/wsi_common_videoout_takeover.h \
-        "$(realpath -- "$patch")"
+        --include=src/vulkan/wsi/wsi_common_videoout_ultrawide.h "$(realpath -- "$patch")"
 done
 [[ -f $out/videoout/src/vulkan/wsi/wsi_common_videoout_takeover.h ]] ||
     { echo "test_videoout: no patches/radv patch adds wsi_common_videoout_takeover.h" >&2; exit 1; }

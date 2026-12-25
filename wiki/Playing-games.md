@@ -115,7 +115,7 @@ From 2.1.9, **□ About** on a setting opens a window that says in plain words w
 | Graphics mode | Only for games drawn with Direct3D or DirectDraw: how the game's pictures are made. **Auto** suits almost every game. See [Graphics mode](#graphics-mode) below. |
 | Frame generation | **Off** (the default) or **30 → 60 fps**. See [Frame generation](#frame-generation) below. |
 | Frame rate cap | **Off** (the default), **30 fps**, and with 120 Hz output on also **40 fps** and **60 fps**. See [Frame rate cap](#frame-rate-cap) below. |
-| Resolution | Only for games drawn with Direct3D, Vulkan or OpenGL: **1080p** (the default), **1440p** or **4K**. See [Resolution](#resolution) below. |
+| Resolution | Only for games drawn with Direct3D, Vulkan or OpenGL: **1080p** (the default), **1440p**, **4K** or **3440x1440** (ultrawide). See [Resolution](#resolution) below. |
 | Aspect ratio | **Keep** (the default) or **Stretch**. See [Aspect ratio](#aspect-ratio) below. |
 | Game memory | Only for 32-bit games: **Auto** (the default from 1.9.8) or **4 GB**. Auto is as on Windows: a game made for more memory (its program says so) gets 4 GB of address space, any other gets 2 GB. 4 GB gives every game 4 GB, room for big textures and mods, but an older game not made for it can crash with it. From 1.4.0 to 1.9.7 every game had 4 GB; a game left as it was is Auto from 1.9.8. |
 | Graphics memory | For 32-bit games and for 64-bit Direct3D 10, 11 and 12 games: how much video memory the game is told the console has. The console's memory is shared between the game and its graphics, so less for graphics leaves more for the game. A 64-bit game has **2 GB**, **3 GB**, **Auto (4 GB)** (the default), **5 GB**, **6 GB** and **Maximum**; a 32-bit one **512 MB**, **1 GB**, **Auto (2 GB)** (the default), **3 GB** and **Maximum**. A game that crashes or says it ran out of memory: try a size below Auto. One that warns there is too little video memory: try one above, and go back a step if it then crashes. For a 32-bit game, Auto keeps to 2 GB because some older games misread more and refuse to start. The smaller sizes and 3 GB for 32-bit games are from 2.2.3; before 2.1.9 the setting was called Video memory, and Maximum was Full. |
@@ -208,12 +208,25 @@ From 2.4.4, a game can be held to a steady frame rate: **△ › Graphics › Fr
 
 ## Resolution
 
-A game drawn with Direct3D, Vulkan or OpenGL can be drawn at **1080p** (the default), **1440p** or **4K**: **△ › Graphics › Resolution**, kept for that game.
+A game drawn with Direct3D, Vulkan or OpenGL can be drawn at **1080p** (the default), **1440p**, **4K** or **3440x1440** (ultrawide): **△ › Graphics › Resolution**, kept for that game.
 
-- The console shows 1080p and 4K pictures as they are, and a 1440p one scaled up to 4K.
-- A higher resolution is slower: 1440p is nearly twice the work of 1080p, and 4K four times. A game that is already slow at 1080p gets slower.
+- The console shows 1080p and 4K pictures as they are, and a 1440p or 3440x1440 one scaled to 4K.
+- A higher resolution is slower: 1440p is nearly twice the work of 1080p, 3440x1440 about two and a half times, and 4K four times. A game that is already slow at 1080p gets slower.
 - Games drawn with DirectDraw or plain Windows drawing are drawn at 1080p, so the row isn't shown for them.
 - A change takes effect the next time the game starts.
+
+### Ultrawide (3440x1440)
+
+**3440x1440** gives the game a 21:9 screen, as an ultrawide monitor has. A game that supports ultrawide then shows more at the sides; if it keeps another size, choose 3440x1440 in its own options.
+
+The PS5 itself only outputs 16:9, so how the picture fills an ultrawide monitor depends on [Aspect ratio](#aspect-ratio) and the monitor's own menu:
+
+| Aspect ratio | The PS5 sends | On the monitor, for a full screen |
+| --- | --- | --- |
+| **Keep** (the default) | the whole 21:9 picture, with black bars above and below | zoom the 16:9 picture to fill the screen: only the black bars are cut off |
+| **Stretch** | the picture squeezed into 16:9 | stretch the 16:9 picture to the whole 21:9 screen: shapes come out right again, and it is sharper up and down |
+
+On a 16:9 TV, leave Aspect ratio on **Keep**. Not every monitor can zoom or stretch a console's picture. Games with no 3440x1440 of their own show as before, so set the monitor back for them.
 
 ## Graphics mode
 

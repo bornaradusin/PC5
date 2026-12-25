@@ -3233,7 +3233,7 @@ static void controls_changed(Pc5Ui *ui)
         "video_memory=%s resolution=%s aspect_ratio=%s cpu_sharing=%d graphics_api=%s", ui->launch_id,
         pc5_pad_mode_name(k->mode), pc5_stick_use_name(k->stick[0]), pc5_stick_use_name(k->stick[1]), k->speed,
         k->slow_button >= 0 ? pc5_control_name(k->slow_button) : "none", k->slow_percent, k->frame_generation,
-        k->memory_4gb ? "4gb" : "auto", pc5_video_memory_key(k), k->resolution == 2 ? "2160p" : k->resolution == 1 ? "1440p" : "1080p",
+        k->memory_4gb ? "4gb" : "auto", pc5_video_memory_key(k), pc5_resolution_key(k),
         k->stretch ? "stretch" : "keep", k->cpu_sharing, pc5_graphics_tech_name(k->graphics, ui_game_api(ui)));
 }
 
@@ -6074,7 +6074,7 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_RESOLUTION) {
             int step = (k & PC5_KEY_LEFT) ? -1 : 1;
-            ui->controls.resolution = (ui->controls.resolution + 3 + step) % 3;
+            ui->controls.resolution = (ui->controls.resolution + 4 + step) % 4;
             controls_changed(ui);
             ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_ASPECT) {
@@ -7448,7 +7448,7 @@ static void hero(Pc5Ui *ui, Pc5Canvas *c)
     pc5_tf(text, sizeof(text), "%d-bit", game->bits ? game->bits : 64);
     x += pill(ui, c, x, y, 42, text, -1) + 12;
     if (ready) {
-        if (game->vulkan) x += pill(ui, c, x, y, 42, k->resolution == 2 ? "2160p" : k->resolution == 1 ? "1440p" : "1080p", -1) + 12;
+        if (game->vulkan) x += pill(ui, c, x, y, 42, pc5_resolution_key(k), -1) + 12;
         if (k->frame_generation) x += pill(ui, c, x, y, 42, T("Frame gen"), -1) + 12;
         pc5_tf(text, sizeof(text), "Controller: %s", T(pc5_pad_mode_name(k->mode)));
         x += pill(ui, c, x, y, 42, text, -1) + 12;
@@ -7806,8 +7806,12 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
     }
     case GR_RESOLUTION:
         *label = T("Resolution");
-        *text = ui->controls.resolution == 2 ? T("Drawn at 4K, as the console shows it; four times the work of 1080p") : ui->controls.resolution == 1 ? T("Drawn at 1440p and shown at 4K; sharper than 1080p, slower") : T("Drawn at 1080p and shown at 4K by the console");
-        *value = ui->controls.resolution == 2 ? T("4K") : ui->controls.resolution == 1 ? "1440p" : "1080p";
+        if (ui->controls.resolution == 3)
+            *text = ui->controls.stretch ? T("Ultrawide 21:9, squeezed into 16:9: set the monitor to stretch it back to 21:9")
+                                         : T("Ultrawide 21:9, with bars above and below: zoom in on an ultrawide monitor");
+        else
+            *text = ui->controls.resolution == 2 ? T("Drawn at 4K, as the console shows it; four times the work of 1080p") : ui->controls.resolution == 1 ? T("Drawn at 1440p and shown at 4K; sharper than 1080p, slower") : T("Drawn at 1080p and shown at 4K by the console");
+        *value = ui->controls.resolution == 3 ? "3440x1440" : ui->controls.resolution == 2 ? T("4K") : ui->controls.resolution == 1 ? "1440p" : "1080p";
         break;
     case GR_ASPECT:
         *label = T("Aspect ratio");
@@ -8089,6 +8093,7 @@ static int setting_about(Pc5Ui *ui, GameRow row, const char *lines[6])
         lines[n++] = T("1080p: the fastest, and right for most games.");
         lines[n++] = T("1440p: sharper, but slower.");
         lines[n++] = T("4K: the sharpest, four times the work of 1080p: only for light games.");
+        lines[n++] = T("3440x1440: ultrawide (21:9), for a game that supports it; about two and a half times the work of 1080p. The PS5 sends 16:9, so there are bars above and below: zoom in on an ultrawide monitor, or use Aspect ratio Stretch and have the monitor stretch it.");
         break;
     case GR_ASPECT:
         lines[n++] = T("The shape of the picture on the TV.");
