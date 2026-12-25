@@ -1703,6 +1703,53 @@ static void test_install(void)
               "the game's own 64-bit program again");
         unlink(file);
     }
+    /* A hand-off in a game played from a drive (an Unreal launcher at the top starting its game
+     * three folders down, #1073): taken while the game's drive is among the drives looked at, and
+     * refused when it isn't. Extended storage is among them by default, in the game's own process
+     * too, where only the default is set. */
+    {
+        char error[PC5_ERROR], drive[PC5_PATH], handoff[PC5_PATH], dir[PC5_PATH], rel[PC5_PATH], lroot[PC5_PATH];
+        PwWineLibrary *lib = pc5_alloc(sizeof(*lib));
+        path(lroot, sizeof(lroot), "%s/handoff-ext/prospero-win", work);
+        path(file, sizeof(file), "%s/profiles", lroot);
+        pc5_mkdirs(file);
+        const char *usb_roots[] = { drive, NULL };
+        path(drive, sizeof(drive), "%s/handoff-ext/drive", work);
+        path(file, sizeof(file), "%s/PC5/LILIES/Lilies.exe", drive);
+        write_text(file, "MZ");
+        path(file, sizeof(file), "%s/PC5/LILIES/Lilies/Binaries/Win64/LiliesSteam-Win64-Shipping.exe", drive);
+        write_text(file, "MZ");
+        path(file, sizeof(file), "%s/prefixes/lilies/system.reg", lroot);
+        write_text(file, "WINE REGISTRY Version 2\n");
+        path(file, sizeof(file), "%s/prefixes/lilies/pc5/info.txt", lroot);
+        write_text(file, "title = Lilies\nfolder = LILIES\nexe = Lilies.exe\nbits = 64\napi = d3d12\n"
+                         "bytes = 0\nfiles = 0\ncover = \nusb = PC5/LILIES\n");
+        static const char handed[] = "C:\\Games\\LILIES\\Lilies\\Binaries\\Win64\\LiliesSteam-Win64-Shipping.exe\n"
+                                     "\"C:\\Games\\LILIES\\Lilies\\Binaries\\Win64\\LiliesSteam-Win64-Shipping.exe\" Lilies \n"
+                                     "C:\\Games\\LILIES\n";
+        CHECK(!pc5_handoff_env(lroot, "lilies", handoff, sizeof(handoff), dir, sizeof(dir)), "the hand-off's file");
+        write_text(handoff, handed);
+        CHECK(pc5_handoff_take(lroot, "lilies", error, sizeof(error)) == -1 && strstr(error, "isn't one of the game's"),
+              "its drive not looked at: refused: %s", error);
+        pc5_usb_roots(usb_roots);
+        write_text(handoff, handed);
+        CHECK(pc5_handoff_take(lroot, "lilies", error, sizeof(error)) == 1, "its drive looked at: taken: %s", error);
+        if (lib) pw_wine_library_load(lib, lroot);
+        profile = lib ? pw_wine_library_find(lib, "lilies") : NULL;
+        CHECK(profile && !strcmp(profile->app.executable, "C:\\Games\\LILIES\\Lilies\\Binaries\\Win64\\LiliesSteam-Win64-Shipping.exe") &&
+              !strcmp(profile->app.arguments, "Lilies"),
+              "the game's program and its argument: %s | %s", profile ? profile->app.executable : "",
+              profile ? profile->app.arguments : "");
+        pc5_usb_roots(NULL);
+        CHECK(!pc5_usb_relative("/mnt/ext0/PC5/LILIES", rel, sizeof(rel)) && !strcmp(rel, "PC5/LILIES") &&
+              !pc5_usb_relative("/mnt/ext1/PC5/LILIES", rel, sizeof(rel)) && !pc5_usb_relative("/mnt/usb7/PC5", rel, sizeof(rel)),
+              "extended storage among the drives by default");
+        CHECK(pc5_usb_relative("/mnt/ext2/PC5", rel, sizeof(rel)) && pc5_usb_relative("/data/PC5", rel, sizeof(rel)),
+              "and nothing else");
+        pc5_free(lib);
+        path(dir, sizeof(dir), "rm -rf '%s/handoff-ext'", work);
+        run(dir);
+    }
     /* A batch file chosen as the game's program: the profile starts the program it starts,
      * with its options, then launch.txt's, in its folder. */
     {

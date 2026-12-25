@@ -123,9 +123,13 @@ int pc5_info_read(const char *root, const char *id, Pc5Info *info)
 
 /* ---- games played from a USB drive --------------------------------------------------- */
 
-static const char *const default_usb_roots[] = { "/mnt/usb0", "/mnt/usb1", "/mnt/usb2", "/mnt/usb3", "/mnt/usb4",
-                                                 "/mnt/usb5", "/mnt/usb6", "/mnt/usb7", NULL };
-static const char *const *usb_roots = default_usb_roots;
+/* The USB drives, then extended storage (the M.2 drive, and a USB drive the console formatted as
+ * extended storage): a game can be installed on any of them. The default for every process, the
+ * game's too: with the USB drives alone, a game on extended storage had no folder once it was
+ * running, and the program its launcher handed off to was refused as not one of the game's. */
+const char *const pc5_usb_drive_roots[] = { "/mnt/usb0", "/mnt/usb1", "/mnt/usb2", "/mnt/usb3", "/mnt/usb4", "/mnt/usb5",
+                                            "/mnt/usb6", "/mnt/usb7", "/mnt/ext0", "/mnt/ext1", NULL };
+static const char *const *usb_roots = pc5_usb_drive_roots;
 
 /* The link table Wine on the console reads in a directory (wine/ps5/pw_wine_cwd.h,
  * PW_CWD_LINK_TABLE): a line "name<TAB>target" for each link in it. */
@@ -133,7 +137,7 @@ static const char *const *usb_roots = default_usb_roots;
 
 void pc5_usb_roots(const char *const *roots)
 {
-    usb_roots = roots ? roots : default_usb_roots;
+    usb_roots = roots ? roots : pc5_usb_drive_roots;
 }
 
 int pc5_usb_relative(const char *path, char *out, size_t size)

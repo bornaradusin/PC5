@@ -160,7 +160,9 @@ void pc5_detail_text(int bits, Pc5Api api, uint64_t bytes, char *out, size_t siz
  * the drive (a line of drive_c/Games/.pw-symlinks, which Wine on the console follows, as
  * it does dosdevices' links), written again before each start for the drive it is in now. */
 
-/* The drives looked at, NULL-terminated: by default /mnt/usb0 to /mnt/usb7. NULL: those. */
+/* The drives a game can be installed on: /mnt/usb0 to /mnt/usb7, /mnt/ext0 and /mnt/ext1. */
+extern const char *const pc5_usb_drive_roots[];
+/* The drives looked at, NULL-terminated: by default pc5_usb_drive_roots. NULL: those. */
 void pc5_usb_roots(const char *const *roots);
 /* A path on a USB drive from the drive's top ("Games/Neon Drift"). 0, or -1 when path isn't
  * on one. */
