@@ -464,6 +464,49 @@ else
     echo "test_wine_nsi: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
 fi
 
+# Wine patch 1127: a write reported beside a read-only page in its 16 KiB host page (Wine patch
+# 0974) that no vectored handler takes runs again with the host page whole, as on Windows, where
+# the write raises nothing (#971), taken from Wine's virtual.c, exception.c and unixlib.h with
+# prospero-win's patches applied.
+if [[ -f $wine/dlls/ntdll/unix/virtual.c ]]; then
+    sub=$out/wine-subpage
+    files=(dlls/ntdll/unix/virtual.c dlls/ntdll/exception.c dlls/ntdll/unixlib.h dlls/ntdll/unix/loader.c)
+    for file in "${files[@]}"; do mkdir -p "$sub/$(dirname "$file")"; cp "$wine/$file" "$sub/$file"; done
+    for patch in "$PW"/wine/patches/*.patch; do
+        grep -q -e '^+++ b/dlls/ntdll/unix/virtual\.c' -e '^+++ b/dlls/ntdll/exception\.c' -e '^+++ b/dlls/ntdll/unixlib\.h' \
+            -e '^+++ b/dlls/ntdll/unix/loader\.c' "$patch" || continue
+        GIT_CEILING_DIRECTORIES=$out git -C "$sub" apply $(printf -- '--include=%s ' "${files[@]}") "$patch"
+    done
+    {
+        awk '/^struct subpage_unclaimed_params/,/^};/' "$sub/dlls/ntdll/unixlib.h"
+        awk '/^enum ntdll_unix_funcs/,/^};/' "$sub/dlls/ntdll/unixlib.h"
+        grep '^static struct { const char \*page; unsigned int steps; BOOL whole; } subpage_heat\[' "$sub/dlls/ntdll/unix/virtual.c"
+        for func in "static void subpage_forget" "static BOOL subpage_whole" "static void subpage_keep_whole" \
+                    "NTSTATUS virtual_subpage_unclaimed"; do
+            awk -v head="^$func[(]" '$0 ~ head {p=1} p{print} p&&/^}/{exit}' "$sub/dlls/ntdll/unix/virtual.c"
+        done
+        awk '/^static BOOL subpage_unclaimed[(]/ {p=1} p {print} p && /^}/ {exit}' "$sub/dlls/ntdll/exception.c"
+    } > "$sub/subpage_funcs.c"
+    grep -q 'subpage_unclaimed( const EXCEPTION_RECORD' "$sub/subpage_funcs.c" ||
+        { echo "test_wine_subpage_unclaimed: Wine patch 1127 isn't applied" >&2; exit 1; }
+    # the dispatcher asks after the vectored handlers and before the frames' handlers
+    awk '/^NTSTATUS WINAPI dispatch_exception[(]/ {p=1} p && /call_vectored_handlers[(]/ {v=NR}
+         p && /subpage_unclaimed[(] rec [)]/ {s=NR} p && /call_seh_handlers[(]/ {h=NR} p && /^}/ {exit}
+         END {exit !(v && s && h && v < s && s < h)}' "$sub/dlls/ntdll/exception.c" ||
+        { echo "test_wine_subpage_unclaimed: dispatch_exception doesn't ask between the vectored and the frames' handlers" >&2; exit 1; }
+    # the fault keeps the report it made, and ntdll's unix calls (64-bit and WoW64) have the call where the enum says
+    awk '/^NTSTATUS virtual_handle_fault[(]/ {p=1} p && /data->subpage_report = reported;/ {f=1} p && /^}/ {exit} END {exit !f}' \
+        "$sub/dlls/ntdll/unix/virtual.c" ||
+        { echo "test_wine_subpage_unclaimed: virtual_handle_fault doesn't keep its report" >&2; exit 1; }
+    [[ $(grep -A1 '^    system_time_precise,$' "$sub/dlls/ntdll/unix/loader.c" | grep -c '^    virtual_subpage_unclaimed,$') == 2 ]] &&
+        grep -A1 '^    unix_system_time_precise,$' "$sub/dlls/ntdll/unixlib.h" | grep -q '^    unix_subpage_unclaimed,$' ||
+        { echo "test_wine_subpage_unclaimed: ntdll's unix calls don't have virtual_subpage_unclaimed after system_time_precise" >&2; exit 1; }
+    cc -std=c11 -Wall -Wextra -Werror -I"$sub" tests/test_wine_subpage_unclaimed.c -o "$out/test_wine_subpage_unclaimed"
+    "$out/test_wine_subpage_unclaimed"
+else
+    echo "test_wine_subpage_unclaimed: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
+fi
+
 # Wine patches 0911 and 0979: the windows that take the controller's dialog keys (a dialog box,
 # and Spider-Man's launch window), taken from Wine's ps5drv.c with prospero-win's patches applied
 # (the driver is prospero-win's own, so no Wine source is needed).
