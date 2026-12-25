@@ -203,6 +203,7 @@ static int flaky_fails, flaky_requests;   /* a flaky.* server fails its first re
 static pthread_t stopper;
 static Pc5SteamJob *the_job;
 static int manifest_requests, pics_requests, key_requests, code_requests, newest;   /* newest: the build Steam has */
+static int package_requests, license_change;   /* the license's package asked about; its change number */
 
 /* The session log, as the console gives it to the store: it keeps nothing printed to stderr. */
 static int said_fetched;
@@ -215,7 +216,7 @@ static void fake_log(const char *line)
 static void served_reset(void)
 {
     requests = flying = most_flying = bad_requests = cancel_after = outage = stop_later = 0;
-    manifest_requests = pics_requests = key_requests = code_requests = 0;
+    manifest_requests = pics_requests = key_requests = code_requests = package_requests = 0;
     flaky_fails = flaky_requests = 0;
 }
 
@@ -338,6 +339,7 @@ static void package_info(Pc5Buf *body)
         "\0" "depotids\0" "\2" "0\0" "\13\0\0\0" "\2" "1\0" "\26\0\0\0" "\10"
         "\10";
     Pc5Buf package = { 0 };
+    pb_varint(&package, 1, 100);
     pb_bytes(&package, 5, kv, sizeof(kv) - 1);
     pb_bytes(body, 3, package.data, package.len);
     pc5_buf_free(&package);
@@ -382,6 +384,7 @@ static int fake_ws_send(void *ws, const void *data, size_t size)
         body.len = 0;
         Pc5Buf license = { 0 };
         pb_varint(&license, 1, 100);
+        if (license_change) pb_varint(&license, 11, (uint64_t)license_change);
         pb_varint(&body, 1, 1);
         pb_bytes(&body, 2, license.data, license.len);
         answer(EMSG_LICENSE_LIST, 0, &body);
@@ -396,7 +399,7 @@ static int fake_ws_send(void *ws, const void *data, size_t size)
     } else if (emsg == EMSG_PICS_INFO) {
         pics_requests++;
         if (apps) app_info(&body);
-        else package_info(&body);
+        else { package_requests++; package_info(&body); }
         answer(EMSG_PICS_INFO_RESPONSE, job, &body);
     } else if (emsg == EMSG_DEPOT_KEY) {
         uint8_t key[32];
@@ -601,6 +604,26 @@ static void whole_jobs(const char *work)
     served_reset();
     phase = install(into, error, sizeof(error));
     CHECK(phase == PC5_STEAM_DONE, "installed: %d '%s'", phase, error);
+    /* PC5's Steam emulator in a file's place, the game's own kept beside it: not fetched again */
+    {
+        char valve[PC5_PATH];
+        pc5_format(path, sizeof(path), "%s/a.bin", folder);
+        pc5_format(valve, sizeof(valve), "%s.pc5-valve", path);
+        CHECK(!rename(path, valve), "kept beside it");
+        pc5_write_file(path, "stand-in", 8);
+        served_reset();
+        phase = update(folder, error, sizeof(error));
+        CHECK(phase == PC5_STEAM_DONE && !requests && holds(folder, "a.bin", "stand-in"), "the emulator stays: %d '%s' %d",
+              phase, error, requests);
+        CHECK(!manifest_requests, "the newest build: no list of files fetched: %d", manifest_requests);
+        CHECK(!unlink(path) && !rename(valve, path), "as it was");
+        /* a file gone: the newest build's lists are fetched, and it is put back */
+        unlink(path);
+        served_reset();
+        phase = update(folder, error, sizeof(error));
+        CHECK(phase == PC5_STEAM_DONE && !manifest_requests && !code_requests && requests && file_built(folder, 1, 0),
+              "put back from the lists kept: %d '%s' %d %d %d", phase, error, manifest_requests, code_requests, requests);
+    }
     newest = 1;
     pc5_format(path, sizeof(path), "%s/d/e.bin", folder);
     unlink(path);
@@ -651,6 +674,33 @@ static void whole_jobs(const char *work)
     phase = install(into, error, sizeof(error));
     CHECK(phase == PC5_STEAM_DONE && pics_requests, "asked again: %d '%s' %d", phase, error, pics_requests);
     check_build(folder, 0, "after a dropped plan");
+
+    /* what the account's package holds is kept until its change number moves; so are the game's
+     * file lists, and a newer build fetches only those of the depots that changed */
+    license_change = 7;
+    install_folder(work, "install-kept", into, folder, sizeof(into));
+    newest = 0;
+    served_reset();
+    phase = install(into, error, sizeof(error));
+    CHECK(phase == PC5_STEAM_DONE && package_requests == 1 && manifest_requests == 2, "installed: %d '%s' %d %d", phase,
+          error, package_requests, manifest_requests);
+    served_reset();
+    phase = update(folder, error, sizeof(error));
+    CHECK(phase == PC5_STEAM_DONE && !package_requests && !manifest_requests, "nothing asked twice: %d '%s' %d %d", phase,
+          error, package_requests, manifest_requests);
+    newest = 1;
+    served_reset();
+    phase = update(folder, error, sizeof(error));
+    int changed = (GIDS[0][0] != GIDS[1][0]) + (GIDS[0][1] != GIDS[1][1]);
+    CHECK(phase == PC5_STEAM_DONE && !package_requests && manifest_requests == changed,
+          "only the changed depots' lists: %d '%s' %d %d of %d", phase, error, package_requests, manifest_requests, changed);
+    check_build(folder, 1, "updated with the lists kept");
+    license_change = 8;
+    served_reset();
+    phase = update(folder, error, sizeof(error));
+    CHECK(phase == PC5_STEAM_DONE && package_requests == 1, "a changed package asked about again: %d '%s' %d", phase, error,
+          package_requests);
+    license_change = 0;
 }
 
 int main(int argc, char **argv)

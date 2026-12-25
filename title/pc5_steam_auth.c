@@ -142,6 +142,7 @@ void pc5_steam_sign_out(void)
     char path[PC5_PATH];
     pthread_mutex_lock(&session_lock);
     if (!session_path(path, sizeof(path))) unlink(path);
+    if (!pc5_format(path, sizeof(path), "%s/pc5/steam/packages.txt", steam_root)) unlink(path);   /* the account's */
     pthread_mutex_unlock(&session_lock);
     steam_say("PC5 Steam signed out");
 }

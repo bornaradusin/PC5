@@ -104,6 +104,7 @@ typedef struct SteamLicense {
     uint32_t package;
     uint64_t token;
     int borrowed;
+    uint32_t change;              /* the package's change number: 0 when Steam gave none */
 } SteamLicense;
 typedef struct Cm Cm;
 /* Connected to one of Steam's CMs (the directory's first four, in turn) and said hello. */

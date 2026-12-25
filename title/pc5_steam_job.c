@@ -214,6 +214,7 @@ struct Pc5SteamJob {
     pthread_mutex_t lock;
     volatile int cancel;
     int update;
+    const SteamApp *asked;       /* an update's app as Steam described it already, or NULL */
     uint32_t appid;
     char name[PC5_NAME], language[24], install_dir[PC5_PATH], folder[PC5_PATH];
     Pc5SteamPhase phase;
@@ -311,6 +312,56 @@ static int list_path(char *out, size_t size, const char *kept, uint32_t depot, u
     return pc5_format(out, size, "%s/lists/%u_%llu.zip", kept, depot, (unsigned long long)gid);
 }
 
+/* A depot's list of files as kept once the game is whole (.pc5-steam/manifests): the next update
+ * fetches only the lists of depots that changed. */
+static int list_saved(char *out, size_t size, const char *folder, uint32_t depot, uint64_t gid)
+{
+    return pc5_format(out, size, "%s/" META "/manifests/%u_%llu.zip", folder, depot, (unsigned long long)gid);
+}
+
+/* The plan's lists moved from where the job kept them; those of builds gone by dropped. */
+static void lists_save(const Pc5SteamJob *job, const Plan *plan)
+{
+    char kept[PC5_PATH], dir[PC5_PATH], from[PC5_PATH], to[PC5_PATH];
+    DIR *d;
+    struct dirent *e;
+    if (kept_dir(job, kept, sizeof(kept)) || pc5_format(dir, sizeof(dir), "%s/" META "/manifests", job->folder) ||
+        pc5_mkdirs(dir))
+        return;
+    for (int i = 0; i < plan->app.depot_count; i++) {
+        const SteamDepot *p = &plan->app.depots[i];
+        if (!list_path(from, sizeof(from), kept, p->id, p->gid) && !list_saved(to, sizeof(to), job->folder, p->id, p->gid))
+            (void)rename(from, to);   /* none there: the one saved before stays */
+    }
+    if (!(d = opendir(dir))) return;
+    while ((e = readdir(d))) {
+        int wanted = e->d_name[0] == '.';
+        for (int i = 0; !wanted && i < plan->app.depot_count; i++) {
+            char name[64];
+            snprintf(name, sizeof(name), "%u_%llu.zip", plan->app.depots[i].id, (unsigned long long)plan->app.depots[i].gid);
+            wanted = !strcmp(e->d_name, name);
+        }
+        if (!wanted && !pc5_format(from, sizeof(from), "%s/%s", dir, e->d_name)) unlink(from);
+    }
+    closedir(d);
+}
+
+/* The saved list of a depot's build into the manifest, and into keep (the job's kept plan): 0, or
+ * -1 when there is none that reads. */
+static int list_reuse(const Pc5SteamJob *job, Plan *plan, const SteamDepot *d, const uint8_t key[32], const char *keep)
+{
+    char path[PC5_PATH];
+    Pc5Buf zip = { 0 };
+    int result = -1;
+    if (job->folder[0] && !list_saved(path, sizeof(path), job->folder, d->id, d->gid) &&
+        !steam_manifest_load(&plan->manifest, path, d->id, d->gid, key)) {
+        result = 0;
+        if (keep && !pc5_read_file(path, &zip, 64u << 20)) steam_write_whole(keep, zip.data, zip.len);
+    }
+    pc5_buf_free(&zip);
+    return result;
+}
+
 static void kept_save(const char *kept, const Plan *plan)
 {
     char path[PC5_PATH];
@@ -373,7 +424,8 @@ static int plan_make(Pc5SteamJob *job, Cm *cm, Plan *plan, char *error, size_t s
 {
     char kept[PC5_PATH] = "", path[PC5_PATH], name[PC5_NAME];
     memset(plan, 0, sizeof(*plan));
-    if (steam_app_plan(cm, job->appid, job->language, &plan->app, error, size)) return -1;
+    if (job->asked) plan->app = *job->asked;
+    else if (steam_app_plan(cm, job->appid, job->language, &plan->app, error, size)) return -1;
     int count = steam_servers(plan->servers, STEAM_SERVERS, error, size);
     if (count <= 0) return -1;
     plan->server_count = count;
@@ -388,13 +440,18 @@ static int plan_make(Pc5SteamJob *job, Cm *cm, Plan *plan, char *error, size_t s
         SteamDepot *d = &plan->app.depots[i];
         uint64_t code = 0;
         int r = steam_depot_key(cm, d->app, d->id, plan->keys[taken], error, size);
+        const char *keep = kept[0] && !list_path(path, sizeof(path), kept, d->id, d->gid) ? path : NULL;
+        if (!r && !list_reuse(job, plan, d, plan->keys[taken], keep)) {   /* this build's, saved before */
+            plan->app.depots[taken++] = *d;
+            if (job->cancel) return -1;
+            continue;
+        }
         if (!r) r = steam_manifest_code(cm, d->app, d->id, d->gid, &code, error, size);
         if (r > 0 && d->app != job->appid) {
             steam_say("PC5 Steam depot %u left out: Steam refused it to the account", d->id);
             continue;   /* a borrowed or DLC depot Steam refuses: left out */
         }
         if (r) return -1;
-        const char *keep = kept[0] && !list_path(path, sizeof(path), kept, d->id, d->gid) ? path : NULL;
         if (steam_manifest_add(&plan->manifest, plan->servers, plan->server_count, d->id, d->gid, code, plan->keys[taken],
                                keep, &job->cancel, error, size))
             return -1;
@@ -1007,6 +1064,7 @@ static void *install_main(void *arg)
     if (write_record(job->folder, plan)) { fail(job, "The console couldn't write the game's record."); goto out; }
     write_launch(job->folder, plan);
     unlink(journal);
+    lists_save(job, plan);
     if (!kept_dir(job, kept, sizeof(kept))) kept_drop(kept);
     steam_say("PC5 Steam downloaded app %u", job->appid);
     set_phase(job, PC5_STEAM_DONE);
@@ -1081,6 +1139,54 @@ static int apply_update(const Pc5SteamJob *job, const Plan *plan, const uint8_t 
     return 0;
 }
 
+/* 1 when the game's file at path has size bytes, itself or, with PC5's Steam emulator standing
+ * there (pc5_steam.h), Valve's library kept beside it: not fetched again for the stand-in. */
+static int update_has(const char *path, uint64_t size)
+{
+    char valve[PC5_PATH];
+    struct stat st;
+    if (stat(path, &st)) return 0;
+    if ((uint64_t)st.st_size == size) return 1;
+    return !pc5_format(valve, sizeof(valve), "%s.pc5-valve", path) && !stat(valve, &st) && (uint64_t)st.st_size == size;
+}
+
+/* 1 when the record's depots are of app's builds (each one's manifest among them). */
+static int depots_current(const char *depots, const SteamApp *app)
+{
+    for (int i = 0; i < app->depot_count; i++) {
+        char want[64];
+        snprintf(want, sizeof(want), "%u:%llu:", app->depots[i].id, (unsigned long long)app->depots[i].gid);
+        if (!strstr(depots, want)) return 0;
+    }
+    return 1;
+}
+
+/* 1 when every file the record lists is in place at its size, and no update was left half done:
+ * then, with the builds unchanged, there is nothing to fetch. */
+static int update_whole(const Pc5SteamJob *job)
+{
+    char tree_path[PC5_PATH], path[PC5_PATH];
+    Pc5Buf tree = { 0 };
+    int whole = 0;
+    if (pc5_format(path, sizeof(path), "%s/" META "/update/journal.txt", job->folder) || pc5_exists(path) ||
+        pc5_format(tree_path, sizeof(tree_path), "%s/" META "/tree.txt", job->folder) ||
+        pc5_read_file(tree_path, &tree, 256u << 20) || pc5_buf_terminate(&tree) || !tree.len)
+        goto out;
+    for (char *line = (char *)tree.data; line && *line;) {
+        char *end = strchr(line, '\n'), *size = strchr(line, '\t');
+        if (end) *end++ = 0;
+        char *name = size ? strchr(size + 1, '\t') : NULL;
+        if (!name || pc5_format(path, sizeof(path), "%s/%s", job->folder, name + 1) ||
+            !update_has(path, strtoull(size + 1, NULL, 10)))
+            goto out;
+        line = end;
+    }
+    whole = 1;
+out:
+    pc5_buf_free(&tree);
+    return whole;
+}
+
 static void *update_main(void *arg)
 {
     Pc5SteamJob *job = arg;
@@ -1089,13 +1195,36 @@ static void *update_main(void *arg)
     Pc5Buf tree = { 0 };
     LineSet kept = { 0 };
     uint8_t *todo = NULL;
+    SteamApp *asked = NULL;
     Plan *plan = pc5_alloc(sizeof(Plan));
     if (!plan) { fail(job, "Out of memory."); return NULL; }
+    uint64_t began = steam_now_ms();
+    int whole = update_whole(job);
     Cm *cm = steam_connect(&job->cancel, error, sizeof(error), &signed_out);
     if (!cm) {
         job->signed_out = signed_out;
         fail(job, error);
         goto out;
+    }
+    /* The files whole: Steam is asked for its builds alone first, and with the record's still the
+     * newest there is no list of files to fetch and go through. */
+    if (whole && (asked = pc5_alloc(sizeof(SteamApp)))) {
+        char depots[2048];
+        record_value(job->folder, "depots", depots, sizeof(depots));
+        if (steam_app_plan(cm, job->appid, job->language, asked, error, sizeof(error))) {
+            cm_close(cm);
+            fail(job, error[0] ? error : "The game's update couldn't be worked out.");
+            goto out;
+        }
+        if (depots_current(depots, asked)) {
+            cm_close(cm);
+            unsigned ms = (unsigned)(steam_now_ms() - began);
+            steam_say("PC5 Steam update app %u: 0 files changed, the newest build (%u.%u s)", job->appid, ms / 1000,
+                      ms % 1000 / 100);
+            set_phase(job, PC5_STEAM_DONE);
+            goto out;
+        }
+        job->asked = asked;
     }
     int r = plan_get(job, cm, plan, &was_kept, error, sizeof(error));
     cm_close(cm);
@@ -1118,12 +1247,11 @@ static void *update_main(void *arg)
     for (uint32_t i = 0; i < plan->manifest.file_count; i++) {
         const SteamFile *f = &plan->manifest.files[i];
         char hex[41], line[PC5_PATH + 80], path[PC5_PATH];
-        struct stat st;
         if (!f->path || f->directory) continue;
         steam_hex(f->sha, 20, hex);
         snprintf(line, sizeof(line), "%s\t%llu\t%s", hex, (unsigned long long)f->size, f->path);
         int same = lineset_has(&kept, line) && !pc5_format(path, sizeof(path), "%s/%s", job->folder, f->path) &&
-                   !stat(path, &st) && (uint64_t)st.st_size == f->size;
+                   update_has(path, f->size);
         if (!same) { todo[i] = 1; changed++; }
     }
     pthread_mutex_lock(&job->lock);
@@ -1139,6 +1267,7 @@ static void *update_main(void *arg)
     if (apply_update(job, plan, todo, staging, journal, error, sizeof(error))) { fail(job, error); goto out; }
     if (write_record(job->folder, plan)) { fail(job, "The console couldn't write the game's record."); goto out; }
     unlink(journal);
+    lists_save(job, plan);
     if (!kept_dir(job, plan_dir, sizeof(plan_dir))) kept_drop(plan_dir);
     set_phase(job, PC5_STEAM_DONE);
 out:
@@ -1147,6 +1276,8 @@ out:
     pc5_buf_free(&tree);
     steam_manifest_free(&plan->manifest);
     pc5_free(plan);
+    job->asked = NULL;
+    pc5_free(asked);
     return NULL;
 }
 
@@ -1191,12 +1322,7 @@ int pc5_steam_update_available(const char *game_dir, char *error, size_t size)
     SteamApp *app = pc5_alloc(sizeof(SteamApp));
     int result = -1;
     if (app && !steam_app_plan(cm, appid, language[0] ? language : "english", app, error, size)) {
-        result = 0;
-        for (int i = 0; i < app->depot_count && !result; i++) {
-            char want[64];
-            snprintf(want, sizeof(want), "%u:%llu:", app->depots[i].id, (unsigned long long)app->depots[i].gid);
-            if (!strstr(depots, want)) result = 1;
-        }
+        result = !depots_current(depots, app);
     }
     pc5_free(app);
     cm_close(cm);

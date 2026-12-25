@@ -107,7 +107,7 @@ static void take_licenses(Cm *cm, const uint8_t *body, size_t size)
         if (f.field != 2 || f.wire != 2 || cm->license_count >= LICENSES) continue;
         PbReader l;
         PbField g;
-        uint32_t package = 0, flags = 0, owner = 0;
+        uint32_t package = 0, flags = 0, owner = 0, change = 0;
         int32_t limit = 0, used = 0;
         uint64_t token = 0;
         pb_reader(&l, f.data, f.size);
@@ -116,6 +116,7 @@ static void take_licenses(Cm *cm, const uint8_t *body, size_t size)
             else if (g.field == 4 && g.wire == 0) limit = (int32_t)g.value;
             else if (g.field == 5 && g.wire == 0) used = (int32_t)g.value;
             else if (g.field == 7 && g.wire == 0) flags = (uint32_t)g.value;
+            else if (g.field == 11 && g.wire == 0) change = (uint32_t)g.value;
             else if (g.field == 12 && g.wire == 0) owner = (uint32_t)g.value;
             else if (g.field == 17 && g.wire == 0) token = g.value;
         }
@@ -127,10 +128,10 @@ static void take_licenses(Cm *cm, const uint8_t *body, size_t size)
         for (int i = 0; i < cm->license_count; i++)
             if (cm->licenses[i].package == package) found = i;
         if (found >= 0) {
-            if (cm->licenses[found].borrowed && !borrowed) cm->licenses[found] = (SteamLicense){ package, token, 0 };
+            if (cm->licenses[found].borrowed && !borrowed) cm->licenses[found] = (SteamLicense){ package, token, 0, change };
             continue;
         }
-        cm->licenses[cm->license_count++] = (SteamLicense){ package, token, borrowed };
+        cm->licenses[cm->license_count++] = (SteamLicense){ package, token, borrowed, change };
     }
     if (eresult != 1) cm->license_count = 0;
     cm->licenses_done = 1;

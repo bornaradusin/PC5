@@ -228,9 +228,9 @@ typedef enum GameRow {
     GR_KNOWN, GR_COVER, GR_BACKGROUND, GR_HOME, GR_ICON, GR_MUSIC, GR_MUSIC_CLEAR,
     GR_BACKGROUND_IMAGE, GR_BACKGROUND_VIDEO, GR_VIDEO_CLEAR, GR_MEDIA_OPTIONS, GR_MUSIC_FILE, GR_VIDEO_FILE,
     GR_MEDIA, GR_LOADING, GR_LOADING_FILE, GR_LOADING_BACKGROUND, GR_LOADING_CLEAR,
-    GR_PROGRAM, GR_STEAM, GR_STEAM_ONLINE, GR_DIRECT_SYSCALLS, GR_READ_FILES, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL
+    GR_PROGRAM, GR_STEAM, GR_STEAM_ONLINE, GR_STEAM_UPDATE, GR_DIRECT_SYSCALLS, GR_READ_FILES, GR_FILES, GR_UPDATE, GR_REPORT, GR_WORKS, GR_RESET, GR_UNINSTALL
 } GameRow;
-enum { GAME_ROWS = 11, GAME_PAGES = 9, GP_MAIN = 0, GP_GRAPHICS = 1, GP_APPEARANCE = 2, GP_MANAGE = 3, GP_BACKGROUND = 4,
+enum { GAME_ROWS = 12, GAME_PAGES = 9, GP_MAIN = 0, GP_GRAPHICS = 1, GP_APPEARANCE = 2, GP_MANAGE = 3, GP_BACKGROUND = 4,
        GP_MUSIC = 5, GP_VIDEO = 6, GP_MEDIA = 7, GP_LOADING = 8 };
 static const char *const game_page_titles[GAME_PAGES] = { "", N_("Graphics"), N_("Appearance"), N_("Manage"), N_("Background"),
                                                         N_("Library music"), N_("Background video"),
@@ -241,11 +241,11 @@ static const GameRow game_page_rows[GAME_PAGES] = { GR_PLAY, GR_GRAPHICS, GR_APP
                                                   GR_MUSIC, GR_BACKGROUND_VIDEO, GR_MEDIA, GR_LOADING };
 /* What a game is, for its menu's rows. */
 enum { GAME_32BIT = 1, GAME_VULKAN = 2, GAME_PC5 = 4, GAME_API = 8, GAME_STEAM = 16, GAME_DXGI = 32, GAME_MEDIA = 64,
-       GAME_KNOWN = 128 };
+       GAME_KNOWN = 128, GAME_FROM_STEAM = 256 };
 
 /* kind: GAME_32BIT for Memory, GAME_VULKAN for Resolution, GAME_PC5 (PC5 installed it) for Game files and Update,
  * GAME_API (it draws with DirectDraw or Direct3D) for Graphics API, GAME_STEAM (it has Steam's library) for
- * Steam emulator. */
+ * Steam emulator, GAME_FROM_STEAM (PC5 downloaded it from Steam) for Steam update while Steam Online is on. */
 static int game_rows(const Pc5Controls *controls, int kind, int page, GameRow rows[GAME_ROWS])
 {
     int n = 0;
@@ -299,13 +299,15 @@ static int game_rows(const Pc5Controls *controls, int kind, int page, GameRow ro
         rows[n++] = GR_PROGRAM;
         if (kind & GAME_STEAM) rows[n++] = GR_STEAM;
         if ((kind & GAME_STEAM) && !controls->steam_off) rows[n++] = GR_STEAM_ONLINE;
+        if ((kind & GAME_STEAM) && (kind & GAME_FROM_STEAM) && !controls->steam_off && controls->steam_online)
+            rows[n++] = GR_STEAM_UPDATE;
         rows[n++] = GR_DIRECT_SYSCALLS;
         rows[n++] = GR_READ_FILES;
         if (kind & GAME_PC5) rows[n++] = GR_FILES;
         if (kind & GAME_PC5) rows[n++] = GR_UPDATE;
         rows[n++] = GR_REPORT;
         rows[n++] = GR_WORKS;
-        /* Only a game PC5 installed has a Windows of its own to make new (11 rows at most). */
+        /* Only a game PC5 installed has a Windows of its own to make new (12 rows at most). */
         if (kind & GAME_MEDIA) rows[n++] = GR_RESET;
         rows[n++] = GR_UNINSTALL;
         break;
@@ -495,6 +497,7 @@ typedef struct SteamUi {
     char account[128], password[256];
     Pc5SteamJob *job;
     int job_update, job_handed;
+    int job_menu;              /* shown from the game's menu, which it goes back to */
     uint32_t job_app;
     int update_state;          /* 0 not asked, 1 newest, 2 newer one, -1 couldn't tell */
     char update_error[PC5_ERROR];
@@ -549,6 +552,7 @@ struct Pc5Ui {
     int redist_state;
     char redist_name[PC5_NAME];
     int steam_dlls;                /* the game whose menu is open: its steam_api DLLs (pc5_steam.h) */
+    int from_steam;                /* and PC5 downloaded it from Steam (pc5_steam_store.h) */
     const char *const *usb_roots;
     Pc5Platform platform;
     Pc5Fonts fonts;
@@ -833,7 +837,7 @@ static int ui_game_kind(const Pc5Ui *ui)
                     strcmp(ui->library.games[index].prefix, "default") ? GAME_MEDIA : 0) |
            /* a game PC5 didn't install keeps its profile's graphics: its api is only "plain" */
            (ui->library.games[index].pc5 && pc5_graphics_choices(ui->library.games[index].api, choices) > 1 ? GAME_API : 0) |
-           (ui->steam_dlls > 0 ? GAME_STEAM : 0) |
+           (ui->steam_dlls > 0 ? GAME_STEAM : 0) | (ui->from_steam ? GAME_FROM_STEAM : 0) |
            (ui->library.games[index].bits != 32 && ui->library.games[index].api >= PC5_API_D3D10 &&
                     ui->library.games[index].api <= PC5_API_D3D12 ? GAME_DXGI : 0) |
            (ui->known && !strcmp(ui->known_id, ui->launch_id) ? GAME_KNOWN : 0);
@@ -3359,6 +3363,7 @@ static void game_menu_open(Pc5Ui *ui, const char *id)
     if (!ui->config.tiles_root || !pc5_home_find(ui->config.tiles_root, id, ui->tile)) ui->tile[0] = 0;
     /* Steam's library in its folder: its Steam emulator row (looked for once, pc5_steam.h). */
     ui->steam_dlls = 0;
+    ui->from_steam = 0;
     int index = pc5_library_find(&ui->library, id);
     char folder[PC5_PATH], program[PC5_PATH];
     if (index >= 0 && ui->library.games[index].pc5 && !pc5_game_folder(ui->root, id, folder, sizeof(folder))) {
@@ -3368,6 +3373,7 @@ static void game_menu_open(Pc5Ui *ui, const char *id)
                                             pc5_game_program(ui->root, id, program, sizeof(program)) ? NULL : program,
                                             found, PC5_STEAM_DLLS);
         pc5_free(found);
+        ui->from_steam = pc5_steam_installed_app(folder) != 0;
     }
     known_find(ui, &ui->controls, ui->steam_dlls);
     ui->menu = 0;
@@ -5132,6 +5138,8 @@ static void files_update(Pc5Ui *ui, uint32_t k)
 }
 
 static void play(Pc5Ui *ui, Screen back);
+static int steam_updating(Pc5Ui *ui);
+static void steam_menu_update(Pc5Ui *ui);
 
 /* Settings that worked, answered: used (saved as the game's own) or not, the report noted so Play
  * doesn't offer it again; then back to the game's menu, or on to Play when Play offered it. */
@@ -5166,6 +5174,10 @@ static void known_answer(Pc5Ui *ui, int use)
  * Settings that worked for others are offered first, once for each report (known_find). */
 static void play(Pc5Ui *ui, Screen back)
 {
+    if (steam_updating(ui)) {
+        message(ui, 0, T("This game is updating"), T("Play it once its Steam update is done, or stop the update."), back);
+        return;
+    }
     if (ui->known_from_play != 2) {
         Pc5Controls current;
         char marker[PC5_PATH];
@@ -6166,6 +6178,8 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 if (!game->pc5) message(ui, 0, T("PC5 didn't install this game"),
                                         T("PC5 didn't install it, so its program can't be changed here."), S_GAME_MENU);
                 else go(ui, S_GAME_READING);
+            } else if (row == GR_STEAM_UPDATE) {
+                steam_menu_update(ui);
             } else if (row == GR_FILES) {
                 files_open(ui, 1);
             } else if (row == GR_UPDATE) {
@@ -7642,14 +7656,22 @@ static void drawer_row(Pc5Ui *ui, Pc5Canvas *c, float x, float y, float h, int c
 
 /* Where a drawer's rows go, from top down to ROWS_BOTTOM, clear of the hints: ROW_PITCH apart,
  * closer when count rows and the chosen one's second line (extra) don't fit; *extra is the
- * room the chosen row takes beyond the pitch. */
-enum { ROWS_BOTTOM = 972 };
+ * room the chosen row takes beyond the pitch. Where they are closer, the chosen row with text
+ * under its label keeps CHOSEN_HIGH, so the two don't run into each other; the others give it. */
+enum { ROWS_BOTTOM = 972, CHOSEN_HIGH = 90 };
 static float rows_pitch(Pc5Ui *ui, float top, int count, const char *chosen_about, float *extra)
 {
     float pitch = ROW_PITCH;
     *extra = chosen_about && chosen_about[0] && pc5_text_lines(&ui->fonts, PC5_FACE_SMALL, ABOUT_WIDTH, chosen_about) > 1
                  ? ROW_LINE : 0;
-    if (count > 0 && top + pitch * count + *extra > ROWS_BOTTOM) pitch = (ROWS_BOTTOM - top - *extra) / (float)count;
+    if (count > 0 && top + pitch * count + *extra > ROWS_BOTTOM) {
+        pitch = (ROWS_BOTTOM - top - *extra) / (float)count;
+        if (count > 1 && chosen_about && chosen_about[0] && pitch < CHOSEN_HIGH) {
+            float high = CHOSEN_HIGH + *extra;
+            pitch = (ROWS_BOTTOM - top - high) / (float)(count - 1);
+            *extra = high - pitch;
+        }
+    }
     return pitch;
 }
 
@@ -7950,6 +7972,11 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
         *text = ui->controls.steam_online ? T("Uses your signed-in Steam account for real Valve multiplayer tickets")
                                           : T("Offline Steam emulator only; turn On for online Steam multiplayer");
         *value = ui->controls.steam_online ? T("On") : T("Off");
+        break;
+    case GR_STEAM_UPDATE:
+        *label = T("Steam update");
+        *text = T("Downloads what changed in Steam's newest build; saves and settings stay");
+        *value = more;
         break;
     case GR_DIRECT_SYSCALLS:
         *label = T("Direct system calls");

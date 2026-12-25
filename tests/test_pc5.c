@@ -8624,6 +8624,48 @@ static void test_screens(const char *fonts)
         CHECK(!strcmp(pc5_ui_screen(ui), "library"), "back in the library: %s", pc5_ui_screen(ui));
     }
 
+    /* Steam update: a game PC5 downloaded from Steam has it in Manage while Steam Online is on.
+     * Not signed in, it says where to sign in, and goes back to the menu. */
+    {
+        char dll[PC5_PATH], record[PC5_PATH], note[PC5_PATH];
+        path(dll, sizeof(dll), "%s/prefixes/neondrift/drive_c/Games/NeonDrift/steam_api64.dll", root);
+        path(record, sizeof(record), "%s/prefixes/neondrift/drive_c/Games/NeonDrift/.pc5-steam/record.txt", root);
+        path(note, sizeof(note), "%s/prefixes/neondrift/pc5/steam.txt", root);
+        unlink(note);   /* its Steam library looked for again */
+        write_text(dll, "Valve's");
+        pc5_mkdirs(record);
+        rmdir(record);
+        write_text(record, "app\t440\nname\tNeonDrift\n");
+        Pc5Controls before, online;
+        pc5_controls_load(root, "neondrift", &before);
+        for (int on = 0; on < 2; on++) {
+            online = before;
+            online.steam_off = 0;
+            online.steam_online = on;
+            CHECK(!pc5_controls_save(root, "neondrift", &online), "Steam Online %d", on);
+            press(ui, PC5_KEY_TRIANGLE, &canvas);
+            for (int i = 0; i < 40; i++) press(ui, PC5_KEY_DOWN, &canvas);   /* Manage, the last row */
+            press(ui, PC5_KEY_ACCEPT, &canvas);
+            press(ui, PC5_KEY_DOWN, &canvas);
+            press(ui, PC5_KEY_DOWN, &canvas);
+            press(ui, PC5_KEY_DOWN, &canvas);    /* Steam update, or without it Direct system calls' next */
+            if (on) save_shot(&canvas, "game-menu-steam-update");
+            press(ui, PC5_KEY_ACCEPT, &canvas);
+            if (on) {
+                CHECK(!strcmp(pc5_ui_screen(ui), "message"), "not signed in: %s", pc5_ui_screen(ui));
+                save_shot(&canvas, "steam-update-sign-in");
+                press(ui, PC5_KEY_ACCEPT, &canvas);
+            }
+            CHECK(!strcmp(pc5_ui_screen(ui), "game-menu"), "its menu (Steam Online %d): %s", on, pc5_ui_screen(ui));
+            press(ui, PC5_KEY_TRIANGLE, &canvas);
+            CHECK(!strcmp(pc5_ui_screen(ui), "library"), "back in the library: %s", pc5_ui_screen(ui));
+        }
+        CHECK(!pc5_controls_save(root, "neondrift", &before), "as they were");
+        unlink(dll);
+        unlink(record);
+        unlink(note);
+    }
+
     /* Compatibility is a top-level tab; root Back is inert, OPTIONS shares a report. */
     press(ui, PC5_KEY_OPTIONS, &canvas);
     press(ui, PC5_KEY_L1, &canvas);         /* Settings to Install */
