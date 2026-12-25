@@ -333,6 +333,61 @@ static void known_shots(const char *root)
     pc5_ui_destroy(ui);
 }
 
+/* The PIN pad: each digit of pin pressed, from its top left (keys 0-8 the digits 1-9, 10 the 0). */
+static void pin_type(Pc5Ui *ui, const char *pin)
+{
+    for (const char *d = pin; *d; d++) {
+        int key = *d == '0' ? 10 : *d - '1';
+        for (int i = 0; i < 3; i++) step(ui, PC5_KEY_UP, 1);
+        for (int i = 0; i < 2; i++) step(ui, PC5_KEY_LEFT, 1);
+        for (int i = 0; i < key / 3; i++) step(ui, PC5_KEY_DOWN, 1);
+        for (int i = 0; i < key % 3; i++) step(ui, PC5_KEY_RIGHT, 1);
+        step(ui, PC5_KEY_ACCEPT, 1);
+    }
+}
+
+/* Settings › Parental control: its row, a new PIN half typed, the games to lock, the PIN asked
+ * again (a wrong one), a locked game at Play, and the wait after wrong PINs. */
+static void parental_shots(const char *root)
+{
+    make_library(root, 6, 1);
+    Pc5Ui *ui = open_ui(root, 0);
+    step(ui, PC5_KEY_OPTIONS, 1);
+    for (int i = 0; i < 6; i++) step(ui, PC5_KEY_DOWN, 1);   /* past Network */
+    settle(ui);
+    save("07p-settings-parental-control");
+    step(ui, PC5_KEY_ACCEPT, 1);
+    pin_type(ui, "13");
+    settle(ui);
+    save("07p1-parental-pin-setup");
+    pin_type(ui, "57");
+    settle(ui);
+    save("07p2-parental-pin-again");
+    pin_type(ui, "1357");
+    step(ui, PC5_KEY_ACCEPT, 1);           /* the first game locked */
+    step(ui, PC5_KEY_DOWN, 1);
+    step(ui, PC5_KEY_DOWN, 1);
+    step(ui, PC5_KEY_ACCEPT, 1);           /* and the third */
+    settle(ui);
+    save("07p3-parental-games");
+    step(ui, PC5_KEY_BACK, 1);
+    step(ui, PC5_KEY_ACCEPT, 1);           /* opened again: the PIN */
+    pin_type(ui, "2468");
+    settle(ui);
+    save("07p4-parental-pin-wrong");
+    step(ui, PC5_KEY_BACK, 1);
+    step(ui, PC5_KEY_OPTIONS, 1);          /* the library, on the first game */
+    settle(ui);
+    step(ui, PC5_KEY_ACCEPT, 1);
+    settle(ui);
+    save("07p5-parental-locked-game");
+    pin_type(ui, "2468");
+    pin_type(ui, "2468");
+    settle(ui);
+    save("07p6-parental-pin-wait");
+    pc5_ui_destroy(ui);
+}
+
 /* PC5 opening after a game closed soon after starting, for a reason its log shows. */
 static void early_shots(const char *root)
 {
@@ -632,12 +687,13 @@ int main(int argc, char **argv)
     step(ui, PC5_KEY_BACK, 1);
     step(ui, PC5_KEY_BACK, 1);
     step(ui, PC5_KEY_DOWN, 1);             /* Network */
+    step(ui, PC5_KEY_DOWN, 1);             /* Parental control */
     step(ui, PC5_KEY_DOWN, 1);             /* About */
     step(ui, PC5_KEY_ACCEPT, 1);
     settle(ui);
     save("08-about");
     step(ui, PC5_KEY_BACK, 1);
-    for (int i = 0; i < 6; i++) step(ui, PC5_KEY_UP, 1);
+    for (int i = 0; i < 7; i++) step(ui, PC5_KEY_UP, 1);
     step(ui, PC5_KEY_ACCEPT, 1);           /* Game maintenance */
     settle(ui);
     save("07g-settings-maintenance");
@@ -811,6 +867,7 @@ int main(int argc, char **argv)
     early_shots(root);
     known_shots(root);
     windows_only_shots(root);
+    parental_shots(root);
     pc5_free(canvas.px);
     pc5_buf_free(&names);
     return 0;

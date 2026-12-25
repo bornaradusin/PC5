@@ -15,6 +15,7 @@ PC5 keeps everything where prospero-win keeps it, in `/data/prospero-win` on the
   sounds/<name>.wav                         your own startup sounds (you make this folder)
   saves/<game>/                             a game's saves, kept when it was uninstalled
   pc5/settings.txt                          PC5's settings
+  pc5/parental.txt                          parental control's PIN (a salted hash) and locked games
   api_keys.txt                              your API keys, such as SteamGridDB's (you fill it in)
   pc5/last.txt                              the game played last
   pc5/update.txt                            the last update check
@@ -46,6 +47,7 @@ PPSA11018/                                  the app (where you installed it)
 | `saves/<game>/` | A game's saves, kept by **Keep saves** when it was uninstalled: its users' folders and `ProgramData`, its user registry, its options and what it made in its own folder, without the game, the rest of its Windows or its pictures. Installing the game again can put them back. | Delete it in **Options › Game maintenance › Uninstall game**. See [Keeping a game's saves](Installing-games#keeping-a-games-saves). |
 | `api_keys.txt` | Your API keys, as `NAME=value` lines: `STEAMGRIDDB_API_KEY` for [SteamGridDB](Covers#steamgriddb). PC5 makes it, with the keys empty, the first time it opens, and never deletes it. | Yes: put your key in it. PC5 never shows a key or logs it. |
 | `pc5/settings.txt` | PC5's [Settings](Settings). | Change them in PC5. A missing file, or a line PC5 doesn't know, gives the default. |
+| `pc5/parental.txt` | [Parental control](Settings#parental-control): its PIN as a salted hash, never the PIN itself, and the ids of the locked games. Only there while parental control is on. | Don't edit it. Delete it if you forget the PIN: parental control turns off and every game is unlocked. |
 | `PPSA11018/pc5/manifest.txt` | In the app's own folder (from 1.9.0): every file of the release, with its size and SHA-256. PC5's updater compares it with the new release's list to download only the files that changed. | No. If it is missing or a file differs from it, PC5 downloads the whole app when it updates. |
 | `logs/` | Session logs: `session-N.log` while running, then one `issue-….zip` or `log-….zip` per session (with the game's own logs and crash files), kept for seven days. | Copy the zip off to [report a problem](Reporting-a-problem). |
 

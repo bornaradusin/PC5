@@ -92,7 +92,7 @@ msgstr "Αριστερό βέλος"
 msgid "Right arrow"
 msgstr "Δεξί βέλος"
 
-#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8321
+#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8370
 msgid "Nothing"
 msgstr "Τίποτα"
 
@@ -140,7 +140,7 @@ msgstr "Κουμπί κατεύθυνσης δεξιά"
 msgid "Create"
 msgstr "Create"
 
-#: title/pc5_controls.c:44 title/pc5_ui.c:8296
+#: title/pc5_controls.c:44 title/pc5_ui.c:8345
 msgid "Touchpad"
 msgstr "Επιφάνεια αφής"
 
@@ -233,14 +233,14 @@ msgid "Keys"
 msgstr "Πλήκτρα"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_controls.c:65 title/pc5_ui.c:7736
+#: title/pc5_controls.c:65 title/pc5_ui.c:7785
 msgid "Mouse pointer"
 msgstr "Δείκτης ποντικιού"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_controls.c:101 title/pc5_ui.c:2799 title/pc5_ui.c:3349
-#: title/pc5_ui.c:3352 title/pc5_ui.c:7821 title/pc5_ui.c:7842
-#: title/pc5_ui.c:7968
+#: title/pc5_controls.c:101 title/pc5_ui.c:2826 title/pc5_ui.c:3384
+#: title/pc5_ui.c:3387 title/pc5_ui.c:7870 title/pc5_ui.c:7891
+#: title/pc5_ui.c:8017
 msgid "Auto"
 msgstr "Αυτόματο"
 
@@ -380,7 +380,7 @@ msgstr "Το PC5 έμεινε χωρίς μνήμη κατά τη διαγραφ
 msgid "There's no network here."
 msgstr "Δεν υπάρχει δίκτυο εδώ."
 
-#: title/pc5_ftp.c:643 title/pc5_ui.c:3056 title/pc5_ui_gog.h:205
+#: title/pc5_ftp.c:643 title/pc5_ui.c:3091 title/pc5_ui_gog.h:205
 #: title/pc5_ui_steam.h:213 title/pc5_ui_unpack.h:211
 msgid "PC5's INSTALL folder isn't there."
 msgstr "Ο φάκελος INSTALL του PC5 δεν υπάρχει."
@@ -456,7 +456,7 @@ msgstr ""
 #: title/pc5_inno.c:1671 title/pc5_inno.c:2279 title/pc5_inno.c:2294
 #: title/pc5_inno.c:2335 title/pc5_inno.c:2337 title/pc5_inno.c:2440
 #: title/pc5_inno.c:2455 title/pc5_inno.c:2481 title/pc5_inno.c:2570
-#: title/pc5_inno.c:2635 title/pc5_ui.c:5789 title/pc5_ui.c:5920
+#: title/pc5_inno.c:2635 title/pc5_ui.c:5837 title/pc5_ui.c:5968
 msgid "Out of memory"
 msgstr "Η μνήμη εξαντλήθηκε"
 
@@ -773,7 +773,7 @@ msgstr "Το PC5 δεν μπορεί να κρατήσει το %s: %s."
 #: title/pc5_library.c:2478 title/pc5_library.c:2528 title/pc5_library.c:2536
 #: title/pc5_library.c:2567 title/pc5_library.c:2587 title/pc5_library.c:3184
 #: title/pc5_library.c:3274 title/pc5_library.c:3310 title/pc5_library.c:3587
-#: title/pc5_library.c:3855 title/pc5_library.c:3909 title/pc5_ui.c:3460
+#: title/pc5_library.c:3855 title/pc5_library.c:3909 title/pc5_ui.c:3497
 msgid "Out of memory."
 msgstr "Η μνήμη εξαντλήθηκε."
 
@@ -1186,7 +1186,7 @@ msgid "Console's colour"
 msgstr "Χρώμα κονσόλας"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:18 title/pc5_ui.c:7738
+#: title/pc5_settings.c:18 title/pc5_ui.c:7787
 msgid "Normal"
 msgstr "Κανονικό"
 
@@ -1199,16 +1199,17 @@ msgid "Extra large"
 msgstr "Πολύ μεγάλο"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:20 title/pc5_settings.c:22 title/pc5_ui.c:385
-#: title/pc5_ui.c:2786 title/pc5_ui.c:2793 title/pc5_ui.c:2816
-#: title/pc5_ui.c:2859 title/pc5_ui.c:2872 title/pc5_ui.c:2904
-#: title/pc5_ui.c:2909 title/pc5_ui.c:2914 title/pc5_ui.c:2919
-#: title/pc5_ui.c:2924 title/pc5_ui.c:2929 title/pc5_ui.c:2934
-#: title/pc5_ui.c:2985 title/pc5_ui.c:2998 title/pc5_ui.c:3037
-#: title/pc5_ui.c:3348 title/pc5_ui.c:3350 title/pc5_ui.c:3352
-#: title/pc5_ui.c:7785 title/pc5_ui.c:7796 title/pc5_ui.c:7803
-#: title/pc5_ui.c:7858 title/pc5_ui.c:7953 title/pc5_ui.c:7968
-#: title/pc5_ui.c:7974 title/pc5_ui.c:7985 title/pc5_ui.c:7991
+#: title/pc5_settings.c:20 title/pc5_settings.c:22 title/pc5_ui.c:389
+#: title/pc5_ui.c:2813 title/pc5_ui.c:2820 title/pc5_ui.c:2843
+#: title/pc5_ui.c:2886 title/pc5_ui.c:2899 title/pc5_ui.c:2925
+#: title/pc5_ui.c:2939 title/pc5_ui.c:2944 title/pc5_ui.c:2949
+#: title/pc5_ui.c:2954 title/pc5_ui.c:2959 title/pc5_ui.c:2964
+#: title/pc5_ui.c:2969 title/pc5_ui.c:3020 title/pc5_ui.c:3033
+#: title/pc5_ui.c:3072 title/pc5_ui.c:3383 title/pc5_ui.c:3385
+#: title/pc5_ui.c:3387 title/pc5_ui.c:7834 title/pc5_ui.c:7845
+#: title/pc5_ui.c:7852 title/pc5_ui.c:7907 title/pc5_ui.c:8002
+#: title/pc5_ui.c:8017 title/pc5_ui.c:8023 title/pc5_ui.c:8034
+#: title/pc5_ui.c:8040
 msgid "Off"
 msgstr "Ανενεργό"
 
@@ -1417,7 +1418,7 @@ msgstr "Το PC5 δεν μπορεί να αντικαταστήσει το πλ
 msgid "PC5 can't put the tile in place: %s."
 msgstr "Το PC5 δεν μπορεί να τοποθετήσει το πλακίδιο: %s."
 
-#: title/pc5_tile.c:639 title/pc5_ui.c:5379
+#: title/pc5_tile.c:639 title/pc5_ui.c:5420
 msgid ""
 "It isn't in PC5 any more. Take the tile off the home screen, or install "
 "the game again."
@@ -1425,7 +1426,7 @@ msgstr ""
 "Δεν υπάρχει πια στο PC5. Αφαιρέστε το πλακίδιο από την αρχική οθόνη ή "
 "εγκαταστήστε ξανά το παιχνίδι."
 
-#: title/pc5_tile.c:702 title/pc5_ui.c:6795
+#: title/pc5_tile.c:702 title/pc5_ui.c:6844
 msgid ""
 "Its program is wrapped in Steam's DRM (SteamStub), which starts only with "
 "Steam running, and Steam doesn't run on the console. A copy of the game "
@@ -1440,146 +1441,146 @@ msgid "PC5 lost its place readying the game."
 msgstr "Το PC5 χάθηκε κατά την προετοιμασία του παιχνιδιού."
 
 #. One of the tabs along the top of the screen: one short word.
-#: title/pc5_ui.c:74
+#: title/pc5_ui.c:75
 msgid "Home"
 msgstr "Αρχική"
 
 #. One of the tabs along the top of the screen: one short word.
-#: title/pc5_ui.c:74
+#: title/pc5_ui.c:75
 msgid "Library"
 msgstr "Βιβλιοθήκη"
 
 #. One of the tabs along the top of the screen: one short word.
-#: title/pc5_ui.c:74
+#: title/pc5_ui.c:75
 msgid "Compatibility"
 msgstr "Συμβατότητα"
 
 #. One of the tabs along the top of the screen: one short word.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:74 title/pc5_ui.c:8691 title/pc5_ui.c:9882
+#: title/pc5_ui.c:75 title/pc5_ui.c:8740 title/pc5_ui.c:9931
 msgid "Install"
 msgstr "Εγκατάσταση"
 
 #. One of the tabs along the top of the screen: one short word.
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:74 title/pc5_ui.c:149 title/pc5_ui.c:7584 title/pc5_ui.c:7598
+#: title/pc5_ui.c:75 title/pc5_ui.c:151 title/pc5_ui.c:7633 title/pc5_ui.c:7647
 msgid "Settings"
 msgstr "Ρυθμίσεις"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:77 title/pc5_ui.c:7864 title/pc5_ui_enhancements_draw.h:57
+#: title/pc5_ui.c:78 title/pc5_ui.c:7913 title/pc5_ui_enhancements_draw.h:57
 msgid "All"
 msgstr "Όλα"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:77
+#: title/pc5_ui.c:78
 msgid "Recently played"
 msgstr "Παίχτηκαν πρόσφατα"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:77
+#: title/pc5_ui.c:78
 msgid "Favourites"
 msgstr "Αγαπημένα"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:77 title/pc5_ui.c:7456 title/pc5_ui.c:9675
+#: title/pc5_ui.c:78 title/pc5_ui.c:7505 title/pc5_ui.c:9724
 msgid "USB drive"
 msgstr "Μονάδα USB"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:77
+#: title/pc5_ui.c:78
 msgid "Needs attention"
 msgstr "Θέλει προσοχή"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:149 title/pc5_ui.c:2759
+#: title/pc5_ui.c:151 title/pc5_ui.c:2786
 msgid "In games"
 msgstr "Στα παιχνίδια"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:149 title/pc5_ui.c:2769
+#: title/pc5_ui.c:151 title/pc5_ui.c:2796
 msgid "System"
 msgstr "Σύστημα"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:149 title/pc5_ui.c:2764
+#: title/pc5_ui.c:151 title/pc5_ui.c:2791
 msgid "Overlay"
 msgstr "Επικάλυψη"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:149 title/pc5_ui.c:2777
+#: title/pc5_ui.c:151 title/pc5_ui.c:2804
 msgid "Picture sources"
 msgstr "Πηγές εικόνων"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:150 title/pc5_ui.c:2754
+#: title/pc5_ui.c:152 title/pc5_ui.c:2781
 msgid "Game maintenance"
 msgstr "Συντήρηση παιχνιδιών"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:150 title/pc5_ui.c:2876
+#: title/pc5_ui.c:152 title/pc5_ui.c:2903
 msgid "Network"
 msgstr "Δίκτυο"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:235 title/pc5_ui.c:7741
+#: title/pc5_ui.c:239 title/pc5_ui.c:7790
 msgid "Graphics"
 msgstr "Γραφικά"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:235 title/pc5_ui.c:7746
+#: title/pc5_ui.c:239 title/pc5_ui.c:7795
 msgid "Appearance"
 msgstr "Εμφάνιση"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:235 title/pc5_ui.c:7751
+#: title/pc5_ui.c:239 title/pc5_ui.c:7800
 msgid "Manage"
 msgstr "Διαχείριση"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:235 title/pc5_ui.c:7872
+#: title/pc5_ui.c:239 title/pc5_ui.c:7921
 msgid "Background"
 msgstr "Φόντο"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:236 title/pc5_ui.c:7898 title/pc5_ui.c:8981
+#: title/pc5_ui.c:240 title/pc5_ui.c:7947 title/pc5_ui.c:9030
 msgid "Library music"
 msgstr "Μουσική βιβλιοθήκης"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:236 title/pc5_ui.c:7883 title/pc5_ui.c:8981
+#: title/pc5_ui.c:240 title/pc5_ui.c:7932 title/pc5_ui.c:9030
 msgid "Background video"
 msgstr "Βίντεο φόντου"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:237 title/pc5_ui.c:7908
+#: title/pc5_ui.c:241 title/pc5_ui.c:7957
 msgid "Media settings and backup"
 msgstr "Πολυμέσα και αντίγραφο ασφαλείας"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:237 title/pc5_ui.c:4401 title/pc5_ui.c:7919
-#: title/pc5_ui.c:8982
+#: title/pc5_ui.c:241 title/pc5_ui.c:4438 title/pc5_ui.c:7968
+#: title/pc5_ui.c:9031
 msgid "Loading screen"
 msgstr "Οθόνη φόρτωσης"
 
 #. a percentage (Vibration 50%); put a space before % where your language does.
-#: title/pc5_ui.c:387 title/pc5_ui.c:8283
+#: title/pc5_ui.c:391 title/pc5_ui.c:8332
 #, c-format
 msgid "%d%%"
 msgstr "%d%%"
 
-#: title/pc5_ui.c:1189
+#: title/pc5_ui.c:1204
 #, c-format
 msgid ""
 "You have %s, the version before: PC5 downloads only what changed (%s)"
@@ -1587,7 +1588,7 @@ msgstr ""
 "Έχετε την %s, την προηγούμενη έκδοση: το PC5 κατεβάζει μόνο ό,τι άλλαξε "
 "(%s)"
 
-#: title/pc5_ui.c:1194
+#: title/pc5_ui.c:1209
 #, c-format
 msgid ""
 "You have %s, more than one version behind: PC5 downloads the whole app (%s)"
@@ -1595,17 +1596,17 @@ msgstr ""
 "Έχετε την %s, πάνω από μία έκδοση πίσω: το PC5 κατεβάζει ολόκληρη την "
 "εφαρμογή (%s)"
 
-#: title/pc5_ui.c:1197
+#: title/pc5_ui.c:1212
 #, c-format
 msgid "You have %s: PC5 downloads the whole app (%s)"
 msgstr "Έχετε την %s: το PC5 κατεβάζει ολόκληρη την εφαρμογή (%s)"
 
-#: title/pc5_ui.c:1874 title/pc5_ui.c:4431 title/pc5_ui.c:6169
-#: title/pc5_ui.c:6178
+#: title/pc5_ui.c:1890 title/pc5_ui.c:4468 title/pc5_ui.c:6217
+#: title/pc5_ui.c:6226
 msgid "PC5 didn't install this game"
 msgstr "Το PC5 δεν εγκατέστησε αυτό το παιχνίδι"
 
-#: title/pc5_ui.c:1875
+#: title/pc5_ui.c:1891
 msgid ""
 "Its cover can only be changed as in Covers on the wiki: a picture of your "
 "own."
@@ -1613,11 +1614,11 @@ msgstr ""
 "Το εξώφυλλό του αλλάζει μόνο όπως στη σελίδα Covers του wiki: με δική σας "
 "εικόνα."
 
-#: title/pc5_ui.c:1876
+#: title/pc5_ui.c:1892
 msgid "Only a game PC5 installed has a tile picture."
 msgstr "Μόνο ένα παιχνίδι που εγκατέστησε το PC5 έχει εικόνα πλακιδίου."
 
-#: title/pc5_ui.c:1877
+#: title/pc5_ui.c:1893
 msgid ""
 "Its background can only be changed as in Covers on the wiki: a picture of "
 "your own."
@@ -1625,127 +1626,127 @@ msgstr ""
 "Το φόντο του αλλάζει μόνο όπως στη σελίδα Covers του wiki: με δική σας "
 "εικόνα."
 
-#: title/pc5_ui.c:1883
+#: title/pc5_ui.c:1899
 msgid "PC5 ran out of memory"
 msgstr "Το PC5 έμεινε χωρίς μνήμη"
 
-#: title/pc5_ui.c:1883
+#: title/pc5_ui.c:1899
 msgid "Close PC5 and open it again."
 msgstr "Κλείστε το PC5 και ανοίξτε το ξανά."
 
-#: title/pc5_ui.c:2057
+#: title/pc5_ui.c:2073
 msgid "The cover wasn't changed"
 msgstr "Το εξώφυλλο δεν άλλαξε"
 
-#: title/pc5_ui.c:2058
+#: title/pc5_ui.c:2074
 msgid "The tile picture wasn't changed"
 msgstr "Η εικόνα του πλακιδίου δεν άλλαξε"
 
-#: title/pc5_ui.c:2058
+#: title/pc5_ui.c:2074
 msgid "The background wasn't changed"
 msgstr "Το φόντο δεν άλλαξε"
 
-#: title/pc5_ui.c:2060
+#: title/pc5_ui.c:2076
 msgid "PC5 can't write to the game's folder in /data/prospero-win/prefixes."
 msgstr ""
 "Το PC5 δεν μπορεί να γράψει στον φάκελο του παιχνιδιού στο "
 "/data/prospero-win/prefixes."
 
-#: title/pc5_ui.c:2061
+#: title/pc5_ui.c:2077
 msgid "PC5 couldn't make the card from the game's icon and name."
 msgstr ""
 "Το PC5 δεν μπόρεσε να φτιάξει την κάρτα από το εικονίδιο και το όνομα του "
 "παιχνιδιού."
 
-#: title/pc5_ui.c:2134 title/pc5_ui.c:8525
+#: title/pc5_ui.c:2150 title/pc5_ui.c:8574
 #, c-format
 msgid "USB drive %d"
 msgstr "Μονάδα USB %d"
 
-#: title/pc5_ui.c:2136
+#: title/pc5_ui.c:2152
 #, c-format
 msgid "Extended storage %d"
 msgstr "Εκτεταμένος χώρος αποθήκευσης %d"
 
-#: title/pc5_ui.c:2138
+#: title/pc5_ui.c:2154
 msgid "Console storage"
 msgstr "Χώρος αποθήκευσης κονσόλας"
 
-#: title/pc5_ui.c:2163
+#: title/pc5_ui.c:2179
 #, c-format
 msgid "%s can't be installed"
 msgstr "Το %s δεν μπορεί να εγκατασταθεί"
 
-#: title/pc5_ui.c:2213
+#: title/pc5_ui.c:2229
 #, c-format
 msgid "%s can't be updated"
 msgstr "Το %s δεν μπορεί να ενημερωθεί"
 
-#: title/pc5_ui.c:2213 title/pc5_ui.c:3589 title/pc5_ui.c:5241
-#: title/pc5_ui.c:5978 title/pc5_ui.c:6736 title/pc5_ui.c:8936
+#: title/pc5_ui.c:2229 title/pc5_ui.c:3626 title/pc5_ui.c:5281
+#: title/pc5_ui.c:6026 title/pc5_ui.c:6785 title/pc5_ui.c:8985
 #: title/pc5_ui_reports.h:961 title/pc5_ui_reports.h:1099
 msgid "The game"
 msgstr "παιχνίδι"
 
-#: title/pc5_ui.c:2241 title/pc5_ui.c:2441
+#: title/pc5_ui.c:2257 title/pc5_ui.c:2457
 #, c-format
 msgid "The Windows of %s wasn't reset"
 msgstr ""
 
-#: title/pc5_ui.c:2242 title/pc5_ui.c:2442 title/pc5_ui.c:6468
+#: title/pc5_ui.c:2258 title/pc5_ui.c:2458 title/pc5_ui.c:6517
 #, c-format
 msgid "%s Nothing was changed."
 msgstr "%s Δεν άλλαξε τίποτα."
 
-#: title/pc5_ui.c:2312
+#: title/pc5_ui.c:2328
 #, c-format
 msgid "Its Windows needs %s and the console has %s free."
 msgstr "Τα Windows του χρειάζονται %s και η κονσόλα έχει %s ελεύθερα."
 
-#: title/pc5_ui.c:2312
+#: title/pc5_ui.c:2328
 #, c-format
 msgid "The game needs %s and the console has %s free."
 msgstr "Το παιχνίδι χρειάζεται %s και η κονσόλα έχει %s ελεύθερα."
 
-#: title/pc5_ui.c:2314 title/pc5_ui.c:5949 title/pc5_ui_unpack.h:235
+#: title/pc5_ui.c:2330 title/pc5_ui.c:5997 title/pc5_ui_unpack.h:235
 msgid "Not enough space"
 msgstr "Δεν υπάρχει αρκετός χώρος"
 
-#: title/pc5_ui.c:2334
+#: title/pc5_ui.c:2350
 msgid "It has no program to start."
 msgstr "Δεν έχει πρόγραμμα για εκκίνηση."
 
-#: title/pc5_ui.c:2432
+#: title/pc5_ui.c:2448
 #, c-format
 msgid "The Windows of %s is reset"
 msgstr ""
 
-#: title/pc5_ui.c:2433
+#: title/pc5_ui.c:2449
 msgid ""
 "It is a new Windows, as a fresh install has. The game's files, its saves "
 "and PC5's settings for it are as they were; its old registry is kept in "
 "its pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:2437
+#: title/pc5_ui.c:2453
 msgid "Reset stopped"
 msgstr ""
 
-#: title/pc5_ui.c:2438
+#: title/pc5_ui.c:2454
 msgid "The new Windows made so far was deleted: the game is as it was."
 msgstr ""
 
-#: title/pc5_ui.c:2442 title/pc5_ui.c:6543
+#: title/pc5_ui.c:2458 title/pc5_ui.c:6592
 #, c-format
 msgid "%s PC5 finishes it the next time it starts."
 msgstr "%s Το PC5 θα το ολοκληρώσει την επόμενη φορά που θα ξεκινήσει."
 
-#: title/pc5_ui.c:2459
+#: title/pc5_ui.c:2475
 #, c-format
 msgid "%s is partly updated"
 msgstr "Το %s ενημερώθηκε εν μέρει"
 
-#: title/pc5_ui.c:2460
+#: title/pc5_ui.c:2476
 #, c-format
 msgid ""
 "%u of its files couldn't be put in place. %s Update it again; its saves, "
@@ -1754,20 +1755,20 @@ msgstr ""
 "Αρχεία που δεν μπόρεσαν να τοποθετηθούν: %u. %s Ενημερώστε το ξανά· οι "
 "αποθηκεύσεις, οι ρυθμίσεις και οι επιλογές του έμειναν ως είχαν."
 
-#: title/pc5_ui.c:2464
+#: title/pc5_ui.c:2480
 #, c-format
 msgid "%s is updated"
 msgstr "Το %s ενημερώθηκε"
 
-#: title/pc5_ui.c:2465
+#: title/pc5_ui.c:2481
 msgid "Its saves, settings and options are as they were."
 msgstr "Οι αποθηκεύσεις, οι ρυθμίσεις και οι επιλογές του έμειναν ως είχαν."
 
-#: title/pc5_ui.c:2468
+#: title/pc5_ui.c:2484
 msgid "Update stopped"
 msgstr "Η ενημέρωση σταμάτησε"
 
-#: title/pc5_ui.c:2469
+#: title/pc5_ui.c:2485
 msgid ""
 "The copy made so far was deleted: the game is as it was. The USB drive "
 "wasn't changed."
@@ -1775,121 +1776,121 @@ msgstr ""
 "Το αντίγραφο που είχε γίνει διαγράφηκε: το παιχνίδι είναι όπως ήταν. Η "
 "μονάδα USB δεν άλλαξε."
 
-#: title/pc5_ui.c:2472
+#: title/pc5_ui.c:2488
 #, c-format
 msgid "%s wasn't updated"
 msgstr "Το %s δεν ενημερώθηκε"
 
-#: title/pc5_ui.c:2473
+#: title/pc5_ui.c:2489
 #, c-format
 msgid "%s PC5 finishes the update the next time it starts."
 msgstr ""
 "%s Το PC5 θα ολοκληρώσει την ενημέρωση την επόμενη φορά που θα ξεκινήσει."
 
-#: title/pc5_ui.c:2473
+#: title/pc5_ui.c:2489
 #, c-format
 msgid "%s The game is as it was."
 msgstr "%s Το παιχνίδι είναι όπως ήταν."
 
-#: title/pc5_ui.c:2489
+#: title/pc5_ui.c:2505
 #, c-format
 msgid "%s is installed"
 msgstr "Το %s εγκαταστάθηκε"
 
-#: title/pc5_ui.c:2494
+#: title/pc5_ui.c:2510
 msgid "It's in your library, with the saves and settings it had before."
 msgstr ""
 "Βρίσκεται στη βιβλιοθήκη σας, με τις αποθηκεύσεις και τις ρυθμίσεις που "
 "είχε πριν."
 
-#: title/pc5_ui.c:2495
+#: title/pc5_ui.c:2511
 msgid "It's in your library. Press the button to play it from there."
 msgstr ""
 "Βρίσκεται στη βιβλιοθήκη σας. Πατήστε το κουμπί για να το παίξετε από εκεί."
 
-#: title/pc5_ui.c:2499
+#: title/pc5_ui.c:2515
 msgid "Install stopped"
 msgstr "Η εγκατάσταση σταμάτησε"
 
-#: title/pc5_ui.c:2499
+#: title/pc5_ui.c:2515
 #, c-format
 msgid "%s wasn't installed"
 msgstr "Το %s δεν εγκαταστάθηκε"
 
-#: title/pc5_ui.c:2500
+#: title/pc5_ui.c:2516
 msgid "Everything copied so far was deleted. The USB drive wasn't changed."
 msgstr "Ό,τι είχε αντιγραφεί διαγράφηκε. Η μονάδα USB δεν άλλαξε."
 
-#: title/pc5_ui.c:2502
+#: title/pc5_ui.c:2518
 #, c-format
 msgid "%s Nothing was kept."
 msgstr "%s Δεν κρατήθηκε τίποτα."
 
-#: title/pc5_ui.c:2503
+#: title/pc5_ui.c:2519
 #, c-format
 msgid "%s PC5 tries again the next time it starts."
 msgstr "%s Το PC5 θα ξαναδοκιμάσει την επόμενη φορά που θα ξεκινήσει."
 
-#: title/pc5_ui.c:2557
+#: title/pc5_ui.c:2573
 msgid "PC5 can't read this folder."
 msgstr "Το PC5 δεν μπορεί να διαβάσει αυτόν τον φάκελο."
 
-#: title/pc5_ui.c:2641
+#: title/pc5_ui.c:2657
 msgid "stopped, nothing kept."
 msgstr "σταμάτησε, δεν κρατήθηκε τίποτα."
 
-#: title/pc5_ui.c:2641
+#: title/pc5_ui.c:2657
 msgid "not installed."
 msgstr "δεν εγκαταστάθηκε."
 
-#: title/pc5_ui.c:2647
+#: title/pc5_ui.c:2663
 msgid "1 game is installed"
 msgstr "Εγκαταστάθηκε 1 παιχνίδι"
 
-#: title/pc5_ui.c:2647
+#: title/pc5_ui.c:2663
 #, c-format
 msgid "%d games are installed"
 msgstr "Εγκαταστάθηκαν %d παιχνίδια"
 
-#: title/pc5_ui.c:2649
+#: title/pc5_ui.c:2665
 #, c-format
 msgid "%d of %d games are installed"
 msgstr "Εγκαταστάθηκαν %d από %d παιχνίδια"
 
-#: title/pc5_ui.c:2651
+#: title/pc5_ui.c:2667
 msgid "No game was installed"
 msgstr "Δεν εγκαταστάθηκε κανένα παιχνίδι"
 
-#: title/pc5_ui.c:2652
+#: title/pc5_ui.c:2668
 msgid "They're in your library. The USB drive wasn't changed."
 msgstr "Βρίσκονται στη βιβλιοθήκη σας. Η μονάδα USB δεν άλλαξε."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2709 title/pc5_ui.c:8721
+#: title/pc5_ui.c:2736 title/pc5_ui.c:8770
 msgid "Install games from USB"
 msgstr "Εγκατάσταση παιχνιδιών από USB"
 
-#: title/pc5_ui.c:2710
+#: title/pc5_ui.c:2737
 msgid "Copies one game, or several in a row, to the console"
 msgstr "Αντιγράφει ένα παιχνίδι ή πολλά στη σειρά στην κονσόλα"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2713 title/pc5_ui.c:9744 title/pc5_ui.c:9751
+#: title/pc5_ui.c:2740 title/pc5_ui.c:9793 title/pc5_ui.c:9800
 msgid "Uninstall game"
 msgstr "Απεγκατάσταση παιχνιδιού"
 
-#: title/pc5_ui.c:2714
+#: title/pc5_ui.c:2741
 msgid "Deletes a game (its saves can be kept), or saves kept from before"
 msgstr ""
 "Διαγράφει ένα παιχνίδι (οι αποθηκεύσεις του μπορούν να κρατηθούν) ή "
 "αποθηκεύσεις που κρατήθηκαν από πριν"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2717 title/pc5_ui.c:8982 title/pc5_ui.c:8989
+#: title/pc5_ui.c:2744 title/pc5_ui.c:9031 title/pc5_ui.c:9038
 msgid "Library appearance from phone"
 msgstr "Εμφάνιση από το κινητό"
 
-#: title/pc5_ui.c:2718
+#: title/pc5_ui.c:2745
 msgid ""
 "One QR code to choose any installed game and send its pictures, music or "
 "video"
@@ -1899,102 +1900,102 @@ msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:2719 title/pc5_ui.c:9219 title/pc5_ui.c:9221
+#: title/pc5_ui.c:2746 title/pc5_ui.c:9268 title/pc5_ui.c:9270
 msgid "Open"
 msgstr "Άνοιγμα"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2723 title/pc5_ui_gog.h:410 title/pc5_ui_gog.h:434
+#: title/pc5_ui.c:2750 title/pc5_ui_gog.h:410 title/pc5_ui_gog.h:434
 msgid "GOG games"
 msgstr ""
 
-#: title/pc5_ui.c:2724 title/pc5_ui.c:2732
+#: title/pc5_ui.c:2751 title/pc5_ui.c:2759
 #, c-format
 msgid "Signed in as %s: install and update the games you own"
 msgstr ""
 
-#: title/pc5_ui.c:2725
+#: title/pc5_ui.c:2752
 msgid "Sign in with your GOG account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2731 title/pc5_ui_steam.h:454 title/pc5_ui_steam.h:481
+#: title/pc5_ui.c:2758 title/pc5_ui_steam.h:454 title/pc5_ui_steam.h:481
 msgid "Steam games"
 msgstr ""
 
-#: title/pc5_ui.c:2733
+#: title/pc5_ui.c:2760
 msgid "Sign in with your Steam account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2739
+#: title/pc5_ui.c:2766
 msgid "Epic Games"
 msgstr ""
 
-#: title/pc5_ui.c:2740
+#: title/pc5_ui.c:2767
 #, c-format
 msgid "Signed in as %s: install the Windows games you own"
 msgstr ""
 
-#: title/pc5_ui.c:2741
+#: title/pc5_ui.c:2768
 msgid "Sign in with your Epic Games account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2746 title/pc5_ui.c:9817
+#: title/pc5_ui.c:2773 title/pc5_ui.c:9866
 msgid "Clean up"
 msgstr ""
 
-#: title/pc5_ui.c:2747
+#: title/pc5_ui.c:2774
 msgid ""
 "Empties the games' Temp folders and deletes your own pictures of games no "
 "longer installed"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2750
+#: title/pc5_ui.c:2777
 msgid "Game compatibility list"
 msgstr "Λίστα συμβατότητας παιχνιδιών"
 
-#: title/pc5_ui.c:2751
+#: title/pc5_ui.c:2778
 msgid "Browse community reports, settings and saved offline results"
 msgstr ""
 "Αναφορές κοινότητας, ρυθμίσεις και αποθηκευμένα αποτελέσματα εκτός σύνδεσης"
 
-#: title/pc5_ui.c:2755
+#: title/pc5_ui.c:2782
 msgid "Installing, uninstalling and the compatibility list"
 msgstr "Εγκατάσταση, απεγκατάσταση και η λίστα συμβατότητας"
 
-#: title/pc5_ui.c:2760
+#: title/pc5_ui.c:2787
 msgid "Vibration, light bar, triggers and 120 Hz output"
 msgstr "Δόνηση, φωτεινή μπάρα, σκανδάλες και έξοδος 120 Hz"
 
-#: title/pc5_ui.c:2765
+#: title/pc5_ui.c:2792
 msgid "FPS, frame time, CPU and GPU use, temperatures and memory"
 msgstr "FPS, χρόνος καρέ, χρήση CPU και GPU, θερμοκρασίες και μνήμη"
 
-#: title/pc5_ui.c:2771
+#: title/pc5_ui.c:2798
 msgid "Startup sound, logs, picture sources, updates and language"
 msgstr ""
 "Ήχος εκκίνησης, αρχεία καταγραφής, πηγές εικόνων, ενημερώσεις και γλώσσα"
 
-#: title/pc5_ui.c:2778
+#: title/pc5_ui.c:2805
 msgid "Where covers and backgrounds are looked for"
 msgstr "Πού αναζητούνται εξώφυλλα και φόντα"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2779
+#: title/pc5_ui.c:2806
 #, c-format
 msgid "%d of %d ›"
 msgstr "%d από %d ›"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2783
+#: title/pc5_ui.c:2810
 msgid "120 Hz output"
 msgstr "Έξοδος 120 Hz"
 
-#: title/pc5_ui.c:2784
+#: title/pc5_ui.c:2811
 msgid ""
 "Up to 120 fps on a TV that takes it; turn on the PS5's 120 Hz output and "
 "turn VRR off"
@@ -2002,162 +2003,162 @@ msgstr ""
 "Έως 120 fps σε τηλεόραση που το υποστηρίζει· ενεργοποίησε την έξοδο 120 Hz "
 "του PS5 και απενεργοποίησε το VRR"
 
-#: title/pc5_ui.c:2785
+#: title/pc5_ui.c:2812
 msgid "Off: games show up to 60 fps"
 msgstr "Ανενεργό: τα παιχνίδια δείχνουν έως 60 fps"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2786 title/pc5_ui.c:2816 title/pc5_ui.c:2859
-#: title/pc5_ui.c:2872 title/pc5_ui.c:2904 title/pc5_ui.c:2909
-#: title/pc5_ui.c:2914 title/pc5_ui.c:2919 title/pc5_ui.c:2924
-#: title/pc5_ui.c:2929 title/pc5_ui.c:2934 title/pc5_ui.c:2985
-#: title/pc5_ui.c:3037 title/pc5_ui.c:3348 title/pc5_ui.c:3350
-#: title/pc5_ui.c:7858 title/pc5_ui.c:7953 title/pc5_ui.c:7974
-#: title/pc5_ui.c:7985 title/pc5_ui.c:7991
+#: title/pc5_ui.c:2813 title/pc5_ui.c:2843 title/pc5_ui.c:2886
+#: title/pc5_ui.c:2899 title/pc5_ui.c:2925 title/pc5_ui.c:2939
+#: title/pc5_ui.c:2944 title/pc5_ui.c:2949 title/pc5_ui.c:2954
+#: title/pc5_ui.c:2959 title/pc5_ui.c:2964 title/pc5_ui.c:2969
+#: title/pc5_ui.c:3020 title/pc5_ui.c:3072 title/pc5_ui.c:3383
+#: title/pc5_ui.c:3385 title/pc5_ui.c:7907 title/pc5_ui.c:8002
+#: title/pc5_ui.c:8023 title/pc5_ui.c:8034 title/pc5_ui.c:8040
 msgid "On"
 msgstr "Ενεργό"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2789
+#: title/pc5_ui.c:2816
 msgid "Programs a game starts"
 msgstr ""
 
-#: title/pc5_ui.c:2791
+#: title/pc5_ui.c:2818
 msgid ""
 "New: a game's setups and built-in browser run hidden. If a game waits for "
 "one forever, turn it off"
 msgstr ""
 
-#: title/pc5_ui.c:2792
+#: title/pc5_ui.c:2819
 msgid "Off: a game can't start its setups or other programs, as before"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2793
+#: title/pc5_ui.c:2820
 msgid "On (new)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2796
+#: title/pc5_ui.c:2823
 msgid "Keyboard layout"
 msgstr "Διάταξη πληκτρολογίου"
 
-#: title/pc5_ui.c:2797
+#: title/pc5_ui.c:2824
 msgid "A USB keyboard types as a US one in games"
 msgstr "Ένα πληκτρολόγιο USB γράφει ως αμερικανικό στα παιχνίδια"
 
-#: title/pc5_ui.c:2798
+#: title/pc5_ui.c:2825
 msgid "A USB keyboard types as your language's in games"
 msgstr "Ένα πληκτρολόγιο USB γράφει στη γλώσσα σας στα παιχνίδια"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2799
+#: title/pc5_ui.c:2826
 msgid "US"
 msgstr "ΗΠΑ"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2802
+#: title/pc5_ui.c:2829
 msgid "Check copied games"
 msgstr ""
 
-#: title/pc5_ui.c:2804
+#: title/pc5_ui.c:2831
 msgid ""
 "Every install is read back and compared with the USB drive: it takes about "
 "twice as long"
 msgstr ""
 
-#: title/pc5_ui.c:2806
+#: title/pc5_ui.c:2833
 #, c-format
 msgid ""
 "Installs over %d GB are read back and compared with the USB drive, "
 "catching a bad drive or cable"
 msgstr ""
 
-#: title/pc5_ui.c:2809
+#: title/pc5_ui.c:2836
 msgid ""
 "Installs aren't read back: fastest. Turn on for a drive or cable you don't "
 "trust"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2813
+#: title/pc5_ui.c:2840
 msgid "Keep all logs"
 msgstr "Διατήρηση όλων των καταγραφών"
 
-#: title/pc5_ui.c:2814
+#: title/pc5_ui.c:2841
 msgid "Every session's log is kept for 7 days"
 msgstr "Το αρχείο καταγραφής κάθε συνεδρίας κρατιέται 7 ημέρες"
 
-#: title/pc5_ui.c:2815
+#: title/pc5_ui.c:2842
 msgid "Problem sessions and each game's newest; turn on when testing a game"
 msgstr ""
 "Συνεδρίες με προβλήματα και η πιο πρόσφατη κάθε παιχνιδιού· ενεργοποιήστε "
 "το όταν δοκιμάζετε ένα παιχνίδι"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2819
+#: title/pc5_ui.c:2846
 #, fuzzy
 msgid "Compatibility tab"
 msgstr "Συμβατότητα"
 
-#: title/pc5_ui.c:2821
+#: title/pc5_ui.c:2848
 msgid "Shown at the top beside Library"
 msgstr ""
 
-#: title/pc5_ui.c:2822
+#: title/pc5_ui.c:2849
 msgid "Hidden: the list stays in Settings › Game maintenance"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2823
+#: title/pc5_ui.c:2850
 msgid "Shown"
 msgstr "Εμφανίζεται"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2823
+#: title/pc5_ui.c:2850
 msgid "Hidden"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2828 title/pc5_ui_reports.h:718
+#: title/pc5_ui.c:2855 title/pc5_ui_reports.h:718
 msgid "GitHub account"
 msgstr ""
 
-#: title/pc5_ui.c:2830
+#: title/pc5_ui.c:2857
 #, c-format
 msgid "Linked as @%s: your reports' updates come here. Press to unlink"
 msgstr ""
 
-#: title/pc5_ui.c:2833
+#: title/pc5_ui.c:2860
 msgid "Needed to report a problem. It stays on this console"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2834
+#: title/pc5_ui.c:2861
 msgid "Link"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2842 title/pc5_ui_reports.h:1226
+#: title/pc5_ui.c:2869 title/pc5_ui_reports.h:1226
 msgid "My reports"
 msgstr ""
 
-#: title/pc5_ui.c:2843
+#: title/pc5_ui.c:2870
 msgid "The problems you reported, and what happened to them"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2844
+#: title/pc5_ui.c:2871
 #, c-format
 msgid "%d new"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2851
+#: title/pc5_ui.c:2878
 msgid "FTP server"
 msgstr "Διακομιστής FTP"
 
-#: title/pc5_ui.c:2853
+#: title/pc5_ui.c:2880
 #, c-format
 msgid ""
 "ftp://%s from a PC (FileZilla): the INSTALL folder, while PC5 is open"
@@ -2165,23 +2166,23 @@ msgstr ""
 "ftp://%s από υπολογιστή (FileZilla): ο φάκελος INSTALL, όσο το PC5 είναι "
 "ανοιχτό"
 
-#: title/pc5_ui.c:2856 title/pc5_ui.c:2869
+#: title/pc5_ui.c:2883 title/pc5_ui.c:2896
 #, c-format
 msgid "Not started: %.150s"
 msgstr "Δεν ξεκίνησε: %.150s"
 
-#: title/pc5_ui.c:2858
+#: title/pc5_ui.c:2885
 msgid "Send games from a PC to PC5's INSTALL folder, then install them here"
 msgstr ""
 "Στείλτε παιχνίδια από υπολογιστή στον φάκελο INSTALL του PC5 και "
 "εγκαταστήστε τα εδώ"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2865
+#: title/pc5_ui.c:2892
 msgid "Web page"
 msgstr "Ιστοσελίδα"
 
-#: title/pc5_ui.c:2867
+#: title/pc5_ui.c:2894
 #, c-format
 msgid ""
 "http://%s in a browser on a phone or a PC; Triangle: a QR code for it"
@@ -2189,13 +2190,13 @@ msgstr ""
 "http://%s σε πρόγραμμα περιήγησης σε κινητό ή υπολογιστή· Τρίγωνο: κωδικός "
 "QR για αυτήν"
 
-#: title/pc5_ui.c:2871
+#: title/pc5_ui.c:2898
 msgid "PC5 from a browser: send games, launch options, logs"
 msgstr ""
 "Το PC5 από πρόγραμμα περιήγησης: αποστολή παιχνιδιών, επιλογές εκκίνησης, "
 "αρχεία καταγραφής"
 
-#: title/pc5_ui.c:2877
+#: title/pc5_ui.c:2904
 msgid ""
 "From a PC or a phone: the FTP server, the web page, a username and password"
 msgstr ""
@@ -2203,247 +2204,261 @@ msgstr ""
 "κωδικός πρόσβασης"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2881
+#: title/pc5_ui.c:2908
 msgid "Username"
 msgstr "Όνομα χρήστη"
 
-#: title/pc5_ui.c:2882
+#: title/pc5_ui.c:2909
 msgid "The username the FTP server and the web page ask for"
 msgstr "Το όνομα χρήστη που ζητούν ο διακομιστής FTP και η ιστοσελίδα"
 
-#: title/pc5_ui.c:2883
+#: title/pc5_ui.c:2910
 msgid "None set: any username will do"
 msgstr "Δεν έχει οριστεί: οποιοδήποτε όνομα χρήστη γίνεται δεκτό"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2884
+#: title/pc5_ui.c:2911
 msgid "Any"
 msgstr "Οποιοδήποτε"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2887
+#: title/pc5_ui.c:2914
 msgid "Password"
 msgstr "Κωδικός πρόσβασης"
 
-#: title/pc5_ui.c:2888
+#: title/pc5_ui.c:2915
 msgid "The password the FTP server and the web page ask for"
 msgstr "Ο κωδικός πρόσβασης που ζητούν ο διακομιστής FTP και η ιστοσελίδα"
 
-#: title/pc5_ui.c:2889
+#: title/pc5_ui.c:2916
 msgid "Optional: none set, no password is asked for"
 msgstr "Προαιρετικό: αν δεν οριστεί, δεν ζητείται κωδικός"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2890 title/pc5_ui.c:8279
+#: title/pc5_ui.c:2917 title/pc5_ui.c:8328
 msgid "None"
 msgstr "Κανένα"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2893 title/pc5_ui.c:9203
+#: title/pc5_ui.c:2920 title/pc5_ui_parental.h:299
+msgid "Parental control"
+msgstr ""
+
+#: title/pc5_ui.c:2922
+#, c-format
+msgid "Games locked: %d. The PIN is asked to play them and to open this"
+msgstr ""
+
+#: title/pc5_ui.c:2924
+msgid "Lock games with a PIN, so younger players can't start them"
+msgstr ""
+
+#. A menu row's name (about 30 characters fit).
+#: title/pc5_ui.c:2928 title/pc5_ui.c:9252
 msgid "File manager"
 msgstr "Διαχείριση αρχείων"
 
-#: title/pc5_ui.c:2894
+#: title/pc5_ui.c:2929
 msgid "Copy, move, rename and delete files on the console and its drives"
 msgstr ""
 "Αντιγραφή, μετακίνηση, μετονομασία και διαγραφή αρχείων στην κονσόλα και "
 "τις μονάδες της"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2898
+#: title/pc5_ui.c:2933
 msgid "About PC5"
 msgstr "Σχετικά με το PC5"
 
-#: title/pc5_ui.c:2899
+#: title/pc5_ui.c:2934
 msgid "Version, free space and credits"
 msgstr "Έκδοση, ελεύθερος χώρος και συντελεστές"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2902
+#: title/pc5_ui.c:2937
 msgid "Show FPS"
 msgstr "Εμφάνιση FPS"
 
-#: title/pc5_ui.c:2903
+#: title/pc5_ui.c:2938
 msgid "Frames shown each second"
 msgstr "Καρέ που εμφανίζονται κάθε δευτερόλεπτο"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2907
+#: title/pc5_ui.c:2942
 msgid "Frame time"
 msgstr "Χρόνος καρέ"
 
-#: title/pc5_ui.c:2908
+#: title/pc5_ui.c:2943
 msgid "How long a frame takes, on average, in milliseconds"
 msgstr "Πόσο διαρκεί ένα καρέ, κατά μέσο όρο, σε χιλιοστά του δευτερολέπτου"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2912
+#: title/pc5_ui.c:2947
 msgid "CPU usage"
 msgstr "Χρήση CPU"
 
-#: title/pc5_ui.c:2913
+#: title/pc5_ui.c:2948
 msgid "How busy the console's CPU is, with everything it runs"
 msgstr "Πόσο απασχολημένη είναι η CPU της κονσόλας, με όλα όσα εκτελεί"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2917
+#: title/pc5_ui.c:2952
 msgid "GPU usage"
 msgstr "Χρήση GPU"
 
-#: title/pc5_ui.c:2918
+#: title/pc5_ui.c:2953
 msgid "How busy the console's GPU is"
 msgstr "Πόσο απασχολημένη είναι η GPU της κονσόλας"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2922
+#: title/pc5_ui.c:2957
 msgid "CPU temperature"
 msgstr "Θερμοκρασία CPU"
 
-#: title/pc5_ui.c:2923
+#: title/pc5_ui.c:2958
 msgid "In degrees Celsius"
 msgstr "Σε βαθμούς Κελσίου"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2927
+#: title/pc5_ui.c:2962
 msgid "Chip temperature"
 msgstr "Θερμοκρασία τσιπ"
 
-#: title/pc5_ui.c:2928
+#: title/pc5_ui.c:2963
 msgid "The console chip's, in degrees Celsius"
 msgstr "Του τσιπ της κονσόλας, σε βαθμούς Κελσίου"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2932
+#: title/pc5_ui.c:2967
 msgid "Memory"
 msgstr "Μνήμη"
 
-#: title/pc5_ui.c:2933
+#: title/pc5_ui.c:2968
 msgid "What the game uses, of what it has, in GB"
 msgstr "Πόση χρησιμοποιεί το παιχνίδι από όση έχει, σε GB"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2937
+#: title/pc5_ui.c:2972
 msgid "Corner"
 msgstr "Γωνία"
 
-#: title/pc5_ui.c:2938
+#: title/pc5_ui.c:2973
 msgid "Where the overlay sits on the screen"
 msgstr "Πού βρίσκεται η επικάλυψη στην οθόνη"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2942 title/pc5_ui.c:8656
+#: title/pc5_ui.c:2977 title/pc5_ui.c:8705
 msgid "Size"
 msgstr "Μέγεθος"
 
-#: title/pc5_ui.c:2944
+#: title/pc5_ui.c:2979
 msgid "Every line at once, twice the size, by the console"
 msgstr "Όλες οι γραμμές μαζί, διπλό μέγεθος, από την κονσόλα"
 
-#: title/pc5_ui.c:2945
+#: title/pc5_ui.c:2980
 msgid "Twice the size, two lines at a time, taking turns"
 msgstr "Διπλό μέγεθος, δύο γραμμές τη φορά, εναλλάξ"
 
-#: title/pc5_ui.c:2946
+#: title/pc5_ui.c:2981
 msgid "Every line at once, in small text"
 msgstr "Όλες οι γραμμές μαζί, με μικρά γράμματα"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2950
+#: title/pc5_ui.c:2985
 msgid "Vibration"
 msgstr "Δόνηση"
 
-#: title/pc5_ui.c:2951
+#: title/pc5_ui.c:2986
 msgid "How strongly the controller rumbles with the game"
 msgstr "Πόσο δυνατά δονείται το χειριστήριο με το παιχνίδι"
 
-#: title/pc5_ui.c:2952
+#: title/pc5_ui.c:2987
 msgid "The game's rumble on the controller"
 msgstr "Η δόνηση του παιχνιδιού στο χειριστήριο"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2956
+#: title/pc5_ui.c:2991
 msgid "Light bar"
 msgstr "Φωτεινή μπάρα"
 
-#: title/pc5_ui.c:2957
+#: title/pc5_ui.c:2992
 msgid "The colour of what is on screen"
 msgstr "Το χρώμα όσων βρίσκονται στην οθόνη"
 
-#: title/pc5_ui.c:2958
+#: title/pc5_ui.c:2993
 msgid "The main colour of the game's cover"
 msgstr "Το κύριο χρώμα του εξωφύλλου του παιχνιδιού"
 
-#: title/pc5_ui.c:2959
+#: title/pc5_ui.c:2994
 msgid "PC5 leaves the console's colour"
 msgstr "Το PC5 αφήνει το χρώμα της κονσόλας"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2963
+#: title/pc5_ui.c:2998
 msgid "Adaptive triggers"
 msgstr "Προσαρμοστικές σκανδάλες"
 
-#: title/pc5_ui.c:2964
+#: title/pc5_ui.c:2999
 msgid "L2 and R2 vibrate with the game's rumble"
 msgstr "Οι L2 και R2 δονούνται με τη δόνηση του παιχνιδιού"
 
-#: title/pc5_ui.c:2965
+#: title/pc5_ui.c:3000
 msgid "L2 and R2 push back as you press them"
 msgstr "Οι L2 και R2 αντιστέκονται όταν τις πατάτε"
 
-#: title/pc5_ui.c:2966
+#: title/pc5_ui.c:3001
 msgid "L2 and R2 push back, and buzz with the rumble"
 msgstr "Οι L2 και R2 αντιστέκονται και βουίζουν με τη δόνηση"
 
-#: title/pc5_ui.c:2967
+#: title/pc5_ui.c:3002
 msgid "Rumble, resistance or both on L2 and R2"
 msgstr "Δόνηση, αντίσταση ή και τα δύο στις L2 και R2"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2971
+#: title/pc5_ui.c:3006
 msgid "Trigger rumble"
 msgstr "Δόνηση σκανδαλών"
 
-#: title/pc5_ui.c:2972
+#: title/pc5_ui.c:3007
 msgid "How strongly L2 and R2 vibrate"
 msgstr "Πόσο δυνατά δονούνται οι L2 και R2"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2976
+#: title/pc5_ui.c:3011
 msgid "Trigger resistance"
 msgstr "Αντίσταση σκανδαλών"
 
-#: title/pc5_ui.c:2977
+#: title/pc5_ui.c:3012
 msgid "How firmly L2 and R2 push back"
 msgstr "Πόσο σταθερά αντιστέκονται οι L2 και R2"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2981
+#: title/pc5_ui.c:3016
 msgid "Check when PC5 opens"
 msgstr "Έλεγχος όταν ανοίγει το PC5"
 
-#: title/pc5_ui.c:2983
+#: title/pc5_ui.c:3018
 msgid ""
 "Test versions too: fixes to try before everyone gets them, which may have "
 "new problems"
 msgstr ""
 
-#: title/pc5_ui.c:2984
+#: title/pc5_ui.c:3019
 msgid "Asks GitHub for a newer PC5 each time you open PC5, and offers it"
 msgstr ""
 "Ρωτά το GitHub για νεότερο PC5 κάθε φορά που ανοίγετε το PC5 και το "
 "προσφέρει"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2985
+#: title/pc5_ui.c:3020
 msgid "Test versions too"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2988
+#: title/pc5_ui.c:3023
 msgid "Check now"
 msgstr "Έλεγχος τώρα"
 
-#: title/pc5_ui.c:2990
+#: title/pc5_ui.c:3025
 #, c-format
 msgid ""
 "PC5 %s is out: copy it over this one from github.com/bornaradusin/PC5"
@@ -2452,171 +2467,171 @@ msgstr ""
 "github.com/bornaradusin/PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2996
+#: title/pc5_ui.c:3031
 msgid "Startup sound"
 msgstr "Ήχος εκκίνησης"
 
-#: title/pc5_ui.c:2997
+#: title/pc5_ui.c:3032
 msgid "On the controller's speaker when PC5 opens"
 msgstr "Στο ηχείο του χειριστηρίου όταν ανοίγει το PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3001
+#: title/pc5_ui.c:3036
 msgid "Startup sound volume"
 msgstr "Ένταση ήχου εκκίνησης"
 
-#: title/pc5_ui.c:3002
+#: title/pc5_ui.c:3037
 msgid "How loud the startup sound plays"
 msgstr "Πόσο δυνατά παίζει ο ήχος εκκίνησης"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3008
+#: title/pc5_ui.c:3043
 msgid "Language"
 msgstr "Γλώσσα"
 
-#: title/pc5_ui.c:3010
+#: title/pc5_ui.c:3045
 msgid "PC5's screens and web page; System default follows the console"
 msgstr ""
 "Οι οθόνες και η ιστοσελίδα του PC5· η Προεπιλογή ακολουθεί την κονσόλα"
 
-#: title/pc5_ui.c:3013
+#: title/pc5_ui.c:3048
 #, c-format
 msgid "As the console: %s"
 msgstr "Όπως η κονσόλα: %s"
 
 #. the Language setting's value when PC5 follows the console's language.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3015
+#: title/pc5_ui.c:3050
 msgid "System default"
 msgstr "Προεπιλογή"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:3020 title/pc5_ui.c:9554
+#: title/pc5_ui.c:3055 title/pc5_ui.c:9603
 msgid "Update now"
 msgstr "Ενημέρωση τώρα"
 
-#: title/pc5_ui.c:3024
+#: title/pc5_ui.c:3059
 #, c-format
 msgid "%.160s, installs it and restarts PC5"
 msgstr "%.160s, την εγκαθιστά και επανεκκινεί το PC5"
 
-#: title/pc5_ui.c:3030
+#: title/pc5_ui.c:3065
 msgid "Its store's covers and backgrounds"
 msgstr "Εξώφυλλα και φόντα από το κατάστημά του"
 
-#: title/pc5_ui.c:3030
+#: title/pc5_ui.c:3065
 msgid "Covers and backgrounds its members made, with your key"
 msgstr "Εξώφυλλα και φόντα που έφτιαξαν τα μέλη του, με το κλειδί σας"
 
-#: title/pc5_ui.c:3031
+#: title/pc5_ui.c:3066
 msgid "Its catalogue's covers and backgrounds"
 msgstr "Εξώφυλλα και φόντα από τον κατάλογό του"
 
-#: title/pc5_ui.c:3031
+#: title/pc5_ui.c:3066
 msgid "The cover on the game's page, and its Steam background"
 msgstr "Το εξώφυλλο στη σελίδα του παιχνιδιού και το φόντο του στο Steam"
 
-#: title/pc5_ui.c:3032
+#: title/pc5_ui.c:3067
 msgid "Steam's pictures for a game Steam's search misses"
 msgstr "Εικόνες του Steam για παιχνίδι που η αναζήτηση του Steam δεν βρίσκει"
 
-#: title/pc5_ui.c:3040
+#: title/pc5_ui.c:3075
 #, c-format
 msgid "Needs your key, in %s"
 msgstr "Χρειάζεται το κλειδί σας, στο %s"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3041
+#: title/pc5_ui.c:3076
 msgid "No key"
 msgstr "Χωρίς κλειδί"
 
-#: title/pc5_ui.c:3043
+#: title/pc5_ui.c:3078
 #, c-format
 msgid "It refused the key in %s: check it there"
 msgstr "Απέρριψε το κλειδί στο %s: ελέγξτε το εκεί"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3345 title/pc5_ui.c:7766 title/pc5_ui.c:8389
+#: title/pc5_ui.c:3380 title/pc5_ui.c:7815 title/pc5_ui.c:8438
 msgid "Graphics mode"
 msgstr "Λειτουργία γραφικών"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3346 title/pc5_ui.c:7716 title/pc5_ui_enhancements_draw.h:110
+#: title/pc5_ui.c:3381 title/pc5_ui.c:7765 title/pc5_ui_enhancements_draw.h:110
 msgid "Controller"
 msgstr "Χειριστήριο"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3348 title/pc5_ui.c:7772
+#: title/pc5_ui.c:3383 title/pc5_ui.c:7821
 msgid "Frame generation"
 msgstr "Δημιουργία καρέ"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3348 title/pc5_ui.c:7777
+#: title/pc5_ui.c:3383 title/pc5_ui.c:7826
 msgid "40 → 120 fps"
 msgstr "40 → 120 fps"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3349 title/pc5_ui.c:7818
+#: title/pc5_ui.c:3384 title/pc5_ui.c:7867
 msgid "Game memory"
 msgstr "Μνήμη παιχνιδιού"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3349 title/pc5_ui.c:7821 title/pc5_ui.c:7842
+#: title/pc5_ui.c:3384 title/pc5_ui.c:7870 title/pc5_ui.c:7891
 msgid "4 GB"
 msgstr "4 GB"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3350 title/pc5_ui.c:7856
+#: title/pc5_ui.c:3385 title/pc5_ui.c:7905
 msgid "Stutter fix"
 msgstr "Διόρθωση κολλημάτων"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3352 title/pc5_ui.c:7964
+#: title/pc5_ui.c:3387 title/pc5_ui.c:8013
 msgid "Steam emulator"
 msgstr "Εξομοιωτής Steam"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3352 title/pc5_ui.c:7921 title/pc5_ui.c:7968
+#: title/pc5_ui.c:3387 title/pc5_ui.c:7970 title/pc5_ui.c:8017
 msgid "PC5's"
 msgstr "Του PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3353 title/pc5_ui.c:7850
+#: title/pc5_ui.c:3388 title/pc5_ui.c:7899
 msgid "Sound output"
 msgstr "Έξοδος ήχου"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3353 title/pc5_ui.c:7853
+#: title/pc5_ui.c:3388 title/pc5_ui.c:7902
 msgid "Stereo"
 msgstr "Στερεοφωνικό"
 
-#: title/pc5_ui.c:3354
+#: title/pc5_ui.c:3389
 msgid "Launch options"
 msgstr ""
 
-#: title/pc5_ui.c:3390
+#: title/pc5_ui.c:3427
 msgid "Home screen tiles aren't available"
 msgstr "Τα πλακίδια αρχικής οθόνης δεν είναι διαθέσιμα"
 
-#: title/pc5_ui.c:3390
+#: title/pc5_ui.c:3427
 msgid "This copy of PC5 has no tile program."
 msgstr "Αυτό το αντίγραφο του PC5 δεν έχει πρόγραμμα πλακιδίων."
 
-#: title/pc5_ui.c:3397
+#: title/pc5_ui.c:3434
 #, c-format
 msgid "PC5 can't delete its folder, %s/%s."
 msgstr "Το PC5 δεν μπορεί να διαγράψει τον φάκελό του, %s/%s."
 
-#: title/pc5_ui.c:3398
+#: title/pc5_ui.c:3435
 msgid "The tile wasn't taken away"
 msgstr "Το πλακίδιο δεν αφαιρέθηκε"
 
-#: title/pc5_ui.c:3402
+#: title/pc5_ui.c:3439
 msgid "Taken off the home screen"
 msgstr "Αφαιρέθηκε από την αρχική οθόνη"
 
-#: title/pc5_ui.c:3403
+#: title/pc5_ui.c:3440
 msgid ""
 "The tile's folder is deleted. If the tile is still on the home screen, "
 "delete it there."
@@ -2624,11 +2639,11 @@ msgstr ""
 "Ο φάκελος του πλακιδίου διαγράφηκε. Αν το πλακίδιο βρίσκεται ακόμα στην "
 "αρχική οθόνη, διαγράψτε το από εκεί."
 
-#: title/pc5_ui.c:3420 title/pc5_ui.c:3436
+#: title/pc5_ui.c:3457 title/pc5_ui.c:3473
 msgid "The tile wasn't made"
 msgstr "Το πλακίδιο δεν δημιουργήθηκε"
 
-#: title/pc5_ui.c:3423
+#: title/pc5_ui.c:3460
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once you close PC5 and "
@@ -2642,11 +2657,11 @@ msgstr ""
 "επιστρέφει στην αρχική οθόνη. Εκτελείται από τον φάκελο του PC5, %s: "
 "αφήστε το PC5 εκεί."
 
-#: title/pc5_ui.c:3428 title/pc5_ui.c:3443
+#: title/pc5_ui.c:3465 title/pc5_ui.c:3480
 msgid "Added to the home screen"
 msgstr "Προστέθηκε στην αρχική οθόνη"
 
-#: title/pc5_ui.c:3440
+#: title/pc5_ui.c:3477
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once ShadowMountPlus finds it in "
@@ -2657,47 +2672,47 @@ msgstr ""
 "ShadowMountPlus το βρει στο %s. Ξεκινά αμέσως το παιχνίδι και η έξοδος από "
 "το παιχνίδι επιστρέφει στην αρχική οθόνη."
 
-#: title/pc5_ui.c:3460
+#: title/pc5_ui.c:3497
 msgid "Nothing was cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:3467
+#: title/pc5_ui.c:3504
 msgid "Nothing to clean up"
 msgstr ""
 
-#: title/pc5_ui.c:3468
+#: title/pc5_ui.c:3505
 msgid ""
 "The games' Temp folders are empty, and each of your own pictures belongs "
 "to a game that is installed."
 msgstr ""
 
-#: title/pc5_ui.c:3562
+#: title/pc5_ui.c:3599
 #, c-format
 msgid "PC5 %s is available on GitHub (you have %s)."
 msgstr "Το PC5 %s είναι διαθέσιμο στο GitHub (έχετε το %s)."
 
-#: title/pc5_ui.c:3598
+#: title/pc5_ui.c:3635
 #, c-format
 msgid "It tried to start %s, an installer, which can't run on the console."
 msgstr ""
 
-#: title/pc5_ui.c:3601
+#: title/pc5_ui.c:3638
 #, c-format
 msgid ""
 "Its copy has %s, which isn't one of the game's files as its store ships "
 "it: it is likely what closed it."
 msgstr ""
 
-#: title/pc5_ui.c:3605
+#: title/pc5_ui.c:3642
 msgid "Its OpenGL drawing never started."
 msgstr ""
 
-#: title/pc5_ui.c:3608
+#: title/pc5_ui.c:3645
 #, c-format
 msgid "Its own crash report says: %.200s"
 msgstr ""
 
-#: title/pc5_ui.c:3620
+#: title/pc5_ui.c:3657
 #, c-format
 msgid ""
 "It needs %s, part of %s, which the console doesn't have. Copy it from %s "
@@ -2705,7 +2720,7 @@ msgid ""
 "program."
 msgstr ""
 
-#: title/pc5_ui.c:3624
+#: title/pc5_ui.c:3661
 #, c-format
 msgid ""
 "It needs %s, which isn't in its folder or the console's Windows. If the "
@@ -2713,7 +2728,7 @@ msgid ""
 "the game it is in %s."
 msgstr ""
 
-#: title/pc5_ui.c:3630
+#: title/pc5_ui.c:3667
 #, c-format
 msgid ""
 "%s beside the game is of the other kind: a 64-bit game needs the 64-bit "
@@ -2722,7 +2737,7 @@ msgid ""
 msgstr ""
 
 #. %s is the anti-cheat's name (Easy Anti-Cheat, BattlEye).
-#: title/pc5_ui.c:3636
+#: title/pc5_ui.c:3673
 #, c-format
 msgid ""
 "It runs %s, an anti-cheat that needs Windows' own kernel, which the "
@@ -2730,20 +2745,20 @@ msgid ""
 msgstr ""
 
 #. %s is the store's app (Ubisoft Connect, the EA app).
-#: title/pc5_ui.c:3641
+#: title/pc5_ui.c:3678
 #, c-format
 msgid ""
 "It needs %s running beside it, which can't run on the console. A copy of "
 "the game from a store that doesn't need its app may run."
 msgstr ""
 
-#: title/pc5_ui.c:3645
+#: title/pc5_ui.c:3682
 msgid ""
 "The console ran out of memory. Close other games and apps first, and try "
 "lower graphics settings in the game (textures, resolution, shadows)."
 msgstr ""
 
-#: title/pc5_ui.c:3649
+#: title/pc5_ui.c:3686
 msgid ""
 "Direct system calls is on for this game, but the kstuff running on the "
 "console can't handle them, so the console may close the game. Load "
@@ -2752,7 +2767,7 @@ msgid ""
 msgstr ""
 
 #. %s is the game's Steam library (steam_api64.dll). "PC5's" is the Steam emulator setting's value, as the menu shows it.
-#: title/pc5_ui.c:3656
+#: title/pc5_ui.c:3693
 #, c-format
 msgid ""
 "Its Steam library (%s) crashed as it loaded, before the game started. If "
@@ -2761,24 +2776,24 @@ msgid ""
 "then start the game again."
 msgstr ""
 
-#: title/pc5_ui.c:3665
+#: title/pc5_ui.c:3702
 #, c-format
 msgid "%s stopped with an error"
 msgstr "Το %s σταμάτησε με σφάλμα"
 
-#: title/pc5_ui.c:3666
+#: title/pc5_ui.c:3703
 #, c-format
 msgid "Wine reported a crash. Its log is kept as %.120s in %.120s."
 msgstr ""
 "Το Wine ανέφερε κατάρρευση. Το αρχείο καταγραφής του κρατήθηκε ως %.120s "
 "στο %.120s."
 
-#: title/pc5_ui.c:3669
+#: title/pc5_ui.c:3706
 #, c-format
 msgid "%s closed before showing anything"
 msgstr "Το %s έκλεισε πριν δείξει οτιδήποτε"
 
-#: title/pc5_ui.c:3670
+#: title/pc5_ui.c:3707
 #, c-format
 msgid ""
 "If PC5 started the wrong program, choose Change program in the game's menu "
@@ -2788,12 +2803,12 @@ msgstr ""
 "του παιχνιδιού (Τρίγωνο). Το αρχείο καταγραφής του κρατήθηκε ως %.120s στο "
 "%.120s."
 
-#: title/pc5_ui.c:3674
+#: title/pc5_ui.c:3711
 #, c-format
 msgid "%s had to be closed"
 msgstr "Το %s χρειάστηκε να κλείσει"
 
-#: title/pc5_ui.c:3675
+#: title/pc5_ui.c:3712
 #, c-format
 msgid ""
 "It didn't close when asked, so PC5 ended it. Its log is kept as %.120s in "
@@ -2802,94 +2817,94 @@ msgstr ""
 "Δεν έκλεισε όταν του ζητήθηκε, οπότε το PC5 το τερμάτισε. Το αρχείο "
 "καταγραφής του κρατήθηκε ως %.120s στο %.120s."
 
-#: title/pc5_ui.c:3679
+#: title/pc5_ui.c:3716
 #, c-format
 msgid "%s closed soon after starting"
 msgstr ""
 
-#: title/pc5_ui.c:3680 title/pc5_ui.c:3685
+#: title/pc5_ui.c:3717 title/pc5_ui.c:3722
 #, c-format
 msgid "Its log is kept as %.120s in %.120s."
 msgstr "Το αρχείο καταγραφής του κρατήθηκε ως %.120s στο %.120s."
 
-#: title/pc5_ui.c:3683
+#: title/pc5_ui.c:3720
 #, c-format
 msgid "%s ended unexpectedly"
 msgstr "Το %s τερματίστηκε απροσδόκητα"
 
-#: title/pc5_ui.c:3684
+#: title/pc5_ui.c:3721
 msgid "PC5 ended unexpectedly last time"
 msgstr "Το PC5 τερματίστηκε απροσδόκητα την προηγούμενη φορά"
 
-#: title/pc5_ui.c:4061
+#: title/pc5_ui.c:4098
 msgid "Internal storage"
 msgstr "Χώρος αποθήκευσης κονσόλας"
 
-#: title/pc5_ui.c:4074
+#: title/pc5_ui.c:4111
 msgid "PC5's INSTALL folder"
 msgstr "Φάκελος INSTALL του PC5"
 
-#: title/pc5_ui.c:4080
+#: title/pc5_ui.c:4117
 msgid "PC5's app"
 msgstr "Εφαρμογή PC5"
 
-#: title/pc5_ui.c:4085
+#: title/pc5_ui.c:4122
 msgid "Whole console"
 msgstr "Ολόκληρη η κονσόλα"
 
-#: title/pc5_ui.c:4163 title/pc5_ui.c:4170 title/pc5_ui.c:6592
-#: title/pc5_ui.c:6596 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4200 title/pc5_ui.c:4207 title/pc5_ui.c:6641
+#: title/pc5_ui.c:6645 title/pc5_ui_enhancements_input.h:19
 msgid "Music wasn't saved"
 msgstr "Η μουσική δεν αποθηκεύτηκε"
 
-#: title/pc5_ui.c:4163
+#: title/pc5_ui.c:4200
 msgid "PC5 couldn't create the game's music folder. Check free space."
 msgstr ""
 "Το PC5 δεν μπόρεσε να δημιουργήσει τον φάκελο μουσικής του παιχνιδιού. "
 "Ελέγξτε τον ελεύθερο χώρο."
 
-#: title/pc5_ui.c:4170
+#: title/pc5_ui.c:4207
 msgid "PC5 couldn't start importing the music. Try again."
 msgstr ""
 "Το PC5 δεν μπόρεσε να ξεκινήσει την εισαγωγή της μουσικής. Δοκιμάστε ξανά."
 
-#: title/pc5_ui.c:4207 title/pc5_ui.c:4214 title/pc5_ui.c:6619
-#: title/pc5_ui.c:6623 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4244 title/pc5_ui.c:4251 title/pc5_ui.c:6668
+#: title/pc5_ui.c:6672 title/pc5_ui_enhancements_input.h:19
 msgid "Video wasn't saved"
 msgstr "Το βίντεο δεν αποθηκεύτηκε"
 
-#: title/pc5_ui.c:4207
+#: title/pc5_ui.c:4244
 msgid "PC5 couldn't create the game's video folder. Check free space."
 msgstr ""
 "Το PC5 δεν μπόρεσε να δημιουργήσει τον φάκελο βίντεο του παιχνιδιού. "
 "Ελέγξτε τον ελεύθερο χώρο."
 
-#: title/pc5_ui.c:4214
+#: title/pc5_ui.c:4251
 msgid "This build couldn't start the video importer."
 msgstr "Αυτή η έκδοση δεν μπόρεσε να ξεκινήσει την εισαγωγή βίντεο."
 
-#: title/pc5_ui.c:4322
+#: title/pc5_ui.c:4359
 msgid "Plug in the game's USB drive"
 msgstr "Συνδέστε τη μονάδα USB του παιχνιδιού"
 
-#: title/pc5_ui.c:4322
+#: title/pc5_ui.c:4359
 msgid "Its files are on the USB drive it plays from."
 msgstr "Τα αρχεία του βρίσκονται στη μονάδα USB από την οποία παίζει."
 
-#: title/pc5_ui.c:4324
+#: title/pc5_ui.c:4361
 msgid "PC5 can't find the game's folder"
 msgstr "Το PC5 δεν βρίσκει τον φάκελο του παιχνιδιού"
 
-#: title/pc5_ui.c:4324 title/pc5_ui.c:6368
+#: title/pc5_ui.c:4361 title/pc5_ui.c:6416
 msgid "Its files may be missing: uninstall it and install it again."
 msgstr ""
 "Μπορεί να λείπουν αρχεία του: απεγκαταστήστε το και εγκαταστήστε το ξανά."
 
-#: title/pc5_ui.c:4369 title/pc5_ui.c:4390 title/pc5_ui.c:4474
+#: title/pc5_ui.c:4406 title/pc5_ui.c:4427 title/pc5_ui.c:4511
 msgid "Picture wasn't saved"
 msgstr "Η εικόνα δεν αποθηκεύτηκε"
 
-#: title/pc5_ui.c:4369 title/pc5_ui.c:4474
+#: title/pc5_ui.c:4406 title/pc5_ui.c:4511
 msgid ""
 "Choose a readable JPEG or PNG image, at most 20 MB. Your previous picture "
 "was kept."
@@ -2897,36 +2912,36 @@ msgstr ""
 "Επιλέξτε μια αναγνώσιμη εικόνα JPEG ή PNG, έως 20 MB. Η προηγούμενη εικόνα "
 "διατηρήθηκε."
 
-#: title/pc5_ui.c:4375 title/pc5_ui.c:4391
+#: title/pc5_ui.c:4412 title/pc5_ui.c:4428
 msgid "Loading screen saved"
 msgstr "Η οθόνη φόρτωσης αποθηκεύτηκε"
 
-#: title/pc5_ui.c:4375
+#: title/pc5_ui.c:4412
 msgid "It shows the next time the game starts."
 msgstr "Εμφανίζεται στην επόμενη εκκίνηση του παιχνιδιού."
 
-#: title/pc5_ui.c:4390
+#: title/pc5_ui.c:4427
 msgid "It has no background picture yet: choose one in Background first."
 msgstr "Δεν έχει ακόμη φόντο: διαλέξτε πρώτα ένα στο Φόντο."
 
-#: title/pc5_ui.c:4391
+#: title/pc5_ui.c:4428
 msgid "Its background shows the next time the game starts."
 msgstr "Το φόντο του εμφανίζεται στην επόμενη εκκίνηση."
 
-#: title/pc5_ui.c:4401
+#: title/pc5_ui.c:4438
 msgid "It shows PC5's own loading screen again."
 msgstr "Δείχνει ξανά την οθόνη φόρτωσης του PC5."
 
-#: title/pc5_ui.c:4431
+#: title/pc5_ui.c:4468
 msgid "Phone uploads need a game with its own PC5 folder."
 msgstr "Η αποστολή από κινητό χρειάζεται παιχνίδι με δικό του φάκελο PC5."
 
-#: title/pc5_ui.c:4441 title/pc5_ui.c:4450 title/pc5_ui_gog.h:164
+#: title/pc5_ui.c:4478 title/pc5_ui.c:4487 title/pc5_ui_gog.h:164
 #: title/pc5_ui_gog.h:170
 msgid "Phone connection unavailable"
 msgstr "Η σύνδεση με το κινητό δεν είναι διαθέσιμη"
 
-#: title/pc5_ui.c:4450 title/pc5_ui_gog.h:171
+#: title/pc5_ui.c:4487 title/pc5_ui_gog.h:171
 msgid ""
 "Check the network, then try again. The phone and PS5 must share a network "
 "or phone hotspot."
@@ -2934,74 +2949,74 @@ msgstr ""
 "Ελέγξτε το δίκτυο και δοκιμάστε ξανά. Το κινητό και το PS5 πρέπει να είναι "
 "στο ίδιο δίκτυο ή στο σημείο πρόσβασης του κινητού."
 
-#: title/pc5_ui.c:4611 title/pc5_ui.c:9227
+#: title/pc5_ui.c:4648 title/pc5_ui.c:9276
 msgid "Choose an appearance backup"
 msgstr "Επιλέξτε αντίγραφο ασφαλείας εμφάνισης"
 
-#: title/pc5_ui.c:4611
+#: title/pc5_ui.c:4648
 msgid "Choose a .pc5look backup made by PC5."
 msgstr "Επιλέξτε ένα αντίγραφο .pc5look που έφτιαξε το PC5."
 
-#: title/pc5_ui.c:4620
+#: title/pc5_ui.c:4657
 msgid "Choose a picture"
 msgstr "Επιλογή εικόνας"
 
-#: title/pc5_ui.c:4620
+#: title/pc5_ui.c:4657
 msgid "Choose a JPEG or PNG picture."
 msgstr "Διαλέξτε εικόνα JPEG ή PNG."
 
-#: title/pc5_ui.c:4629 title/pc5_ui.c:9229
+#: title/pc5_ui.c:4666 title/pc5_ui.c:9278
 msgid "Choose a music file"
 msgstr "Επιλέξτε αρχείο μουσικής"
 
-#: title/pc5_ui.c:4629 title/pc5_ui.c:9230
+#: title/pc5_ui.c:4666 title/pc5_ui.c:9279
 msgid "Choose an MP3 or a 16-bit PCM WAV file."
 msgstr "Επιλέξτε αρχείο MP3 ή 16-bit PCM WAV."
 
-#: title/pc5_ui.c:4639 title/pc5_ui.c:9239
+#: title/pc5_ui.c:4676 title/pc5_ui.c:9288
 msgid "PC5 can't open this folder"
 msgstr "Το PC5 δεν μπορεί να ανοίξει αυτόν τον φάκελο"
 
-#: title/pc5_ui.c:4639
+#: title/pc5_ui.c:4676
 msgid "Its path is too long."
 msgstr "Η διαδρομή του είναι πολύ μεγάλη."
 
-#: title/pc5_ui.c:4695
+#: title/pc5_ui.c:4732
 msgid "Nothing was deleted"
 msgstr "Δεν διαγράφηκε τίποτα"
 
-#: title/pc5_ui.c:4695
+#: title/pc5_ui.c:4732
 msgid "Nothing was moved"
 msgstr "Δεν μετακινήθηκε τίποτα"
 
-#: title/pc5_ui.c:4695
+#: title/pc5_ui.c:4732
 msgid "Nothing was copied"
 msgstr "Δεν αντιγράφηκε τίποτα"
 
-#: title/pc5_ui.c:4741
+#: title/pc5_ui.c:4778
 msgid "Nothing was pasted"
 msgstr "Δεν επικολλήθηκε τίποτα"
 
-#: title/pc5_ui.c:4741
+#: title/pc5_ui.c:4778
 msgid "Those items are here already, and were left as they were."
 msgstr "Αυτά τα στοιχεία υπάρχουν ήδη εδώ και έμειναν όπως ήταν."
 
-#: title/pc5_ui.c:4744
+#: title/pc5_ui.c:4781
 msgid "Stopped"
 msgstr "Σταμάτησε"
 
-#: title/pc5_ui.c:4745
+#: title/pc5_ui.c:4782
 msgid "What was deleted so far is gone; the rest is still here."
 msgstr "Ό,τι διαγράφηκε μέχρι τώρα χάθηκε· τα υπόλοιπα είναι ακόμα εδώ."
 
-#: title/pc5_ui.c:4746
+#: title/pc5_ui.c:4783
 msgid ""
 "What was moved so far is here. Nothing was deleted from where it came from."
 msgstr ""
 "Ό,τι μετακινήθηκε μέχρι τώρα είναι εδώ. Δεν διαγράφηκε τίποτα από εκεί που "
 "ήταν."
 
-#: title/pc5_ui.c:4747
+#: title/pc5_ui.c:4784
 msgid ""
 "What was copied so far is here; the file being copied when it stopped was "
 "deleted."
@@ -3009,87 +3024,87 @@ msgstr ""
 "Ό,τι αντιγράφηκε μέχρι τώρα είναι εδώ· το αρχείο που αντιγραφόταν όταν "
 "σταμάτησε διαγράφηκε."
 
-#: title/pc5_ui.c:4750
+#: title/pc5_ui.c:4787
 msgid "Not everything was deleted"
 msgstr "Δεν διαγράφηκαν όλα"
 
-#: title/pc5_ui.c:4750
+#: title/pc5_ui.c:4787
 msgid "Not everything was moved"
 msgstr "Δεν μετακινήθηκαν όλα"
 
-#: title/pc5_ui.c:4750
+#: title/pc5_ui.c:4787
 msgid "Not everything was copied"
 msgstr "Δεν αντιγράφηκαν όλα"
 
-#: title/pc5_ui.c:4762 title/pc5_ui.c:4766
+#: title/pc5_ui.c:4799 title/pc5_ui.c:4803
 msgid "That name can't be used"
 msgstr "Αυτό το όνομα δεν μπορεί να χρησιμοποιηθεί"
 
-#: title/pc5_ui.c:4766
+#: title/pc5_ui.c:4803
 msgid "The path would be too long."
 msgstr "Η διαδρομή θα ήταν πολύ μεγάλη."
 
-#: title/pc5_ui.c:4775 title/pc5_ui.c:4788
+#: title/pc5_ui.c:4812 title/pc5_ui.c:4825
 #, c-format
 msgid "This folder has %.200s already."
 msgstr "Αυτός ο φάκελος έχει ήδη το %.200s."
 
-#: title/pc5_ui.c:4776 title/pc5_ui.c:4789
+#: title/pc5_ui.c:4813 title/pc5_ui.c:4826
 msgid "That name is taken"
 msgstr "Αυτό το όνομα χρησιμοποιείται ήδη"
 
-#: title/pc5_ui.c:4780 title/pc5_ui.c:4793
+#: title/pc5_ui.c:4817 title/pc5_ui.c:4830
 #, c-format
 msgid "%s."
 msgstr "%s."
 
-#: title/pc5_ui.c:4782
+#: title/pc5_ui.c:4819
 msgid "PC5 can't rename it"
 msgstr "Το PC5 δεν μπορεί να το μετονομάσει"
 
-#: title/pc5_ui.c:4795
+#: title/pc5_ui.c:4832
 msgid "PC5 can't make the folder"
 msgstr "Το PC5 δεν μπορεί να δημιουργήσει τον φάκελο"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4829 title/pc5_ui.c:9262
+#: title/pc5_ui.c:4866 title/pc5_ui.c:9311
 msgid "Rename"
 msgstr "Μετονομασία"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4829 title/pc5_ui.c:4831 title/pc5_ui.c:9263
+#: title/pc5_ui.c:4866 title/pc5_ui.c:4868 title/pc5_ui.c:9312
 msgid "New folder"
 msgstr "Νέος φάκελος"
 
-#: title/pc5_ui.c:4834 title/pc5_ui.c:4935 title/pc5_ui.c:5605
-#: title/pc5_ui.c:6239 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4871 title/pc5_ui.c:4972 title/pc5_ui.c:5648
+#: title/pc5_ui.c:6287 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The keyboard didn't open"
 msgstr "Το πληκτρολόγιο δεν άνοιξε"
 
-#: title/pc5_ui.c:4834 title/pc5_ui.c:4935 title/pc5_ui.c:5605
-#: title/pc5_ui.c:6239 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4871 title/pc5_ui.c:4972 title/pc5_ui.c:5648
+#: title/pc5_ui.c:6287 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The console's on-screen keyboard can't be used just now."
 msgstr ""
 "Το πληκτρολόγιο οθόνης της κονσόλας δεν μπορεί να χρησιμοποιηθεί αυτή τη "
 "στιγμή."
 
-#: title/pc5_ui.c:4874
+#: title/pc5_ui.c:4911
 msgid "PC5 can't open it as text"
 msgstr "Το PC5 δεν μπορεί να το ανοίξει ως κείμενο"
 
-#: title/pc5_ui.c:4904
+#: title/pc5_ui.c:4941
 msgid "PC5 couldn't save it"
 msgstr "Το PC5 δεν μπόρεσε να το αποθηκεύσει"
 
-#: title/pc5_ui.c:4921
+#: title/pc5_ui.c:4958
 msgid "This line is too long to change here"
 msgstr "Αυτή η γραμμή είναι πολύ μεγάλη για να αλλάξει εδώ"
 
-#: title/pc5_ui.c:4922
+#: title/pc5_ui.c:4959
 msgid ""
 "The console's keyboard holds about 1000 characters. Change it from PC5's "
 "web page, or a computer over FTP."
@@ -3097,31 +3112,31 @@ msgstr ""
 "Το πληκτρολόγιο της κονσόλας χωρά περίπου 1000 χαρακτήρες. Άλλαξέ τη από "
 "την ιστοσελίδα του PC5 ή από υπολογιστή μέσω FTP."
 
-#: title/pc5_ui.c:4927 title/pc5_ui.c:9369
+#: title/pc5_ui.c:4964 title/pc5_ui.c:9418
 #, c-format
 msgid "Line %d"
 msgstr "Γραμμή %d"
 
-#: title/pc5_ui.c:4929
+#: title/pc5_ui.c:4966
 msgid "New line"
 msgstr "Νέα γραμμή"
 
-#: title/pc5_ui.c:5043
+#: title/pc5_ui.c:5080
 msgid "Choose a writable folder"
 msgstr "Επιλέξτε φάκελο με δικαίωμα εγγραφής"
 
-#: title/pc5_ui.c:5043
+#: title/pc5_ui.c:5080
 msgid ""
 "Open a folder on internal storage or a USB drive, then choose Save here."
 msgstr ""
 "Ανοίξτε έναν φάκελο στον χώρο αποθήκευσης της κονσόλας ή σε μονάδα USB και "
 "επιλέξτε «Αποθήκευση εδώ»."
 
-#: title/pc5_ui.c:5053
+#: title/pc5_ui.c:5090
 msgid "Backup wasn't saved"
 msgstr "Το αντίγραφο ασφαλείας δεν αποθηκεύτηκε"
 
-#: title/pc5_ui.c:5053
+#: title/pc5_ui.c:5090
 msgid ""
 "Choose another folder. The backup name is unavailable or its path is too "
 "long."
@@ -3129,33 +3144,33 @@ msgstr ""
 "Επιλέξτε άλλο φάκελο. Το όνομα του αντιγράφου δεν είναι διαθέσιμο ή η "
 "διαδρομή είναι πολύ μεγάλη."
 
-#: title/pc5_ui.c:5178
+#: title/pc5_ui.c:5215
 msgid "This game is updating"
 msgstr ""
 
-#: title/pc5_ui.c:5178
+#: title/pc5_ui.c:5215
 msgid "Play it once its Steam update is done, or stop the update."
 msgstr ""
 
-#: title/pc5_ui.c:5241
+#: title/pc5_ui.c:5281
 #, c-format
 msgid "%s didn't start"
 msgstr "Το %s δεν ξεκίνησε"
 
-#: title/pc5_ui.c:5243
+#: title/pc5_ui.c:5283
 msgid "The console refused to start it. Try again, or restart PC5."
 msgstr ""
 "Η κονσόλα αρνήθηκε να το ξεκινήσει. Δοκιμάστε ξανά ή επανεκκινήστε το PC5."
 
-#: title/pc5_ui.c:5378
+#: title/pc5_ui.c:5419
 msgid "This tile's game can't start"
 msgstr "Το παιχνίδι αυτού του πλακιδίου δεν μπορεί να ξεκινήσει"
 
-#: title/pc5_ui.c:5432
+#: title/pc5_ui.c:5475
 msgid "PC5 couldn't restart"
 msgstr "Το PC5 δεν μπόρεσε να επανεκκινηθεί"
 
-#: title/pc5_ui.c:5433
+#: title/pc5_ui.c:5476
 msgid ""
 "The new version is installed. Close PC5 from the PS button and open it "
 "again."
@@ -3163,29 +3178,29 @@ msgstr ""
 "Η νέα έκδοση εγκαταστάθηκε. Κλείστε το PC5 από το κουμπί PS και ανοίξτε το "
 "ξανά."
 
-#: title/pc5_ui.c:5443
+#: title/pc5_ui.c:5486
 msgid "The update was stopped"
 msgstr "Η ενημέρωση σταμάτησε"
 
-#: title/pc5_ui.c:5443
+#: title/pc5_ui.c:5486
 msgid "PC5 is as it was, and what was downloaded is deleted."
 msgstr "Το PC5 είναι όπως ήταν και ό,τι κατέβηκε διαγράφηκε."
 
-#: title/pc5_ui.c:5446
+#: title/pc5_ui.c:5489
 msgid "PC5's update isn't finished"
 msgstr "Η ενημέρωση του PC5 δεν ολοκληρώθηκε"
 
-#: title/pc5_ui.c:5446
+#: title/pc5_ui.c:5489
 msgid "PC5 wasn't updated"
 msgstr "Το PC5 δεν ενημερώθηκε"
 
-#: title/pc5_ui.c:5532 title/pc5_ui.c:6719 title/pc5_ui.c:6736
-#: title/pc5_ui.c:6816
+#: title/pc5_ui.c:5575 title/pc5_ui.c:6768 title/pc5_ui.c:6785
+#: title/pc5_ui.c:6865
 #, c-format
 msgid "%s can't start"
 msgstr "Το %s δεν μπορεί να ξεκινήσει"
 
-#: title/pc5_ui.c:5533
+#: title/pc5_ui.c:5576
 #, c-format
 msgid ""
 "%s You can uninstall it from its menu (Triangle) and install it again."
@@ -3193,74 +3208,74 @@ msgstr ""
 "%s Μπορείτε να το απεγκαταστήσετε από το μενού του (Τρίγωνο) και να το "
 "εγκαταστήσετε ξανά."
 
-#: title/pc5_ui.c:5534 title/pc5_ui.c:6145
+#: title/pc5_ui.c:5577 title/pc5_ui.c:6193
 msgid "Something it needs is missing."
 msgstr "Λείπει κάτι που χρειάζεται."
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5600
+#: title/pc5_ui.c:5643
 msgid "Username (empty: any)"
 msgstr "Όνομα χρήστη (κενό: οποιοδήποτε)"
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5600
+#: title/pc5_ui.c:5643
 msgid "Password (empty: none)"
 msgstr "Κωδικός πρόσβασης (κενό: κανένας)"
 
-#: title/pc5_ui.c:5711
+#: title/pc5_ui.c:5759
 msgid "Appearance wasn't changed"
 msgstr "Η εμφάνιση δεν άλλαξε"
 
-#: title/pc5_ui.c:5711
+#: title/pc5_ui.c:5759
 msgid "Appearance backup complete"
 msgstr "Το αντίγραφο ασφαλείας εμφάνισης ολοκληρώθηκε"
 
-#: title/pc5_ui.c:5712
+#: title/pc5_ui.c:5760
 msgid "The saved appearance was restored. Game files and saves were kept."
 msgstr ""
 "Η αποθηκευμένη εμφάνιση επαναφέρθηκε. Τα αρχεία και οι αποθηκεύσεις του "
 "παιχνιδιού διατηρήθηκαν."
 
-#: title/pc5_ui.c:5772
+#: title/pc5_ui.c:5820
 msgid "Zips are unpacked one at a time"
 msgstr ""
 
-#: title/pc5_ui.c:5773
+#: title/pc5_ui.c:5821
 msgid "Choose it on its own: PC5 unpacks the zip, then installs the game."
 msgstr ""
 
-#: title/pc5_ui.c:5775
+#: title/pc5_ui.c:5823
 msgid "Installers are unpacked one at a time"
 msgstr ""
 
-#: title/pc5_ui.c:5776
+#: title/pc5_ui.c:5824
 msgid ""
 "Choose it on its own: PC5 unpacks the installer, then installs the game."
 msgstr ""
 
-#: title/pc5_ui.c:5789 title/pc5_ui.c:5920
+#: title/pc5_ui.c:5837 title/pc5_ui.c:5968
 msgid "PC5 couldn't make room to read the folders."
 msgstr "Το PC5 δεν μπόρεσε να βρει χώρο για να διαβάσει τους φακέλους."
 
-#: title/pc5_ui.c:5801
+#: title/pc5_ui.c:5849
 msgid "PC5 can't read that folder"
 msgstr "Το PC5 δεν μπορεί να διαβάσει αυτόν τον φάκελο"
 
-#: title/pc5_ui.c:5801 title/pc5_ui_unpack.h:184
+#: title/pc5_ui.c:5849 title/pc5_ui_unpack.h:184
 msgid "Check that the USB drive is still plugged in."
 msgstr "Ελέγξτε ότι η μονάδα USB είναι ακόμα συνδεδεμένη."
 
-#: title/pc5_ui.c:5852
+#: title/pc5_ui.c:5900
 msgid "Nothing to install"
 msgstr "Τίποτα για εγκατάσταση"
 
-#: title/pc5_ui.c:5852
+#: title/pc5_ui.c:5900
 msgid "None of these folders has a game PC5 can install."
 msgstr ""
 "Κανένας από αυτούς τους φακέλους δεν έχει παιχνίδι που μπορεί να "
 "εγκαταστήσει το PC5."
 
-#: title/pc5_ui.c:5857
+#: title/pc5_ui.c:5905
 #, c-format
 msgid ""
 "Together they need %s and the console has %s free. Go back and untick some."
@@ -3268,72 +3283,72 @@ msgstr ""
 "Μαζί χρειάζονται %s και η κονσόλα έχει %s ελεύθερα. Επιστρέψτε και "
 "αποεπιλέξτε μερικά."
 
-#: title/pc5_ui.c:5859
+#: title/pc5_ui.c:5907
 msgid "Not enough space for all of them"
 msgstr "Δεν υπάρχει αρκετός χώρος για όλα"
 
-#: title/pc5_ui.c:5893
+#: title/pc5_ui.c:5941
 msgid "This folder can't be installed"
 msgstr "Αυτός ο φάκελος δεν μπορεί να εγκατασταθεί"
 
-#: title/pc5_ui.c:5948
+#: title/pc5_ui.c:5996
 #, c-format
 msgid "The update needs %s and the console has %s free."
 msgstr "Η ενημέρωση χρειάζεται %s και η κονσόλα έχει %s ελεύθερα."
 
-#: title/pc5_ui.c:5981
+#: title/pc5_ui.c:6029
 #, c-format
 msgid "%s's program wasn't changed"
 msgstr "Το πρόγραμμα του %s δεν άλλαξε"
 
-#: title/pc5_ui.c:5985
+#: title/pc5_ui.c:6033
 #, c-format
 msgid "%s starts %s now"
 msgstr "Το %s ξεκινά τώρα το %s"
 
-#: title/pc5_ui.c:5986
+#: title/pc5_ui.c:6034
 #, c-format
 msgid "It runs as %d-bit %s."
 msgstr "Εκτελείται ως πρόγραμμα %d-bit (%s)."
 
-#: title/pc5_ui.c:6005 title/pc5_ui.c:6145
+#: title/pc5_ui.c:6053 title/pc5_ui.c:6193
 msgid "This game can't start"
 msgstr "Αυτό το παιχνίδι δεν μπορεί να ξεκινήσει"
 
-#: title/pc5_ui.c:6169
+#: title/pc5_ui.c:6217
 msgid "Media settings need a game with its own PC5 folder."
 msgstr "Οι ρυθμίσεις πολυμέσων χρειάζονται παιχνίδι με δικό του φάκελο PC5."
 
-#: title/pc5_ui.c:6179
+#: title/pc5_ui.c:6227
 msgid "PC5 didn't install it, so its program can't be changed here."
 msgstr ""
 "Το PC5 δεν το εγκατέστησε, οπότε το πρόγραμμά του δεν αλλάζει από εδώ."
 
-#: title/pc5_ui.c:6233
+#: title/pc5_ui.c:6281
 msgid "Search for covers by name"
 msgstr "Αναζήτηση εξωφύλλων με όνομα"
 
-#: title/pc5_ui.c:6234
+#: title/pc5_ui.c:6282
 msgid "Search for tile pictures by name"
 msgstr "Αναζήτηση εικόνων πλακιδίου με όνομα"
 
-#: title/pc5_ui.c:6235
+#: title/pc5_ui.c:6283
 msgid "Search for backgrounds by name"
 msgstr "Αναζήτηση φόντων με όνομα"
 
-#: title/pc5_ui.c:6293
+#: title/pc5_ui.c:6341
 msgid "Your mapping wasn't saved"
 msgstr "Η αντιστοίχισή σας δεν αποθηκεύτηκε"
 
-#: title/pc5_ui.c:6293
+#: title/pc5_ui.c:6341
 msgid "PC5 couldn't write it to the console's storage."
 msgstr "Το PC5 δεν μπόρεσε να τη γράψει στον χώρο αποθήκευσης της κονσόλας."
 
-#: title/pc5_ui.c:6296
+#: title/pc5_ui.c:6344
 msgid "Saved as your mapping"
 msgstr "Αποθηκεύτηκε ως η αντιστοίχισή σας"
 
-#: title/pc5_ui.c:6297
+#: title/pc5_ui.c:6345
 msgid ""
 "Games set up from now on start with it, and Use my mapping puts it on any "
 "game."
@@ -3341,39 +3356,39 @@ msgstr ""
 "Τα παιχνίδια που ρυθμίζονται από εδώ και πέρα ξεκινούν με αυτήν, και η "
 "Χρήση της αντιστοίχισής μου την εφαρμόζει σε οποιοδήποτε παιχνίδι."
 
-#: title/pc5_ui.c:6368
+#: title/pc5_ui.c:6416
 msgid "PC5 can't read the game's folder"
 msgstr "Το PC5 δεν μπορεί να διαβάσει τον φάκελο του παιχνιδιού"
 
-#: title/pc5_ui.c:6373
+#: title/pc5_ui.c:6421
 msgid "This game has one program"
 msgstr "Αυτό το παιχνίδι έχει ένα πρόγραμμα"
 
-#: title/pc5_ui.c:6373
+#: title/pc5_ui.c:6421
 msgid "There is no other program in its folder to start."
 msgstr "Δεν υπάρχει άλλο πρόγραμμα στον φάκελό του για εκκίνηση."
 
-#: title/pc5_ui.c:6467
+#: title/pc5_ui.c:6516
 #, c-format
 msgid "%s wasn't uninstalled"
 msgstr "Το %s δεν απεγκαταστάθηκε"
 
-#: title/pc5_ui.c:6522
+#: title/pc5_ui.c:6571
 #, fuzzy
 msgid "Not everything was cleaned up"
 msgstr "Δεν διαγράφηκαν όλα"
 
-#: title/pc5_ui.c:6522
+#: title/pc5_ui.c:6571
 msgid "Cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:6523
+#: title/pc5_ui.c:6572
 #, c-format
 msgid ""
 "About %s is free now. Some files couldn't be deleted: try again later."
 msgstr ""
 
-#: title/pc5_ui.c:6524
+#: title/pc5_ui.c:6573
 #, c-format
 msgid ""
 "About %s is free now. Your games, their saves and settings are as they "
@@ -3382,7 +3397,7 @@ msgstr ""
 
 #. added after the sentence before it, hence the space at its start.
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:6534
+#: title/pc5_ui.c:6583
 msgid ""
 " Its home screen tile's folder was deleted: if the tile is still on the "
 "home screen, delete it there."
@@ -3390,40 +3405,40 @@ msgstr ""
 " Ο φάκελος του πλακιδίου του στην αρχική οθόνη διαγράφηκε: αν το πλακίδιο "
 "βρίσκεται ακόμα στην αρχική οθόνη, διαγράψτε το από εκεί."
 
-#: title/pc5_ui.c:6537
+#: title/pc5_ui.c:6586
 #, c-format
 msgid "The saves of %s weren't fully deleted"
 msgstr "Οι αποθηκεύσεις του %s δεν διαγράφηκαν πλήρως"
 
-#: title/pc5_ui.c:6537
+#: title/pc5_ui.c:6586
 #, c-format
 msgid "The saves of %s are deleted"
 msgstr "Οι αποθηκεύσεις του %s διαγράφηκαν"
 
-#: title/pc5_ui.c:6539
+#: title/pc5_ui.c:6588
 #, c-format
 msgid "%s PC5 finishes deleting them the next time it starts."
 msgstr ""
 "%s Το PC5 θα ολοκληρώσει τη διαγραφή τους την επόμενη φορά που θα "
 "ξεκινήσει."
 
-#: title/pc5_ui.c:6540
+#: title/pc5_ui.c:6589
 msgid "Its saves and settings, kept when it was uninstalled, are gone."
 msgstr ""
 "Οι αποθηκεύσεις και οι ρυθμίσεις του, που κρατήθηκαν κατά την "
 "απεγκατάσταση, διαγράφηκαν."
 
-#: title/pc5_ui.c:6542
+#: title/pc5_ui.c:6591
 #, c-format
 msgid "%s wasn't fully uninstalled"
 msgstr "Το %s δεν απεγκαταστάθηκε πλήρως"
 
-#: title/pc5_ui.c:6542
+#: title/pc5_ui.c:6591
 #, c-format
 msgid "%s is uninstalled"
 msgstr "Το %s απεγκαταστάθηκε"
 
-#: title/pc5_ui.c:6545
+#: title/pc5_ui.c:6594
 #, c-format
 msgid ""
 "Its saves and settings are kept: installing it again puts them back. "
@@ -3433,12 +3448,12 @@ msgstr ""
 "επιστρέφουν. Η επιλογή Ρυθμίσεις › Συντήρηση παιχνιδιών › Απεγκατάσταση "
 "παιχνιδιού τις διαγράφει.%s"
 
-#: title/pc5_ui.c:6547
+#: title/pc5_ui.c:6596
 #, c-format
 msgid "The game, its saves and its settings were deleted.%s"
 msgstr "Το παιχνίδι, οι αποθηκεύσεις και οι ρυθμίσεις του διαγράφηκαν.%s"
 
-#: title/pc5_ui.c:6588
+#: title/pc5_ui.c:6637
 msgid ""
 "Choose a readable MP3 or 16-bit PCM WAV file. Protected or damaged files "
 "may not work."
@@ -3446,13 +3461,13 @@ msgstr ""
 "Επιλέξτε αναγνώσιμο αρχείο MP3 ή 16-bit PCM WAV. Προστατευμένα ή "
 "κατεστραμμένα αρχεία ίσως να μη λειτουργούν."
 
-#: title/pc5_ui.c:6590
+#: title/pc5_ui.c:6639
 msgid "The prepared music exceeds the 2 GB limit. Choose a shorter track."
 msgstr ""
 "Η προετοιμασμένη μουσική ξεπερνά το όριο των 2 GB. Επιλέξτε μικρότερο "
 "κομμάτι."
 
-#: title/pc5_ui.c:6591
+#: title/pc5_ui.c:6640
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous music was kept."
@@ -3460,12 +3475,12 @@ msgstr ""
 "Ελέγξτε τον ελεύθερο χώρο και κρατήστε τη μονάδα προέλευσης συνδεδεμένη "
 "μέχρι να τελειώσει η εισαγωγή. Η προηγούμενη μουσική διατηρήθηκε."
 
-#: title/pc5_ui.c:6596 title/pc5_ui_enhancements_input.h:21
+#: title/pc5_ui.c:6645 title/pc5_ui_enhancements_input.h:21
 msgid "PC5 couldn't save the music selection. Try again."
 msgstr ""
 "Το PC5 δεν μπόρεσε να αποθηκεύσει την επιλογή μουσικής. Δοκιμάστε ξανά."
 
-#: title/pc5_ui.c:6616
+#: title/pc5_ui.c:6665
 msgid ""
 "Choose an H.264 video up to 1920x1080, 60 fps and 1 GB. MP4 is "
 "recommended. Audio is ignored."
@@ -3473,7 +3488,7 @@ msgstr ""
 "Επιλέξτε βίντεο H.264 έως 1920x1080, 60 fps και 1 GB. Προτείνεται MP4. Ο "
 "ήχος αγνοείται."
 
-#: title/pc5_ui.c:6617
+#: title/pc5_ui.c:6666
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous video was kept."
@@ -3481,90 +3496,91 @@ msgstr ""
 "Ελέγξτε τον ελεύθερο χώρο και κρατήστε τη μονάδα προέλευσης συνδεδεμένη "
 "μέχρι να τελειώσει η εισαγωγή. Το προηγούμενο βίντεο διατηρήθηκε."
 
-#: title/pc5_ui.c:6623
+#: title/pc5_ui.c:6672
 msgid "PC5 couldn't save the video selection. Try again."
 msgstr ""
 "Το PC5 δεν μπόρεσε να αποθηκεύσει την επιλογή βίντεο. Δοκιμάστε ξανά."
 
-#: title/pc5_ui.c:6792
+#: title/pc5_ui.c:6841
 #, c-format
 msgid "%s needs Steam"
 msgstr "Το %s χρειάζεται το Steam"
 
-#: title/pc5_ui.c:7427 title/pc5_ui.c:7437
+#: title/pc5_ui.c:7476 title/pc5_ui.c:7486
 msgid "Play Game"
 msgstr "Παίξτε το παιχνίδι"
 
 #. a chip under the game's name: 64-bit or 32-bit. Keep it short.
-#: title/pc5_ui.c:7448
+#: title/pc5_ui.c:7497
 #, c-format
 msgid "%d-bit"
 msgstr "%d-bit"
 
-#: title/pc5_ui.c:7452
+#: title/pc5_ui.c:7501
 msgid "Frame gen"
 msgstr "Δημ. καρέ"
 
-#: title/pc5_ui.c:7453
+#: title/pc5_ui.c:7502
 #, c-format
 msgid "Controller: %s"
 msgstr "Χειριστήριο: %s"
 
-#: title/pc5_ui.c:7542
+#: title/pc5_ui.c:7591
 msgid "No games yet."
 msgstr "Δεν υπάρχουν ακόμα παιχνίδια."
 
-#: title/pc5_ui.c:7542
+#: title/pc5_ui.c:7591
 msgid "Nothing played yet: games show here once you play them."
 msgstr ""
 "Δεν έχετε παίξει τίποτα ακόμα: τα παιχνίδια εμφανίζονται εδώ μόλις τα "
 "παίξετε."
 
-#: title/pc5_ui.c:7543
+#: title/pc5_ui.c:7592
 msgid "No favourites yet: press Square on a game to add it."
 msgstr ""
 "Δεν υπάρχουν ακόμα αγαπημένα: πατήστε Τετράγωνο σε ένα παιχνίδι για να το "
 "προσθέσετε."
 
-#: title/pc5_ui.c:7544
+#: title/pc5_ui.c:7593
 msgid "No game is played from a USB drive."
 msgstr "Κανένα παιχνίδι δεν παίζει από μονάδα USB."
 
-#: title/pc5_ui.c:7544
+#: title/pc5_ui.c:7593
 msgid "Every game can start."
 msgstr "Όλα τα παιχνίδια μπορούν να ξεκινήσουν."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7568 title/pc5_ui.c:7613 title/pc5_ui.c:7697
-#: title/pc5_ui.c:8189 title/pc5_ui.c:8220 title/pc5_ui.c:8321
-#: title/pc5_ui.c:8350 title/pc5_ui.c:8407 title/pc5_ui.c:8454
-#: title/pc5_ui.c:8694 title/pc5_ui.c:8703 title/pc5_ui.c:8720
-#: title/pc5_ui.c:8950 title/pc5_ui.c:9160 title/pc5_ui.c:9219
-#: title/pc5_ui.c:9221 title/pc5_ui.c:9222 title/pc5_ui.c:9238
-#: title/pc5_ui.c:9303 title/pc5_ui.c:9335 title/pc5_ui.c:9337
-#: title/pc5_ui.c:9380 title/pc5_ui.c:9586 title/pc5_ui.c:9705
-#: title/pc5_ui.c:9716 title/pc5_ui.c:9743 title/pc5_ui.c:9749
+#: title/pc5_ui.c:7617 title/pc5_ui.c:7662 title/pc5_ui.c:7746
+#: title/pc5_ui.c:8238 title/pc5_ui.c:8269 title/pc5_ui.c:8370
+#: title/pc5_ui.c:8399 title/pc5_ui.c:8456 title/pc5_ui.c:8503
+#: title/pc5_ui.c:8743 title/pc5_ui.c:8752 title/pc5_ui.c:8769
+#: title/pc5_ui.c:8999 title/pc5_ui.c:9209 title/pc5_ui.c:9268
+#: title/pc5_ui.c:9270 title/pc5_ui.c:9271 title/pc5_ui.c:9287
+#: title/pc5_ui.c:9352 title/pc5_ui.c:9384 title/pc5_ui.c:9386
+#: title/pc5_ui.c:9429 title/pc5_ui.c:9635 title/pc5_ui.c:9754
+#: title/pc5_ui.c:9765 title/pc5_ui.c:9792 title/pc5_ui.c:9798
 #: title/pc5_ui_enhancements_draw.h:120 title/pc5_ui_enhancements_draw.h:132
 #: title/pc5_ui_enhancements_draw.h:158 title/pc5_ui_gog.h:415
 #: title/pc5_ui_gog.h:425 title/pc5_ui_gog.h:494 title/pc5_ui_gog.h:557
 #: title/pc5_ui_steam.h:466 title/pc5_ui_steam.h:476 title/pc5_ui_steam.h:567
 #: title/pc5_ui_steam.h:634 title/pc5_ui_reports.h:1107
 #: title/pc5_ui_reports.h:1129 title/pc5_ui_reports.h:1224
+#: title/pc5_ui_parental.h:298
 msgid "Back"
 msgstr "Πίσω"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7568 title/pc5_ui.c:7592 title/pc5_ui.c:7598
-#: title/pc5_ui.c:7711 title/pc5_ui.c:9716
+#: title/pc5_ui.c:7617 title/pc5_ui.c:7641 title/pc5_ui.c:7647
+#: title/pc5_ui.c:7760 title/pc5_ui.c:9765
 msgid "Play"
 msgstr "Παίξτε"
 
-#: title/pc5_ui.c:7578 title/pc5_ui_steam.h:484
+#: title/pc5_ui.c:7627 title/pc5_ui_steam.h:484
 msgid "No games yet"
 msgstr "Δεν υπάρχουν ακόμα παιχνίδια"
 
-#: title/pc5_ui.c:7580
+#: title/pc5_ui.c:7629
 msgid ""
 "Put a game's folder in PC5/INSTALL on a USB drive, then open Install › "
 "Install games from USB."
@@ -3572,7 +3588,7 @@ msgstr ""
 "Βάλτε τον φάκελο ενός παιχνιδιού στο PC5/INSTALL σε μια μονάδα USB και "
 "μετά ανοίξτε Εγκατάσταση › Εγκατάσταση παιχνιδιών από USB."
 
-#: title/pc5_ui.c:7583
+#: title/pc5_ui.c:7632
 msgid ""
 "Or send it from a phone or PC: Settings › Network › Web page or FTP server."
 msgstr ""
@@ -3580,145 +3596,146 @@ msgstr ""
 "Διακομιστής FTP."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7584
+#: title/pc5_ui.c:7633
 msgid "Tabs"
 msgstr "Καρτέλες"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7592 title/pc5_ui_enhancements_draw.h:56
+#: title/pc5_ui.c:7641 title/pc5_ui_enhancements_draw.h:56
 #: title/pc5_ui_enhancements_draw.h:101
 msgid "Filter"
 msgstr "Φίλτρο"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7592 title/pc5_ui.c:7598
+#: title/pc5_ui.c:7641 title/pc5_ui.c:7647
 msgid "Game options"
 msgstr "Επιλογές παιχνιδιού"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7592 title/pc5_ui.c:7598
+#: title/pc5_ui.c:7641 title/pc5_ui.c:7647
 msgid "Favourite"
 msgstr "Αγαπημένο"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7697 title/pc5_ui.c:8220 title/pc5_ui.c:8320
-#: title/pc5_ui.c:9336
+#: title/pc5_ui.c:7746 title/pc5_ui.c:8269 title/pc5_ui.c:8369
+#: title/pc5_ui.c:9385
 msgid "Change"
 msgstr "Αλλαγή"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7697 title/pc5_ui.c:8220 title/pc5_ui.c:8350
-#: title/pc5_ui.c:8407 title/pc5_ui.c:8703 title/pc5_ui.c:9222
-#: title/pc5_ui.c:9303 title/pc5_ui.c:9380 title/pc5_ui.c:9705
+#: title/pc5_ui.c:7746 title/pc5_ui.c:8269 title/pc5_ui.c:8399
+#: title/pc5_ui.c:8456 title/pc5_ui.c:8752 title/pc5_ui.c:9271
+#: title/pc5_ui.c:9352 title/pc5_ui.c:9429 title/pc5_ui.c:9754
 #: title/pc5_ui_gog.h:421 title/pc5_ui_gog.h:557 title/pc5_ui_steam.h:472
 #: title/pc5_ui_steam.h:634 title/pc5_ui_reports.h:1129
+#: title/pc5_ui_parental.h:296
 msgid "Choose"
 msgstr "Επιλογή"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7697
+#: title/pc5_ui.c:7746
 msgid "QR code"
 msgstr "Κωδικός QR"
 
-#: title/pc5_ui.c:7712
+#: title/pc5_ui.c:7761
 msgid "To leave it, hold the touchpad and OPTIONS for 2 s"
 msgstr ""
 "Για έξοδο, κρατήστε πατημένα την επιφάνεια αφής και το OPTIONS για 2 δ"
 
-#: title/pc5_ui.c:7717
+#: title/pc5_ui.c:7766
 msgid "The game sees a DualSense, as one plugged into a PC"
 msgstr "Το παιχνίδι βλέπει ένα DualSense, σαν συνδεδεμένο σε υπολογιστή"
 
-#: title/pc5_ui.c:7718
+#: title/pc5_ui.c:7767
 msgid "The game sees an Xbox controller, and a mod can use the DualSense"
 msgstr ""
 
-#: title/pc5_ui.c:7719
+#: title/pc5_ui.c:7768
 msgid "The buttons press keys, the sticks move the mouse"
 msgstr "Τα κουμπιά πατούν πλήκτρα, οι μοχλοί κινούν το ποντίκι"
 
-#: title/pc5_ui.c:7720
+#: title/pc5_ui.c:7769
 msgid "Games with controller support see an Xbox controller"
 msgstr "Τα παιχνίδια με υποστήριξη χειριστηρίου βλέπουν χειριστήριο Xbox"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7724 title/pc5_ui.c:8241
+#: title/pc5_ui.c:7773 title/pc5_ui.c:8290
 msgid "Button mapping"
 msgstr "Αντιστοίχιση κουμπιών"
 
-#: title/pc5_ui.c:7725
+#: title/pc5_ui.c:7774
 msgid "The key or mouse button each one sends"
 msgstr "Το πλήκτρο ή το κουμπί ποντικιού που στέλνει το καθένα"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7729
+#: title/pc5_ui.c:7778
 msgid "Create button"
 msgstr ""
 
-#: title/pc5_ui.c:7730
+#: title/pc5_ui.c:7779
 msgid "Kept from the game: safe for the PS5's screenshots"
 msgstr ""
 
-#: title/pc5_ui.c:7731
+#: title/pc5_ui.c:7780
 msgid "The game sees it, as a DualSense's Create"
 msgstr ""
 
-#: title/pc5_ui.c:7732
+#: title/pc5_ui.c:7781
 msgid "The game sees it as Back (Select)"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7733
+#: title/pc5_ui.c:7782
 msgid "Not sent"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7733
+#: title/pc5_ui.c:7782
 msgid "Sent"
 msgstr ""
 
-#: title/pc5_ui.c:7737
+#: title/pc5_ui.c:7786
 msgid "Hides when not moved or clicked for 5 s"
 msgstr "Κρύβεται αν δεν κινηθεί ή πατηθεί για 5 δλ."
 
-#: title/pc5_ui.c:7737
+#: title/pc5_ui.c:7786
 msgid "Stays as the game shows it"
 msgstr "Μένει όπως τον δείχνει το παιχνίδι"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7738
+#: title/pc5_ui.c:7787
 msgid "Auto-hide"
 msgstr "Αυτόματη απόκρυψη"
 
-#: title/pc5_ui.c:7742
+#: title/pc5_ui.c:7791
 msgid "Frames, resolution, aspect ratio, memory and CPU"
 msgstr "Καρέ, ανάλυση, αναλογία οθόνης, μνήμη και CPU"
 
-#: title/pc5_ui.c:7742
+#: title/pc5_ui.c:7791
 msgid "Frame generation, resolution, aspect ratio and CPU"
 msgstr "Δημιουργία καρέ, ανάλυση, αναλογία οθόνης και CPU"
 
-#: title/pc5_ui.c:7742
+#: title/pc5_ui.c:7791
 msgid "Frame generation, aspect ratio, memory and CPU"
 msgstr "Δημιουργία καρέ, αναλογία οθόνης, μνήμη και CPU"
 
-#: title/pc5_ui.c:7742
+#: title/pc5_ui.c:7791
 msgid "Frame generation, aspect ratio and CPU"
 msgstr "Δημιουργία καρέ, αναλογία οθόνης και CPU"
 
-#: title/pc5_ui.c:7747
+#: title/pc5_ui.c:7796
 msgid "Its cover, its background and a home screen tile"
 msgstr "Το εξώφυλλό του, το φόντο του και ένα πλακίδιο αρχικής οθόνης"
 
-#: title/pc5_ui.c:7752
+#: title/pc5_ui.c:7801
 msgid "Its program, updating it and uninstalling it"
 msgstr "Το πρόγραμμά του, η ενημέρωση και η απεγκατάστασή του"
 
-#: title/pc5_ui.c:7752
+#: title/pc5_ui.c:7801
 msgid "Its program and uninstalling it"
 msgstr "Το πρόγραμμά του και η απεγκατάστασή του"
 
-#: title/pc5_ui.c:7759
+#: title/pc5_ui.c:7808
 msgid ""
 "The usual way for older games like this; change it only if the picture is "
 "wrong"
@@ -3726,7 +3743,7 @@ msgstr ""
 "Ο συνήθης τρόπος για παλιά παιχνίδια· αλλάξτε τον μόνο αν η εικόνα είναι "
 "λάθος"
 
-#: title/pc5_ui.c:7760
+#: title/pc5_ui.c:7809
 msgid ""
 "Best for most games; change it only if the picture is wrong or it won't "
 "start"
@@ -3734,30 +3751,30 @@ msgstr ""
 "Το καλύτερο για τα περισσότερα παιχνίδια· αλλάξτε το μόνο αν η εικόνα "
 "είναι λάθος ή δεν ξεκινά"
 
-#: title/pc5_ui.c:7761
+#: title/pc5_ui.c:7810
 msgid "Without OpenGL; set it back to Auto if it doesn't help"
 msgstr ""
 
-#: title/pc5_ui.c:7762
+#: title/pc5_ui.c:7811
 msgid "A slower way to draw it; set it back to Auto if it doesn't help"
 msgstr "Πιο αργός τρόπος σχεδίασης· επαναφέρετε το Αυτόματο αν δεν βοηθά"
 
-#: title/pc5_ui.c:7763
+#: title/pc5_ui.c:7812
 msgid "Drawn in 2D only; set it back to Auto if it doesn't help"
 msgstr "Σχεδιάζεται μόνο σε 2D· επαναφέρετε το Αυτόματο αν δεν βοηθά"
 
-#: title/pc5_ui.c:7764
+#: title/pc5_ui.c:7813
 msgid "Another way to draw it; set it back to Auto if it doesn't help"
 msgstr "Άλλος τρόπος σχεδίασης· επαναφέρετε το Αυτόματο αν δεν βοηθά"
 
-#: title/pc5_ui.c:7765
+#: title/pc5_ui.c:7814
 msgid ""
 "The slowest way, but it starts the most games; Auto if it doesn't help"
 msgstr ""
 "Ο πιο αργός τρόπος, αλλά ξεκινά τα περισσότερα παιχνίδια· Αυτόματο αν δεν "
 "βοηθά"
 
-#: title/pc5_ui.c:7776
+#: title/pc5_ui.c:7825
 msgid ""
 "Held at 40 fps, two frames made between each two: for a game that can't "
 "hold 60"
@@ -3765,34 +3782,34 @@ msgstr ""
 "Σταθερά στα 40 fps, δύο καρέ ανάμεσα σε κάθε δύο: για παιχνίδι που δεν "
 "κρατά τα 60"
 
-#: title/pc5_ui.c:7779
+#: title/pc5_ui.c:7828
 msgid ""
 "Held at 60 fps, a frame made between each two: smoother on a 120 Hz TV"
 msgstr ""
 "Σταθερά στα 60 fps, ένα καρέ ανάμεσα σε κάθε δύο: πιο ομαλά σε τηλεόραση "
 "120 Hz"
 
-#: title/pc5_ui.c:7780
+#: title/pc5_ui.c:7829
 msgid "Held at 30 fps and shown at 60: smoother where it runs below 60"
 msgstr ""
 "Κρατιέται στα 30 fps και εμφανίζεται στα 60: πιο ομαλό όπου τρέχει κάτω "
 "από 60"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7781
+#: title/pc5_ui.c:7830
 msgid "60 → 120 fps"
 msgstr "60 → 120 fps"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7781
+#: title/pc5_ui.c:7830
 msgid "30 → 60 fps"
 msgstr "30 → 60 fps"
 
-#: title/pc5_ui.c:7783
+#: title/pc5_ui.c:7832
 msgid "Off. Left and right: 60 → 120 or 40 → 120 fps"
 msgstr "Ανενεργό. Αριστερά και δεξιά: 60 → 120 ή 40 → 120 fps"
 
-#: title/pc5_ui.c:7784
+#: title/pc5_ui.c:7833
 msgid ""
 "Off. Left and right: 30 → 60 fps (with 120 Hz output on, 60 → 120 or 40 → "
 "120)"
@@ -3801,142 +3818,142 @@ msgstr ""
 "→ 120 ή 40 → 120)"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7793
+#: title/pc5_ui.c:7842
 msgid "Frame rate cap"
 msgstr ""
 
-#: title/pc5_ui.c:7795
+#: title/pc5_ui.c:7844
 msgid "Off while Frame generation is on, which sets the rate itself"
 msgstr ""
 
-#: title/pc5_ui.c:7798
+#: title/pc5_ui.c:7847
 msgid ""
 "Shown at most at this rate, evenly: steadier for a game that can't hold "
 "its full speed"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7799
+#: title/pc5_ui.c:7848
 msgid "30 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7799
+#: title/pc5_ui.c:7848
 msgid "40 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7799
+#: title/pc5_ui.c:7848
 msgid "60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7801
+#: title/pc5_ui.c:7850
 msgid "Off: as fast as the game draws. Left and right: 30, 40 or 60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7802
+#: title/pc5_ui.c:7851
 msgid ""
 "Off: as fast as the game draws. Left and right: 30 fps (with 120 Hz output "
 "on, 40 or 60 too)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7808
+#: title/pc5_ui.c:7857
 msgid "Resolution"
 msgstr "Ανάλυση"
 
-#: title/pc5_ui.c:7809
+#: title/pc5_ui.c:7858
 msgid "Drawn at 4K, as the console shows it; four times the work of 1080p"
 msgstr ""
 "Σχεδιάζεται σε 4K, όπως το δείχνει η κονσόλα· τετραπλάσια δουλειά από το "
 "1080p"
 
-#: title/pc5_ui.c:7809
+#: title/pc5_ui.c:7858
 msgid "Drawn at 1440p and shown at 4K; sharper than 1080p, slower"
 msgstr ""
 "Σχεδιάζεται σε 1440p και εμφανίζεται σε 4K· πιο καθαρό από το 1080p, πιο "
 "αργό"
 
-#: title/pc5_ui.c:7809
+#: title/pc5_ui.c:7858
 msgid "Drawn at 1080p and shown at 4K by the console"
 msgstr "Σχεδιάζεται σε 1080p και η κονσόλα το δείχνει σε 4K"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7810
+#: title/pc5_ui.c:7859
 msgid "4K"
 msgstr "4K"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7813
+#: title/pc5_ui.c:7862
 msgid "Aspect ratio"
 msgstr "Αναλογία οθόνης"
 
-#: title/pc5_ui.c:7814
+#: title/pc5_ui.c:7863
 msgid "Stretched to fill the screen: a 4:3 picture gets wider"
 msgstr ""
 "Τεντωμένο για να γεμίσει την οθόνη: μια εικόνα 4:3 γίνεται πιο φαρδιά"
 
-#: title/pc5_ui.c:7814
+#: title/pc5_ui.c:7863
 msgid "The picture's own shape, with bars beside a 4:3 one"
 msgstr "Το δικό της σχήμα της εικόνας, με μπάρες στο πλάι μιας 4:3"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7815 title/pc5_ui_enhancements_draw.h:145
+#: title/pc5_ui.c:7864 title/pc5_ui_enhancements_draw.h:145
 msgid "Stretch"
 msgstr "Τέντωμα"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7815
+#: title/pc5_ui.c:7864
 msgid "Keep"
 msgstr "Διατήρηση"
 
-#: title/pc5_ui.c:7819
+#: title/pc5_ui.c:7868
 msgid ""
 "4 GB even for a game not made for it: room for mods; Auto if it misbehaves"
 msgstr ""
 "4 GB ακόμα και για παιχνίδι που δεν φτιάχτηκε γι' αυτό: χώρος για mods· "
 "Αυτόματο αν δεν συμπεριφέρεται σωστά"
 
-#: title/pc5_ui.c:7820
+#: title/pc5_ui.c:7869
 msgid "2 GB, or 4 GB for a game made for it, as on Windows"
 msgstr "2 GB, ή 4 GB για παιχνίδι φτιαγμένο γι' αυτό, όπως στα Windows"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7828
+#: title/pc5_ui.c:7877
 msgid "Graphics memory"
 msgstr "Μνήμη γραφικών"
 
-#: title/pc5_ui.c:7830
+#: title/pc5_ui.c:7879
 msgid "All the console's; Auto if the game says there is too little"
 msgstr "Όλη της κονσόλας· Αυτόματο αν το παιχνίδι λέει ότι είναι πολύ λίγη"
 
-#: title/pc5_ui.c:7831
+#: title/pc5_ui.c:7880
 msgid "All 8 GB: the game may take memory the rest of it needs"
 msgstr ""
 "Όλα τα 8 GB: το παιχνίδι μπορεί να πάρει μνήμη που χρειάζεται το υπόλοιπο"
 
-#: title/pc5_ui.c:7833
+#: title/pc5_ui.c:7882
 msgid "2 GB at most, so older games don't get confused"
 msgstr "Το πολύ 2 GB, ώστε να μη μπερδεύονται τα παλιότερα παιχνίδια"
 
-#: title/pc5_ui.c:7834
+#: title/pc5_ui.c:7883
 msgid ""
 "4 GB, so the game leaves room for the rest: the console's memory is shared"
 msgstr ""
 "4 GB, ώστε το παιχνίδι να αφήνει χώρο για τα υπόλοιπα: η μνήμη της "
 "κονσόλας είναι κοινή"
 
-#: title/pc5_ui.c:7836
+#: title/pc5_ui.c:7885
 msgid ""
 "Less for textures, more for the game: for one that runs out of memory"
 msgstr ""
 "Λιγότερη για υφές, περισσότερη για το παιχνίδι: αν του τελειώνει η μνήμη"
 
-#: title/pc5_ui.c:7838
+#: title/pc5_ui.c:7887
 msgid "More for a game that says there is too little; Auto if it misbehaves"
 msgstr "Περισσότερη για παιχνίδι που βλέπει λίγη· Αυτόματο αν δυσλειτουργεί"
 
-#: title/pc5_ui.c:7839
+#: title/pc5_ui.c:7888
 msgid ""
 "More for the game's textures, less for the rest; Auto if it runs out of "
 "memory"
@@ -3945,116 +3962,116 @@ msgstr ""
 "Αυτόματο αν τελειώσει η μνήμη"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7840
+#: title/pc5_ui.c:7889
 msgid "Maximum"
 msgstr "Μέγιστο"
 
-#: title/pc5_ui.c:7842
+#: title/pc5_ui.c:7891
 #, c-format
 msgid "%s (%s)"
 msgstr "%s (%s)"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7842 title/pc5_ui.c:7845
+#: title/pc5_ui.c:7891 title/pc5_ui.c:7894
 msgid "2 GB"
 msgstr "2 GB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7845
+#: title/pc5_ui.c:7894
 msgid "512 MB"
 msgstr "512 MB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7845
+#: title/pc5_ui.c:7894
 msgid "1 GB"
 msgstr "1 GB"
 
-#: title/pc5_ui.c:7846
+#: title/pc5_ui.c:7895
 msgid "3 GB"
 msgstr "3 GB"
 
-#: title/pc5_ui.c:7846
+#: title/pc5_ui.c:7895
 msgid "5 GB"
 msgstr "5 GB"
 
-#: title/pc5_ui.c:7846
+#: title/pc5_ui.c:7895
 msgid "6 GB"
 msgstr "6 GB"
 
-#: title/pc5_ui.c:7851
+#: title/pc5_ui.c:7900
 msgid ""
 "Each sound on its own speaker of a surround system; Stereo if it is silent"
 msgstr "Κάθε ήχος στο δικό του ηχείο surround· Στερεοφωνικό αν δεν ακούγεται"
 
-#: title/pc5_ui.c:7852
+#: title/pc5_ui.c:7901
 msgid ""
 "Two speakers, for a TV or headphones; 5.1 or 7.1 for a surround system"
 msgstr "Δύο ηχεία, για TV ή ακουστικά· 5.1 ή 7.1 για σύστημα surround"
 
-#: title/pc5_ui.c:7857
+#: title/pc5_ui.c:7906
 msgid "The game's work takes turns, as on a PC: steadier for some games"
 msgstr ""
 "Η δουλειά του παιχνιδιού γίνεται εναλλάξ, όπως σε PC: πιο σταθερό σε "
 "κάποια παιχνίδια"
 
-#: title/pc5_ui.c:7857
+#: title/pc5_ui.c:7906
 msgid "Fastest for most games; turn on if it freezes or stutters"
 msgstr ""
 "Το πιο γρήγορο για τα περισσότερα παιχνίδια· ενεργοποιήστε το αν παγώνει ή "
 "κολλάει"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7861
+#: title/pc5_ui.c:7910
 msgid "CPU cores"
 msgstr ""
 
-#: title/pc5_ui.c:7862
+#: title/pc5_ui.c:7911
 msgid "Limits how many processor cores the game sees; All for most games"
 msgstr ""
 
-#: title/pc5_ui.c:7863
+#: title/pc5_ui.c:7912
 msgid "All of the console's cores; try 4 if a game hangs or won't start"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7867 title/pc5_ui.c:8981
+#: title/pc5_ui.c:7916 title/pc5_ui.c:9030
 msgid "Cover"
 msgstr "Εξώφυλλο"
 
-#: title/pc5_ui.c:7868
+#: title/pc5_ui.c:7917
 msgid "Another of those found, or search by another name"
 msgstr "Ένα άλλο από όσα βρέθηκαν ή αναζήτηση με άλλο όνομα"
 
-#: title/pc5_ui.c:7873
+#: title/pc5_ui.c:7922
 msgid "Choose a background image or a silent video"
 msgstr "Επιλέξτε εικόνα φόντου ή βίντεο χωρίς ήχο"
 
-#: title/pc5_ui.c:7874
+#: title/pc5_ui.c:7923
 msgid "Another of those found, search by another name, or none"
 msgstr "Ένα άλλο από όσα βρέθηκαν, αναζήτηση με άλλο όνομα ή κανένα"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7878 title/pc5_ui.c:8981
+#: title/pc5_ui.c:7927 title/pc5_ui.c:9030
 msgid "Background image"
 msgstr "Εικόνα φόντου"
 
-#: title/pc5_ui.c:7879
+#: title/pc5_ui.c:7928
 msgid ""
 "Choose a still image; it also appears when video playback is unavailable"
 msgstr ""
 "Επιλέξτε μια στατική εικόνα· εμφανίζεται και όταν δεν γίνεται αναπαραγωγή "
 "βίντεο"
 
-#: title/pc5_ui.c:7884
+#: title/pc5_ui.c:7933
 msgid "Choose or remove this game's silent background video"
 msgstr "Επιλέξτε ή αφαιρέστε το βίντεο φόντου χωρίς ήχο αυτού του παιχνιδιού"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7888
+#: title/pc5_ui.c:7937
 msgid "Choose video file"
 msgstr "Επιλογή αρχείου βίντεο"
 
-#: title/pc5_ui.c:7889
+#: title/pc5_ui.c:7938
 msgid ""
 "Import H.264 video to console storage; experimental 1080p/60, without audio"
 msgstr ""
@@ -4062,11 +4079,11 @@ msgstr ""
 "ήχο"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7893
+#: title/pc5_ui.c:7942
 msgid "Remove background video"
 msgstr "Αφαίρεση βίντεο φόντου"
 
-#: title/pc5_ui.c:7894
+#: title/pc5_ui.c:7943
 msgid ""
 "Delete the imported video and return to the background image; keep the "
 "source file"
@@ -4074,99 +4091,99 @@ msgstr ""
 "Διαγραφή του εισαγόμενου βίντεο και επιστροφή στην εικόνα φόντου· το "
 "αρχείο προέλευσης μένει"
 
-#: title/pc5_ui.c:7899
+#: title/pc5_ui.c:7948
 msgid "Choose or remove the music that plays on this game's cover"
 msgstr ""
 "Επιλέξτε ή αφαιρέστε τη μουσική που παίζει στο εξώφυλλο αυτού του "
 "παιχνιδιού"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7903
+#: title/pc5_ui.c:7952
 msgid "Choose music file"
 msgstr "Επιλογή αρχείου μουσικής"
 
-#: title/pc5_ui.c:7904
+#: title/pc5_ui.c:7953
 msgid ""
 "Import MP3 or WAV to console storage: plays on this cover, even without USB"
 msgstr ""
 "Εισαγωγή MP3 ή WAV στον χώρο της κονσόλας: παίζει σε αυτό το εξώφυλλο, "
 "ακόμα και χωρίς USB"
 
-#: title/pc5_ui.c:7909
+#: title/pc5_ui.c:7958
 msgid ""
 "Its cover, background and loading screen, and its music and video settings"
 msgstr ""
 "Εξώφυλλο, φόντο και οθόνη φόρτωσης, και ρυθμίσεις μουσικής και βίντεο"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7913
+#: title/pc5_ui.c:7962
 msgid "Music, video and backup"
 msgstr "Μουσική, βίντεο και αντίγραφο"
 
-#: title/pc5_ui.c:7914
+#: title/pc5_ui.c:7963
 msgid ""
 "Music volume and start, video loop, framing, darkness and appearance backup"
 msgstr ""
 "Ένταση και έναρξη μουσικής, επανάληψη βίντεο, καδράρισμα, σκοτείνιασμα και "
 "αντίγραφο εμφάνισης"
 
-#: title/pc5_ui.c:7920
+#: title/pc5_ui.c:7969
 msgid "The picture shown while it starts: PC5's own, or one of yours"
 msgstr "Η εικόνα στην εκκίνηση: του PC5 ή δική σας"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7921
+#: title/pc5_ui.c:7970
 #, fuzzy
 msgid "Own"
 msgstr "Ενεργό"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7925
+#: title/pc5_ui.c:7974
 #, fuzzy
 msgid "Choose image file"
 msgstr "Επιλογή αρχείου βίντεο"
 
-#: title/pc5_ui.c:7926
+#: title/pc5_ui.c:7975
 msgid ""
 "A JPEG or PNG from a USB drive or the console; Square: from your phone"
 msgstr "JPEG ή PNG από USB ή την κονσόλα· Τετράγωνο: από το κινητό"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7930
+#: title/pc5_ui.c:7979
 #, fuzzy
 msgid "Use its background"
 msgstr "Το φόντο του"
 
-#: title/pc5_ui.c:7931
+#: title/pc5_ui.c:7980
 msgid "Its background picture, as its loading screen"
 msgstr "Το φόντο του ως οθόνη φόρτωσης"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7935
+#: title/pc5_ui.c:7984
 msgid "Use PC5's"
 msgstr "Του PC5"
 
-#: title/pc5_ui.c:7936
+#: title/pc5_ui.c:7985
 msgid "Back to PC5's own loading screen for it"
 msgstr "Πίσω στην οθόνη φόρτωσης του PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7940
+#: title/pc5_ui.c:7989
 msgid "Remove library music"
 msgstr "Αφαίρεση μουσικής βιβλιοθήκης"
 
-#: title/pc5_ui.c:7941
+#: title/pc5_ui.c:7990
 msgid "Delete this game's imported music; the original source file is kept"
 msgstr ""
 "Διαγραφή της εισαγόμενης μουσικής του παιχνιδιού· το αρχικό αρχείο "
 "προέλευσης μένει"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7945 title/pc5_ui.c:8981
+#: title/pc5_ui.c:7994 title/pc5_ui.c:9030
 msgid "Tile picture"
 msgstr "Εικόνα πλακιδίου"
 
-#: title/pc5_ui.c:7946
+#: title/pc5_ui.c:7995
 msgid ""
 "Its home screen tile's picture: a square one found online, or one made "
 "from its cover"
@@ -4174,104 +4191,104 @@ msgstr ""
 "Η εικόνα του πλακιδίου του στην αρχική οθόνη: μια τετράγωνη που βρέθηκε "
 "στο διαδίκτυο ή μία φτιαγμένη από το εξώφυλλό του"
 
-#: title/pc5_ui.c:7950
+#: title/pc5_ui.c:7999
 #, c-format
 msgid "Its tile, %.40s, starts the game"
 msgstr "Το πλακίδιό του, %.40s, ξεκινά το παιχνίδι"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7951
+#: title/pc5_ui.c:8000
 msgid "Home screen tile"
 msgstr "Πλακίδιο αρχικής οθόνης"
 
-#: title/pc5_ui.c:7952
+#: title/pc5_ui.c:8001
 msgid "A tile on the PS5's home screen that starts it"
 msgstr "Ένα πλακίδιο στην αρχική οθόνη του PS5 που το ξεκινά"
 
-#: title/pc5_ui.c:7957
+#: title/pc5_ui.c:8006
 #, c-format
 msgid "Now: %.150s"
 msgstr "Τώρα: %.150s"
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7958 title/pc5_ui.c:8693
+#: title/pc5_ui.c:8007 title/pc5_ui.c:8742
 msgid "Change program"
 msgstr "Αλλαγή προγράμματος"
 
-#: title/pc5_ui.c:7965
+#: title/pc5_ui.c:8014
 msgid "Steam's own library: the game won't find Steam on the console"
 msgstr ""
 "Η δική του βιβλιοθήκη του Steam: το παιχνίδι δεν θα βρει το Steam στην "
 "κονσόλα"
 
-#: title/pc5_ui.c:7966
+#: title/pc5_ui.c:8015
 msgid ""
 "PC5's in place of the game's own Steam files too, which are kept; Auto "
 "puts them back"
 msgstr ""
 
-#: title/pc5_ui.c:7967
+#: title/pc5_ui.c:8016
 msgid "Stands in for Steam, which the game asks for; Off if it misbehaves"
 msgstr ""
 "Αντικαθιστά το Steam, που ζητά το παιχνίδι· Ανενεργό αν δεν συμπεριφέρεται "
 "σωστά"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7971
+#: title/pc5_ui.c:8020
 msgid "Steam Online"
 msgstr ""
 
-#: title/pc5_ui.c:7972
+#: title/pc5_ui.c:8021
 msgid "Uses your signed-in Steam account for real Valve multiplayer tickets"
 msgstr ""
 
-#: title/pc5_ui.c:7973
+#: title/pc5_ui.c:8022
 msgid "Offline Steam emulator only; turn On for online Steam multiplayer"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7977
+#: title/pc5_ui.c:8026
 msgid "Steam update"
 msgstr ""
 
-#: title/pc5_ui.c:7978
+#: title/pc5_ui.c:8027
 msgid ""
 "Downloads what changed in Steam's newest build; saves and settings stay"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7982
+#: title/pc5_ui.c:8031
 msgid "Direct system calls"
 msgstr ""
 
-#: title/pc5_ui.c:7983
+#: title/pc5_ui.c:8032
 msgid "Calls the game makes to the system reach Wine; the rest go slower"
 msgstr ""
 
-#: title/pc5_ui.c:7984
+#: title/pc5_ui.c:8033
 msgid "Off for most games; On for one that calls the system directly"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7988
+#: title/pc5_ui.c:8037
 msgid "Read data files"
 msgstr ""
 
-#: title/pc5_ui.c:7989
+#: title/pc5_ui.c:8038
 msgid "Its data files are copied into memory, not mapped"
 msgstr ""
 
-#: title/pc5_ui.c:7990
+#: title/pc5_ui.c:8039
 msgid "Off for most games; On for one that hangs while loading"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7994 title/pc5_ui.c:9197
+#: title/pc5_ui.c:8043 title/pc5_ui.c:9246
 msgid "Game files"
 msgstr "Αρχεία παιχνιδιού"
 
-#: title/pc5_ui.c:7995
+#: title/pc5_ui.c:8044
 msgid "Its folder: copy, move, rename and delete its files"
 msgstr ""
 "Ο φάκελός του: αντιγραφή, μετακίνηση, μετονομασία και διαγραφή των αρχείων "
@@ -4280,54 +4297,54 @@ msgstr ""
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7999 title/pc5_ui.c:9643 title/pc5_ui_gog.h:492
+#: title/pc5_ui.c:8048 title/pc5_ui.c:9692 title/pc5_ui_gog.h:492
 #: title/pc5_ui_steam.h:565
 msgid "Update"
 msgstr "Ενημέρωση"
 
-#: title/pc5_ui.c:8000
+#: title/pc5_ui.c:8049
 msgid "A newer copy from USB; its saves and settings stay"
 msgstr ""
 "Νεότερο αντίγραφο από USB· οι αποθηκεύσεις και οι ρυθμίσεις του μένουν"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8004
+#: title/pc5_ui.c:8053
 msgid "Report a problem"
 msgstr "Αναφορά προβλήματος"
 
-#: title/pc5_ui.c:8005
+#: title/pc5_ui.c:8054
 msgid "A QR code for GitHub's form, filled in from the game's newest log"
 msgstr ""
 "Κωδικός QR για τη φόρμα του GitHub, συμπληρωμένη από το πιο πρόσφατο "
 "αρχείο καταγραφής του παιχνιδιού"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8009 title/pc5_ui.c:8932
+#: title/pc5_ui.c:8058 title/pc5_ui.c:8981
 msgid "Report it works"
 msgstr ""
 
-#: title/pc5_ui.c:8010
+#: title/pc5_ui.c:8059
 msgid ""
 "A QR code for the game compatibility form, filled in: adds the game to the "
 "list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8014
+#: title/pc5_ui.c:8063
 #, fuzzy
 msgid "Settings that worked"
 msgstr "Ρυθμίσεις που βοήθησαν"
 
-#: title/pc5_ui.c:8015
+#: title/pc5_ui.c:8064
 msgid "A player's settings for it, from the game compatibility list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8019
+#: title/pc5_ui.c:8068
 msgid "Reset Windows"
 msgstr ""
 
-#: title/pc5_ui.c:8020
+#: title/pc5_ui.c:8069
 msgid ""
 "Makes its Windows new, as a fresh install's; its files, saves and settings "
 "stay"
@@ -4335,25 +4352,25 @@ msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8024 title/pc5_ui.c:9743 title/pc5_ui.c:9771
+#: title/pc5_ui.c:8073 title/pc5_ui.c:9792 title/pc5_ui.c:9820
 msgid "Uninstall"
 msgstr "Απεγκατάσταση"
 
-#: title/pc5_ui.c:8025
+#: title/pc5_ui.c:8074
 msgid "Deletes the game, or keeps its saves for later"
 msgstr "Διαγράφει το παιχνίδι ή κρατά τις αποθηκεύσεις του για αργότερα"
 
-#: title/pc5_ui.c:8038
+#: title/pc5_ui.c:8087
 msgid "What the game sees when you play with the controller."
 msgstr "Τι βλέπει το παιχνίδι όταν παίζετε με το χειριστήριο."
 
-#: title/pc5_ui.c:8039
+#: title/pc5_ui.c:8088
 msgid "Xbox controller: what most PC games expect. Try this first."
 msgstr ""
 "Χειριστήριο Xbox: αυτό που περιμένουν τα περισσότερα παιχνίδια PC. "
 "Δοκιμάστε το πρώτα."
 
-#: title/pc5_ui.c:8040
+#: title/pc5_ui.c:8089
 msgid ""
 "DualSense: a PS5 controller plugged into a PC, with PlayStation buttons in "
 "games that support it."
@@ -4361,7 +4378,7 @@ msgstr ""
 "DualSense: ένα χειριστήριο PS5 συνδεδεμένο σε PC, με κουμπιά PlayStation "
 "στα παιχνίδια που τα υποστηρίζουν."
 
-#: title/pc5_ui.c:8041
+#: title/pc5_ui.c:8090
 msgid ""
 "Keyboard & mouse: for games with no controller support. The buttons press "
 "keys and the sticks move the mouse; Button mapping changes which key each "
@@ -4371,7 +4388,7 @@ msgstr ""
 "κουμπιά πατούν πλήκτρα και οι μοχλοί κινούν το ποντίκι· στην Αντιστοίχιση "
 "κουμπιών επιλέγετε ποιο πλήκτρο στέλνει το καθένα."
 
-#: title/pc5_ui.c:8044
+#: title/pc5_ui.c:8093
 msgid ""
 "What each button, stick and the touchpad sends to the game with Keyboard & "
 "mouse."
@@ -4379,7 +4396,7 @@ msgstr ""
 "Τι στέλνει στο παιχνίδι κάθε κουμπί, κάθε μοχλός και η επιφάνεια αφής με "
 "το Πληκτρολόγιο και ποντίκι."
 
-#: title/pc5_ui.c:8045
+#: title/pc5_ui.c:8094
 msgid ""
 "Touchpad: One button (a click sends one key), Halves and swipes (a key for "
 "each half's click and each quick swipe up, down, left or right), or Mouse "
@@ -4390,42 +4407,42 @@ msgstr ""
 "πάνω, κάτω, αριστερά ή δεξιά) ή Ποντίκι (ένα δάχτυλο κινεί τον δείκτη, "
 "όπως σε φορητό υπολογιστή)."
 
-#: title/pc5_ui.c:8046
+#: title/pc5_ui.c:8095
 msgid "Two-finger click: PC5's on-screen keyboard, or a key of its own."
 msgstr ""
 "Κλικ με δύο δάχτυλα: το πληκτρολόγιο οθόνης του PC5 ή ένα δικό του πλήκτρο."
 
-#: title/pc5_ui.c:8047
+#: title/pc5_ui.c:8096
 msgid "Save as my mapping keeps your layout for every game set up after it."
 msgstr ""
 "Η Αποθήκευση ως αντιστοίχισή μου κρατά τη διάταξή σας για κάθε παιχνίδι "
 "που ρυθμίζεται μετά."
 
-#: title/pc5_ui.c:8050
+#: title/pc5_ui.c:8099
 msgid "Whether the game sees the Create button."
 msgstr ""
 
-#: title/pc5_ui.c:8051
+#: title/pc5_ui.c:8100
 msgid ""
 "Sent: the game sees it, as Back (Select) on an Xbox controller or as "
 "Create on a DualSense."
 msgstr ""
 
-#: title/pc5_ui.c:8052
+#: title/pc5_ui.c:8101
 msgid ""
 "Not sent: the game never sees it, so taking a screenshot with the PS5's "
 "Create button doesn't press anything in the game."
 msgstr ""
 
-#: title/pc5_ui.c:8055
+#: title/pc5_ui.c:8104
 msgid "Whether the mouse pointer shows over the game."
 msgstr "Αν ο δείκτης του ποντικιού εμφανίζεται πάνω από το παιχνίδι."
 
-#: title/pc5_ui.c:8056
+#: title/pc5_ui.c:8105
 msgid "Normal: the game decides, as on a PC."
 msgstr "Κανονικό: αποφασίζει το παιχνίδι, όπως σε PC."
 
-#: title/pc5_ui.c:8057
+#: title/pc5_ui.c:8106
 msgid ""
 "Auto-hide: hidden after 5 seconds without moving or clicking, for a game "
 "that leaves it on the screen."
@@ -4433,7 +4450,7 @@ msgstr ""
 "Αυτόματη απόκρυψη: κρύβεται μετά από 5 δευτερόλεπτα χωρίς κίνηση ή κλικ, "
 "για παιχνίδι που τον αφήνει στην οθόνη."
 
-#: title/pc5_ui.c:8060
+#: title/pc5_ui.c:8109
 msgid ""
 "How the game's pictures are made on the console. Auto is right for almost "
 "every game; the others are for a game that won't start or shows a wrong "
@@ -4443,7 +4460,7 @@ msgstr ""
 "ταιριάζει σχεδόν σε κάθε παιχνίδι· τα άλλα είναι για παιχνίδι που δεν "
 "ξεκινά ή δείχνει λάθος εικόνα."
 
-#: title/pc5_ui.c:8062
+#: title/pc5_ui.c:8111
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto."
@@ -4451,14 +4468,14 @@ msgstr ""
 "Εναλλακτικό: άλλος τρόπος σχεδίασης του παιχνιδιού. Δοκιμάστε το αν η "
 "εικόνα είναι λάθος με το Αυτόματο."
 
-#: title/pc5_ui.c:8063
+#: title/pc5_ui.c:8112
 msgid ""
 "2D only: for a 2D game that flickers or shows only part of its screen."
 msgstr ""
 "Μόνο 2D: για παιχνίδι 2D που τρεμοπαίζει ή δείχνει μόνο μέρος της οθόνης "
 "του."
 
-#: title/pc5_ui.c:8065
+#: title/pc5_ui.c:8114
 msgid ""
 "Alternative: slower than Auto. Try it if the game won't start or its "
 "picture is wrong."
@@ -4466,18 +4483,18 @@ msgstr ""
 "Εναλλακτικό: πιο αργό από το Αυτόματο. Δοκιμάστε το αν το παιχνίδι δεν "
 "ξεκινά ή η εικόνα του είναι λάθος."
 
-#: title/pc5_ui.c:8067
+#: title/pc5_ui.c:8116
 msgid ""
 "Auto: OpenGL is ready for the game in case it asks for it while it runs."
 msgstr ""
 
-#: title/pc5_ui.c:8068
+#: title/pc5_ui.c:8117
 msgid ""
 "Windows only: without OpenGL. Try it if the game starts or draws worse "
 "with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8070
+#: title/pc5_ui.c:8119
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto. Some mods need it."
@@ -4485,16 +4502,16 @@ msgstr ""
 "Εναλλακτικό: άλλος τρόπος σχεδίασης του παιχνιδιού. Δοκιμάστε το αν η "
 "εικόνα είναι λάθος με το Αυτόματο. Κάποια mods το χρειάζονται."
 
-#: title/pc5_ui.c:8071
+#: title/pc5_ui.c:8120
 msgid "Compatibility (slow): the slowest, but it starts the most games."
 msgstr ""
 "Συμβατότητα (αργό): το πιο αργό, αλλά ξεκινά τα περισσότερα παιχνίδια."
 
-#: title/pc5_ui.c:8073
+#: title/pc5_ui.c:8122
 msgid "Choose the row to see each one with what it does."
 msgstr "Επιλέξτε τη γραμμή για να δείτε την καθεμία με το τι κάνει."
 
-#: title/pc5_ui.c:8076
+#: title/pc5_ui.c:8125
 msgid ""
 "Makes extra frames between the game's own, so movement looks smoother. It "
 "can add a little delay to the controls."
@@ -4503,12 +4520,12 @@ msgstr ""
 "φαίνεται πιο ομαλή. Μπορεί να προσθέσει μια μικρή καθυστέρηση στον "
 "χειρισμό."
 
-#: title/pc5_ui.c:8077
+#: title/pc5_ui.c:8126
 msgid "30 → 60 fps: the game is held at 30 fps and shown at 60."
 msgstr ""
 "30 → 60 fps: το παιχνίδι κρατιέται στα 30 fps και εμφανίζεται στα 60."
 
-#: title/pc5_ui.c:8078
+#: title/pc5_ui.c:8127
 msgid ""
 "60 → 120 fps: held at 60 and shown at 120, on a 120 Hz TV with 120 Hz "
 "output on in Settings."
@@ -4516,7 +4533,7 @@ msgstr ""
 "60 → 120 fps: κρατιέται στα 60 και εμφανίζεται στα 120, σε τηλεόραση 120 "
 "Hz με την Έξοδο 120 Hz ενεργή στις Ρυθμίσεις."
 
-#: title/pc5_ui.c:8079
+#: title/pc5_ui.c:8128
 msgid ""
 "40 → 120 fps: held at 40, two frames made between each two, for a game "
 "that can't hold 60."
@@ -4524,29 +4541,29 @@ msgstr ""
 "40 → 120 fps: κρατιέται στα 40, με δύο καρέ ανάμεσα σε κάθε δύο, για "
 "παιχνίδι που δεν κρατά τα 60."
 
-#: title/pc5_ui.c:8082
+#: title/pc5_ui.c:8131
 msgid ""
 "Holds the game to a steady frame rate. A game that jumps between fast and "
 "slow feels smoother kept at a rate it can always reach."
 msgstr ""
 
-#: title/pc5_ui.c:8083
+#: title/pc5_ui.c:8132
 msgid "30 fps: for a demanding game that can't hold 60."
 msgstr ""
 
-#: title/pc5_ui.c:8084
+#: title/pc5_ui.c:8133
 msgid ""
 "40 or 60 fps: with 120 Hz output on in Settings and a TV that takes it, "
 "where 40 is shown evenly."
 msgstr ""
 
-#: title/pc5_ui.c:8085
+#: title/pc5_ui.c:8134
 msgid ""
 "It works on games drawn with DirectX, OpenGL or Vulkan. It is off while "
 "Frame generation is on."
 msgstr ""
 
-#: title/pc5_ui.c:8088
+#: title/pc5_ui.c:8137
 msgid ""
 "The size the game is drawn at. The console always shows 4K, so a smaller "
 "picture is scaled up."
@@ -4554,26 +4571,26 @@ msgstr ""
 "Το μέγεθος στο οποίο σχεδιάζεται το παιχνίδι. Η κονσόλα δείχνει πάντα 4K, "
 "οπότε μια μικρότερη εικόνα μεγεθύνεται."
 
-#: title/pc5_ui.c:8089
+#: title/pc5_ui.c:8138
 msgid "1080p: the fastest, and right for most games."
 msgstr "1080p: η πιο γρήγορη, και σωστή για τα περισσότερα παιχνίδια."
 
-#: title/pc5_ui.c:8090
+#: title/pc5_ui.c:8139
 msgid "1440p: sharper, but slower."
 msgstr "1440p: πιο καθαρή, αλλά πιο αργή."
 
-#: title/pc5_ui.c:8091
+#: title/pc5_ui.c:8140
 msgid ""
 "4K: the sharpest, four times the work of 1080p: only for light games."
 msgstr ""
 "4K: η πιο καθαρή, τετραπλάσια δουλειά από την 1080p: μόνο για ελαφριά "
 "παιχνίδια."
 
-#: title/pc5_ui.c:8094
+#: title/pc5_ui.c:8143
 msgid "The shape of the picture on the TV."
 msgstr "Το σχήμα της εικόνας στην τηλεόραση."
 
-#: title/pc5_ui.c:8095
+#: title/pc5_ui.c:8144
 msgid ""
 "Keep: the picture's own shape. An older 4:3 game gets black bars at the "
 "sides."
@@ -4581,22 +4598,22 @@ msgstr ""
 "Διατήρηση: το δικό της σχήμα της εικόνας. Ένα παλιότερο παιχνίδι 4:3 έχει "
 "μαύρες μπάρες στα πλάγια."
 
-#: title/pc5_ui.c:8096
+#: title/pc5_ui.c:8145
 msgid "Stretch: fills the whole screen, so a 4:3 picture gets wider."
 msgstr ""
 "Τέντωμα: γεμίζει όλη την οθόνη, οπότε μια εικόνα 4:3 γίνεται πιο φαρδιά."
 
-#: title/pc5_ui.c:8099
+#: title/pc5_ui.c:8148
 msgid "How much memory an older 32-bit game may use."
 msgstr "Πόση μνήμη μπορεί να χρησιμοποιήσει ένα παλιότερο παιχνίδι 32-bit."
 
-#: title/pc5_ui.c:8100
+#: title/pc5_ui.c:8149
 msgid "Auto: as on Windows, 4 GB for a game made for it, otherwise 2 GB."
 msgstr ""
 "Αυτόματο: όπως στα Windows, 4 GB για παιχνίδι φτιαγμένο γι' αυτό, αλλιώς 2 "
 "GB."
 
-#: title/pc5_ui.c:8101
+#: title/pc5_ui.c:8150
 msgid ""
 "4 GB: for a game that runs out of memory, often with big mods. Set it back "
 "to Auto if the game misbehaves."
@@ -4604,7 +4621,7 @@ msgstr ""
 "4 GB: για παιχνίδι που ξεμένει από μνήμη, συχνά με μεγάλα mods. "
 "Επαναφέρετε το Αυτόματο αν το παιχνίδι δεν συμπεριφέρεται σωστά."
 
-#: title/pc5_ui.c:8104
+#: title/pc5_ui.c:8153
 msgid ""
 "How much graphics memory the game is told the console has. The PS5's "
 "memory is shared by the game and its graphics, so more for graphics leaves "
@@ -4614,7 +4631,7 @@ msgstr ""
 "PS5 μοιράζεται ανάμεσα στο παιχνίδι και τα γραφικά του, οπότε περισσότερη "
 "για γραφικά αφήνει λιγότερη για το παιχνίδι."
 
-#: title/pc5_ui.c:8106
+#: title/pc5_ui.c:8155
 msgid ""
 "512 MB or 1 GB: less for textures, more for the game, for one that runs "
 "out of memory."
@@ -4622,14 +4639,14 @@ msgstr ""
 "512 MB ή 1 GB: λιγότερη για υφές, περισσότερη για το παιχνίδι, αν του "
 "τελειώνει η μνήμη."
 
-#: title/pc5_ui.c:8107
+#: title/pc5_ui.c:8156
 msgid ""
 "Auto: 2 GB at most, so older games don't get confused by a large number."
 msgstr ""
 "Αυτόματο: το πολύ 2 GB, ώστε τα παλιότερα παιχνίδια να μη μπερδεύονται από "
 "έναν μεγάλο αριθμό."
 
-#: title/pc5_ui.c:8108
+#: title/pc5_ui.c:8157
 msgid ""
 "3 GB or Maximum: for a game that says there is too little. Set it back to "
 "Auto if it misbehaves."
@@ -4637,7 +4654,7 @@ msgstr ""
 "3 GB ή Μέγιστο: για παιχνίδι που βλέπει λίγη. Βάλτε ξανά Αυτόματο αν "
 "δυσλειτουργεί."
 
-#: title/pc5_ui.c:8110
+#: title/pc5_ui.c:8159
 msgid ""
 "2 GB or 3 GB: less for textures, more for the game, for one that runs out "
 "of memory."
@@ -4645,11 +4662,11 @@ msgstr ""
 "2 GB ή 3 GB: λιγότερη για υφές, περισσότερη για το παιχνίδι, αν του "
 "τελειώνει η μνήμη."
 
-#: title/pc5_ui.c:8111
+#: title/pc5_ui.c:8160
 msgid "Auto: 4 GB, room for both."
 msgstr "Αυτόματο: 4 GB, χώρος και για τα δύο."
 
-#: title/pc5_ui.c:8112
+#: title/pc5_ui.c:8161
 msgid ""
 "5 GB or 6 GB: more for textures. Set it back to Auto if the game runs out "
 "of memory."
@@ -4657,22 +4674,22 @@ msgstr ""
 "5 GB ή 6 GB: περισσότερη για υφές. Επαναφέρετε το Αυτόματο αν το παιχνίδι "
 "ξεμείνει από μνήμη."
 
-#: title/pc5_ui.c:8113
+#: title/pc5_ui.c:8162
 msgid ""
 "Maximum: all of it, only for a game that won't start because it sees too "
 "little."
 msgstr ""
 "Μέγιστο: όλη, μόνο για παιχνίδι που δεν ξεκινά επειδή βλέπει πολύ λίγη."
 
-#: title/pc5_ui.c:8117
+#: title/pc5_ui.c:8166
 msgid "How many speakers the game is told the console has."
 msgstr "Πόσα ηχεία λέγεται στο παιχνίδι ότι έχει η κονσόλα."
 
-#: title/pc5_ui.c:8118
+#: title/pc5_ui.c:8167
 msgid "Stereo: two, right for a TV or headphones."
 msgstr "Στερεοφωνικό: δύο, για TV ή ακουστικά."
 
-#: title/pc5_ui.c:8119
+#: title/pc5_ui.c:8168
 msgid ""
 "5.1 or 7.1: the game plays each sound on its own speaker of a surround "
 "system, and the PS5 sends it on as it does its own games' sound."
@@ -4680,25 +4697,25 @@ msgstr ""
 "5.1 ή 7.1: το παιχνίδι παίζει κάθε ήχο στο δικό του ηχείο ενός συστήματος "
 "surround, και το PS5 τον στέλνει όπως τον ήχο των δικών του παιχνιδιών."
 
-#: title/pc5_ui.c:8120
+#: title/pc5_ui.c:8169
 msgid ""
 "If the game is silent or plays only from the front, set it back to Stereo."
 msgstr ""
 "Αν το παιχνίδι δεν έχει ήχο ή ακούγεται μόνο μπροστά, βάλτε ξανά "
 "Στερεοφωνικό."
 
-#: title/pc5_ui.c:8123
+#: title/pc5_ui.c:8172
 msgid ""
 "Changes how the game's work is shared out on the console's processor."
 msgstr ""
 "Αλλάζει τον τρόπο που μοιράζεται η δουλειά του παιχνιδιού στον επεξεργαστή "
 "της κονσόλας."
 
-#: title/pc5_ui.c:8124
+#: title/pc5_ui.c:8173
 msgid "Off: the fastest for most games."
 msgstr "Ανενεργό: το πιο γρήγορο για τα περισσότερα παιχνίδια."
 
-#: title/pc5_ui.c:8125
+#: title/pc5_ui.c:8174
 msgid ""
 "On: the game's work takes turns, as on a PC. Try it if the game freezes, "
 "stutters or hangs while loading; it can be a little slower."
@@ -4707,59 +4724,59 @@ msgstr ""
 "αν το παιχνίδι παγώνει, κολλάει ή σταματά στη φόρτωση· μπορεί να είναι "
 "λίγο πιο αργό."
 
-#: title/pc5_ui.c:8128
+#: title/pc5_ui.c:8177
 msgid "Limits how many processor cores the game is told the console has."
 msgstr ""
 
-#: title/pc5_ui.c:8129
+#: title/pc5_ui.c:8178
 msgid "All: every core, right for most games."
 msgstr ""
 
-#: title/pc5_ui.c:8130
+#: title/pc5_ui.c:8179
 msgid ""
 "4, 6 or 8: try 4 for a game that hangs on a black screen or runs badly "
 "with all cores, such as SP Football Life 2027."
 msgstr ""
 
-#: title/pc5_ui.c:8133
+#: title/pc5_ui.c:8182
 msgid ""
 "A few games skip Windows' usual functions and call the system directly, as "
 "SP Football Life 2027 does. The console refuses those calls."
 msgstr ""
 
-#: title/pc5_ui.c:8134
+#: title/pc5_ui.c:8183
 msgid ""
 "On: PC5 passes them on, so such a game can start. It needs kstuff-ng with "
 "SUD; with other kstuff it changes nothing."
 msgstr ""
 
-#: title/pc5_ui.c:8135
+#: title/pc5_ui.c:8184
 msgid ""
 "It also sends the game's other calls a longer way, so leave it Off for a "
 "game that doesn't need it."
 msgstr ""
 
-#: title/pc5_ui.c:8138
+#: title/pc5_ui.c:8187
 msgid ""
 "A game opens its data files as if they were memory. On the console that "
 "can stall for minutes, and the game stays on its loading screen, as Path "
 "of Exile 2 did."
 msgstr ""
 
-#: title/pc5_ui.c:8139
+#: title/pc5_ui.c:8188
 msgid ""
 "On: its data files of up to 128 MB that it only reads are copied into "
 "memory instead. Path of Exile 2 needs it; try it for a game that hangs "
 "while loading."
 msgstr ""
 
-#: title/pc5_ui.c:8140
+#: title/pc5_ui.c:8189
 msgid ""
 "It uses more memory, and the copy doesn't see changes the game writes to a "
 "file later, so leave it Off for a game that runs."
 msgstr ""
 
-#: title/pc5_ui.c:8143
+#: title/pc5_ui.c:8192
 msgid ""
 "Many PC games need Steam running to start. The console has no Steam, so "
 "PC5 stands in for it."
@@ -4767,11 +4784,11 @@ msgstr ""
 "Πολλά παιχνίδια PC χρειάζονται το Steam ανοιχτό για να ξεκινήσουν. Η "
 "κονσόλα δεν έχει Steam, οπότε το PC5 παίρνει τη θέση του."
 
-#: title/pc5_ui.c:8144
+#: title/pc5_ui.c:8193
 msgid "Auto: the game starts as if Steam were running, offline."
 msgstr "Αυτόματο: το παιχνίδι ξεκινά σαν να τρέχει το Steam, εκτός σύνδεσης."
 
-#: title/pc5_ui.c:8145
+#: title/pc5_ui.c:8194
 msgid ""
 "Off: the game's own Steam files are used. It won't find Steam and may not "
 "start; only for a game that misbehaves with Auto."
@@ -4780,174 +4797,174 @@ msgstr ""
 "βρει το Steam και ίσως δεν ξεκινήσει· μόνο για παιχνίδι που δεν "
 "συμπεριφέρεται σωστά με το Αυτόματο."
 
-#: title/pc5_ui.c:8148
+#: title/pc5_ui.c:8197
 msgid ""
 "Lets supported Steam multiplayer games sign in online using your Steam "
 "account in PC5, without running steam.exe."
 msgstr ""
 
-#: title/pc5_ui.c:8149
+#: title/pc5_ui.c:8198
 msgid ""
 "Off: stays offline with the Steam emulator (fastest startup, keeps offline "
 "saves untouched)."
 msgstr ""
 
-#: title/pc5_ui.c:8150
+#: title/pc5_ui.c:8199
 msgid ""
 "On: connects to Steam while the game runs and issues real Valve Auth "
 "Session Tickets. Requires Steam sign-in in PC5."
 msgstr ""
 
-#: title/pc5_ui.c:8153
+#: title/pc5_ui.c:8202
 msgid ""
 "A player who got this game running put their settings in the game "
 "compatibility list (Report it works)."
 msgstr ""
 
-#: title/pc5_ui.c:8154
+#: title/pc5_ui.c:8203
 msgid ""
 "Choose it to see what they changed, and use the same settings. The game's "
 "other settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:8157
+#: title/pc5_ui.c:8206
 msgid ""
 "Makes the game's Windows new, as a fresh install has it. Use it when a "
 "game that used to work stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:8158
+#: title/pc5_ui.c:8207
 msgid ""
 "What stays: the game's files, its saves in its Windows user folders "
 "(AppData, Documents, Saved Games) and PC5's settings for it."
 msgstr ""
 
-#: title/pc5_ui.c:8159
+#: title/pc5_ui.c:8208
 msgid ""
 "What goes back to its default: the Windows settings the game kept in the "
 "registry. Some games keep options or saves there; the old registry is kept "
 "in the game's pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:8221
+#: title/pc5_ui.c:8270
 msgid "About"
 msgstr "Πληροφορίες"
 
-#: title/pc5_ui.c:8221 title/pc5_ui.c:8986
+#: title/pc5_ui.c:8270 title/pc5_ui.c:9035
 msgid "Receive from phone"
 msgstr "Λήψη από το κινητό"
 
-#: title/pc5_ui.c:8249
+#: title/pc5_ui.c:8298
 msgid "Touchpad + OPTIONS for 2 s still leaves the game"
 msgstr ""
 "Η επιφάνεια αφής + OPTIONS για 2 δ εξακολουθεί να κάνει έξοδο από το "
 "παιχνίδι"
 
-#: title/pc5_ui.c:8251
+#: title/pc5_ui.c:8300
 msgid "Two fingers: PC5's on-screen keyboard, or a key of its own"
 msgstr "Δύο δάχτυλα: το πληκτρολόγιο οθόνης του PC5 ή ένα δικό του πλήκτρο"
 
-#: title/pc5_ui.c:8254
+#: title/pc5_ui.c:8303
 msgid "A key for each half's click and each quick swipe"
 msgstr "Ένα πλήκτρο για το κλικ κάθε μισού και για κάθε γρήγορη σάρωση"
 
-#: title/pc5_ui.c:8255
+#: title/pc5_ui.c:8304
 msgid "A finger moves the pointer; a click sends its key"
 msgstr "Ένα δάχτυλο κινεί τον δείκτη· ένα κλικ στέλνει το πλήκτρο του"
 
-#: title/pc5_ui.c:8256
+#: title/pc5_ui.c:8305
 msgid "The whole touchpad is one button"
 msgstr "Όλη η επιφάνεια αφής είναι ένα κουμπί"
 
-#: title/pc5_ui.c:8266
+#: title/pc5_ui.c:8315
 msgid "Right stick"
 msgstr "Δεξιός μοχλός"
 
-#: title/pc5_ui.c:8266
+#: title/pc5_ui.c:8315
 msgid "Left stick"
 msgstr "Αριστερός μοχλός"
 
-#: title/pc5_ui.c:8274
+#: title/pc5_ui.c:8323
 msgid "Pointer speed"
 msgstr "Ταχύτητα δείκτη"
 
 #. which picture is shown: 3 of 12.
-#: title/pc5_ui.c:8275 title/pc5_ui.c:8469 title/pc5_ui.c:9124
+#: title/pc5_ui.c:8324 title/pc5_ui.c:8518 title/pc5_ui.c:9173
 #, c-format
 msgid "%d of %d"
 msgstr "%d από %d"
 
-#: title/pc5_ui.c:8278
+#: title/pc5_ui.c:8327
 msgid "Slow pointer button"
 msgstr "Κουμπί αργού δείκτη"
 
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:8282
+#: title/pc5_ui.c:8331
 msgid "    Slower by"
 msgstr "    Επιβράδυνση κατά"
 
-#: title/pc5_ui.c:8287
+#: title/pc5_ui.c:8336
 msgid "Click"
 msgstr "Κλικ"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8290
+#: title/pc5_ui.c:8339
 msgid "Slows the pointer"
 msgstr "Αργός δείκτης"
 
-#: title/pc5_ui.c:8292
+#: title/pc5_ui.c:8341
 msgid "On-screen keyboard"
 msgstr "Πληκτρολόγιο οθόνης"
 
-#: title/pc5_ui.c:8300
+#: title/pc5_ui.c:8349
 msgid "Reset to default"
 msgstr "Επαναφορά προεπιλογής"
 
-#: title/pc5_ui.c:8303
+#: title/pc5_ui.c:8352
 msgid "Save as my mapping"
 msgstr "Αποθήκευση ως αντιστοίχισή μου"
 
-#: title/pc5_ui.c:8306
+#: title/pc5_ui.c:8355
 msgid "Use my mapping"
 msgstr "Χρήση της αντιστοίχισής μου"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8318
+#: title/pc5_ui.c:8367
 msgid "Choose a key"
 msgstr "Επιλογή πλήκτρου"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8318 title/pc5_ui.c:9834
+#: title/pc5_ui.c:8367 title/pc5_ui.c:9883
 msgid "Reset"
 msgstr "Επαναφορά"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:8319 title/pc5_ui.c:9354 title/pc5_ui.c:9425
+#: title/pc5_ui.c:8368 title/pc5_ui.c:9403 title/pc5_ui.c:9474
 msgid "Save"
 msgstr "Αποθήκευση"
 
-#: title/pc5_ui.c:8319
+#: title/pc5_ui.c:8368
 msgid "Use"
 msgstr "Χρήση"
 
-#: title/pc5_ui.c:8340
+#: title/pc5_ui.c:8389
 #, c-format
 msgid "What %s sends"
 msgstr "Τι στέλνει το %s"
 
-#: title/pc5_ui.c:8358
+#: title/pc5_ui.c:8407
 msgid "The usual way for older games like this one, with their 2D and 3D."
 msgstr ""
 "Ο συνήθης τρόπος για παλιότερα παιχνίδια σαν αυτό, με τα 2D και 3D τους."
 
-#: title/pc5_ui.c:8359
+#: title/pc5_ui.c:8408
 msgid ""
 "Draws as Windows programs do, with OpenGL ready in case the game asks for "
 "it. Leave it here unless the game won't start or its picture is wrong."
 msgstr ""
 
-#: title/pc5_ui.c:8360
+#: title/pc5_ui.c:8409
 msgid ""
 "The fastest, and what most games want. Leave it here unless the game won't "
 "start or its picture is wrong."
@@ -4955,13 +4972,13 @@ msgstr ""
 "Το πιο γρήγορο, και αυτό που θέλουν τα περισσότερα παιχνίδια. Αφήστε το "
 "έτσι, εκτός αν το παιχνίδι δεν ξεκινά ή η εικόνα του είναι λάθος."
 
-#: title/pc5_ui.c:8362
+#: title/pc5_ui.c:8411
 msgid ""
 "Draws as Windows programs do, without OpenGL. For a game that starts or "
 "draws worse with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8364
+#: title/pc5_ui.c:8413
 msgid ""
 "Another way to draw the game, slower than Auto. Try it if the game won't "
 "start or its picture is wrong."
@@ -4969,7 +4986,7 @@ msgstr ""
 "Άλλος τρόπος σχεδίασης του παιχνιδιού, πιο αργός από το Αυτόματο. "
 "Δοκιμάστε τον αν το παιχνίδι δεν ξεκινά ή η εικόνα του είναι λάθος."
 
-#: title/pc5_ui.c:8366
+#: title/pc5_ui.c:8415
 msgid ""
 "Draws everything in 2D, the way ordinary Windows programs are drawn. For a "
 "2D game that flickers or shows only part of its screen; a game with 3D "
@@ -4979,7 +4996,7 @@ msgstr ""
 "Windows. Για παιχνίδι 2D που τρεμοπαίζει ή δείχνει μόνο μέρος της οθόνης "
 "του· ένα παιχνίδι με σκηνές 3D δεν θα ξεκινήσει με αυτό."
 
-#: title/pc5_ui.c:8368
+#: title/pc5_ui.c:8417
 msgid ""
 "Another way to draw the game. Try it if the picture is wrong with Auto; "
 "faster than Compatibility. Some mods need it."
@@ -4988,7 +5005,7 @@ msgstr ""
 "λάθος με το Αυτόματο· πιο γρήγορος από τη Συμβατότητα. Κάποια mods τον "
 "χρειάζονται."
 
-#: title/pc5_ui.c:8369
+#: title/pc5_ui.c:8418
 msgid ""
 "The slowest, but it starts the most games. Try it if the game won't start "
 "with the others."
@@ -4996,16 +5013,16 @@ msgstr ""
 "Το πιο αργό, αλλά ξεκινά τα περισσότερα παιχνίδια. Δοκιμάστε το αν το "
 "παιχνίδι δεν ξεκινά με τα άλλα."
 
-#: title/pc5_ui.c:8390
+#: title/pc5_ui.c:8439
 #, c-format
 msgid "The game uses %s"
 msgstr "Το παιχνίδι χρησιμοποιεί %s"
 
-#: title/pc5_ui.c:8402
+#: title/pc5_ui.c:8451
 msgid "In use"
 msgstr "Σε χρήση"
 
-#: title/pc5_ui.c:8422
+#: title/pc5_ui.c:8471
 msgid ""
 "PC5 runs your PC games with prospero-win: Wine, DXVK for Direct3D 8 to 11, "
 "VKD3D-Proton for Direct3D 12, and Mesa (RADV for Vulkan, Zink for OpenGL)."
@@ -5014,7 +5031,7 @@ msgstr ""
 "για Direct3D 8 έως 11, VKD3D-Proton για Direct3D 12 και Mesa (RADV για "
 "Vulkan, Zink για OpenGL)."
 
-#: title/pc5_ui.c:8424
+#: title/pc5_ui.c:8473
 msgid ""
 "Covers come from Steam, GOG, PCGamingWiki and Wikidata, and SteamGridDB "
 "with your key. No game is part of PC5."
@@ -5022,249 +5039,249 @@ msgstr ""
 "Τα εξώφυλλα προέρχονται από Steam, GOG, PCGamingWiki και Wikidata, και από "
 "το SteamGridDB με το κλειδί σας. Κανένα παιχνίδι δεν είναι μέρος του PC5."
 
-#: title/pc5_ui.c:8425
+#: title/pc5_ui.c:8474
 msgid "Free software under the GNU GPL 3.0 or later."
 msgstr "Ελεύθερο λογισμικό με την άδεια GNU GPL 3.0 ή νεότερη."
 
 #. About PC5: the version (2.0.7 · PPSA11018).
-#: title/pc5_ui.c:8434
+#: title/pc5_ui.c:8483
 #, c-format
 msgid "version %s"
 msgstr "έκδοση %s"
 
-#: title/pc5_ui.c:8440
+#: title/pc5_ui.c:8489
 msgid "Like PC5?"
 msgstr "Σας αρέσει το PC5;"
 
-#: title/pc5_ui.c:8443
+#: title/pc5_ui.c:8492
 msgid "Buy me a coffee"
 msgstr "Κεράστε μου έναν καφέ"
 
-#: title/pc5_ui.c:8447
+#: title/pc5_ui.c:8496
 #, c-format
 msgid "Games are kept in %.150s"
 msgstr "Τα παιχνίδια βρίσκονται στο %.150s"
 
-#: title/pc5_ui.c:8451
+#: title/pc5_ui.c:8500
 #, c-format
 msgid "%s free on the console"
 msgstr "%s ελεύθερα στην κονσόλα"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8518
+#: title/pc5_ui.c:8567
 #, fuzzy
 msgid "Zip · INSTALL folder"
 msgstr "Φάκελος INSTALL"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8520
+#: title/pc5_ui.c:8569
 #, c-format, fuzzy
 msgid "Zip · INSTALL folder, %.20s"
 msgstr "Φάκελος INSTALL, %.20s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8521
+#: title/pc5_ui.c:8570
 #, c-format, fuzzy
 msgid "Zip · USB drive %d"
 msgstr "Μονάδα USB %d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8522
+#: title/pc5_ui.c:8571
 msgid "Installer · INSTALL folder"
 msgstr ""
 
-#: title/pc5_ui.c:8522
+#: title/pc5_ui.c:8571
 msgid "INSTALL folder"
 msgstr "Φάκελος INSTALL"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8524
+#: title/pc5_ui.c:8573
 #, c-format
 msgid "Installer · INSTALL folder, %.20s"
 msgstr ""
 
-#: title/pc5_ui.c:8524
+#: title/pc5_ui.c:8573
 #, c-format
 msgid "INSTALL folder, %.20s"
 msgstr "Φάκελος INSTALL, %.20s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8525
+#: title/pc5_ui.c:8574
 #, c-format
 msgid "Installer · USB drive %d"
 msgstr ""
 
-#: title/pc5_ui.c:8540
+#: title/pc5_ui.c:8589
 msgid "No program found: it will be skipped"
 msgstr "Δεν βρέθηκε πρόγραμμα: θα παραλειφθεί"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8544
+#: title/pc5_ui.c:8593
 #, c-format
 msgid "%s · %d-bit · %s · %s"
 msgstr "%s · %d-bit · %s · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8557
+#: title/pc5_ui.c:8606
 #, c-format
 msgid "%d-bit · %s · %s%s"
 msgstr "%d-bit · %s · %s%s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8558 title/pc5_ui.c:8576
+#: title/pc5_ui.c:8607 title/pc5_ui.c:8625
 msgid " · chosen"
 msgstr " · επιλεγμένο"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8559
+#: title/pc5_ui.c:8608
 msgid " · offered at Play"
 msgstr " · προσφέρεται στο Παιχνίδι"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8575 title/pc5_ui.c:8653
+#: title/pc5_ui.c:8624 title/pc5_ui.c:8702
 #, c-format
 msgid "%d-bit · %s"
 msgstr "%d-bit · %s"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8590
+#: title/pc5_ui.c:8639
 msgid "Jan"
 msgstr "Ιαν"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8590
+#: title/pc5_ui.c:8639
 msgid "Feb"
 msgstr "Φεβ"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8590
+#: title/pc5_ui.c:8639
 msgid "Mar"
 msgstr "Μαρ"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8590
+#: title/pc5_ui.c:8639
 msgid "Apr"
 msgstr "Απρ"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8590
+#: title/pc5_ui.c:8639
 msgid "May"
 msgstr "Μαΐ"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8590
+#: title/pc5_ui.c:8639
 msgid "Jun"
 msgstr "Ιουν"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8591
+#: title/pc5_ui.c:8640
 msgid "Jul"
 msgstr "Ιουλ"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8591
+#: title/pc5_ui.c:8640
 msgid "Aug"
 msgstr "Αυγ"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8591
+#: title/pc5_ui.c:8640
 msgid "Sep"
 msgstr "Σεπ"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8591
+#: title/pc5_ui.c:8640
 msgid "Oct"
 msgstr "Οκτ"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8591
+#: title/pc5_ui.c:8640
 msgid "Nov"
 msgstr "Νοε"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8591
+#: title/pc5_ui.c:8640
 msgid "Dec"
 msgstr "Δεκ"
 
-#: title/pc5_ui.c:8593
+#: title/pc5_ui.c:8642
 #, c-format
 msgid "Saves of %s"
 msgstr "Αποθηκεύσεις του %s"
 
 #. the day, the month (Jan to Dec, translated on their own) and the year: put them in your order with %1$d, %2$s, %3$d.
-#: title/pc5_ui.c:8602
+#: title/pc5_ui.c:8651
 #, c-format
 msgid "Kept %d %s %d; installing it again puts them back"
 msgstr "Κρατήθηκαν %d %s %d· αν το εγκαταστήσετε ξανά, επιστρέφουν"
 
-#: title/pc5_ui.c:8605
+#: title/pc5_ui.c:8654
 msgid "Kept when it was uninstalled; installing it again puts them back"
 msgstr ""
 "Κρατήθηκαν κατά την απεγκατάσταση· αν το εγκαταστήσετε ξανά, επιστρέφουν"
 
-#: title/pc5_ui.c:8641
+#: title/pc5_ui.c:8690
 #, c-format
 msgid "Cover %d of %d"
 msgstr "Εξώφυλλο %d από %d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8642
+#: title/pc5_ui.c:8691
 #, c-format
 msgid "Made from the game's icon · %d of %d"
 msgstr "Από το εικονίδιο του παιχνιδιού · %d από %d"
 
-#: title/pc5_ui.c:8650
+#: title/pc5_ui.c:8699
 msgid "Program"
 msgstr "Πρόγραμμα"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8651
+#: title/pc5_ui.c:8700
 msgid "none found"
 msgstr "δεν βρέθηκε"
 
-#: title/pc5_ui.c:8652
+#: title/pc5_ui.c:8701
 msgid "Runs as"
 msgstr "Εκτελείται ως"
 
-#: title/pc5_ui.c:8657
+#: title/pc5_ui.c:8706
 #, c-format
 msgid "%s in %u file"
 msgstr "%s σε %u αρχείο"
 
-#: title/pc5_ui.c:8657
+#: title/pc5_ui.c:8706
 #, c-format
 msgid "%s in %u files"
 msgstr "%s σε %u αρχεία"
 
-#: title/pc5_ui.c:8658
+#: title/pc5_ui.c:8707
 msgid "Space"
 msgstr "Χώρος"
 
-#: title/pc5_ui.c:8662
+#: title/pc5_ui.c:8711
 #, c-format
 msgid "%s free after installing"
 msgstr "%s ελεύθερα μετά την εγκατάσταση"
 
-#: title/pc5_ui.c:8662
+#: title/pc5_ui.c:8711
 #, c-format
 msgid "not enough: %s free"
 msgstr "δεν αρκεί: %s ελεύθερα"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8664
+#: title/pc5_ui.c:8713
 msgid "unknown"
 msgstr "άγνωστο"
 
-#: title/pc5_ui.c:8677
+#: title/pc5_ui.c:8726
 #, c-format
 msgid ""
 "This copy has %s, which its store doesn't ship. Games with it often close "
 "before starting: try a copy as its store ships it."
 msgstr ""
 
-#: title/pc5_ui.c:8683
+#: title/pc5_ui.c:8732
 msgid ""
 "A .NET program: PC5 sets up what it needs the first time a .NET game "
 "starts."
@@ -5272,7 +5289,7 @@ msgstr ""
 "Πρόγραμμα .NET: το PC5 ετοιμάζει ό,τι χρειάζεται την πρώτη φορά που ξεκινά "
 "ένα παιχνίδι .NET."
 
-#: title/pc5_ui.c:8687
+#: title/pc5_ui.c:8736
 msgid ""
 "The game is copied once and checked, to the console or, with a USB drive "
 "plugged in, to its PC5 folder. Whether a game runs is only known by trying "
@@ -5283,36 +5300,36 @@ msgstr ""
 "ξέρετε μόνο αν το δοκιμάσετε."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8691 title/pc5_ui.c:8972 title/pc5_ui_reports.h:740
+#: title/pc5_ui.c:8740 title/pc5_ui.c:9021 title/pc5_ui_reports.h:740
 msgid "Done"
 msgstr "Τέλος"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8692 title/pc5_ui.c:9158
+#: title/pc5_ui.c:8741 title/pc5_ui.c:9207
 msgid "Other covers"
 msgstr "Άλλα εξώφυλλα"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8703 title/pc5_ui.c:8719
+#: title/pc5_ui.c:8752 title/pc5_ui.c:8768
 msgid "Look again"
 msgstr "Νέα αναζήτηση"
 
-#: title/pc5_ui.c:8704
+#: title/pc5_ui.c:8753
 #, c-format
 msgid "Update %s from USB"
 msgstr "Ενημέρωση του %s από USB"
 
-#: title/pc5_ui.c:8704 title/pc5_ui.c:9565 title/pc5_ui.c:9637
-#: title/pc5_ui.c:9752 title/pc5_ui.c:9787 title/pc5_ui.c:9828
-#: title/pc5_ui.c:9894 title/pc5_ui_reports.h:1371
+#: title/pc5_ui.c:8753 title/pc5_ui.c:9614 title/pc5_ui.c:9686
+#: title/pc5_ui.c:9801 title/pc5_ui.c:9836 title/pc5_ui.c:9877
+#: title/pc5_ui.c:9945 title/pc5_ui_reports.h:1371
 msgid "the game"
 msgstr "παιχνιδιού"
 
-#: title/pc5_ui.c:8705 title/pc5_ui.c:8722
+#: title/pc5_ui.c:8754 title/pc5_ui.c:8771
 msgid "No game folders found"
 msgstr "Δεν βρέθηκαν φάκελοι παιχνιδιών"
 
-#: title/pc5_ui.c:8706
+#: title/pc5_ui.c:8755
 msgid ""
 "Put the newer copy's folder (the one with the game's .exe in it) at the "
 "top of a USB drive formatted as exFAT, plug the drive into the PS5, then "
@@ -5322,26 +5339,26 @@ msgstr ""
 "στη ρίζα μιας μονάδας USB μορφοποιημένης ως exFAT, συνδέστε τη μονάδα στο "
 "PS5 και μετά αναζητήστε ξανά."
 
-#: title/pc5_ui.c:8713
+#: title/pc5_ui.c:8762
 #, c-format
 msgid "Install ticked (%d)"
 msgstr "Εγκατάσταση επιλεγμένων (%d)"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8717
+#: title/pc5_ui.c:8766
 msgid "Install one"
 msgstr "Εγκατάσταση ενός"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8718 title/pc5_ui.c:9221
+#: title/pc5_ui.c:8767 title/pc5_ui.c:9270
 msgid "Tick"
 msgstr "Επιλογή"
 
-#: title/pc5_ui.c:8721
+#: title/pc5_ui.c:8770
 msgid "Install games from the INSTALL folder"
 msgstr "Εγκατάσταση παιχνιδιών από τον φάκελο INSTALL"
 
-#: title/pc5_ui.c:8723
+#: title/pc5_ui.c:8772
 #, fuzzy
 msgid ""
 "Put each game's folder (the one with its .exe in it), or its installer "
@@ -5352,167 +5369,167 @@ msgstr ""
 "μονάδας USB μορφοποιημένης ως exFAT, συνδέστε τη μονάδα στο PS5 και μετά "
 "αναζητήστε ξανά."
 
-#: title/pc5_ui.c:8738
+#: title/pc5_ui.c:8787
 msgid "Making a new Windows from PC5's template"
 msgstr ""
 
-#: title/pc5_ui.c:8739
+#: title/pc5_ui.c:8788
 #, fuzzy
 msgid "Deleting the old Windows"
 msgstr "Διαγραφή των παλιών αρχείων"
 
-#: title/pc5_ui.c:8739
+#: title/pc5_ui.c:8788
 msgid "Moving the game's files, saves and settings into it"
 msgstr ""
 
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8791
 msgid "Putting back its saves and settings"
 msgstr "Επαναφορά των αποθηκεύσεων και των ρυθμίσεών του"
 
-#: title/pc5_ui.c:8742
+#: title/pc5_ui.c:8791
 msgid "Setting up the game's Windows"
 msgstr "Ρύθμιση των Windows του παιχνιδιού"
 
-#: title/pc5_ui.c:8745
+#: title/pc5_ui.c:8794
 msgid "Copying the newer version"
 msgstr "Αντιγραφή της νεότερης έκδοσης"
 
-#: title/pc5_ui.c:8745
+#: title/pc5_ui.c:8794
 msgid "Copying the game"
 msgstr "Αντιγραφή του παιχνιδιού"
 
-#: title/pc5_ui.c:8746
+#: title/pc5_ui.c:8795
 msgid "Checking the copy against the USB drive"
 msgstr "Έλεγχος του αντιγράφου με τη μονάδα USB"
 
-#: title/pc5_ui.c:8747 title/pc5_ui.c:9033 title/pc5_ui_gog.h:520
+#: title/pc5_ui.c:8796 title/pc5_ui.c:9082 title/pc5_ui_gog.h:520
 #: title/pc5_ui_steam.h:593
 msgid "Putting the new files in place"
 msgstr "Τοποθέτηση των νέων αρχείων"
 
-#: title/pc5_ui.c:8747 title/pc5_ui.c:8749 title/pc5_ui_gog.h:521
+#: title/pc5_ui.c:8796 title/pc5_ui.c:8798 title/pc5_ui_gog.h:521
 #: title/pc5_ui_steam.h:594
 msgid "Finishing"
 msgstr "Ολοκλήρωση"
 
-#: title/pc5_ui.c:8750
+#: title/pc5_ui.c:8799
 msgid "Stopping: deleting what was copied"
 msgstr "Διακοπή: διαγραφή όσων αντιγράφηκαν"
 
-#: title/pc5_ui.c:8750
+#: title/pc5_ui.c:8799
 msgid "Deleting what was copied"
 msgstr "Διαγραφή όσων αντιγράφηκαν"
 
-#: title/pc5_ui.c:8755
+#: title/pc5_ui.c:8804
 #, c-format
 msgid "Game %d of %d"
 msgstr "Παιχνίδι %d από %d"
 
-#: title/pc5_ui.c:8758
+#: title/pc5_ui.c:8807
 #, c-format
 msgid "Resetting the Windows of %s"
 msgstr ""
 
-#: title/pc5_ui.c:8758
+#: title/pc5_ui.c:8807
 #, c-format
 msgid "Updating %s"
 msgstr "Ενημέρωση του %s"
 
-#: title/pc5_ui.c:8758
+#: title/pc5_ui.c:8807
 #, c-format
 msgid "Installing %s"
 msgstr "Εγκατάσταση του %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8761
+#: title/pc5_ui.c:8810
 #, c-format, fuzzy
 msgid "Step %d of 2 · %s"
 msgstr "Βήμα %d από 3 · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8762 title/pc5_ui.c:9042
+#: title/pc5_ui.c:8811 title/pc5_ui.c:9091
 #, c-format
 msgid "Step %d of 3 · %s"
 msgstr "Βήμα %d από 3 · %s"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8776 title/pc5_ui.c:9057 title/pc5_ui.c:10014
+#: title/pc5_ui.c:8825 title/pc5_ui.c:9106 title/pc5_ui.c:10065
 msgid " · under a minute left"
 msgstr " · απομένει λιγότερο από ένα λεπτό"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8777 title/pc5_ui.c:9058 title/pc5_ui.c:10015
+#: title/pc5_ui.c:8826 title/pc5_ui.c:9107 title/pc5_ui.c:10066
 #, c-format
 msgid " · about %d min left"
 msgstr " · απομένουν περίπου %d λεπτά"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8779 title/pc5_ui.c:9060 title/pc5_ui.c:10017
+#: title/pc5_ui.c:8828 title/pc5_ui.c:9109 title/pc5_ui.c:10068
 #, c-format
 msgid "%s of %s · %s/s%s"
 msgstr "%s από %s · %s/s%s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8781 title/pc5_ui.c:9062 title/pc5_ui.c:10019
+#: title/pc5_ui.c:8830 title/pc5_ui.c:9111 title/pc5_ui.c:10070
 #, c-format
 msgid "%s of %s · measuring the speed"
 msgstr "%s από %s · μέτρηση ταχύτητας"
 
-#: title/pc5_ui.c:8784 title/pc5_ui.c:10022
+#: title/pc5_ui.c:8833 title/pc5_ui.c:10073
 #, c-format
 msgid "%u of %u files"
 msgstr "%u από %u αρχεία"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8788 title/pc5_ui.c:9073 title/pc5_ui.c:9410
-#: title/pc5_ui.c:9729 title/pc5_ui.c:9732 title/pc5_ui.c:9740
+#: title/pc5_ui.c:8837 title/pc5_ui.c:9122 title/pc5_ui.c:9459
+#: title/pc5_ui.c:9778 title/pc5_ui.c:9781 title/pc5_ui.c:9789
 #: title/pc5_ui_gog.h:533 title/pc5_ui_steam.h:606 title/pc5_ui_unpack.h:377
 msgid "Stop"
 msgstr "Διακοπή"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8893 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:507
+#: title/pc5_ui.c:8942 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:507
 #: title/pc5_ui_steam.h:587 title/pc5_ui_unpack.h:349
 msgid "OK"
 msgstr "OK"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8893
+#: title/pc5_ui.c:8942
 msgid "Report"
 msgstr ""
 
-#: title/pc5_ui.c:8939
+#: title/pc5_ui.c:8988
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's game compatibility form opens, "
 "filled in with %s, PC5's version and the game's settings."
 msgstr ""
 
-#: title/pc5_ui.c:8942
+#: title/pc5_ui.c:8991
 #, c-format
 msgid ""
 "1. On your phone or computer, open %s and start a new Game compatibility "
 "discussion."
 msgstr ""
 
-#: title/pc5_ui.c:8947
+#: title/pc5_ui.c:8996
 msgid ""
 "2. Say how well it runs and anything that helped, then post it. You need a "
 "GitHub account."
 msgstr ""
 
-#: title/pc5_ui.c:8949
+#: title/pc5_ui.c:8998
 msgid ""
 "3. The game compatibility list adds it, so other players know it runs."
 msgstr ""
 
-#: title/pc5_ui.c:8963
+#: title/pc5_ui.c:9012
 msgid "PC5's web page"
 msgstr "Η ιστοσελίδα του PC5"
 
-#: title/pc5_ui.c:8967
+#: title/pc5_ui.c:9016
 #, c-format
 msgid ""
 "Scan the code with your phone, or open %s in a browser on a PC on the same "
@@ -5521,7 +5538,7 @@ msgstr ""
 "Σαρώστε τον κωδικό με το κινητό σας ή ανοίξτε το %s σε πρόγραμμα "
 "περιήγησης σε υπολογιστή στο ίδιο δίκτυο."
 
-#: title/pc5_ui.c:8970
+#: title/pc5_ui.c:9019
 msgid ""
 "From there: send a game's folder to install, report a problem with a game "
 "(its log and settings go with it), edit launch options and download logs. "
@@ -5532,7 +5549,7 @@ msgstr ""
 "επισυνάπτονται), επεξεργαστείτε επιλογές εκκίνησης και κατεβάστε αρχεία "
 "καταγραφής. Λειτουργεί όσο το PC5 είναι ανοιχτό."
 
-#: title/pc5_ui.c:8991
+#: title/pc5_ui.c:9040
 msgid ""
 "Connect your phone and PS5 to the same network or phone hotspot. Scan this "
 "code and choose one file. Keep this screen open."
@@ -5541,7 +5558,7 @@ msgstr ""
 "κινητού. Σαρώστε αυτόν τον κωδικό και επιλέξτε ένα αρχείο. Αφήστε αυτή την "
 "οθόνη ανοιχτή."
 
-#: title/pc5_ui.c:8994
+#: title/pc5_ui.c:9043
 msgid ""
 "This link expires after 10 minutes or when you leave. Your previous "
 "selection stays until import succeeds."
@@ -5549,34 +5566,36 @@ msgstr ""
 "Ο σύνδεσμος λήγει μετά από 10 λεπτά ή όταν φύγετε. Η προηγούμενη επιλογή "
 "μένει μέχρι να πετύχει η εισαγωγή."
 
-#: title/pc5_ui.c:8995
+#: title/pc5_ui.c:9044
 #, c-format
 msgid "Receiving: %u%%"
 msgstr "Λήψη: %u%%"
 
-#: title/pc5_ui.c:8996
+#: title/pc5_ui.c:9045
 msgid "Waiting for a file"
 msgstr "Αναμονή για αρχείο"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:8999 title/pc5_ui.c:9425 title/pc5_ui.c:9461
-#: title/pc5_ui.c:9601 title/pc5_ui.c:9604 title/pc5_ui.c:9643
-#: title/pc5_ui.c:9754 title/pc5_ui.c:9767 title/pc5_ui.c:9771
-#: title/pc5_ui.c:9817 title/pc5_ui.c:9834 title/pc5_ui_gog.h:464
+#. A menu row's name (about 30 characters fit).
+#: title/pc5_ui.c:9048 title/pc5_ui.c:9474 title/pc5_ui.c:9510
+#: title/pc5_ui.c:9650 title/pc5_ui.c:9653 title/pc5_ui.c:9692
+#: title/pc5_ui.c:9803 title/pc5_ui.c:9816 title/pc5_ui.c:9820
+#: title/pc5_ui.c:9866 title/pc5_ui.c:9883 title/pc5_ui_gog.h:464
 #: title/pc5_ui_gog.h:551 title/pc5_ui_steam.h:516 title/pc5_ui_steam.h:531
 #: title/pc5_ui_steam.h:535 title/pc5_ui_steam.h:628 title/pc5_ui_unpack.h:405
 #: title/pc5_ui_reports.h:713 title/pc5_ui_reports.h:740
 #: title/pc5_ui_reports.h:1119 title/pc5_ui_reports.h:1125
+#: title/pc5_ui_parental.h:368 title/pc5_ui_parental.h:375
 msgid "Cancel"
 msgstr "Ακύρωση"
 
-#: title/pc5_ui.c:9022
+#: title/pc5_ui.c:9071
 #, c-format
 msgid "PC5 %s is installed"
 msgstr "Το PC5 %s εγκαταστάθηκε"
 
-#: title/pc5_ui.c:9025
+#: title/pc5_ui.c:9074
 msgid ""
 "PC5 restarts now with the new version. Your games, saves and settings are "
 "as they were."
@@ -5585,112 +5604,112 @@ msgstr ""
 "και οι ρυθμίσεις σας είναι όπως ήταν."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9026
+#: title/pc5_ui.c:9075
 msgid "Restart PC5"
 msgstr "Επανεκκίνηση PC5"
 
-#: title/pc5_ui.c:9031
+#: title/pc5_ui.c:9080
 msgid "Downloading it from GitHub"
 msgstr "Λήψη από το GitHub"
 
-#: title/pc5_ui.c:9032
+#: title/pc5_ui.c:9081
 msgid "Unpacking it and checking every file"
 msgstr "Αποσυμπίεση και έλεγχος κάθε αρχείου"
 
-#: title/pc5_ui.c:9034
+#: title/pc5_ui.c:9083
 msgid "Deleting the old files"
 msgstr "Διαγραφή των παλιών αρχείων"
 
-#: title/pc5_ui.c:9035
+#: title/pc5_ui.c:9084
 msgid "Asking GitHub and finding PC5's folder"
 msgstr "Ερώτηση στο GitHub και εύρεση του φακέλου του PC5"
 
-#: title/pc5_ui.c:9038 title/pc5_ui.c:9393
+#: title/pc5_ui.c:9087 title/pc5_ui.c:9442
 msgid "Stopping"
 msgstr "Διακοπή"
 
-#: title/pc5_ui.c:9039
+#: title/pc5_ui.c:9088
 #, c-format
 msgid "Updating PC5 to %s"
 msgstr "Ενημέρωση του PC5 σε %s"
 
-#: title/pc5_ui.c:9040
+#: title/pc5_ui.c:9089
 msgid "Updating PC5"
 msgstr "Ενημέρωση του PC5"
 
-#: title/pc5_ui.c:9047
+#: title/pc5_ui.c:9096
 #, c-format
 msgid "%llu of %llu files"
 msgstr "%llu από %llu αρχεία"
 
-#: title/pc5_ui.c:9069
+#: title/pc5_ui.c:9118
 #, c-format
 msgid "Into %.280s"
 msgstr "Στο %.280s"
 
-#: title/pc5_ui.c:9077
+#: title/pc5_ui.c:9126
 msgid "Don't turn the console off now. This takes a moment."
 msgstr "Μην απενεργοποιήσετε την κονσόλα τώρα. Θα πάρει λίγο χρόνο."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9090 title/pc5_ui.c:9440
+#: title/pc5_ui.c:9139 title/pc5_ui.c:9489
 msgid "Skip"
 msgstr "Παράλειψη"
 
-#: title/pc5_ui.c:9129
+#: title/pc5_ui.c:9178
 msgid "Its cover"
 msgstr "Το εξώφυλλό του"
 
-#: title/pc5_ui.c:9129
+#: title/pc5_ui.c:9178
 msgid "Its tile picture"
 msgstr "Η εικόνα του πλακιδίου του"
 
-#: title/pc5_ui.c:9129
+#: title/pc5_ui.c:9178
 msgid "Its background"
 msgstr "Το φόντο του"
 
-#: title/pc5_ui.c:9133
+#: title/pc5_ui.c:9182
 msgid "The cover it has now"
 msgstr "Το εξώφυλλο που έχει τώρα"
 
-#: title/pc5_ui.c:9133
+#: title/pc5_ui.c:9182
 msgid "The tile picture it has now"
 msgstr "Η εικόνα πλακιδίου που έχει τώρα"
 
-#: title/pc5_ui.c:9133
+#: title/pc5_ui.c:9182
 msgid "The background it has now"
 msgstr "Το φόντο που έχει τώρα"
 
-#: title/pc5_ui.c:9135
+#: title/pc5_ui.c:9184
 msgid "A cover found online"
 msgstr "Ένα εξώφυλλο από το διαδίκτυο"
 
-#: title/pc5_ui.c:9135
+#: title/pc5_ui.c:9184
 msgid "A square picture found online"
 msgstr "Μια τετράγωνη εικόνα από το διαδίκτυο"
 
-#: title/pc5_ui.c:9135
+#: title/pc5_ui.c:9184
 msgid "A background found online"
 msgstr "Ένα φόντο από το διαδίκτυο"
 
-#: title/pc5_ui.c:9137
+#: title/pc5_ui.c:9186
 msgid "Made from the game's icon and name"
 msgstr "Φτιαγμένο από το εικονίδιο και το όνομα του παιχνιδιού"
 
-#: title/pc5_ui.c:9138
+#: title/pc5_ui.c:9187
 msgid "Made from its cover"
 msgstr "Φτιαγμένο από το εξώφυλλό του"
 
-#: title/pc5_ui.c:9138
+#: title/pc5_ui.c:9187
 msgid "None: a backdrop made from its cover"
 msgstr "Κανένα: φόντο φτιαγμένο από το εξώφυλλό του"
 
-#: title/pc5_ui.c:9145
+#: title/pc5_ui.c:9194
 #, c-format
 msgid "Nothing found for “%s”."
 msgstr "Δεν βρέθηκε τίποτα για «%s»."
 
-#: title/pc5_ui.c:9147
+#: title/pc5_ui.c:9196
 msgid ""
 "Square pictures come from SteamGridDB: put your key in api_keys.txt "
 "(Covers on the wiki)."
@@ -5698,183 +5717,184 @@ msgstr ""
 "Οι τετράγωνες εικόνες προέρχονται από το SteamGridDB: βάλτε το κλειδί σας "
 "στο api_keys.txt (Covers στο wiki)."
 
-#: title/pc5_ui.c:9149
+#: title/pc5_ui.c:9198
 msgid "Nothing found for its name."
 msgstr "Δεν βρέθηκε τίποτα για το όνομά του."
 
-#: title/pc5_ui.c:9152
+#: title/pc5_ui.c:9201
 #, c-format
 msgid "Found for “%s”"
 msgstr "Βρέθηκαν για «%s»"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9157
+#: title/pc5_ui.c:9206
 msgid "Use this"
 msgstr "Χρήση αυτού"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9158
+#: title/pc5_ui.c:9207
 msgid "Other pictures"
 msgstr "Άλλες εικόνες"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9158
+#: title/pc5_ui.c:9207
 msgid "Other backgrounds"
 msgstr "Άλλα φόντα"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9159
+#: title/pc5_ui.c:9208
 msgid "Search by name"
 msgstr "Αναζήτηση με όνομα"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9173 title/pc5_ui.c:9213 title/pc5_ui.c:9333
+#: title/pc5_ui.c:9222 title/pc5_ui.c:9262 title/pc5_ui.c:9382
 msgid " · read-only"
 msgstr " · μόνο ανάγνωση"
 
-#: title/pc5_ui.c:9189
+#: title/pc5_ui.c:9238
 msgid "Folder"
 msgstr "Φάκελος"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9214
+#: title/pc5_ui.c:9263
 #, c-format
 msgid " · %d ticked"
 msgstr " · %d επιλεγμένα"
 
-#: title/pc5_ui.c:9216
+#: title/pc5_ui.c:9265
 msgid "△ Paste or New folder puts something in it."
 msgstr "△ Η Επικόλληση ή ο Νέος φάκελος βάζουν κάτι μέσα του."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9221 title/pc5_ui.c:9336
+#: title/pc5_ui.c:9270 title/pc5_ui.c:9385
 msgid "Actions"
 msgstr "Ενέργειες"
 
-#: title/pc5_ui.c:9225
+#: title/pc5_ui.c:9274
 msgid "Choose backup destination"
 msgstr "Επιλέξτε προορισμό αντιγράφου"
 
-#: title/pc5_ui.c:9226
+#: title/pc5_ui.c:9275
 msgid "Open a folder, then press OPTIONS to save the backup here."
 msgstr ""
 "Ανοίξτε έναν φάκελο και πατήστε OPTIONS για να αποθηκεύσετε εδώ το "
 "αντίγραφο."
 
-#: title/pc5_ui.c:9233
+#: title/pc5_ui.c:9282
 msgid "Choose a background video"
 msgstr "Επιλέξτε βίντεο φόντου"
 
-#: title/pc5_ui.c:9234
+#: title/pc5_ui.c:9283
 msgid "H.264 up to 1080p/60 and 1 GB; MP4 recommended. Playback is silent."
 msgstr ""
 "H.264 έως 1080p/60 και 1 GB· προτείνεται MP4. Η αναπαραγωγή είναι χωρίς "
 "ήχο."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9238
+#: title/pc5_ui.c:9287
 msgid "Open folder"
 msgstr "Άνοιγμα φακέλου"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9238
+#: title/pc5_ui.c:9287
 msgid "Save here"
 msgstr "Αποθήκευση εδώ"
 
-#: title/pc5_ui.c:9239
+#: title/pc5_ui.c:9288
 msgid "This folder is empty"
 msgstr "Αυτός ο φάκελος είναι κενός"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9251
+#: title/pc5_ui.c:9300
 msgid "Copy"
 msgstr "Αντιγραφή"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9251
+#: title/pc5_ui.c:9300
 msgid "Then Paste puts a copy in another folder"
 msgstr "Μετά η Επικόλληση βάζει αντίγραφο αλλού"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9252
+#: title/pc5_ui.c:9301
 msgid "Cut"
 msgstr "Αποκοπή"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9252
+#: title/pc5_ui.c:9301
 msgid "Then Paste moves it to another folder"
 msgstr "Μετά η Επικόλληση το μετακινεί αλλού"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9255
+#: title/pc5_ui.c:9304
 msgid "Paste"
 msgstr "Επικόλληση"
 
-#: title/pc5_ui.c:9256
+#: title/pc5_ui.c:9305
 #, c-format
 msgid "Moves %d item from %.120s"
 msgstr "Μετακινεί %d στοιχείο από το %.120s"
 
-#: title/pc5_ui.c:9256
+#: title/pc5_ui.c:9305
 #, c-format
 msgid "Moves %d items from %.120s"
 msgstr "Μετακινεί %d στοιχεία από το %.120s"
 
-#: title/pc5_ui.c:9256
+#: title/pc5_ui.c:9305
 #, c-format
 msgid "Copies %d item from %.120s"
 msgstr "Αντιγράφει %d στοιχείο από το %.120s"
 
-#: title/pc5_ui.c:9256
+#: title/pc5_ui.c:9305
 #, c-format
 msgid "Copies %d items from %.120s"
 msgstr "Αντιγράφει %d στοιχεία από το %.120s"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9262
+#: title/pc5_ui.c:9311
 msgid "Type its new name"
 msgstr "Πληκτρολογήστε το νέο όνομα"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9263
+#: title/pc5_ui.c:9312
 msgid "An empty folder in this one"
 msgstr "Κενός φάκελος μέσα σε αυτόν"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9264 title/pc5_ui.c:9461 title/pc5_ui.c:9601
-#: title/pc5_ui.c:9743 title/pc5_ui.c:9749 title/pc5_ui.c:9754
+#: title/pc5_ui.c:9313 title/pc5_ui.c:9510 title/pc5_ui.c:9650
+#: title/pc5_ui.c:9792 title/pc5_ui.c:9798 title/pc5_ui.c:9803
+#: title/pc5_ui_parental.h:368 title/pc5_ui_parental.h:375
 msgid "Delete"
 msgstr "Διαγραφή"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9264
+#: title/pc5_ui.c:9313
 msgid "Deleted for good: there is no undo"
 msgstr "Διαγράφεται οριστικά, χωρίς αναίρεση"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9266
+#: title/pc5_ui.c:9315
 msgid "Untick all"
 msgstr "Αποεπιλογή όλων"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9266
+#: title/pc5_ui.c:9315
 msgid "Tick all"
 msgstr "Επιλογή όλων"
 
-#: title/pc5_ui.c:9267
+#: title/pc5_ui.c:9316
 msgid "Every item in this folder"
 msgstr "Όλα τα στοιχεία σε αυτόν τον φάκελο"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9271
+#: title/pc5_ui.c:9320
 msgid "Edit"
 msgstr "Επεξεργασία"
 
-#: title/pc5_ui.c:9272
+#: title/pc5_ui.c:9321
 msgid ""
 "A text file (.ini, .cfg, .txt and the like), changed a line at a time"
 msgstr ""
@@ -5882,158 +5902,158 @@ msgstr ""
 "φορά"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9274
+#: title/pc5_ui.c:9323
 msgid "View"
 msgstr "Προβολή"
 
-#: title/pc5_ui.c:9275
+#: title/pc5_ui.c:9324
 msgid "A text file, shown: nothing here can be changed"
 msgstr "Ένα αρχείο κειμένου, μόνο για προβολή: τίποτα εδώ δεν αλλάζει"
 
-#: title/pc5_ui.c:9288
+#: title/pc5_ui.c:9337
 #, c-format
 msgid "%d items"
 msgstr "%d στοιχεία"
 
-#: title/pc5_ui.c:9290
+#: title/pc5_ui.c:9339
 msgid "This folder"
 msgstr "Αυτός ο φάκελος"
 
-#: title/pc5_ui.c:9294
+#: title/pc5_ui.c:9343
 msgid "Read-only: PC5 changes nothing here"
 msgstr "Μόνο ανάγνωση: το PC5 δεν αλλάζει τίποτα εδώ"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9334
+#: title/pc5_ui.c:9383
 msgid " · not saved"
 msgstr " · δεν αποθηκεύτηκε"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9335 title/pc5_ui.c:9337
+#: title/pc5_ui.c:9384 title/pc5_ui.c:9386
 msgid "Page"
 msgstr "Σελίδα"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9336
+#: title/pc5_ui.c:9385
 msgid "Add a line"
 msgstr "Προσθήκη γραμμής"
 
-#: title/pc5_ui.c:9340
+#: title/pc5_ui.c:9389
 msgid "This file is empty"
 msgstr "Αυτό το αρχείο είναι κενό"
 
-#: title/pc5_ui.c:9341
+#: title/pc5_ui.c:9390
 msgid "There's nothing in it."
 msgstr "Δεν έχει τίποτα μέσα."
 
-#: title/pc5_ui.c:9341
+#: title/pc5_ui.c:9390
 msgid "✕ puts a first line in it."
 msgstr "Το ✕ βάζει μια πρώτη γραμμή."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9350
+#: title/pc5_ui.c:9399
 msgid "Add a line below"
 msgstr "Προσθήκη γραμμής από κάτω"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9350
+#: title/pc5_ui.c:9399
 msgid "Typed with the keyboard, under the line chosen"
 msgstr "Γράφεται με το πληκτρολόγιο, κάτω από την επιλεγμένη γραμμή"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9351
+#: title/pc5_ui.c:9400
 msgid "Add a line above"
 msgstr "Προσθήκη γραμμής από πάνω"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9351
+#: title/pc5_ui.c:9400
 msgid "Typed with the keyboard, over the line chosen"
 msgstr "Γράφεται με το πληκτρολόγιο, πάνω από την επιλεγμένη γραμμή"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9352
+#: title/pc5_ui.c:9401
 msgid "Delete line"
 msgstr "Διαγραφή γραμμής"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9352
+#: title/pc5_ui.c:9401
 msgid "The line chosen goes; nothing is saved until Save"
 msgstr ""
 "Η επιλεγμένη γραμμή φεύγει· τίποτα δεν αποθηκεύεται πριν από την Αποθήκευση"
 
-#: title/pc5_ui.c:9355
+#: title/pc5_ui.c:9404
 msgid "Written back as it was: UTF-16, with its line ends"
 msgstr "Γράφεται πίσω όπως ήταν: UTF-16, με τις αλλαγές γραμμής του"
 
-#: title/pc5_ui.c:9356
+#: title/pc5_ui.c:9405
 msgid "Written back as it was: one byte a letter, with its line ends"
 msgstr ""
 "Γράφεται πίσω όπως ήταν: ένα byte ανά γράμμα, με τις αλλαγές γραμμής του"
 
-#: title/pc5_ui.c:9357
+#: title/pc5_ui.c:9406
 msgid "Written back as it was: UTF-8, with its line ends"
 msgstr "Γράφεται πίσω όπως ήταν: UTF-8, με τις αλλαγές γραμμής του"
 
-#: title/pc5_ui.c:9370
+#: title/pc5_ui.c:9419
 msgid "This file"
 msgstr "Αυτό το αρχείο"
 
-#: title/pc5_ui.c:9394
+#: title/pc5_ui.c:9443
 msgid "Deleting"
 msgstr "Διαγραφή"
 
-#: title/pc5_ui.c:9395
+#: title/pc5_ui.c:9444
 msgid "Moving"
 msgstr "Μετακίνηση"
 
-#: title/pc5_ui.c:9395
+#: title/pc5_ui.c:9444
 msgid "Copying"
 msgstr "Αντιγραφή"
 
-#: title/pc5_ui.c:9397 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:438
+#: title/pc5_ui.c:9446 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:438
 msgid "Getting ready"
 msgstr "Προετοιμασία"
 
-#: title/pc5_ui.c:9404
+#: title/pc5_ui.c:9453
 #, c-format
 msgid "%s of %s"
 msgstr "%s από %s"
 
-#: title/pc5_ui.c:9406
+#: title/pc5_ui.c:9455
 #, c-format
 msgid "%u of %u"
 msgstr "%u από %u"
 
-#: title/pc5_ui.c:9424
+#: title/pc5_ui.c:9473
 #, c-format
 msgid "Save the changes to %.200s?"
 msgstr "Αποθήκευση των αλλαγών στο %.200s;"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9425
+#: title/pc5_ui.c:9474
 msgid "Don't save leaves the file as it was before."
 msgstr "Το «Χωρίς αποθήκευση» αφήνει το αρχείο όπως ήταν."
 
-#: title/pc5_ui.c:9426
+#: title/pc5_ui.c:9475
 msgid "Don't save"
 msgstr "Χωρίς αποθήκευση"
 
-#: title/pc5_ui.c:9435
+#: title/pc5_ui.c:9484
 #, c-format
 msgid "This folder has %.200s already"
 msgstr "Αυτός ο φάκελος έχει ήδη το %.200s"
 
-#: title/pc5_ui.c:9435 title/pc5_ui.c:9450
+#: title/pc5_ui.c:9484 title/pc5_ui.c:9499
 msgid "it"
 msgstr "στοιχείο"
 
-#: title/pc5_ui.c:9436
+#: title/pc5_ui.c:9485
 #, c-format
 msgid "This folder has %d of the %d items already"
 msgstr "Αυτός ο φάκελος έχει ήδη %d από τα %d στοιχεία"
 
-#: title/pc5_ui.c:9438
+#: title/pc5_ui.c:9487
 msgid ""
 "Skip leaves those as they are. Keep both gives the new ones a name like "
 "“name (2)”. Replace overwrites files and puts folders' contents together."
@@ -6042,50 +6062,50 @@ msgstr ""
 "ένα όνομα όπως «όνομα (2)». Η Αντικατάσταση αντικαθιστά τα αρχεία και "
 "ενώνει τα περιεχόμενα των φακέλων."
 
-#: title/pc5_ui.c:9440
+#: title/pc5_ui.c:9489
 msgid "Keep both"
 msgstr "Διατήρηση και των δύο"
 
-#: title/pc5_ui.c:9440
+#: title/pc5_ui.c:9489
 msgid "Replace"
 msgstr "Αντικατάσταση"
 
-#: title/pc5_ui.c:9445
+#: title/pc5_ui.c:9494
 #, c-format
 msgid "Delete %d items?"
 msgstr "Διαγραφή %d στοιχείων;"
 
-#: title/pc5_ui.c:9450
+#: title/pc5_ui.c:9499
 #, c-format
 msgid "Delete %.200s?"
 msgstr "Να διαγραφεί το %.200s;"
 
-#: title/pc5_ui.c:9451
+#: title/pc5_ui.c:9500
 msgid "Delete?"
 msgstr "Διαγραφή;"
 
-#: title/pc5_ui.c:9453
+#: title/pc5_ui.c:9502
 #, c-format
 msgid "%u file"
 msgstr "%u αρχείο"
 
-#: title/pc5_ui.c:9453
+#: title/pc5_ui.c:9502
 #, c-format
 msgid "%u files"
 msgstr "%u αρχεία"
 
-#: title/pc5_ui.c:9454
+#: title/pc5_ui.c:9503
 #, c-format
 msgid "%u folder"
 msgstr "%u φάκελος"
 
-#: title/pc5_ui.c:9454
+#: title/pc5_ui.c:9503
 #, c-format
 msgid "%u folders"
 msgstr "%u φάκελοι"
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9457
+#: title/pc5_ui.c:9506
 #, c-format
 msgid ""
 "At least %s and %s, %s. They're deleted for good: there is no backup and "
@@ -6095,7 +6115,7 @@ msgstr ""
 "ασφαλείας ούτε αναίρεση."
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9457
+#: title/pc5_ui.c:9506
 #, c-format
 msgid ""
 "%s and %s, %s. They're deleted for good: there is no backup and no undo."
@@ -6103,30 +6123,30 @@ msgstr ""
 "%s και %s, %s. Διαγράφονται οριστικά: δεν υπάρχει αντίγραφο ασφαλείας ούτε "
 "αναίρεση."
 
-#: title/pc5_ui.c:9524
+#: title/pc5_ui.c:9573
 msgid "Finishing an install or uninstall that was cut short"
 msgstr "Ολοκλήρωση μιας εγκατάστασης ή απεγκατάστασης που διακόπηκε"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9527
+#: title/pc5_ui.c:9576
 #, c-format
 msgid "Getting covers · %d of %d"
 msgstr "Λήψη εξωφύλλων · %d από %d"
 
-#: title/pc5_ui.c:9531 title/pc5_ui.c:9547
+#: title/pc5_ui.c:9580 title/pc5_ui.c:9596
 msgid "Checking for a newer PC5"
 msgstr "Έλεγχος για νεότερο PC5"
 
-#: title/pc5_ui.c:9547
+#: title/pc5_ui.c:9596
 msgid "Asking GitHub"
 msgstr "Ερώτηση στο GitHub"
 
-#: title/pc5_ui.c:9551
+#: title/pc5_ui.c:9600
 #, c-format
 msgid "PC5 %s is available"
 msgstr "Το PC5 %s είναι διαθέσιμο"
 
-#: title/pc5_ui.c:9552
+#: title/pc5_ui.c:9601
 #, c-format
 msgid ""
 "%s, installs it and restarts. Your games, saves and settings stay. Later: "
@@ -6136,66 +6156,66 @@ msgstr ""
 "ρυθμίσεις σας μένουν. Αργότερα: Ρυθμίσεις › Σύστημα."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9554 title/pc5_ui.c:9882
+#: title/pc5_ui.c:9603 title/pc5_ui.c:9931
 msgid "Later"
 msgstr "Αργότερα"
 
-#: title/pc5_ui.c:9565 title/pc5_ui.c:9632
+#: title/pc5_ui.c:9614 title/pc5_ui.c:9681
 #, c-format
 msgid "Reading %s"
 msgstr "Ανάγνωση του %s"
 
-#: title/pc5_ui.c:9566
+#: title/pc5_ui.c:9615
 msgid "Finding its programs"
 msgstr "Εύρεση των προγραμμάτων του"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9571
+#: title/pc5_ui.c:9620
 #, c-format
 msgid "Getting ready · %d of %d"
 msgstr "Προετοιμασία · %d από %d"
 
-#: title/pc5_ui.c:9575
+#: title/pc5_ui.c:9624
 msgid "reading its files"
 msgstr "ανάγνωση των αρχείων του"
 
-#: title/pc5_ui.c:9575
+#: title/pc5_ui.c:9624
 msgid "looking for its cover"
 msgstr "αναζήτηση του εξωφύλλου του"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9584
+#: title/pc5_ui.c:9633
 #, c-format
 msgid "Install %d game · %s"
 msgstr "Εγκατάσταση %d παιχνιδιού · %s"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9584
+#: title/pc5_ui.c:9633
 #, c-format
 msgid "Install %d games · %s"
 msgstr "Εγκατάσταση %d παιχνιδιών · %s"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9586
+#: title/pc5_ui.c:9635
 msgid "Install all"
 msgstr "Εγκατάσταση όλων"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9586
+#: title/pc5_ui.c:9635
 msgid "Review"
 msgstr "Έλεγχος"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9598
+#: title/pc5_ui.c:9647
 msgid "Remove background video?"
 msgstr "Αφαίρεση βίντεο φόντου;"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9598
+#: title/pc5_ui.c:9647
 msgid "Remove library music?"
 msgstr "Αφαίρεση μουσικής βιβλιοθήκης;"
 
-#: title/pc5_ui.c:9599
+#: title/pc5_ui.c:9648
 msgid ""
 "Delete this game's imported video and return to the background image? The "
 "original source file is kept."
@@ -6203,19 +6223,19 @@ msgstr ""
 "Να διαγραφεί το εισαγόμενο βίντεο του παιχνιδιού και να επιστρέψει η "
 "εικόνα φόντου; Το αρχικό αρχείο προέλευσης μένει."
 
-#: title/pc5_ui.c:9600
+#: title/pc5_ui.c:9649
 msgid "Delete this game's imported music? The original source file is kept."
 msgstr ""
 "Να διαγραφεί η εισαγόμενη μουσική του παιχνιδιού; Το αρχικό αρχείο "
 "προέλευσης μένει."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9604
+#: title/pc5_ui.c:9653
 msgid "Restore this appearance?"
 msgstr "Επαναφορά αυτής της εμφάνισης;"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9604
+#: title/pc5_ui.c:9653
 msgid ""
 "This replaces this game's pictures, music, video and media settings. Game "
 "files and saves are kept."
@@ -6224,36 +6244,36 @@ msgstr ""
 "του παιχνιδιού. Τα αρχεία και οι αποθηκεύσεις του παιχνιδιού διατηρούνται."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9604
+#: title/pc5_ui.c:9653
 msgid "Restore"
 msgstr "Επαναφορά"
 
-#: title/pc5_ui.c:9606
+#: title/pc5_ui.c:9655
 msgid "Restoring appearance"
 msgstr "Επαναφορά εμφάνισης"
 
-#: title/pc5_ui.c:9606
+#: title/pc5_ui.c:9655
 msgid "Exporting appearance"
 msgstr "Εξαγωγή εμφάνισης"
 
-#: title/pc5_ui.c:9606
+#: title/pc5_ui.c:9655
 msgid "Keep the drive connected. Back cancels."
 msgstr "Κρατήστε τη μονάδα συνδεδεμένη. Το Πίσω ακυρώνει."
 
-#: title/pc5_ui.c:9629
+#: title/pc5_ui.c:9678
 msgid "Looking at the USB drives"
 msgstr "Έλεγχος των μονάδων USB"
 
-#: title/pc5_ui.c:9633
+#: title/pc5_ui.c:9682
 msgid "Counting its files and finding its program"
 msgstr "Μέτρηση των αρχείων του και εύρεση του προγράμματός του"
 
-#: title/pc5_ui.c:9640
+#: title/pc5_ui.c:9689
 #, c-format
 msgid "Update %s?"
 msgstr "Ενημέρωση του %s;"
 
-#: title/pc5_ui.c:9641
+#: title/pc5_ui.c:9690
 #, c-format
 msgid ""
 "PC5 copies %s (%s) from the USB drive over the game's folder: the files it "
@@ -6264,17 +6284,17 @@ msgstr ""
 "παιχνιδιού: τα αρχεία που έχει αντικαθιστούν του παιχνιδιού, τα υπόλοιπα "
 "μένουν. Οι αποθηκεύσεις, οι ρυθμίσεις και οι επιλογές του μένουν επίσης."
 
-#: title/pc5_ui.c:9653
+#: title/pc5_ui.c:9702
 #, c-format
 msgid "Where should the %d games go?"
 msgstr "Πού να πάνε τα %d παιχνίδια;"
 
-#: title/pc5_ui.c:9654
+#: title/pc5_ui.c:9703
 #, c-format
 msgid "Where should %s go?"
 msgstr "Πού να πάει το %s;"
 
-#: title/pc5_ui.c:9658
+#: title/pc5_ui.c:9707
 #, c-format
 msgid ""
 "The console has %s free. Extended storage (%.40s) has %s free: a game "
@@ -6284,7 +6304,7 @@ msgstr ""
 "%s ελεύθερα: ένα παιχνίδι εκεί παίζει από τον φάκελο PC5 του. Τα "
 "αποθηκευμένα του μένουν στην κονσόλα σε κάθε περίπτωση."
 
-#: title/pc5_ui.c:9663
+#: title/pc5_ui.c:9712
 #, c-format
 msgid ""
 "The console has %s free. The USB drive (%.40s) has %s free: a game there "
@@ -6296,29 +6316,29 @@ msgstr ""
 "συνδεδεμένη σε γρήγορη θύρα. Οι αποθηκεύσεις του μένουν στην κονσόλα σε "
 "κάθε περίπτωση."
 
-#: title/pc5_ui.c:9673
+#: title/pc5_ui.c:9722
 #, c-format
 msgid "Left and right choose among the %d drives a game can go on."
 msgstr ""
 "Αριστερά και δεξιά επιλέγεις ανάμεσα στους %d δίσκους όπου μπορεί να μπει "
 "ένα παιχνίδι."
 
-#: title/pc5_ui.c:9675
+#: title/pc5_ui.c:9724
 msgid "Extended storage"
 msgstr "Εκτεταμένος χώρος αποθήκευσης"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9678
+#: title/pc5_ui.c:9727
 msgid "Console"
 msgstr "Κονσόλα"
 
-#: title/pc5_ui.c:9683
+#: title/pc5_ui.c:9732
 #, c-format
 msgid "Put back the saves of %s?"
 msgstr "Επαναφορά των αποθηκεύσεων του %s;"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9685
+#: title/pc5_ui.c:9734
 msgid ""
 "They were kept when it was uninstalled: its saves, settings and options "
 "come back with it. Start fresh: they stay kept, for later."
@@ -6327,81 +6347,81 @@ msgstr ""
 "επιλογές του επιστρέφουν μαζί του. Νέα αρχή: μένουν κρατημένες για "
 "αργότερα."
 
-#: title/pc5_ui.c:9686
+#: title/pc5_ui.c:9735
 msgid "Start fresh"
 msgstr "Νέα αρχή"
 
-#: title/pc5_ui.c:9686
+#: title/pc5_ui.c:9735
 msgid "Put them back"
 msgstr "Επαναφορά τους"
 
-#: title/pc5_ui.c:9690
+#: title/pc5_ui.c:9739
 msgid "Looking for the cover"
 msgstr "Αναζήτηση του εξωφύλλου"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9690 title/pc5_ui.c:9696
+#: title/pc5_ui.c:9739 title/pc5_ui.c:9745
 msgid "On Steam, GOG and others"
 msgstr "Σε Steam, GOG και αλλού"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9695
+#: title/pc5_ui.c:9744
 #, c-format
 msgid "“%s”, %s"
 msgstr "«%s», %s"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9695
+#: title/pc5_ui.c:9744
 msgid "on Steam, GOG and others"
 msgstr "σε Steam, GOG και αλλού"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9697
+#: title/pc5_ui.c:9746
 msgid "Looking for covers"
 msgstr "Αναζήτηση εξωφύλλων"
 
-#: title/pc5_ui.c:9698
+#: title/pc5_ui.c:9747
 msgid "Looking for tile pictures"
 msgstr "Αναζήτηση εικόνων πλακιδίου"
 
-#: title/pc5_ui.c:9698
+#: title/pc5_ui.c:9747
 msgid "Looking for backgrounds"
 msgstr "Αναζήτηση φόντων"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9705
+#: title/pc5_ui.c:9754
 msgid "Offer at Play"
 msgstr "Προσφορά στο Παιχνίδι"
 
-#: title/pc5_ui.c:9708 title/pc5_ui.c:9711
+#: title/pc5_ui.c:9757 title/pc5_ui.c:9760
 msgid "Which program is the game?"
 msgstr "Ποιο πρόγραμμα είναι το παιχνίδι;"
 
-#: title/pc5_ui.c:9721
+#: title/pc5_ui.c:9770
 msgid "Which program?"
 msgstr "Ποιο πρόγραμμα;"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9728
+#: title/pc5_ui.c:9777
 msgid "Stop resetting?"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9728
+#: title/pc5_ui.c:9777
 msgid "The new Windows made so far is deleted and the game stays as it was."
 msgstr ""
 
-#: title/pc5_ui.c:9729
+#: title/pc5_ui.c:9778
 msgid "Keep resetting"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9731
+#: title/pc5_ui.c:9780
 msgid "Stop updating?"
 msgstr "Διακοπή ενημέρωσης;"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9731
+#: title/pc5_ui.c:9780
 msgid ""
 "The copy made so far is deleted and the game stays as it was. The USB "
 "drive isn't changed."
@@ -6409,16 +6429,16 @@ msgstr ""
 "Το αντίγραφο που έγινε μέχρι τώρα διαγράφεται και το παιχνίδι μένει όπως "
 "ήταν. Η μονάδα USB δεν αλλάζει."
 
-#: title/pc5_ui.c:9732
+#: title/pc5_ui.c:9781
 msgid "Keep updating"
 msgstr "Συνέχεια ενημέρωσης"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9734 title/pc5_ui.c:9739
+#: title/pc5_ui.c:9783 title/pc5_ui.c:9788
 msgid "Stop installing?"
 msgstr "Διακοπή εγκατάστασης;"
 
-#: title/pc5_ui.c:9735
+#: title/pc5_ui.c:9784
 msgid ""
 "What this game copied so far is deleted; games already installed stay. The "
 "USB drive isn't changed. Press the back button to keep installing."
@@ -6427,34 +6447,34 @@ msgstr ""
 "έχουν ήδη εγκατασταθεί μένουν. Η μονάδα USB δεν αλλάζει. Πατήστε το κουμπί "
 "επιστροφής για να συνεχιστεί η εγκατάσταση."
 
-#: title/pc5_ui.c:9737
+#: title/pc5_ui.c:9786
 msgid "Stop this game"
 msgstr "Διακοπή αυτού"
 
-#: title/pc5_ui.c:9737
+#: title/pc5_ui.c:9786
 msgid "Stop all"
 msgstr "Διακοπή όλων"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9739
+#: title/pc5_ui.c:9788
 msgid "Everything copied so far is deleted. The USB drive isn't changed."
 msgstr "Ό,τι αντιγράφηκε μέχρι τώρα διαγράφεται. Η μονάδα USB δεν αλλάζει."
 
-#: title/pc5_ui.c:9740
+#: title/pc5_ui.c:9789
 msgid "Keep installing"
 msgstr "Συνέχεια εγκατάστασης"
 
-#: title/pc5_ui.c:9744
+#: title/pc5_ui.c:9793
 msgid "There are no games to uninstall"
 msgstr "Δεν υπάρχουν παιχνίδια για απεγκατάσταση"
 
-#: title/pc5_ui.c:9752
+#: title/pc5_ui.c:9801
 #, c-format
 msgid "Delete the saves of %s?"
 msgstr "Διαγραφή των αποθηκεύσεων του %s;"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9753
+#: title/pc5_ui.c:9802
 msgid ""
 "Its saves and settings, kept when it was uninstalled, are deleted. There "
 "is no backup and no undo."
@@ -6462,12 +6482,12 @@ msgstr ""
 "Οι αποθηκεύσεις και οι ρυθμίσεις του, που κρατήθηκαν κατά την "
 "απεγκατάσταση, διαγράφονται. Δεν υπάρχει αντίγραφο ασφαλείας ούτε αναίρεση."
 
-#: title/pc5_ui.c:9762
+#: title/pc5_ui.c:9811
 #, c-format
 msgid "Uninstall %s?"
 msgstr "Απεγκατάσταση του %s;"
 
-#: title/pc5_ui.c:9765
+#: title/pc5_ui.c:9814
 msgid ""
 "Keep saves: the game goes, its saves and settings stay, and installing it "
 "again puts them back. Delete all: the game, its saves and settings go, "
@@ -6478,15 +6498,15 @@ msgstr ""
 "όλων: το παιχνίδι, οι αποθηκεύσεις και οι ρυθμίσεις του φεύγουν, χωρίς "
 "αντίγραφο ασφαλείας και χωρίς αναίρεση."
 
-#: title/pc5_ui.c:9767
+#: title/pc5_ui.c:9816
 msgid "Keep saves"
 msgstr "Διατήρηση αποθηκεύσεων"
 
-#: title/pc5_ui.c:9767
+#: title/pc5_ui.c:9816
 msgid "Delete all"
 msgstr "Διαγραφή όλων"
 
-#: title/pc5_ui.c:9770
+#: title/pc5_ui.c:9819
 msgid ""
 "This deletes the game and all its saves and settings. There is no backup "
 "and no undo."
@@ -6494,19 +6514,19 @@ msgstr ""
 "Αυτό διαγράφει το παιχνίδι και όλες τις αποθηκεύσεις και τις ρυθμίσεις "
 "του. Δεν υπάρχει αντίγραφο ασφαλείας ούτε αναίρεση."
 
-#: title/pc5_ui.c:9787
+#: title/pc5_ui.c:9836
 #, c-format
 msgid "Settings that worked for %s"
 msgstr ""
 
-#: title/pc5_ui.c:9789
+#: title/pc5_ui.c:9838
 #, c-format
 msgid ""
 "A player got it running with PC5 %s with these settings: %s. Its other "
 "settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:9792
+#: title/pc5_ui.c:9841
 #, c-format
 msgid ""
 "A player got it running with these settings: %s. Its other settings stay "
@@ -6514,54 +6534,54 @@ msgid ""
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9793 title/pc5_ui_reports.h:1375
+#: title/pc5_ui.c:9842 title/pc5_ui_reports.h:1375
 msgid "Not now"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9793
+#: title/pc5_ui.c:9842
 msgid "Use them"
 msgstr ""
 
-#: title/pc5_ui.c:9803
+#: title/pc5_ui.c:9852
 #, c-format
 msgid "Frees about %s."
 msgstr ""
 
-#: title/pc5_ui.c:9805
+#: title/pc5_ui.c:9854
 #, c-format
 msgid "The games' Temp folders: %s."
 msgstr ""
 
 #. the first %s is a list of file names ("Neon Drift.jpg, Old Game.png"), the second a size.
-#: title/pc5_ui.c:9811
+#: title/pc5_ui.c:9860
 #, c-format
 msgid "Your own pictures of games no longer installed: %s (%s)."
 msgstr ""
 
-#: title/pc5_ui.c:9816
+#: title/pc5_ui.c:9865
 msgid "Your games, their saves and settings stay."
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9817
+#: title/pc5_ui.c:9866
 msgid "Clean up?"
 msgstr ""
 
-#: title/pc5_ui.c:9822
+#: title/pc5_ui.c:9871
 msgid "Cleaning up"
 msgstr ""
 
-#: title/pc5_ui.c:9822
+#: title/pc5_ui.c:9871
 msgid "Deleting temporary files and pictures no game uses"
 msgstr ""
 
-#: title/pc5_ui.c:9828
+#: title/pc5_ui.c:9877
 #, c-format
 msgid "Reset the Windows of %s?"
 msgstr ""
 
-#: title/pc5_ui.c:9830
+#: title/pc5_ui.c:9879
 msgid ""
 "Its Windows is made new, like a fresh install. The game's files, its saves "
 "(its Windows user folders) and PC5's settings for it stay. Windows "
@@ -6570,26 +6590,26 @@ msgid ""
 "stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:9838
+#: title/pc5_ui.c:9887
 #, c-format
 msgid "Deleting the saves of %s"
 msgstr "Διαγραφή των αποθηκεύσεων του %s"
 
-#: title/pc5_ui.c:9838
+#: title/pc5_ui.c:9887
 #, c-format
 msgid "Uninstalling %s"
 msgstr "Απεγκατάσταση του %s"
 
-#: title/pc5_ui.c:9841
+#: title/pc5_ui.c:9890
 #, c-format
 msgid "%u files and folders deleted"
 msgstr "Διαγράφηκαν αρχεία και φάκελοι: %u"
 
-#: title/pc5_ui.c:9847
+#: title/pc5_ui.c:9896
 msgid "Importing library music"
 msgstr "Εισαγωγή μουσικής βιβλιοθήκης"
 
-#: title/pc5_ui.c:9848
+#: title/pc5_ui.c:9897
 msgid ""
 "Preparing a copy on the console. Keep the source drive connected until "
 "this finishes."
@@ -6597,11 +6617,11 @@ msgstr ""
 "Προετοιμασία αντιγράφου στην κονσόλα. Κρατήστε τη μονάδα προέλευσης "
 "συνδεδεμένη μέχρι να τελειώσει."
 
-#: title/pc5_ui.c:9851
+#: title/pc5_ui.c:9900
 msgid "Importing background video"
 msgstr "Εισαγωγή βίντεο φόντου"
 
-#: title/pc5_ui.c:9852
+#: title/pc5_ui.c:9901
 msgid ""
 "Copying video to the console. Keep the source drive connected until this "
 "finishes."
@@ -6609,7 +6629,7 @@ msgstr ""
 "Αντιγραφή βίντεο στην κονσόλα. Κρατήστε τη μονάδα προέλευσης συνδεδεμένη "
 "μέχρι να τελειώσει."
 
-#: title/pc5_ui.c:9870
+#: title/pc5_ui.c:9919
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6621,7 +6641,7 @@ msgstr ""
 "εγκαθίσταται από εκεί μεταφέρεται στη βιβλιοθήκη του PC5, έξω από τον "
 "φάκελο INSTALL."
 
-#: title/pc5_ui.c:9870
+#: title/pc5_ui.c:9919
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6633,7 +6653,7 @@ msgstr ""
 "εγκαθίσταται από εκεί μεταφέρεται στη βιβλιοθήκη του PC5, έξω από τον "
 "φάκελο INSTALL."
 
-#: title/pc5_ui.c:9870
+#: title/pc5_ui.c:9919
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folder. Install it now? A game "
@@ -6644,7 +6664,7 @@ msgstr ""
 "τώρα; Ένα παιχνίδι που εγκαθίσταται από εκεί μεταφέρεται στη βιβλιοθήκη "
 "του PC5, έξω από τον φάκελο INSTALL."
 
-#: title/pc5_ui.c:9870
+#: title/pc5_ui.c:9919
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folder. Install them now? A game "
@@ -6656,29 +6676,29 @@ msgstr ""
 "του PC5, έξω από τον φάκελο INSTALL."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9882
+#: title/pc5_ui.c:9931
 msgid "Games in PC5's INSTALL folder"
 msgstr "Παιχνίδια στον φάκελο INSTALL του PC5"
 
-#: title/pc5_ui.c:9887
+#: title/pc5_ui.c:9936
 msgid "Updating the home screen tile"
 msgstr "Ενημέρωση του πλακιδίου αρχικής οθόνης"
 
-#: title/pc5_ui.c:9887
+#: title/pc5_ui.c:9936
 msgid "Its picture and background"
 msgstr "Η εικόνα και το φόντο του"
 
-#: title/pc5_ui.c:9894
+#: title/pc5_ui.c:9945
 #, c-format
 msgid "Starting %s"
 msgstr "Εκκίνηση του %s"
 
-#: title/pc5_ui.c:9897
+#: title/pc5_ui.c:9948
 #, c-format
 msgid "Installing %.80s for it, once"
 msgstr "Εγκατάσταση του %.80s για αυτό, μία φορά"
 
-#: title/pc5_ui.c:9901
+#: title/pc5_ui.c:9952
 #, c-format
 msgid "Setting up .NET for your games, once: %u of %u"
 msgstr "Ρύθμιση του .NET για τα παιχνίδια σας, μία φορά: %u από %u"
@@ -7944,6 +7964,155 @@ msgstr ""
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #: title/pc5_ui_reports.h:1375
 msgid "Run now"
+msgstr ""
+
+#: title/pc5_ui_parental.h:143
+msgid "The PIN is changed"
+msgstr ""
+
+#: title/pc5_ui_parental.h:143
+msgid "Use the new PIN from now on."
+msgstr ""
+
+#: title/pc5_ui_parental.h:164
+msgid "Parental control is still on"
+msgstr ""
+
+#: title/pc5_ui_parental.h:164
+msgid "PC5 couldn't delete its file, pc5/parental.txt."
+msgstr ""
+
+#: title/pc5_ui_parental.h:170
+msgid "Parental control is off"
+msgstr ""
+
+#: title/pc5_ui_parental.h:170
+msgid "The PIN is cleared and no game is locked."
+msgstr ""
+
+#: title/pc5_ui_parental.h:259
+msgid "The game's lock wasn't changed"
+msgstr ""
+
+#: title/pc5_ui_parental.h:259
+msgid "PC5 couldn't write pc5/parental.txt."
+msgstr ""
+
+#: title/pc5_ui_parental.h:275
+msgid "Change PIN"
+msgstr ""
+
+#: title/pc5_ui_parental.h:275
+msgid "Turn off parental control"
+msgstr ""
+
+#: title/pc5_ui_parental.h:277
+msgid "Choose a new 4-digit PIN"
+msgstr ""
+
+#: title/pc5_ui_parental.h:277
+msgid "Clears the PIN and unlocks every game"
+msgstr ""
+
+#: title/pc5_ui_parental.h:289
+msgid "Locked: the PIN is asked to play it"
+msgstr ""
+
+#: title/pc5_ui_parental.h:289
+msgid "Not locked"
+msgstr ""
+
+#: title/pc5_ui_parental.h:297
+msgid "Unlock"
+msgstr ""
+
+#: title/pc5_ui_parental.h:297
+msgid "Lock"
+msgstr ""
+
+#: title/pc5_ui_parental.h:313
+msgid "Choose a new PIN"
+msgstr ""
+
+#: title/pc5_ui_parental.h:313
+msgid "Set up a parental control PIN"
+msgstr ""
+
+#: title/pc5_ui_parental.h:314
+msgid ""
+"Choose 4 digits. The PIN is asked to play the games you lock, and to open "
+"Parental control."
+msgstr ""
+
+#: title/pc5_ui_parental.h:317
+msgid "Enter the PIN again"
+msgstr ""
+
+#: title/pc5_ui_parental.h:318
+msgid "The same 4 digits, to be sure."
+msgstr ""
+
+#: title/pc5_ui_parental.h:321
+msgid "Turn off parental control?"
+msgstr ""
+
+#: title/pc5_ui_parental.h:322
+msgid "Enter the PIN: it is cleared, and every game is unlocked."
+msgstr ""
+
+#: title/pc5_ui_parental.h:328
+#, c-format
+msgid "%s is locked"
+msgstr ""
+
+#: title/pc5_ui_parental.h:329
+msgid "Enter the parental control PIN to open its menu."
+msgstr ""
+
+#: title/pc5_ui_parental.h:330
+msgid "Enter the parental control PIN to uninstall it."
+msgstr ""
+
+#: title/pc5_ui_parental.h:331
+msgid "Enter the parental control PIN to play it."
+msgstr ""
+
+#: title/pc5_ui_parental.h:334
+msgid "The file manager is locked"
+msgstr ""
+
+#: title/pc5_ui_parental.h:335
+msgid "Parental control is on. Enter its PIN to change or delete files."
+msgstr ""
+
+#: title/pc5_ui_parental.h:338
+msgid "Enter the parental control PIN"
+msgstr ""
+
+#: title/pc5_ui_parental.h:339
+msgid "Parental control is locked with a PIN."
+msgstr ""
+
+#: title/pc5_ui_parental.h:342
+#, c-format
+msgid "Too many wrong PINs. Try again in %d seconds."
+msgstr ""
+
+#: title/pc5_ui_parental.h:343
+msgid "Wrong PIN. Try again."
+msgstr ""
+
+#: title/pc5_ui_parental.h:344
+msgid "The PINs didn't match. Choose one again."
+msgstr ""
+
+#: title/pc5_ui_parental.h:345
+msgid "PC5 couldn't keep the PIN. Try again."
+msgstr ""
+
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_parental.h:375
+msgid "Enter"
 msgstr ""
 
 #: title/pc5_web_localize.h:7

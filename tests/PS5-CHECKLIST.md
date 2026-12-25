@@ -793,3 +793,19 @@ controller's speaker.
 | 514 | A game with an older build: **Steam update**, ○ to leave it running, △ and Play; then the row again | Play says the game is updating; the row shows the progress again; once done the game starts with PC5's Steam files in place | `PC5 Steam update app …: N files changed` |
 | 515 | A Steam Online game copied from USB: △ › Manage | no **Steam update** row; **Update** (from USB) as before | |
 | 516 | **Steam update** twice on a game at Steam's newest build, then on a game with a newer build (after one update on this PC5) | the second check is quicker; a newer build fetches only the changed depots' file lists | `PC5 Steam packages: N, 0 asked about` the second time; `.pc5-steam/manifests/` in the game's folder |
+
+## Parental control (#1066)
+
+| # | Do | Expect on screen | Expect in the log |
+| --- | --- | --- | --- |
+| PC1 | Options › Parental control (Off), type a PIN on the pad, then a different one | "Set up a parental control PIN", 4 boxes filling with dots; then "Enter the PIN again"; "The PINs didn't match", asked again from the start | `PC5 parental pin asked for=0`, `PC5 parental new pin: the two didn't match`; never the PIN |
+| PC2 | The same PIN twice; ✕ on two games, ○ | the list of games, ticked and "Locked" under them; back on Settings, the row says On and "Games locked: 2" | `PC5 parental pin set change=0`, `PC5 parental game=… locked=1`; `/data/prospero-win/pc5/parental.txt` has `pin = …:…` and two `lock =` lines, no PIN |
+| PC3 | Play a locked game from Home and from the Library; ○ on the PIN; then the right PIN | "… is locked"; ○ leaves it unstarted; the right PIN starts it | `PC5 parental locked game=…`, `PC5 parental pin right=1 for=4` |
+| PC4 | A game that isn't locked | starts with no PIN | no `PC5 parental` line |
+| PC5 | △ on a locked game: PIN, then Play in its menu | its menu after the PIN; Play doesn't ask again | `PC5 parental pin right=1 for=6` |
+| PC6 | The locked game's home screen tile | PC5 opens on the PIN; the right PIN starts the game, ○ leaves PC5 on the library | `PC5 parental pin asked for=5` |
+| PC7 | Game maintenance › Uninstall game on a locked game; File manager | each asks for the PIN first | `for=7`, `for=8` |
+| PC8 | Three wrong PINs in a row, then the right one; wait 30 s | "Too many wrong PINs. Try again in … seconds", counting down; digits do nothing until then; after it the right PIN works | `PC5 parental pin right=0 … wait=30` |
+| PC9 | Restart PC5; Parental control: PIN; Change PIN (twice); leave and open it with the new PIN | the new PIN opens it, the old one is wrong | `PC5 parental pin set change=1` |
+| PC10 | Turn off parental control, PIN | "Parental control is off"; the row says Off; locked games start with no PIN | `PC5 parental off`; `pc5/parental.txt` gone |
+| PC11 | With it on, delete `pc5/parental.txt` over FTP and restart PC5 | parental control is Off and nothing is locked | |

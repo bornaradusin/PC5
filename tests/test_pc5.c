@@ -47,6 +47,7 @@ void pc5_web_host_init(void);   /* the same */
 #include "pc5_inno.h"
 #include "pc5_zip.h"
 #include "pc5_gamezip.h"
+#include "pc5_parental.h"
 
 #include "pw_game_profile.h"
 #include "pw_wine_library.h"
@@ -8354,6 +8355,224 @@ static void test_tile_start(const char *fonts)
     pc5_free(canvas.px);
 }
 
+/* Parental control's file (pc5_parental.h): the PIN kept as a salted hash, the games locked,
+ * and the wait after wrong PINs. */
+static int counting_random(void *data, size_t size)
+{
+    static uint8_t next = 1;
+    for (size_t i = 0; i < size; i++) ((uint8_t *)data)[i] = next++;
+    return 0;
+}
+
+static int no_random(void *data, size_t size) { (void)data; (void)size; return -1; }
+
+static void test_parental(void)
+{
+    char dir[PC5_PATH], file[PC5_PATH];
+    Pc5Parental *p = pc5_alloc(sizeof(*p)), *q = pc5_alloc(sizeof(*q));
+    Pc5Buf text = { 0 };
+
+    path(dir, sizeof(dir), "%s/parental", work);
+    path(file, sizeof(file), "%s/" PC5_PARENTAL_FILE, dir);
+    CHECK(pc5_parental_load(dir, p) == -1 && !p->on && !p->lock_count, "no file: off");
+    CHECK(!pc5_parental_locked(p, "neon-drift"), "off: nothing locked");
+    CHECK(pc5_pin_valid("0123") && !pc5_pin_valid("123") && !pc5_pin_valid("12345") && !pc5_pin_valid("12a4") &&
+          !pc5_pin_valid(NULL), "a PIN is 4 digits");
+    CHECK(pc5_parental_set_pin(p, "12a4", counting_random) && !p->on, "not 4 digits: refused");
+    CHECK(pc5_parental_set_pin(p, "2468", no_random) && !p->on, "no random bytes: refused");
+    CHECK(!pc5_parental_set_pin(p, "2468", counting_random) && p->on, "a PIN set: on");
+    CHECK(pc5_parental_check(p, "2468") && !pc5_parental_check(p, "2469") && !pc5_parental_check(p, "") &&
+          !pc5_parental_check(p, "24681"), "the PIN is right, others wrong");
+    CHECK(!pc5_parental_lock(p, "neon-drift", 1) && !pc5_parental_lock(p, "iron-tide", 1) && !pc5_parental_lock(p, "neon-drift", 1) &&
+          p->lock_count == 2, "two games locked, once each: %d", p->lock_count);
+    CHECK(pc5_parental_locked(p, "neon-drift") && !pc5_parental_locked(p, "orbital-nine"), "locked or not");
+    CHECK(!pc5_parental_save(dir, p) && !pc5_read_file(file, &text, 65536), "written");
+    CHECK(text.data && strstr((char *)text.data, "pin = ") && !strstr((char *)text.data, "2468") &&
+          strstr((char *)text.data, "lock = neon-drift\n") && strstr((char *)text.data, "lock = iron-tide\n"),
+          "the PIN only as a hash; the games by id: %s", text.data ? (char *)text.data : "");
+    pc5_buf_free(&text);
+    CHECK(!pc5_parental_load(dir, q) && q->on && q->lock_count == 2 && pc5_parental_check(q, "2468") &&
+          !pc5_parental_check(q, "8642") && pc5_parental_locked(q, "iron-tide"), "read back");
+    /* The same PIN with another salt: another hash. */
+    memcpy(q, p, sizeof(*q));
+    CHECK(!pc5_parental_set_pin(q, "2468", counting_random) && memcmp(q->salt, p->salt, PC5_PIN_SALT) &&
+          memcmp(q->hash, p->hash, 32) && pc5_parental_check(q, "2468"), "salted: the same PIN, another hash");
+    CHECK(!pc5_parental_lock(p, "neon-drift", 0) && p->lock_count == 1 && !pc5_parental_locked(p, "neon-drift") &&
+          pc5_parental_locked(p, "iron-tide"), "unlocked");
+    /* A file whose PIN line was changed by hand: off, nothing locked. */
+    write_text(file, "pin = 1234\nlock = neon-drift\n");
+    CHECK(pc5_parental_load(dir, q) == -1 && !q->on && !pc5_parental_locked(q, "neon-drift"), "an unreadable PIN: off");
+    /* Off: the file deleted. */
+    pc5_parental_clear(p);
+    CHECK(!pc5_parental_save(dir, p) && !pc5_exists(file), "off: the file is gone");
+    CHECK(!pc5_parental_save(dir, p), "off again: nothing to delete");
+    /* Wrong PINs: a wait after PC5_PIN_TRIES in a row, a right one starts again. */
+    {
+        Pc5PinTries tries = { 0 };
+        CHECK(!pc5_pin_tried(&tries, 0, 1000) && !pc5_pin_tried(&tries, 1, 2000) && !pc5_pin_tried(&tries, 0, 3000) &&
+              !pc5_pin_tried(&tries, 0, 4000), "a right PIN in between: no wait yet");
+        CHECK(pc5_pin_tried(&tries, 0, 5000) == PC5_PIN_WAIT_S && pc5_pin_wait(&tries, 5000 + 29001) == 1 &&
+              !pc5_pin_wait(&tries, 5000 + PC5_PIN_WAIT_S * 1000), "the third wrong in a row: %d s", PC5_PIN_WAIT_S);
+    }
+    pc5_free(p);
+    pc5_free(q);
+}
+
+/* Each digit of pin pressed on the PIN pad (keys 0-8 the digits 1-9, 10 the 0), from its top left. */
+static void pin_type(Pc5Ui *ui, const char *pin, Pc5Canvas *canvas)
+{
+    for (const char *d = pin; *d; d++) {
+        int key = *d == '0' ? 10 : *d - '1';
+        for (int i = 0; i < 3; i++) press(ui, PC5_KEY_UP, canvas);
+        for (int i = 0; i < 2; i++) press(ui, PC5_KEY_LEFT, canvas);
+        for (int i = 0; i < key / 3; i++) press(ui, PC5_KEY_DOWN, canvas);
+        for (int i = 0; i < key % 3; i++) press(ui, PC5_KEY_RIGHT, canvas);
+        press(ui, PC5_KEY_ACCEPT, canvas);
+    }
+}
+
+/* Until the console was asked to start a game (plays goes up), past a choice or a question on the way. */
+static void until_played(Pc5Ui *ui, FakeConsole *console, int plays, Pc5Canvas *canvas)
+{
+    for (int i = 0; i < 3000 && console->plays == plays; i++) {
+        if (!strcmp(pc5_ui_screen(ui), "known-confirm")) press(ui, PC5_KEY_BACK, canvas);
+        else if (!strcmp(pc5_ui_screen(ui), "play-which")) press(ui, PC5_KEY_ACCEPT, canvas);
+        else frames(ui, 0, 0, 1, canvas);
+    }
+}
+
+/* Settings › Parental control: a PIN set up and asked again, games locked, and the PIN asked to
+ * open it again, to start a locked game (Home, its tile), to open its menu and the file manager;
+ * a wait after wrong PINs; turned off. */
+static void test_parental_screens(const char *fonts)
+{
+    FakeConsole console = { 0 };
+    FakeNet net = { 0 };
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
+                             NULL, NULL, NULL, NULL, NULL };
+    const char *roots[] = { usb, NULL };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Library library;
+    Pc5Parental *parental = pc5_alloc(sizeof(*parental));
+    char file[PC5_PATH], tiles[PC5_PATH], tile_template[PC5_PATH];
+    int plays;
+
+    path(file, sizeof(file), "%s/" PC5_PARENTAL_FILE, root);
+    unlink(file);
+    path(tiles, sizeof(tiles), "%s/screens-homebrew", work);
+    make_tile_template(tile_template, sizeof(tile_template));
+    pc5_library_load(root, &library);
+    CHECK(library.count > 0, "games to lock");
+    if (!library.count) return;
+    Pc5UiConfig config = { root, template_prefix, fonts, roots, tiles, tile_template, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
+    Pc5Ui *ui = pc5_ui_create(&config, &platform);
+    until_screen(ui, "library", &canvas);
+    press(ui, PC5_KEY_OPTIONS, &canvas);
+    for (int i = 0; i < 6; i++) press(ui, PC5_KEY_DOWN, &canvas);   /* past Network */
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "pin"), "the first time: a new PIN asked for: %s", pc5_ui_screen(ui));
+    /* Two PINs that differ: asked again from the start. */
+    pin_type(ui, "1357", &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "pin") && !pc5_exists(file), "then the same again");
+    pin_type(ui, "1358", &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "pin") && !pc5_exists(file), "not the same: nothing kept");
+    pin_type(ui, "1357", &canvas);
+    pin_type(ui, "1357", &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "parental"), "the same twice: the games to lock: %s", pc5_ui_screen(ui));
+    CHECK(!pc5_parental_load(root, parental) && pc5_parental_check(parental, "1357") && !parental->lock_count,
+          "the PIN kept, no game locked yet");
+    /* Every game locked, from the first game's row down. */
+    for (int i = 0; i < library.count; i++) {
+        press(ui, PC5_KEY_ACCEPT, &canvas);
+        press(ui, PC5_KEY_DOWN, &canvas);
+    }
+    CHECK(!pc5_parental_load(root, parental) && parental->lock_count == library.count &&
+          pc5_parental_locked(parental, library.games[0].id), "every game locked: %d of %d", parental->lock_count, library.count);
+    press(ui, PC5_KEY_BACK, &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "settings"), "back on Settings: %s", pc5_ui_screen(ui));
+    /* Opened again: the PIN, a wrong one refused. */
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "pin"), "the PIN asked to open it: %s", pc5_ui_screen(ui));
+    pin_type(ui, "0000", &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "pin"), "a wrong PIN: still asked");
+    pin_type(ui, "1357", &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "parental"), "the right one: open: %s", pc5_ui_screen(ui));
+    press(ui, PC5_KEY_BACK, &canvas);
+    /* The file manager, while it is on. */
+    for (int i = 0; i < 3; i++) press(ui, PC5_KEY_UP, &canvas);   /* File manager */
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "pin"), "the file manager asks for the PIN: %s", pc5_ui_screen(ui));
+    press(ui, PC5_KEY_BACK, &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "settings"), "Cancel: back on Settings: %s", pc5_ui_screen(ui));
+    press(ui, PC5_KEY_OPTIONS, &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "library"), "the library: %s", pc5_ui_screen(ui));
+    /* Play: the PIN; Cancel starts nothing, the right PIN starts it. */
+    plays = console.plays;
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "pin"), "a locked game: the PIN at Play: %s", pc5_ui_screen(ui));
+    press(ui, PC5_KEY_BACK, &canvas);
+    frames(ui, 0, 0, 200, &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "library") && console.plays == plays, "Cancel: not started: %s", pc5_ui_screen(ui));
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    pin_type(ui, "1357", &canvas);
+    until_played(ui, &console, plays, &canvas);
+    CHECK(console.plays == plays + 1, "the right PIN: started");
+    until_screen(ui, "message", &canvas);
+    press(ui, PC5_KEY_ACCEPT, &canvas);   /* the fake console didn't start it */
+    until_screen(ui, "library", &canvas);
+    /* Its menu: the PIN, then the menu; three wrong PINs, then a wait. */
+    press(ui, PC5_KEY_TRIANGLE, &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "pin"), "a locked game's menu: the PIN: %s", pc5_ui_screen(ui));
+    for (int i = 0; i < PC5_PIN_TRIES; i++) pin_type(ui, "9999", &canvas);
+    pin_type(ui, "1357", &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "pin"), "after three wrong PINs the right one waits: %s", pc5_ui_screen(ui));
+    frames(ui, 0, 0, PC5_PIN_WAIT_S * 1000 / 16 + 10, &canvas);
+    pin_type(ui, "1357", &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "game-menu"), "after the wait: the menu: %s", pc5_ui_screen(ui));
+    /* Play from the menu: not asked again. */
+    plays = console.plays;
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    CHECK(strcmp(pc5_ui_screen(ui), "pin"), "Play in its menu: no second PIN: %s", pc5_ui_screen(ui));
+    until_played(ui, &console, plays, &canvas);
+    CHECK(console.plays == plays + 1, "started from its menu");
+    pc5_ui_destroy(ui);
+    /* Its home screen tile: the PIN before it starts. */
+    {
+        Pc5UiConfig tile = { root, template_prefix, fonts, roots, tiles, tile_template, library.games[0].id, NULL, NULL, NULL, 0, 0, 0, NULL };
+        plays = console.plays;
+        ui = pc5_ui_create(&tile, &platform);
+        until_screen(ui, "pin", &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "pin") && console.plays == plays, "a locked game's tile: the PIN first: %s",
+              pc5_ui_screen(ui));
+        pin_type(ui, "1357", &canvas);
+        until_played(ui, &console, plays, &canvas);
+        CHECK(console.plays == plays + 1 && !strcmp(console.played, library.games[0].id), "then it starts");
+        pc5_ui_destroy(ui);
+    }
+    /* Turned off: the PIN, then the file is gone and games start without it. */
+    ui = pc5_ui_create(&config, &platform);
+    until_screen(ui, "library", &canvas);
+    press(ui, PC5_KEY_OPTIONS, &canvas);
+    for (int i = 0; i < 6; i++) press(ui, PC5_KEY_DOWN, &canvas);
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    pin_type(ui, "1357", &canvas);
+    press(ui, PC5_KEY_UP, &canvas);   /* Turn off parental control */
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "pin") && pc5_exists(file), "Turn off asks for the PIN: %s", pc5_ui_screen(ui));
+    pin_type(ui, "1357", &canvas);
+    CHECK(!strcmp(pc5_ui_screen(ui), "message") && !pc5_exists(file), "off: the file deleted: %s", pc5_ui_screen(ui));
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    press(ui, PC5_KEY_OPTIONS, &canvas);
+    plays = console.plays;
+    press(ui, PC5_KEY_ACCEPT, &canvas);
+    CHECK(strcmp(pc5_ui_screen(ui), "pin"), "off: Play asks nothing: %s", pc5_ui_screen(ui));
+    until_played(ui, &console, plays, &canvas);
+    CHECK(console.plays == plays + 1, "and starts the game");
+    pc5_ui_destroy(ui);
+    pc5_free(parental);
+    pc5_free(canvas.px);
+}
+
 /* Two files with the same bytes. */
 static int same_bytes(const char *a, const char *b)
 {
@@ -13375,6 +13594,7 @@ int main(int argc, char **argv)
     test_known_games();
     test_recipes();
     test_settings();
+    test_parental();
     test_api_keys();
     test_update();
     test_sound();
@@ -13418,6 +13638,7 @@ int main(int argc, char **argv)
     test_screens(fonts);
     test_launch_extras(fonts);
     test_tile_start(fonts);
+    test_parental_screens(fonts);
     test_report(fonts);
     test_upgrade_screens(fonts);
     test_background_screen(fonts);
