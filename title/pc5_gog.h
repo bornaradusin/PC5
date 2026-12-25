@@ -139,7 +139,9 @@ int pc5_gog_before_play(const char *root, const char *prefix, const char *game_d
  * goggame-<id> file in its folder or one folder down, HKLM\Software\GOG.com\Games\<id> in both
  * views, with its folder as Windows sees it (path, workingDir) and its id and name (gameID,
  * gameName), as GOG's installer writes it. A launcher that finds its game there (Telltale's
- * episode menus, #994) then finds it. The number of values written, or -1. */
+ * episode menus, #994) then finds it. Once the game has a goggame file, also the key of each other
+ * id its programs (.exe, there or one folder down) name as GOG.com\Games\<id>, with their folder:
+ * a launcher shared between games reads another game's key. The number of values written, or -1. */
 int pc5_gog_folder_registry(const char *root, const char *prefix, const char *game_dir, const char *windows_dir);
 
 /* The program GOG starts the game with (goggame-<product>.info's primary task; a launcher's hidden

@@ -12125,6 +12125,30 @@ static void test_gog(void)
           file_holds_text(reg, "[Software\\\\GOG.com\\\\Games\\\\1207658930]\n\"path\"="),
           "GOG's install key in both views, with the game's folder (a Telltale launcher reads it): %d", keys);
     CHECK(pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game") == 0, "and not again");
+
+    /* and the key another game's id names, which a launcher shared between games reads (each Sam &
+     * Max season's reads the first season's, #994): its id in a program, in UTF-16 and any case */
+    {
+        static const char wide[] = "SOFTWARE\\GOG.COM\\Games\\1207659065";
+        unsigned char exe[256] = "MZ\0\0soft\\gog.com\\games\\1207658930 ";
+        size_t at = 40;
+        for (const char *c = wide; *c; c++) exe[at] = (unsigned char)*c, at += 2;
+        path(file, sizeof(file), "%s/Launcher.exe", dir);
+        CHECK(!pc5_write_file(file, exe, sizeof(exe)), "a launcher written");
+        keys = pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game");
+        CHECK(keys == 2 &&
+              file_holds_text(reg, "[Software\\\\Wow6432Node\\\\GOG.com\\\\Games\\\\1207659065]\n\"path\"=\"C:\\\\Games\\\\A game\"\n") &&
+              file_holds_text(reg, "[Software\\\\GOG.com\\\\Games\\\\1207659065]\n\"path\"="),
+              "the key the launcher names, in both views, with the game's folder; its own id's not again: %d", keys);
+        CHECK(pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game") == 0, "and not again");
+        /* a game with no goggame file isn't from GOG: no key for what its programs name */
+        char other[PC5_PATH];
+        path(other, sizeof(other), "%s/gog/not-gog", work);
+        path(file, sizeof(file), "%s/Launcher.exe", other);
+        write_text(file, "MZ SOFTWARE\\GOG.com\\Games\\1999999999");
+        CHECK(pc5_gog_folder_registry(root, "gog-game", other, "C:\\Games\\Other") == 0 && !file_holds_text(reg, "1999999999"),
+              "not for a game without a goggame file");
+    }
 }
 
 
