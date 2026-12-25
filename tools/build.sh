@@ -58,6 +58,11 @@ SDK_FORK_URL=https://github.com/mihawk-99/PS5_PayloadSDK.git
 BOILERPLATE_URL=https://github.com/mpereiraesaa/ps5-native-app-boilerplate.git
 LAPY_URL=https://github.com/mpereiraesaa/PS5-Lapy-JB-Daemon.git
 LAPY_COMMIT=b48b7d7236eca25c7b9dfd6c040c763ae05dde80      # v0.3.2-experimental
+# The payload SDK the Lapy helper alone is built with, from source: the boilerplate's (v0.42)
+# has no 14.x kernel in its crt, and the helper couldn't elevate PC5 on 14.23 (#1083). This
+# one's crt/kernel.c knows every firmware to 14.42. The rest of the title keeps the boilerplate's.
+LAPY_SDK_URL=https://github.com/ps5-payload-dev/sdk.git
+LAPY_SDK_COMMIT=dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0  # "Added 14.42 Support" (2026-12-23)
 WINE_URL=https://github.com/wine-mirror/wine.git
 # Read from the pinned projects themselves, after prospero-win is fetched: Wine
 # (build_wine_ps5.sh), the title's boilerplate (build_native.sh), the PRX
@@ -251,6 +256,7 @@ src_vulkan() {
     fetch "$B/PS5_PayloadSDK" "$SDK_FORK_URL" "$(pin "$B/PS5_Vulkan/tools/setup-native-dependencies.sh" sdk_revision)"
 }
 src_lapy() { fetch "$B/lapy" "$LAPY_URL" "$LAPY_COMMIT"; }
+src_lapy_sdk() { fetch "$B/lapy-sdk-source" "$LAPY_SDK_URL" "$LAPY_SDK_COMMIT"; }
 # A project at a commit with PC5's patches on it, committed with fixed names and dates, with
 # its submodules: made again only when the commit or the patches changed, or the tree did.
 patched() { # dir url commit patches-dir
@@ -354,7 +360,7 @@ src_venv() {
     }
 }
 # What bundle archives, besides prospero-win.
-SOURCES="src_wine src_ffmpeg src_framegen src_foundation src_prxfoundation src_vulkan src_lapy src_dxvk
+SOURCES="src_wine src_ffmpeg src_framegen src_foundation src_prxfoundation src_vulkan src_lapy src_lapy_sdk src_dxvk
  src_openal src_vkd3d src_forwarder src_qrcodegen src_zink src_mbedtls src_freetype src_gbe_source"
 
 # The PS5 payload SDK the title's boilerplate pins, and the module tool the Wine PS5 build
@@ -376,6 +382,18 @@ need_sdk() {
             echo "zlib $zlib_version from GitHub didn't come: the boilerplate tries zlib.net" >&2
     fi
     bash "$setup"
+}
+# The Lapy helper's payload SDK (LAPY_SDK_COMMIT), installed in .build/lapy-sdk once a commit.
+need_lapy_sdk() {
+    local source=$B/lapy-sdk-source sdk=$B/lapy-sdk
+    [[ $(cat "$sdk/.pc5-commit" 2>/dev/null) == "$LAPY_SDK_COMMIT" && -x $sdk/bin/prospero-clang ]] && return 0
+    src_lapy_sdk
+    git -C "$source" clean -q -fdx
+    rm -rf "$sdk"
+    make -C "$source" DESTDIR="$sdk" install
+    [[ -x $sdk/bin/prospero-clang && -f $sdk/target/lib/crt1.o ]] ||
+        { echo "the Lapy helper's payload SDK did not install" >&2; return 1; }
+    echo "$LAPY_SDK_COMMIT" > "$sdk/.pc5-commit"
 }
 need_native_tool() {
     local native=$B/prx-foundation/tooling/native tool=$B/prx-foundation/build/host/ps5-native-tool
@@ -404,7 +422,7 @@ step_sources() {
 
 step_title() {
     stage "its sources and the payload SDK"
-    src_pw; src_lapy; src_mbedtls; need_sdk
+    src_pw; src_lapy; src_mbedtls; need_sdk; need_lapy_sdk
     local foundation=$PW/.deps/ps5-native-app-boilerplate sources
     make -C "$foundation" libc
     local sdk=$foundation/.deps/native/ps5-payload-sdk
@@ -462,10 +480,11 @@ step_title() {
     # application converter accepts imports but does not publish app exports.
     printf '{ local: *; };\n' > "$B/video-local.map"
     # The /data helper, built for this title: a helper only elevates the title it was built for.
-    PS5_PAYLOAD_SDK="$sdk" make -C "$B/lapy" owned-helper TARGET_TITLE="$TITLE" LOGGING_CLIENT="$PW/native/ps5log"
+    # With its own SDK (need_lapy_sdk), whose crt knows the newer firmwares' kernels.
+    PS5_PAYLOAD_SDK="$B/lapy-sdk" make -C "$B/lapy" owned-helper TARGET_TITLE="$TITLE" LOGGING_CLIENT="$PW/native/ps5log"
     local helper=$B/lapy/build/owned_root_helper-$TITLE
-    printf '{\n  "published_at": null,\n  "release_url": "%s/tree/%s",\n  "repository": "mpereiraesaa/PS5-Lapy-JB-Daemon",\n  "tag_name": "v0.3.2-experimental (%s), built for %s"\n}\n' \
-        "${LAPY_URL%.git}" "$LAPY_COMMIT" "${LAPY_COMMIT:0:7}" "$TITLE" > "$helper/release.json"
+    printf '{\n  "published_at": null,\n  "release_url": "%s/tree/%s",\n  "repository": "mpereiraesaa/PS5-Lapy-JB-Daemon",\n  "tag_name": "v0.3.2-experimental (%s), built for %s with ps5-payload-sdk %s"\n}\n' \
+        "${LAPY_URL%.git}" "$LAPY_COMMIT" "${LAPY_COMMIT:0:7}" "$TITLE" "${LAPY_SDK_COMMIT:0:7}" > "$helper/release.json"
     # mbedTLS for the console, with PC5's settings (title/pc5_mbedtls_config.h).
     local tls=$B/mbedtls-ps5 mbedtls=$B/mbedtls-$MBEDTLS_VERSION config='-DMBEDTLS_USER_CONFIG_FILE="pc5_mbedtls_config.h"'
     rm -rf "$tls" && mkdir -p "$tls"
@@ -881,6 +900,7 @@ step_bundle() {
     part PS5_Mesa-zink "$B/mesa-zink-source" "$(pin "$zink" MESA_COMMIT)" "$MESA_URL"
     part PS5_PayloadSDK "$B/PS5_PayloadSDK" "$(pin "$B/PS5_Vulkan/tools/setup-native-dependencies.sh" sdk_revision)" "$SDK_FORK_URL"
     part PS5-Lapy-JB-Daemon "$B/lapy" "$LAPY_COMMIT" "$LAPY_URL"
+    part ps5-payload-sdk "$B/lapy-sdk-source" "$LAPY_SDK_COMMIT" "$LAPY_SDK_URL (the SDK lapy.elf was built with)"
     part ps5-forwarder-format "$B/ps5-forwarder-format" "$FORWARDER_COMMIT" \
         "$FORWARDER_URL (the home screen tiles' program and psfwd)"
     part QR-Code-generator "$B/qrcodegen" "$QRCODEGEN_COMMIT" "$QRCODEGEN_URL (Report on GitHub's QR codes)"
@@ -938,7 +958,7 @@ key_of() { # piece
     zink) echo "zink-$(cat "$PW/tools/build_mesa_zink.sh" "$PW/tools/mesa_zink_manifest.py" "$here/patches/zink"/*.patch |
                      sha256sum | cut -c1-16)"; return ;;
     title) hash=$(printf '%s\n' "$(git -C "$PW" rev-parse 'HEAD^{tree}')" "$BOILERPLATE_URL" "$LAPY_URL" "$LAPY_COMMIT" \
-                  "$MBEDTLS_VERSION" "$(commands step_title need_sdk)" \
+                  "$LAPY_SDK_URL" "$LAPY_SDK_COMMIT" "$MBEDTLS_VERSION" "$(commands step_title need_sdk need_lapy_sdk src_lapy_sdk)" \
                   "$(find "$here/third_party/fribidi-1.0.18" -type f -print0 | sort -z | xargs -0 cat | sha256sum | cut -c1-64)" \
                   "$(sha256sum "$here/tools/build-fribidi.sh" | cut -c1-64)") ;;
     radv) hash=$(printf '%s\n' "$VULKAN_COMMIT" "$(patches_id radv)" "$(pwid tools/mesa_zink_requirements.txt)" \
