@@ -11034,6 +11034,37 @@ static void test_msi(void)
               "failed with an older PC5: tried again");
     }
 
+    /* NVIDIA's legacy PhysX for a program that imports PhysXLoader.dll and carries none (Bionic
+     * Commando Rearmed, #1078): needed until it is installed, from the package PC5 downloads (the
+     * test's package here), and never with a PhysXLoader.dll of the game's own beside it. */
+    {
+        char legacy[PC5_PATH], program[PC5_PATH], note[PC5_PATH];
+        path(file, sizeof(file), "%s/prefixes/physx-legacy/system.reg", game_root);
+        write_text(file, "WINE REGISTRY Version 2\n");
+        path(legacy, sizeof(legacy), "%s/prefixes/physx-legacy/drive_c/Games/Legacy", game_root);
+        path(program, sizeof(program), "%s/bcr.exe", legacy);
+        path(file, sizeof(file), "%s/physx32.exe", programs);
+        copy_file(file, program);
+        CHECK(pc5_physx_legacy_needed(game_root, "physx-legacy", program) == 1, "a program that imports PhysXLoader.dll: needed");
+        path(file, sizeof(file), "%s/game32.exe", programs);
+        CHECK(pc5_physx_legacy_needed(game_root, "physx-legacy", file) == 0, "one that doesn't: not");
+        path(file, sizeof(file), "%s/physxloader.DLL", legacy);
+        write_text(file, "MZ");
+        CHECK(pc5_physx_legacy_needed(game_root, "physx-legacy", program) == 0, "its own beside it, in any case: not");
+        unlink(file);
+        path(file, sizeof(file), "%s/physx.msi", out);
+        CHECK(pc5_physx_legacy_install(game_root, "physx-legacy", file, "00", NULL, NULL) == -1,
+              "a package that isn't the one pinned: not installed");
+        CHECK(pc5_physx_legacy_needed(game_root, "physx-legacy", program) == 0, "and not tried again by this PC5");
+        path(note, sizeof(note), "%s/prefixes/physx-legacy/pc5/physx-legacy.txt", game_root);
+        unlink(note);
+        CHECK(pc5_physx_legacy_install(game_root, "physx-legacy", file, NULL, NULL, NULL) == 1, "the package installed");
+        CHECK(file_holds_text(note, "installed\n"), "noted");
+        CHECK(pc5_physx_legacy_needed(game_root, "physx-legacy", program) == 0, "then not needed: the loader in PhysX\\Common");
+        CHECK(strlen(pc5_physx_legacy_sha256) == 64 && !strncmp(pc5_physx_legacy_url, "https://us.download.nvidia.com/", 31),
+              "NVIDIA's own file, pinned");
+    }
+
     /* PhysX's runtime copied into a game's Windows by hand (as from a PC): registered as its
      * setup program would, once; a prefix without it is left as it is. */
     path(file, sizeof(file), "%s/prefixes/physx-hand/drive_c/Program Files (x86)/NVIDIA Corporation/PhysX/Engine/v2.8.1/PhysXCore.dll",

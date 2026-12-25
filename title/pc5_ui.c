@@ -552,7 +552,8 @@ struct Pc5Ui {
     uint64_t launch_ready_at;
     int runtime_state;
     /* Starting a game: its redistributables the first time (pc5_msi.h). 0: not looked at yet,
-     * 1: installing them (the busy line names them), 2: nothing (more) to do. */
+     * 1: installing them (the busy line names them), 2: NVIDIA's legacy PhysX not looked at yet,
+     * 3: downloading and installing it, 4: nothing (more) to do. */
     int redist_state;
     char redist_name[PC5_NAME];
     int steam_dlls;                /* the game whose menu is open: its steam_api DLLs (pc5_steam.h) */
@@ -3304,6 +3305,51 @@ static int pad_change(Pc5Ui *ui, PadRow row, int step)
 static void redist_log(void *context, const char *line)
 {
     say(context, "%s", line);
+}
+
+/* A download into a file (physx_legacy_package). */
+typedef struct FileSink { FILE *file; int failed; } FileSink;
+static int file_sink_begin(void *context, uint64_t length)
+{
+    (void)context;
+    return length > (64u << 20) ? -1 : 0;
+}
+static int file_sink_write(void *context, const void *data, size_t size)
+{
+    FileSink *sink = context;
+    if (fwrite(data, 1, size, sink->file) != size) sink->failed = 1;
+    return sink->failed ? -1 : 0;
+}
+
+/* NVIDIA's legacy PhysX System Software, downloaded from NVIDIA once a console into
+ * pc5/physx/ (pc5_msi.h): 0 and its path in out, or -1 with why in the log. */
+static int physx_legacy_package(Pc5Ui *ui, char *out, size_t size)
+{
+    char dir[PC5_PATH], part[PC5_PATH];
+    const char *name = strrchr(pc5_physx_legacy_url, '/') + 1;
+    if (pc5_format(dir, sizeof(dir), "%s/pc5/physx", ui->root) || pc5_join(out, size, dir, name) ||
+        pc5_format(part, sizeof(part), "%s.part", out))
+        return -1;
+    if (pc5_is_file(out)) return 0;   /* its SHA-256 is checked before it is installed */
+    if (!ui->platform.http.download || pc5_mkdirs(dir)) {
+        say(ui, "PC5 problem physx legacy: no download here");
+        return -1;
+    }
+    FileSink file = { fopen(part, "wb"), 0 };
+    if (!file.file) {
+        say(ui, "PC5 problem physx legacy: %s can't be written", part);
+        return -1;
+    }
+    const Pc5Sink sink = { &file, file_sink_begin, file_sink_write, NULL };
+    int status = 0, rc = ui->platform.http.download(ui->platform.http.context, pc5_physx_legacy_url, &sink, &status);
+    if (fclose(file.file)) file.failed = 1;
+    if (rc || status != 200 || file.failed || rename(part, out)) {
+        unlink(part);
+        say(ui, "PC5 problem physx legacy: the download from NVIDIA failed (status %d)", status);
+        return -1;
+    }
+    say(ui, "PC5 physx legacy downloaded from NVIDIA");
+    return 0;
 }
 
 /* The game compatibility list as PC5 last saved it (Game maintenance shows it), refreshed in
@@ -6810,6 +6856,28 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 say(ui, "PC5 redist %s installed=%d", ui->launch_id, installed);
                 ui->redist_state = 2;
             }
+            /* Then NVIDIA's legacy PhysX for a program that imports PhysXLoader.dll and has none
+             * (Bionic Commando Rearmed, #1078): downloaded from NVIDIA once, installed once. */
+            if (ui->redist_state == 2) {
+                ui->redist_state = 4;
+                if (own && !pc5_game_program(ui->root, ui->launch_id, program, sizeof(program)) &&
+                    pc5_physx_legacy_needed(ui->root, ui->launch_id, program)) {
+                    pc5_copy(ui->redist_name, sizeof(ui->redist_name), "NVIDIA PhysX");
+                    ui->redist_state = 3;
+                    ui->drawn = 0;
+                    ui->dirty = 1;
+                    break;
+                }
+            }
+            if (ui->redist_state == 3) {
+                char package[PC5_PATH] = "";
+                int installed = physx_legacy_package(ui, package, sizeof(package)) ? -1
+                                : pc5_physx_legacy_install(ui->root, ui->launch_id, package, pc5_physx_legacy_sha256, redist_log, ui);
+                /* a package that isn't NVIDIA's is fetched again the next time */
+                if (installed < 0 && package[0] && pc5_is_file(package)) unlink(package);
+                say(ui, "PC5 physx legacy %s installed=%d", ui->launch_id, installed);
+                ui->redist_state = 4;
+            }
             if (own) pc5_physx_register(ui->root, ui->launch_id, redist_log, ui);
             /* Steam: a program in Steam's DRM wrapper can't start without it; Steam's library
              * gets the emulator in its place, or back, as the game's menu says. */
@@ -9943,7 +10011,7 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_LAUNCH: {
         int index = pc5_library_find(&ui->library, ui->launch_id);
         pc5_tf(line, sizeof(line), "Starting %s", index >= 0 ? ui->library.games[index].title : T("the game"));
-        if (ui->redist_state == 1) {
+        if (ui->redist_state == 1 || ui->redist_state == 3) {
             char count[PC5_NAME + 64];
             pc5_tf(count, sizeof(count), "Installing %.80s for it, once", ui->redist_name);
             busy_dialog(ui, c, line, count, 0);

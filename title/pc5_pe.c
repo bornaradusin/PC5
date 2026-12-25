@@ -168,6 +168,7 @@ static uint32_t import_bit(const char *name)
         { "opengl32.dll", PC5_IMPORT_OPENGL }, { "vulkan-1.dll", PC5_IMPORT_VULKAN },
         { "ddraw.dll", PC5_IMPORT_DDRAW },     { "mscoree.dll", PC5_IMPORT_DOTNET },
         { "steam_api.dll", PC5_IMPORT_STEAM }, { "steam_api64.dll", PC5_IMPORT_STEAM },
+        { "physxloader.dll", PC5_IMPORT_PHYSX }, { "physxloader64.dll", PC5_IMPORT_PHYSX },
     };
     /* D3DX, every version of it: d3dx9_24.dll to d3dx9_43.dll, d3dx10_33.dll to d3dx10_43.dll,
      * d3dx11_42.dll and d3dx11_43.dll (the debug builds' d3dx9d_43.dll too). */
