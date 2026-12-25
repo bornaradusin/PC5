@@ -1,0 +1,117 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Fri, 25 Dec 2026 18:00:00 +0000
+Subject: [PATCH] PC5: the MPEG-1 splitter takes MPEG-1 video and Video CD
+ streams (Wine patch 1126)
+
+The King of Fighters XIII (#991) builds a DirectShow graph for its intro, and Wine's MPEG-1 splitter refused the stream's type (MEDIASUBTYPE_MPEG1VideoCD, then MEDIASUBTYPE_MPEG1Video: "Unsupported subtype"), which GStreamer couldn't demux; the game then used the object it didn't get and crashed. FFmpeg demuxes them, as it does a system stream, and the MPEG video decoder decodes their video: the splitter takes all four of native's types. A stream in the file FFmpeg decodes itself (MPEG-2 video, LPCM or AC-3 audio) is given decoded on a pin of its own, where it failed the whole file, and another kind is named in a FIXME.
+---
+ ...es-mpeg-1-video-and-video-cd-streams.patch | 96 +++++++++++++++++++
+ 1 file changed, 96 insertions(+)
+ create mode 100644 wine/patches/1126-winegstreamer-ps5-the-mpeg-1-splitter-takes-mpeg-1-video-and-video-cd-streams.patch
+
+diff --git a/wine/patches/1126-winegstreamer-ps5-the-mpeg-1-splitter-takes-mpeg-1-video-and-video-cd-streams.patch b/wine/patches/1126-winegstreamer-ps5-the-mpeg-1-splitter-takes-mpeg-1-video-and-video-cd-streams.patch
+new file mode 100644
+index 0000000..7b6b449
+--- /dev/null
++++ b/wine/patches/1126-winegstreamer-ps5-the-mpeg-1-splitter-takes-mpeg-1-video-and-video-cd-streams.patch
+@@ -0,0 +1,96 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Fri, 25 Dec 2026 18:00:00 +0000
++Subject: [PATCH] winegstreamer: PS5: the MPEG-1 splitter takes MPEG-1 video
++ and Video CD streams.
++
++Native's MPEG-1 splitter takes a system stream, a Video CD's (RIFF
++CDXA) and an MPEG-1 video or audio elementary stream. Wine's refused
++the video and Video CD ones (MEDIASUBTYPE_MPEG1Video and
++MEDIASUBTYPE_MPEG1VideoCD), which GStreamer couldn't demux, so a game
++whose intro is one couldn't build its DirectShow graph and used the
++object it didn't get (The King of Fighters XIII, #991: "Unsupported
++subtype {e436eb85-...}" and "{e436eb86-...}", then a crash). FFmpeg
++demuxes all four (its mpegps and mpegvideo demuxers), and decodes the
++video with the MPEG video decoder as for a system stream.
++
++A stream in the file that FFmpeg decodes itself (MPEG-2 video, LPCM or
++AC-3 audio, MPEG-1 video whose sequence header it didn't find) is now
++given decoded on a pin of its own, with the formats a decoded stream
++can be converted to, where it failed the whole file; another kind is a
++FIXME, so the log says why.
++---
++ dlls/winegstreamer/quartz_parser.c | 30 ++++++++++++++++++++++++------
++ 1 file changed, 24 insertions(+), 6 deletions(-)
++
++diff --git a/dlls/winegstreamer/quartz_parser.c b/dlls/winegstreamer/quartz_parser.c
++index 7172267..121928e 100644
++--- a/dlls/winegstreamer/quartz_parser.c
+++++ b/dlls/winegstreamer/quartz_parser.c
++@@ -2743,12 +2743,13 @@ static HRESULT mpeg_splitter_sink_query_accept(struct strmbase_pin *iface, const
++ {
++     if (!IsEqualGUID(&mt->majortype, &MEDIATYPE_Stream))
++         return S_FALSE;
+++    /* PS5: FFmpeg demuxes all four, as native's splitter takes them: a system stream, a Video
+++     * CD's (RIFF CDXA), and an MPEG-1 video or audio elementary stream. */
++     if (IsEqualGUID(&mt->subtype, &MEDIASUBTYPE_MPEG1Audio)
++-            || IsEqualGUID(&mt->subtype, &MEDIASUBTYPE_MPEG1System))
++-        return S_OK;
++-    if (IsEqualGUID(&mt->subtype, &MEDIASUBTYPE_MPEG1Video)
+++            || IsEqualGUID(&mt->subtype, &MEDIASUBTYPE_MPEG1System)
+++            || IsEqualGUID(&mt->subtype, &MEDIASUBTYPE_MPEG1Video)
++             || IsEqualGUID(&mt->subtype, &MEDIASUBTYPE_MPEG1VideoCD))
++-        FIXME("Unsupported subtype %s.\n", wine_dbgstr_guid(&mt->subtype));
+++        return S_OK;
++     return S_FALSE;
++ }
++ 
++@@ -2822,9 +2823,21 @@ static BOOL mpeg_splitter_filter_init_gst(struct parser *filter)
++             if (!create_pin(filter, wg_parser_get_stream(parser, i), L"Audio"))
++                 return FALSE;
++         }
+++        /* PS5: a stream FFmpeg decodes itself (MPEG-2 video, LPCM or AC-3 audio, MPEG-1 video
+++         * whose sequence header it didn't find) is given decoded, where it failed the whole file. */
+++        else if (fmt.major_type == WG_MAJOR_TYPE_VIDEO)
+++        {
+++            if (!create_pin(filter, wg_parser_get_stream(parser, i), L"Video"))
+++                return FALSE;
+++        }
+++        else if (fmt.major_type == WG_MAJOR_TYPE_AUDIO)
+++        {
+++            if (!create_pin(filter, wg_parser_get_stream(parser, i), L"Audio"))
+++                return FALSE;
+++        }
++         else
++         {
++-            TRACE("unexpected format %u\n", fmt.major_type);
+++            FIXME("Unexpected format %u.\n", fmt.major_type);
++             return FALSE;
++         }
++     }
++@@ -2839,6 +2852,9 @@ static HRESULT mpeg_splitter_source_query_accept(struct parser_source *pin, cons
++     HRESULT hr;
++ 
++     wg_parser_stream_get_current_format(pin->wg_stream, &format);
+++    /* PS5: a stream given decoded takes what a decoded one can be converted to. */
+++    if (format.major_type == WG_MAJOR_TYPE_VIDEO || format.major_type == WG_MAJOR_TYPE_AUDIO)
+++        return decodebin_parser_source_query_accept(pin, mt);
++     if (!amt_from_wg_format(&pad_mt, &format, false))
++         return E_OUTOFMEMORY;
++     hr = compare_media_types(mt, &pad_mt) ? S_OK : S_FALSE;
++@@ -2851,9 +2867,11 @@ static HRESULT mpeg_splitter_source_get_media_type(struct parser_source *pin,
++ {
++     struct wg_format format;
++ 
+++    wg_parser_stream_get_current_format(pin->wg_stream, &format);
+++    if (format.major_type == WG_MAJOR_TYPE_VIDEO || format.major_type == WG_MAJOR_TYPE_AUDIO)
+++        return decodebin_parser_source_get_media_type(pin, index, mt);
++     if (index > 0)
++         return VFW_S_NO_MORE_ITEMS;
++-    wg_parser_stream_get_current_format(pin->wg_stream, &format);
++     if (!amt_from_wg_format(mt, &format, false))
++         return E_OUTOFMEMORY;
++     return S_OK;
++-- 
++2.56.1.windows.1
++
+-- 
+2.56.1.windows.1
+

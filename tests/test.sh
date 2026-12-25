@@ -383,6 +383,26 @@ else
     echo "test_wine_asf_rate: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
 fi
 
+# Wine patch 1126: the MPEG-1 splitter takes MPEG-1 video and Video CD streams, which FFmpeg demuxes
+# (The King of Fighters XIII's intro, #991), and gives a stream FFmpeg decodes itself decoded.
+if [[ -f $wine/dlls/winegstreamer/quartz_parser.c ]]; then
+    mkdir -p "$out/wine-mpeg1/dlls/winegstreamer"
+    cp "$wine/dlls/winegstreamer/quartz_parser.c" "$out/wine-mpeg1/dlls/winegstreamer/"
+    for patch in "$PW"/wine/patches/*.patch; do
+        grep -q '^+++ b/dlls/winegstreamer/quartz_parser\.c' "$patch" || continue
+        GIT_CEILING_DIRECTORIES=$out git -C "$out/wine-mpeg1" apply --include=dlls/winegstreamer/quartz_parser.c "$patch"
+    done
+    parser=$out/wine-mpeg1/dlls/winegstreamer/quartz_parser.c
+    awk '/^static HRESULT mpeg_splitter_sink_query_accept/,/^}/' "$parser" > "$out/wine-mpeg1/mpeg1_accept.c"
+    awk '/^static BOOL mpeg_splitter_filter_init_gst/,/^}/' "$parser" | grep -q 'WG_MAJOR_TYPE_VIDEO)' ||
+        { echo "test_wine_mpeg1: a stream FFmpeg decodes still fails an MPEG-1 file (Wine patch 1126, #991)" >&2; exit 1; }
+    cc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter -I"$out/wine-mpeg1" \
+        tests/test_wine_mpeg1.c -o "$out/test_wine_mpeg1"
+    "$out/test_wine_mpeg1"
+else
+    echo "test_wine_mpeg1: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
+fi
+
 # Wine patch 1007: a media sample refuses a null buffer instead of crashing on its reference
 # (Sacred 2 Remastered's videos, #441).
 if [[ -f $wine/dlls/mfplat/sample.c ]]; then
