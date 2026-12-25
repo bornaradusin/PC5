@@ -23,10 +23,6 @@ No game is part of PC5, and PC5 downloads none: you install the games you own.
   </a>
 </p>
 
-> [!IMPORTANT]
-> **PC5 2.7.0 or 2.7.1 closes by itself after you linked GitHub?** PC5 2.7.2 fixes it.
-> [How to get PC5 open again](https://github.com/bornaradusin/PC5/wiki/Troubleshooting#pc5-crashes-after-linking-github)
-
 ## Getting started
 
 1. Install PC5 from **ProsperoStore**, or download `PPSA11018.zip` from
