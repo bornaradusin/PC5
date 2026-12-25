@@ -805,8 +805,8 @@ controller's speaker.
 
 | # | Do | Expect | In the log |
 |---|----|--------|------------|
-| 524 | A game that supports ultrawide: △ › Graphics › Resolution 3440x1440, Aspect ratio Keep; start it and look in its own video options | 3440x1440 is offered and used; more shows at the sides; black bars above and below | `PC5 controls … resolution=3440x1440`; `PW_WINE64 profile … desktop=3440x1440`; `PC5 HDMI 3440x1440 accepted`; `wsi/videoout: 3440x1440 output asked for …` |
-| 525 | The same with Aspect ratio Stretch, on an ultrawide monitor set to stretch 16:9 | the whole monitor, round things round | `… presents stretched to 3840x2160 at (0, 0) …` |
+| 524 | A game that supports ultrawide: △ › Graphics › Resolution 3440x1440, then Aspect ratio Keep; start it and look in its own video options | 3440x1440 is offered and used; more shows at the sides; black bars above and below | `PC5 controls … resolution=3440x1440`; `PW_WINE64 profile … desktop=3440x1440`; `PC5 HDMI 3440x1440 accepted`; `wsi/videoout: 3440x1440 output asked for …` |
+| 525 | Resolution to 1080p, then 3440x1440 again: Aspect ratio says Stretch by itself; start the game on an ultrawide monitor set to fill its screen | the whole monitor, round things round | `… presents stretched to 3840x2160 at (0, 0) …` |
 | 526 | The same with Frame generation 30 → 60 fps (regression check for 524) | smooth, the picture whole | `pw_framegen: swapchain 3440x1440` |
 
 ## Parental control (#1066)

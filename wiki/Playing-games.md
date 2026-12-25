@@ -219,14 +219,17 @@ A game drawn with Direct3D, Vulkan or OpenGL can be drawn at **1080p** (the defa
 
 **3440x1440** gives the game a 21:9 screen, as an ultrawide monitor has. A game that supports ultrawide then shows more at the sides; if it keeps another size, choose 3440x1440 in its own options.
 
-The PS5 itself only outputs 16:9, so how the picture fills an ultrawide monitor depends on [Aspect ratio](#aspect-ratio) and the monitor's own menu:
+The PS5 itself only outputs 16:9, so PC5 squeezes the picture into 16:9 and the monitor stretches it back over its whole screen. Choosing 3440x1440 sets [Aspect ratio](#aspect-ratio) to **Stretch** for this; choosing another resolution puts Aspect ratio back as it was. In the monitor's own menu, set its aspect ratio to fill the screen (often called Full, Wide or 21:9).
 
 | Aspect ratio | The PS5 sends | On the monitor, for a full screen |
 | --- | --- | --- |
-| **Keep** (the default) | the whole 21:9 picture, with black bars above and below | zoom the 16:9 picture to fill the screen: only the black bars are cut off |
-| **Stretch** | the picture squeezed into 16:9 | stretch the 16:9 picture to the whole 21:9 screen: shapes come out right again, and it is sharper up and down |
+| **Stretch** (set with 3440x1440) | the picture squeezed into 16:9 | stretch the 16:9 picture to the whole 21:9 screen: shapes come out right again |
+| **Keep** | the whole 21:9 picture, with black bars above and below | zoom the 16:9 picture to fill the screen: only the black bars are cut off |
 
-On a 16:9 TV, leave Aspect ratio on **Keep**. Not every monitor can zoom or stretch a console's picture. Games with no 3440x1440 of their own show as before, so set the monitor back for them.
+- **Black bars above and below, and the picture looks flat:** Aspect ratio is on Keep while the monitor stretches. Choose **Stretch**. A game set to 3440x1440 before PC5 did this by itself stays on Keep until you change it.
+- **The picture looks too tall, with bars at the sides:** the monitor keeps 16:9. Set it to fill its screen, or choose **Keep**.
+
+On a 16:9 TV, choose another resolution. Not every monitor can zoom or stretch a console's picture. Games with no 3440x1440 of their own keep their size, and are stretched too: choose another resolution for them.
 
 ## Graphics mode
 

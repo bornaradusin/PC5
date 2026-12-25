@@ -73,7 +73,7 @@ Since 1.6.0, usually: when the launcher starts the game, PC5 closes the launcher
 Yes, a game drawn with Direct3D, Vulkan or OpenGL: **△ › Graphics › Resolution**. 1080p is the default. 4K is four times the work of 1080p, so a game that is already slow gets slower. See [Resolution](Playing-games#resolution).
 
 **Can a game run in ultrawide?**
-Yes, the same row has **3440x1440**. The PS5 outputs 16:9, so filling an ultrawide monitor also takes its zoom or stretch setting: see [Ultrawide](Playing-games#ultrawide-3440x1440).
+Yes, the same row has **3440x1440**. PC5 sets Aspect ratio to Stretch with it; set the monitor to fill its whole screen: see [Ultrawide](Playing-games#ultrawide-3440x1440).
 
 **A game shows empty boxes instead of Japanese, Chinese or Korean text.**
 Update PC5. Since 1.5.0, games find Windows' Chinese, Japanese and Korean fonts (Droid Sans Fallback stands in for them), and Arial, Times New Roman and Courier New (Liberation). A game that draws text with its own font isn't changed.

@@ -9358,7 +9358,8 @@ static void test_screens(const char *fonts)
     press(ui, PC5_KEY_RIGHT, &canvas);
     CHECK(controls_has("orbital-nine", "resolution = 2160p\n"), "then 4K");
     press(ui, PC5_KEY_RIGHT, &canvas);
-    CHECK(controls_has("orbital-nine", "resolution = 3440x1440\n"), "then ultrawide");
+    CHECK(controls_has("orbital-nine", "resolution = 3440x1440\n") && controls_has("orbital-nine", "aspect_ratio = stretch\n"),
+          "then ultrawide, with Aspect ratio Stretch");
     pc5_ui_draw(ui, &canvas);
     save_shot(&canvas, "game-menu-resolution-ultrawide");
     press(ui, PC5_KEY_SQUARE, &canvas);
@@ -9366,11 +9367,33 @@ static void test_screens(const char *fonts)
     save_shot(&canvas, "game-menu-resolution-about");
     press(ui, PC5_KEY_BACK, &canvas);
     press(ui, PC5_KEY_RIGHT, &canvas);
-    CHECK(controls_has("orbital-nine", "resolution = 1080p\n"), "then 1080p again");
+    CHECK(controls_has("orbital-nine", "resolution = 1080p\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"),
+          "then 1080p again, and Keep");
     press(ui, PC5_KEY_LEFT, &canvas);
     CHECK(controls_has("orbital-nine", "resolution = 3440x1440\n"), "back to ultrawide");
+    press(ui, PC5_KEY_DOWN, &canvas);       /* there Keep can still be chosen, and stays */
     press(ui, PC5_KEY_RIGHT, &canvas);
-    CHECK(controls_has("orbital-nine", "resolution = 1080p\n"), "and 1080p");
+    CHECK(controls_has("orbital-nine", "resolution = 3440x1440\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"),
+          "ultrawide with Keep, as chosen");
+    pc5_ui_draw(ui, &canvas);
+    save_shot(&canvas, "game-menu-aspect-ultrawide-keep");
+    press(ui, PC5_KEY_UP, &canvas);
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 1080p\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"), "and 1080p");
+    press(ui, PC5_KEY_DOWN, &canvas);       /* a game stretched before is stretched after passing ultrawide */
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    press(ui, PC5_KEY_UP, &canvas);
+    press(ui, PC5_KEY_LEFT, &canvas);
+    press(ui, PC5_KEY_LEFT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 2160p\n") && controls_has("orbital-nine", "aspect_ratio = stretch\n"),
+          "4K past ultrawide: its own Stretch kept");
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    press(ui, PC5_KEY_DOWN, &canvas);
+    press(ui, PC5_KEY_LEFT, &canvas);
+    press(ui, PC5_KEY_UP, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 1080p\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"),
+          "1080p and Keep again");
     press(ui, PC5_KEY_DOWN, &canvas);       /* Aspect ratio: Stretch, then Keep again */
     press(ui, PC5_KEY_ACCEPT, &canvas);
     CHECK(controls_has("orbital-nine", "aspect_ratio = stretch\n"), "Aspect ratio: Stretch");
