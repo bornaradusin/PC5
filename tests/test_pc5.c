@@ -1614,6 +1614,16 @@ static void test_install(void)
               !strcmp(profile->app.working_directory, "C:\\Games\\NeonDrift"),
               "the profile starts it: %s | %s | %s", profile ? profile->app.executable : "",
               profile ? profile->app.arguments : "", profile ? profile->app.working_directory : "");
+        /* The launcher, for the program's start: from an older Wine (three lines), its path in
+         * its profile; taken once. */
+        {
+            Pc5HandoffParent parent;
+            const char *slash;
+            CHECK(pc5_handoff_parent(root, "neondrift", &parent) == 1 && !strncmp(parent.path, "C:\\Games\\NeonDrift\\", 19) &&
+                  (slash = strrchr(parent.path, '\\')) && !strcmp(parent.name, slash + 1) && !parent.command[0] &&
+                  !parent.dir[0], "the launcher from its profile: %s | %s", parent.name, parent.path);
+            CHECK(pc5_handoff_parent(root, "neondrift", &parent) == 0 && !parent.name[0], "the launcher taken");
+        }
         /* Outside the game's folder, or not there: refused, the profile as it was. */
         write_text(handoff, "C:\\windows\\system32\\notepad.exe\nnotepad.exe\nC:\\windows\n");
         CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == -1 && strstr(error, "isn't one of the game's"),
@@ -1645,6 +1655,20 @@ static void test_install(void)
               profile ? profile->app.executable : "");
         write_text(handoff, "C:\\Games\\NeonDrift\\bin\\Real Game.exe\nx\nC:\\Games\\NeonDrift\n");
         CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == 1, "a new chain");
+        /* Wine's own words on the launcher, after the program's: its path, command line and
+         * working folder, as the program will see it. */
+        write_text(handoff, "C:\\Games\\NeonDrift\\bin\\Real Game.exe\nx\nC:\\Games\\NeonDrift\n"
+                            "C:\\Games\\NeonDrift\\Launcher.exe\n\"C:\\Games\\NeonDrift\\Launcher.exe\" -silent\n"
+                            "C:\\Games\\NeonDrift\\\n");
+        CHECK(pc5_handoff_take(root, "neondrift", error, sizeof(error)) == 1, "a hand-off with its launcher: %s", error);
+        {
+            Pc5HandoffParent parent;
+            CHECK(pc5_handoff_parent(root, "neondrift", &parent) == 1 && !strcmp(parent.name, "Launcher.exe") &&
+                  !strcmp(parent.path, "C:\\Games\\NeonDrift\\Launcher.exe") &&
+                  !strcmp(parent.command, "\"C:\\Games\\NeonDrift\\Launcher.exe\" -silent") &&
+                  !strcmp(parent.dir, "C:\\Games\\NeonDrift\\"),
+                  "the launcher as Wine gave it: %s | %s | %s | %s", parent.name, parent.path, parent.command, parent.dir);
+        }
         CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "and back");
         path(file, sizeof(file), "%s/neondrift/drive_c/Games/NeonDrift/bin/Real Game.exe", prefixes);
         unlink(file);

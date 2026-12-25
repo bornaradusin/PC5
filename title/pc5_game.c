@@ -2706,25 +2706,23 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
         unsetenv("PW_HANDOFF");
         unsetenv("PW_HANDOFF_DIR");
     }
-    /* When this launch came from a launcher hand-off, tell Wine the launcher's
-     * basename so CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS) still lists it
-     * (Wine patch 1082; fixes RDR2 #874). */
+    /* When this launch came from a launcher hand-off, tell Wine the launcher: its file name,
+     * which CreateToolhelp32Snapshot lists (Wine patch 1082), and its path, command line and
+     * working folder, which the program reads when it opens its parent (Wine patch 1125;
+     * Red Dead Redemption 2, #874). */
     unsetenv("PW_HANDOFF_PARENT");
+    unsetenv("PW_HANDOFF_PARENT_PATH");
+    unsetenv("PW_HANDOFF_PARENT_COMMAND");
+    unsetenv("PW_HANDOFF_PARENT_DIR");
     if (prefix && prefix[0] && strcmp(prefix, "default")) {
-        char parent_file[PC5_PATH];
-        Pc5Buf parent_buf = { 0 };
-        if (!pc5_format(parent_file, sizeof(parent_file), "%s/prefixes/%s/pc5/handoff-parent.txt", root, prefix) &&
-            !pc5_read_file(parent_file, &parent_buf, 260) && !pc5_buf_terminate(&parent_buf)) {
-            char *p = (char *)parent_buf.data;
-            size_t n = strlen(p);
-            while (n && (p[n - 1] == '\n' || p[n - 1] == '\r' || p[n - 1] == ' ')) p[--n] = 0;
-            if (p[0]) {
-                setenv("PW_HANDOFF_PARENT", p, 1);
-                say(game, "PC5 hand-off parent=%s", p);
-            }
-            unlink(parent_file);
+        static Pc5HandoffParent parent;
+        if (pc5_handoff_parent(root, prefix, &parent)) {
+            setenv("PW_HANDOFF_PARENT", parent.name, 1);
+            if (parent.path[0]) setenv("PW_HANDOFF_PARENT_PATH", parent.path, 1);
+            if (parent.command[0]) setenv("PW_HANDOFF_PARENT_COMMAND", parent.command, 1);
+            if (parent.dir[0]) setenv("PW_HANDOFF_PARENT_DIR", parent.dir, 1);
+            say(game, "PC5 hand-off parent=%s", parent.name);
         }
-        pc5_buf_free(&parent_buf);
     }
     if (memory_4gb) unsetenv("PW_LARGE_ADDRESS_AWARE");
     else setenv("PW_LARGE_ADDRESS_AWARE", "0", 1);
