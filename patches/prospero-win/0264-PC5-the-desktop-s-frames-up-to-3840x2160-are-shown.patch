@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Fri, 25 Dec 2026 18:00:00 +0000
+Subject: [PATCH] PC5: the desktop's frames up to 3840x2160 are shown
+
+Wine's desktop frames (what a game draws through GDI or DirectDraw outside a swapchain, such as a movie) were held in a box sized for 1920x1200, so with PC5's Resolution at 1440p or 2160p every frame was too big: each was counted as rejected and dropped, and the picture stood still on its first frame while the sound played on. The box (two frames, 66 MB) now holds 3840x2160, PC5's largest Resolution. Found and tested by Klift84 (#1024): rejected went from 185 to 0, and frames_put from 0 to 6738.
+---
+ native/wine64_main.c | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index 69869b3..787cc65 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -358,9 +358,11 @@ static size_t catalog_count;
+ static const char *library_root = PW_WINE64_ROOT_SANDBOX;
+ 
+ /* The largest desktop shown: Wine's PS5 driver defaults to 800x600
+- * (WINE_PS5_DESKTOP overrides, 1920x1080 for Warcraft III); bigger frames
+- * are counted and dropped. */
+-enum { PW_WINE64_MAX_FRAME = 1920 * 1200 * 4, PW_WINE64_TICK_US = 16000,
++ * (WINE_PS5_DESKTOP overrides: PC5's Resolution, up to 3840x2160); bigger
++ * frames are counted and dropped. At 1920x1200 every frame of a 1440p or
++ * 2160p desktop was dropped, so what a game drew through GDI or DirectDraw
++ * outside its swapchain (a movie, say) stood still on its first frame. */
++enum { PW_WINE64_MAX_FRAME = 3840 * 2160 * 4, PW_WINE64_TICK_US = 16000,
+        PW_WINE64_TICKS_PER_S = 60, PW_WINE64_CLOSE_WAIT_S = 5 };
+ 
+ #ifdef PW_PC5
+-- 
+2.56.1.windows.1
+
