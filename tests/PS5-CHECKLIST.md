@@ -793,6 +793,13 @@ controller's speaker.
 | 514 | A game with an older build: **Steam update**, ○ to leave it running, △ and Play; then the row again | Play says the game is updating; the row shows the progress again; once done the game starts with PC5's Steam files in place | `PC5 Steam update app …: N files changed` |
 | 515 | A Steam Online game copied from USB: △ › Manage | no **Steam update** row; **Update** (from USB) as before | |
 | 516 | **Steam update** twice on a game at Steam's newest build, then on a game with a newer build (after one update on this PC5) | the second check is quicker; a newer build fetches only the changed depots' file lists | `PC5 Steam packages: N, 0 asked about` the second time; `.pc5-steam/manifests/` in the game's folder |
+| 517 | 2.7.3-test1: a guitar or drum kit on the console (Rock Band 4 instrument, dongle or PDP Riffmaster), a game that takes one, with Controller set to each mode in turn (#1002) | the instrument plays in the game in every mode, as controller 0 | `PW_WINE64 instrument poll=` at the start; `PW_WINE64 instrument` values as it is played |
+| 518 | 2.7.3-test1: Resolution at 1440p and 2160p, a game's movie drawn outside its swapchain (KOTOR) (#1024) | the movie plays with its sound | no frames rejected |
+| 519 | 2.7.3-test1: The King of Fighters XIII, its intro (#991) | the intro plays and the game goes on | no `Unsupported subtype {e436eb85-` or `{e436eb86-` |
+| 520 | 2.7.3-test1: Sam & Max Season 2 or 3 from GOG, started from the library (#994) | the season's own episode menu, not Season 1's | no `\Episode 1\SamMax101.exe` |
+| 521 | 2.7.3-test1: a game with a launcher, installed on extended storage (Ender Lilies) (#1073) | the launcher hands off and the game plays | no `isn't one of the game's` |
+| 522 | 2.7.3-test1: Bionic Commando Rearmed, first start (#1078) | "Installing NVIDIA PhysX for it, once", then the game starts; the second start doesn't install it again | no `PhysXLoader.dll not found` |
+| 523 | 2.7.3-test1: Resident Evil Requiem with Direct system calls on, past voices38.v38 (#971) | the game keeps running | no access violation beside a read-only page |
 
 ## Parental control (#1066)
 
