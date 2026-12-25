@@ -793,11 +793,34 @@ controller's speaker.
 | 514 | A game with an older build: **Steam update**, ○ to leave it running, △ and Play; then the row again | Play says the game is updating; the row shows the progress again; once done the game starts with PC5's Steam files in place | `PC5 Steam update app …: N files changed` |
 | 515 | A Steam Online game copied from USB: △ › Manage | no **Steam update** row; **Update** (from USB) as before | |
 | 516 | **Steam update** twice on a game at Steam's newest build, then on a game with a newer build (after one update on this PC5) | the second check is quicker; a newer build fetches only the changed depots' file lists | `PC5 Steam packages: N, 0 asked about` the second time; `.pc5-steam/manifests/` in the game's folder |
+| 517 | 2.7.3-test1: a guitar or drum kit on the console (Rock Band 4 instrument, dongle or PDP Riffmaster), a game that takes one, with Controller set to each mode in turn (#1002) | the instrument plays in the game in every mode, as controller 0 | `PW_WINE64 instrument poll=` at the start; `PW_WINE64 instrument` values as it is played |
+| 518 | 2.7.3-test1: Resolution at 1440p and 2160p, a game's movie drawn outside its swapchain (KOTOR) (#1024) | the movie plays with its sound | no frames rejected |
+| 519 | 2.7.3-test1: The King of Fighters XIII, its intro (#991) | the intro plays and the game goes on | no `Unsupported subtype {e436eb85-` or `{e436eb86-` |
+| 520 | 2.7.3-test1: Sam & Max Season 2 or 3 from GOG, started from the library (#994) | the season's own episode menu, not Season 1's | no `\Episode 1\SamMax101.exe` |
+| 521 | 2.7.3-test1: a game with a launcher, installed on extended storage (Ender Lilies) (#1073) | the launcher hands off and the game plays | no `isn't one of the game's` |
+| 522 | 2.7.3-test1: Bionic Commando Rearmed, first start (#1078) | "Installing NVIDIA PhysX for it, once", then the game starts; the second start doesn't install it again | no `PhysXLoader.dll not found` |
+| 523 | 2.7.3-test1: Resident Evil Requiem with Direct system calls on, past voices38.v38 (#971) | the game keeps running | no access violation beside a read-only page |
 
 ## Ultrawide resolution
 
 | # | Do | Expect | In the log |
 |---|----|--------|------------|
-| 517 | A game that supports ultrawide: △ › Graphics › Resolution 3440x1440, Aspect ratio Keep; start it and look in its own video options | 3440x1440 is offered and used; more shows at the sides; black bars above and below | `PC5 controls … resolution=3440x1440`; `PW_WINE64 profile … desktop=3440x1440`; `PC5 HDMI 3440x1440 accepted`; `wsi/videoout: 3440x1440 output asked for …` |
-| 518 | The same with Aspect ratio Stretch, on an ultrawide monitor set to stretch 16:9 | the whole monitor, round things round | `… presents stretched to 3840x2160 at (0, 0) …` |
-| 519 | The same with Frame generation 30 → 60 fps (regression check for 517) | smooth, the picture whole | `pw_framegen: swapchain 3440x1440` |
+| 524 | A game that supports ultrawide: △ › Graphics › Resolution 3440x1440, Aspect ratio Keep; start it and look in its own video options | 3440x1440 is offered and used; more shows at the sides; black bars above and below | `PC5 controls … resolution=3440x1440`; `PW_WINE64 profile … desktop=3440x1440`; `PC5 HDMI 3440x1440 accepted`; `wsi/videoout: 3440x1440 output asked for …` |
+| 525 | The same with Aspect ratio Stretch, on an ultrawide monitor set to stretch 16:9 | the whole monitor, round things round | `… presents stretched to 3840x2160 at (0, 0) …` |
+| 526 | The same with Frame generation 30 → 60 fps (regression check for 524) | smooth, the picture whole | `pw_framegen: swapchain 3440x1440` |
+
+## Parental control (#1066)
+
+| # | Do | Expect on screen | Expect in the log |
+| --- | --- | --- | --- |
+| PC1 | Options › Parental control (Off), type a PIN on the pad, then a different one | "Set up a parental control PIN", 4 boxes filling with dots; then "Enter the PIN again"; "The PINs didn't match", asked again from the start | `PC5 parental pin asked for=0`, `PC5 parental new pin: the two didn't match`; never the PIN |
+| PC2 | The same PIN twice; ✕ on two games, ○ | the list of games, ticked and "Locked" under them; back on Settings, the row says On and "Games locked: 2" | `PC5 parental pin set change=0`, `PC5 parental game=… locked=1`; `/data/prospero-win/pc5/parental.txt` has `pin = …:…` and two `lock =` lines, no PIN |
+| PC3 | Play a locked game from Home and from the Library; ○ on the PIN; then the right PIN | "… is locked"; ○ leaves it unstarted; the right PIN starts it | `PC5 parental locked game=…`, `PC5 parental pin right=1 for=4` |
+| PC4 | A game that isn't locked | starts with no PIN | no `PC5 parental` line |
+| PC5 | △ on a locked game: PIN, then Play in its menu | its menu after the PIN; Play doesn't ask again | `PC5 parental pin right=1 for=6` |
+| PC6 | The locked game's home screen tile | PC5 opens on the PIN; the right PIN starts the game, ○ leaves PC5 on the library | `PC5 parental pin asked for=5` |
+| PC7 | Game maintenance › Uninstall game on a locked game; File manager | each asks for the PIN first | `for=7`, `for=8` |
+| PC8 | Three wrong PINs in a row, then the right one; wait 30 s | "Too many wrong PINs. Try again in … seconds", counting down; digits do nothing until then; after it the right PIN works | `PC5 parental pin right=0 … wait=30` |
+| PC9 | Restart PC5; Parental control: PIN; Change PIN (twice); leave and open it with the new PIN | the new PIN opens it, the old one is wrong | `PC5 parental pin set change=1` |
+| PC10 | Turn off parental control, PIN | "Parental control is off"; the row says Off; locked games start with no PIN | `PC5 parental off`; `pc5/parental.txt` gone |
+| PC11 | With it on, delete `pc5/parental.txt` over FTP and restart PC5 | parental control is Off and nothing is locked | |

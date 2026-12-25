@@ -1,0 +1,270 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Fri, 25 Dec 2026 18:00:00 +0000
+Subject: [PATCH] PC5: a write reported beside a read-only page that no
+ vectored handler takes runs again (Wine patch 1127)
+
+Resident Evil Requiem (#971), with Direct system calls on, stopped about a second after voices38.v38 loaded: code it had unpacked wrote 0x1028684998, a writable page, and got an access violation for 0x1028686000, the read-only page beside it in the same 16 KiB host page, which its own handlers took as a crash. On Windows that write raises nothing. Wine patch 0974 reports the 256th write beside a read-only page in one host page at that page, for an emulator that protects pages to see them change; patches 1081 and 1089 left out a mapped PE image and executable neighbours by guessing. Now, when no vectored handler takes such a report, the dispatcher asks the unix side, the host page keeps its pages joined until a protection in it changes, and the write runs again, as on Windows. A report a vectored handler takes, and every other exception, is dispatched as before. tests/test_wine_subpage_unclaimed.c checks it.
+---
+ ...5-unclaimed-subpage-write-runs-again.patch | 252 ++++++++++++++++++
+ 1 file changed, 252 insertions(+)
+ create mode 100644 wine/patches/1127-ntdll-ps5-unclaimed-subpage-write-runs-again.patch
+
+diff --git a/wine/patches/1127-ntdll-ps5-unclaimed-subpage-write-runs-again.patch b/wine/patches/1127-ntdll-ps5-unclaimed-subpage-write-runs-again.patch
+new file mode 100644
+index 0000000..303b443
+--- /dev/null
++++ b/wine/patches/1127-ntdll-ps5-unclaimed-subpage-write-runs-again.patch
+@@ -0,0 +1,252 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Fri, 25 Dec 2026 18:00:00 +0000
++Subject: [PATCH] ntdll: PS5: a write reported beside a read-only page that no
++ vectored handler takes runs again.
++
++With 16 KiB host pages, a write to a writable 4 KiB page whose host page
++also holds a read-only one is stepped over (patch 0974). After 256 of them
++in one host page, the next is reported as a write to the read-only page,
++for a program that protects pages to learn when they change (an emulator's
++recompiled code). On Windows that write, to a writable page, raises
++nothing, so a program that watches no page for writes gets an access
++violation that never happens there. Resident Evil Requiem (#971) unpacks
++code into memory it allocated, makes a section read-only beside a writable
++one, and its next run of writes there was reported at the read-only page:
++mov [rcx+0x10], rbx wrote 0x1028684998 (read-write) and the game got a
++write to 0x1028686000 (read-only), which its own handlers took as a crash.
++Patches 1081 and 1089 left out two kinds of memory by guessing (a PE
++header at the view's start, an executable neighbour); this asks the
++program instead.
++
++The fault keeps the page it reported and the instruction. When no
++vectored handler takes the exception (an emulator watches its pages in
++one), the dispatcher asks the unix side, before the frames' handlers: if
++it is this thread's report, the host page keeps the union of its pages'
++protections until one of them changes, as a hot access that can't be
++reported does, and the write runs again. Any other exception, and a
++report a vectored handler took, is dispatched as before. The first ones
++are logged ("a write beside read-only page ... was not taken").
++---
++ dlls/ntdll/exception.c         | 24 ++++++++++++++
++ dlls/ntdll/unix/loader.c       |  2 ++
++ dlls/ntdll/unix/unix_private.h |  3 ++
++ dlls/ntdll/unix/virtual.c      | 71 +++++++++++++++++++++++++++++++++++++++++-
++ dlls/ntdll/unixlib.h           |  9 ++++++
++ 5 files changed, 108 insertions(+), 1 deletion(-)
++
++diff --git a/dlls/ntdll/exception.c b/dlls/ntdll/exception.c
++index a4c8bda..59b4bab 100644
++--- a/dlls/ntdll/exception.c
+++++ b/dlls/ntdll/exception.c
++@@ -333,6 +333,28 @@ static void report_first_chance( const EXCEPTION_RECORD *rec )
++ }
++ 
++ 
+++/*******************************************************************
+++ *		subpage_unclaimed
+++ *
+++ * PS5 (16 KiB host pages, 4 KiB Windows pages): a write that runs hot beside a
+++ * read-only page in its host page is reported at that page (Wine patch 0974),
+++ * for a program that protects pages to learn when they change. When no vectored
+++ * handler took it, the unix side checks it was such a report, lets the host page
+++ * take writes, and the write runs again as on Windows, where it raises nothing.
+++ */
+++static BOOL subpage_unclaimed( const EXCEPTION_RECORD *rec )
+++{
+++    struct subpage_unclaimed_params params;
+++
+++    if (rec->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || rec->NumberParameters < 2 ||
+++        rec->ExceptionInformation[0] != EXCEPTION_WRITE_FAULT || !__wine_unixlib_handle)
+++        return FALSE;
+++    params.addr = rec->ExceptionInformation[1];
+++    params.pc = (ULONG_PTR)rec->ExceptionAddress;
+++    return !WINE_UNIX_CALL( unix_subpage_unclaimed, &params );
+++}
+++
+++
++ /*******************************************************************
++  *		dispatch_exception
++  */
++@@ -400,6 +422,8 @@ NTSTATUS WINAPI dispatch_exception( EXCEPTION_RECORD *rec, CONTEXT *context )
++     if (call_vectored_handlers( rec, context ) == EXCEPTION_CONTINUE_EXECUTION)
++         NtContinue( context, FALSE );
++ 
+++    if (subpage_unclaimed( rec )) NtContinue( context, FALSE );
+++
++     if ((status = call_seh_handlers( rec, context )) == STATUS_SUCCESS)
++         NtContinue( context, FALSE );
++ 
++diff --git a/dlls/ntdll/unix/loader.c b/dlls/ntdll/unix/loader.c
++index c01184c..b7f2715 100644
++--- a/dlls/ntdll/unix/loader.c
+++++ b/dlls/ntdll/unix/loader.c
++@@ -1023,6 +1023,7 @@ static const unixlib_entry_t unix_call_funcs[] =
++     unixcall_wine_server_handle_to_fd,
++     unixcall_wine_spawnvp,
++     system_time_precise,
+++    virtual_subpage_unclaimed,
++ };
++ 
++ 
++@@ -1041,6 +1042,7 @@ const unixlib_entry_t unix_call_wow64_funcs[] =
++     wow64_wine_server_handle_to_fd,
++     wow64_wine_spawnvp,
++     system_time_precise,
+++    virtual_subpage_unclaimed,
++ };
++ 
++ #endif  /* _WIN64 */
++diff --git a/dlls/ntdll/unix/unix_private.h b/dlls/ntdll/unix/unix_private.h
++index 7bbd402..2dd0b34 100644
++--- a/dlls/ntdll/unix/unix_private.h
+++++ b/dlls/ntdll/unix/unix_private.h
++@@ -124,6 +124,8 @@ struct thread_data
++     LONGLONG     ps5_sleep_asked;   /* microseconds of sleep asked since then */
++     void        *subpage_step[4];   /* host pages to close again after a single step (virtual_handle_fault) */
++     unsigned int subpage_step_count;
+++    void        *subpage_report;    /* read-only page a write beside it was last reported at (subpage_hot) */
+++    void        *subpage_report_pc; /* and the writing instruction */
++     char         debug_info[0x800]; /* debug_info structure */
++     char         signal_stack[];    /* signal stack */
++     /* char kernel_stack[] */
++@@ -342,6 +344,7 @@ extern void virtual_init_user_shared_data(void);
++ extern SIZE_T virtual_host_page_size(void);
++ extern NTSTATUS virtual_handle_fault( struct thread_data *data, EXCEPTION_RECORD *rec, void *stack );
++ extern BOOL virtual_subpage_step_done( struct thread_data *data );
+++extern NTSTATUS virtual_subpage_unclaimed( void *args );
++ extern unsigned int virtual_locked_server_call( void *req_ptr );
++ extern ssize_t virtual_locked_read( int fd, void *addr, size_t size );
++ extern ssize_t virtual_locked_pread( int fd, void *addr, size_t size, off_t offset );
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++index 404a3dc..b814c86 100644
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -5963,6 +5963,7 @@ NTSTATUS virtual_handle_fault( struct thread_data *data, EXCEPTION_RECORD *rec,
++     void *addr = (void *)rec->ExceptionInformation[1];
++     char *page = ROUND_ADDR( addr, host_page_mask );
++     struct thread_stack_info stack_info;
+++    char *reported = NULL;
++     BYTE vprot;
++ #ifdef __PROSPERO__
++     static char *demand_recent[16];
++@@ -6105,7 +6106,11 @@ NTSTATUS virtual_handle_fault( struct thread_data *data, EXCEPTION_RECORD *rec,
++              * emulator's recompiled code) then drops its protection, and the host page is
++              * writable again. Otherwise give the host page the union of its pages'
++              * protections and run the access again. */
++-            if (protected_page) rec->ExceptionInformation[1] = (ULONG_PTR)protected_page;
+++            if (protected_page)
+++            {
+++                rec->ExceptionInformation[1] = (ULONG_PTR)protected_page;
+++                reported = protected_page;  /* virtual_subpage_unclaimed */
+++            }
++             else if (!mprotect_range( page, host_page_size, 0, 0 )) ret = STATUS_SUCCESS;
++         }
++         else
++@@ -6127,6 +6132,12 @@ NTSTATUS virtual_handle_fault( struct thread_data *data, EXCEPTION_RECORD *rec,
++             mprotect_range( data->subpage_step[i], host_page_size, 0, 0 );
++         data->subpage_step_count = 0;
++     }
+++    if (ret != STATUS_SUCCESS)
+++    {
+++        /* the exception the program gets: a write reported beside a read-only page, or another */
+++        data->subpage_report = reported;
+++        data->subpage_report_pc = reported ? rec->ExceptionAddress : NULL;
+++    }
++     fault_top_note( addr, err, get_page_vprot( addr ), vprot, ret, rec->ExceptionAddress );
++     mutex_unlock( &virtual_mutex );
++     rec->ExceptionCode = ret;
++@@ -6154,6 +6165,64 @@ BOOL virtual_subpage_step_done( struct thread_data *data )
++ }
++ 
++ 
+++/***********************************************************************
+++ *           subpage_keep_whole
+++ *
+++ * A host page keeps the union of its pages' protections until one of them
+++ * changes (subpage_forget), as one that ran hot beside an inaccessible page.
+++ */
+++static void subpage_keep_whole( const char *page )
+++{
+++    unsigned int slot = ((UINT_PTR)page / host_page_size) % ARRAY_SIZE(subpage_heat);
+++
+++    subpage_heat[slot].page = page;
+++    subpage_heat[slot].steps = 0;
+++    subpage_heat[slot].whole = TRUE;
+++}
+++
+++
+++/***********************************************************************
+++ *           virtual_subpage_unclaimed
+++ *
+++ * Unix call from the exception dispatcher (dispatch_exception): no vectored
+++ * handler took the access violation just raised on this thread. When it was a
+++ * write that subpage_hot reported at a read-only page beside the page really
+++ * written (a writable one in the same host page), nothing in the program
+++ * watches that page for writes: an emulator that protects its recompiled code
+++ * does it in a vectored handler. On Windows that write, to a writable page,
+++ * raises nothing, and the program's own handlers (a crash reporter, a
+++ * protection's checks) would see a fault that never happens there. The host
+++ * page then keeps the union of its pages' protections until one of them
+++ * changes, as when a hot access cannot be reported, and the dispatcher runs the
+++ * write again. STATUS_SUCCESS when it does; an error for any other exception.
+++ */
+++NTSTATUS virtual_subpage_unclaimed( void *args )
+++{
+++    const struct subpage_unclaimed_params *params = args;
+++    struct thread_data *data = get_thread_data();
+++    char *reported = (char *)(ULONG_PTR)params->addr, *page;
+++    static LONG messages;
+++    NTSTATUS status = STATUS_UNSUCCESSFUL;
+++    sigset_t sigset;
+++
+++    if (!data || !reported || data->subpage_report != reported ||
+++        data->subpage_report_pc != (void *)(ULONG_PTR)params->pc)
+++        return STATUS_UNSUCCESSFUL;
+++    page = ROUND_ADDR( reported, host_page_mask );
+++    server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+++    data->subpage_report = data->subpage_report_pc = NULL;
+++    subpage_keep_whole( page );
+++    if (!mprotect_range( page, host_page_size, 0, 0 )) status = STATUS_SUCCESS;
+++    server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+++    TRACE( "write reported at %p not taken by a vectored handler: host page %p whole, status %#x\n",
+++           reported, page, (int)status );
+++    if (InterlockedIncrement( &messages ) <= 16)
+++        MESSAGE( "wine: a write beside read-only page %p was not taken by a vectored handler: host page %p "
+++                 "keeps its pages' protections joined%s\n", reported, page, status ? " (failed)" : "" );
+++    return status;
+++}
+++
+++
++ /***********************************************************************
++  *           virtual_setup_exception
++  */
++diff --git a/dlls/ntdll/unixlib.h b/dlls/ntdll/unixlib.h
++index 9cb4443..22980e3 100644
++--- a/dlls/ntdll/unixlib.h
+++++ b/dlls/ntdll/unixlib.h
++@@ -66,6 +66,14 @@ struct unwind_builtin_dll_params
++     CONTEXT                    *context;
++ };
++ 
+++/* PS5: an access violation no vectored handler took: the address it names, and
+++ * the instruction's */
+++struct subpage_unclaimed_params
+++{
+++    ULONG64                     addr;
+++    ULONG64                     pc;
+++};
+++
++ enum ntdll_unix_funcs
++ {
++     unix_load_so_dll,
++@@ -76,6 +84,7 @@ enum ntdll_unix_funcs
++     unix_wine_server_handle_to_fd,
++     unix_wine_spawnvp,
++     unix_system_time_precise,
+++    unix_subpage_unclaimed,
++ };
++ 
++ extern unixlib_handle_t __wine_unixlib_handle;
++-- 
++2.43.0

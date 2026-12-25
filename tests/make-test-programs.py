@@ -4,7 +4,7 @@
 
     tests/make-test-programs.py OUT_DIR
 
-They import what real games import (d3d9, d3d11, d3d12, opengl32, mscoree for .NET, steam_api64, d3dx9_43), and one carries a
+They import what real games import (d3d9, d3d11, d3d12, opengl32, mscoree for .NET, steam_api64, d3dx9_43, PhysXLoader), and one carries a
 version resource and an icon, so PC5's PE reader is tested on real PE files.
 """
 import subprocess
@@ -25,6 +25,7 @@ PROGRAMS = {
     "agility.exe": ("x86_64-w64-mingw32-gcc", "agility", ["-ldxgi"], True, False),
     "steam64.exe": ("x86_64-w64-mingw32-gcc", "steam", ["-L.", "-lsteam_api64", "-ld3d11"], True, False),
     "d3dx.dll": ("i686-w64-mingw32-gcc", "d3dx", ["-ld3dx9_43"], True, False),
+    "physx32.exe": ("i686-w64-mingw32-gcc", "physx", ["-L.", "-lPhysXLoader", "-ld3d9"], True, False),
 }
 
 SOURCES = {
@@ -41,6 +42,8 @@ SOURCES = {
     # A game's engine library that imports D3DX (d3dx9_43.dll) and loads d3d9.dll itself, as WRC
     # Powerslide's Engine.dll does.
     "d3dx": "#include <windows.h>\nextern void *WINAPI D3DXMatrixMultiply(void *, const void *, const void *);\n__declspec(dllexport) int engine(void) { return (int)(INT_PTR)&D3DXMatrixMultiply + (int)(INT_PTR)LoadLibraryA(\"d3d9.dll\"); }\nBOOL WINAPI DllMain(HINSTANCE a, DWORD b, LPVOID c) { return TRUE; }\n",
+    # A 2008 game's program that imports NVIDIA's PhysX loader (PhysXLoader.dll, PhysX 2.x).
+    "physx": "#include <windows.h>\nextern void *NxCreatePhysicsSDK(unsigned);\nextern void *WINAPI Direct3DCreate9(UINT);\nint WINAPI WinMain(HINSTANCE a, HINSTANCE b, LPSTR c, int d) { return NxCreatePhysicsSDK(0) != 0 && Direct3DCreate9(32) != 0; }\n",
     "dotnet": "#include <windows.h>\nextern int WINAPI _CorExeMain(void);\nint WINAPI WinMain(HINSTANCE a, HINSTANCE b, LPSTR c, int d) { return _CorExeMain(); }\n",
 }
 
@@ -85,6 +88,9 @@ def main() -> int:
     # ... nor one for Steam's library.
     (out / "steam_api64.def").write_text("LIBRARY steam_api64.dll\nEXPORTS\nSteamAPI_Init\n")
     subprocess.run(["x86_64-w64-mingw32-dlltool", "-d", "steam_api64.def", "-l", "libsteam_api64.a"], cwd=out, check=True)
+    # ... nor one for NVIDIA's PhysX loader (32-bit).
+    (out / "PhysXLoader.def").write_text("LIBRARY PhysXLoader.dll\nEXPORTS\nNxCreatePhysicsSDK\n")
+    subprocess.run(["i686-w64-mingw32-dlltool", "-d", "PhysXLoader.def", "-l", "libPhysXLoader.a"], cwd=out, check=True)
     for name, (cc, source, libs, gui, resources) in PROGRAMS.items():
         (out / f"{source}.c").write_text(SOURCES[source])
         args = [cc, "-O1", "-s", f"{source}.c", "-o", name]

@@ -7,7 +7,7 @@
 /* Asks for 3440x1440: 0 when the console accepted, else its error or one of PC5's own
  * (PC5_HDMI_...), the output then as it was. Accepted is not applied: the console also
  * answers 0 and sends its 16:9 mode where it holds that the monitor doesn't take this one;
- * RADV looks at the output before it draws for it (patches/radv 0017). Call it with the
+ * RADV looks at the output before it draws for it (patches/radv 0020). Call it with the
  * title's VideoOut open. Waits PC5_HDMI_WAIT_MS at most. */
 int pc5_hdmi_ultrawide(void (*log)(const char *line));
 

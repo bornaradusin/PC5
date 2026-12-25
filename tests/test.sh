@@ -64,7 +64,7 @@ checked=("${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address
 pc5_sources=(title/pc5_base.c title/pc5_controls.c title/pc5_cover.c title/pc5_draw.c title/pc5_game.c title/pc5_image.c title/pc5_json.c \
     title/pc5_library.c title/pc5_logs.c title/pc5_matrix.c title/pc5_pe.c title/pc5_settings.c title/pc5_source.c \
     title/pc5_stb.c title/pc5_ui.c title/pc5_update.c title/pc5_home.c title/pc5_psfwd.c title/pc5_zip.c title/pc5_qr.c title/pc5_report.c title/pc5_play.c \
-    title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_epic.c title/pc5_epic_manifest.c title/pc5_epic_job.c title/pc5_lzma.c title/pc5_inno.c title/pc5_gamezip.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_online.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c title/pc5_child_wire.c tests/pc5_ftp_host.c "${upstream[@]}" title/pc5_bidi.c)
+    title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_parental.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_epic.c title/pc5_epic_manifest.c title/pc5_epic_job.c title/pc5_lzma.c title/pc5_inno.c title/pc5_gamezip.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_online.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c title/pc5_child_wire.c tests/pc5_ftp_host.c "${upstream[@]}" title/pc5_bidi.c)
 # PC5's page for a browser (pc5_web.c) served alone, for Python's urllib.
 web_flags=("${common[@]}" -I"$mbedtls/include" "$config" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DPC5_WEB_SERVE)
 web_sources=(tests/pc5_ftp_host.c \
@@ -383,6 +383,26 @@ else
     echo "test_wine_asf_rate: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
 fi
 
+# Wine patch 1126: the MPEG-1 splitter takes MPEG-1 video and Video CD streams, which FFmpeg demuxes
+# (The King of Fighters XIII's intro, #991), and gives a stream FFmpeg decodes itself decoded.
+if [[ -f $wine/dlls/winegstreamer/quartz_parser.c ]]; then
+    mkdir -p "$out/wine-mpeg1/dlls/winegstreamer"
+    cp "$wine/dlls/winegstreamer/quartz_parser.c" "$out/wine-mpeg1/dlls/winegstreamer/"
+    for patch in "$PW"/wine/patches/*.patch; do
+        grep -q '^+++ b/dlls/winegstreamer/quartz_parser\.c' "$patch" || continue
+        GIT_CEILING_DIRECTORIES=$out git -C "$out/wine-mpeg1" apply --include=dlls/winegstreamer/quartz_parser.c "$patch"
+    done
+    parser=$out/wine-mpeg1/dlls/winegstreamer/quartz_parser.c
+    awk '/^static HRESULT mpeg_splitter_sink_query_accept/,/^}/' "$parser" > "$out/wine-mpeg1/mpeg1_accept.c"
+    awk '/^static BOOL mpeg_splitter_filter_init_gst/,/^}/' "$parser" | grep -q 'WG_MAJOR_TYPE_VIDEO)' ||
+        { echo "test_wine_mpeg1: a stream FFmpeg decodes still fails an MPEG-1 file (Wine patch 1126, #991)" >&2; exit 1; }
+    cc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter -I"$out/wine-mpeg1" \
+        tests/test_wine_mpeg1.c -o "$out/test_wine_mpeg1"
+    "$out/test_wine_mpeg1"
+else
+    echo "test_wine_mpeg1: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
+fi
+
 # Wine patch 1007: a media sample refuses a null buffer instead of crashing on its reference
 # (Sacred 2 Remastered's videos, #441).
 if [[ -f $wine/dlls/mfplat/sample.c ]]; then
@@ -444,6 +464,49 @@ else
     echo "test_wine_nsi: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
 fi
 
+# Wine patch 1127: a write reported beside a read-only page in its 16 KiB host page (Wine patch
+# 0974) that no vectored handler takes runs again with the host page whole, as on Windows, where
+# the write raises nothing (#971), taken from Wine's virtual.c, exception.c and unixlib.h with
+# prospero-win's patches applied.
+if [[ -f $wine/dlls/ntdll/unix/virtual.c ]]; then
+    sub=$out/wine-subpage
+    files=(dlls/ntdll/unix/virtual.c dlls/ntdll/exception.c dlls/ntdll/unixlib.h dlls/ntdll/unix/loader.c)
+    for file in "${files[@]}"; do mkdir -p "$sub/$(dirname "$file")"; cp "$wine/$file" "$sub/$file"; done
+    for patch in "$PW"/wine/patches/*.patch; do
+        grep -q -e '^+++ b/dlls/ntdll/unix/virtual\.c' -e '^+++ b/dlls/ntdll/exception\.c' -e '^+++ b/dlls/ntdll/unixlib\.h' \
+            -e '^+++ b/dlls/ntdll/unix/loader\.c' "$patch" || continue
+        GIT_CEILING_DIRECTORIES=$out git -C "$sub" apply $(printf -- '--include=%s ' "${files[@]}") "$patch"
+    done
+    {
+        awk '/^struct subpage_unclaimed_params/,/^};/' "$sub/dlls/ntdll/unixlib.h"
+        awk '/^enum ntdll_unix_funcs/,/^};/' "$sub/dlls/ntdll/unixlib.h"
+        grep '^static struct { const char \*page; unsigned int steps; BOOL whole; } subpage_heat\[' "$sub/dlls/ntdll/unix/virtual.c"
+        for func in "static void subpage_forget" "static BOOL subpage_whole" "static void subpage_keep_whole" \
+                    "NTSTATUS virtual_subpage_unclaimed"; do
+            awk -v head="^$func[(]" '$0 ~ head {p=1} p{print} p&&/^}/{exit}' "$sub/dlls/ntdll/unix/virtual.c"
+        done
+        awk '/^static BOOL subpage_unclaimed[(]/ {p=1} p {print} p && /^}/ {exit}' "$sub/dlls/ntdll/exception.c"
+    } > "$sub/subpage_funcs.c"
+    grep -q 'subpage_unclaimed( const EXCEPTION_RECORD' "$sub/subpage_funcs.c" ||
+        { echo "test_wine_subpage_unclaimed: Wine patch 1127 isn't applied" >&2; exit 1; }
+    # the dispatcher asks after the vectored handlers and before the frames' handlers
+    awk '/^NTSTATUS WINAPI dispatch_exception[(]/ {p=1} p && /call_vectored_handlers[(]/ {v=NR}
+         p && /subpage_unclaimed[(] rec [)]/ {s=NR} p && /call_seh_handlers[(]/ {h=NR} p && /^}/ {exit}
+         END {exit !(v && s && h && v < s && s < h)}' "$sub/dlls/ntdll/exception.c" ||
+        { echo "test_wine_subpage_unclaimed: dispatch_exception doesn't ask between the vectored and the frames' handlers" >&2; exit 1; }
+    # the fault keeps the report it made, and ntdll's unix calls (64-bit and WoW64) have the call where the enum says
+    awk '/^NTSTATUS virtual_handle_fault[(]/ {p=1} p && /data->subpage_report = reported;/ {f=1} p && /^}/ {exit} END {exit !f}' \
+        "$sub/dlls/ntdll/unix/virtual.c" ||
+        { echo "test_wine_subpage_unclaimed: virtual_handle_fault doesn't keep its report" >&2; exit 1; }
+    [[ $(grep -A1 '^    system_time_precise,$' "$sub/dlls/ntdll/unix/loader.c" | grep -c '^    virtual_subpage_unclaimed,$') == 2 ]] &&
+        grep -A1 '^    unix_system_time_precise,$' "$sub/dlls/ntdll/unixlib.h" | grep -q '^    unix_subpage_unclaimed,$' ||
+        { echo "test_wine_subpage_unclaimed: ntdll's unix calls don't have virtual_subpage_unclaimed after system_time_precise" >&2; exit 1; }
+    cc -std=c11 -Wall -Wextra -Werror -I"$sub" tests/test_wine_subpage_unclaimed.c -o "$out/test_wine_subpage_unclaimed"
+    "$out/test_wine_subpage_unclaimed"
+else
+    echo "test_wine_subpage_unclaimed: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
+fi
+
 # Wine patches 0911 and 0979: the windows that take the controller's dialog keys (a dialog box,
 # and Spider-Man's launch window), taken from Wine's ps5drv.c with prospero-win's patches applied
 # (the driver is prospero-win's own, so no Wine source is needed).
@@ -493,7 +556,7 @@ draw_shots() {
         title/pc5_image.c title/pc5_json.c title/pc5_library.c title/pc5_logs.c title/pc5_matrix.c title/pc5_pe.c \
         title/pc5_settings.c title/pc5_source.c title/pc5_stb.c title/pc5_ui.c title/pc5_update.c title/pc5_home.c \
         title/pc5_psfwd.c title/pc5_zip.c title/pc5_qr.c title/pc5_report.c title/pc5_play.c title/pc5_upgrade.c title/pc5_sound.c title/pc5_video.c title/pc5_appearance.c title/pc5_compat.c title/pc5_look.c title/pc5_backgrounds.c \
-        title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_epic.c title/pc5_epic_manifest.c title/pc5_epic_job.c title/pc5_lzma.c title/pc5_inno.c title/pc5_gamezip.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_online.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c "${upstream[@]}" "${text_sources[@]}" "$out/libmbedtls-pc5.a" -lm -lpthread -o "$out/draw-shots"
+        title/pc5_tile.c title/pc5_dds.c title/pc5_files.c title/pc5_textdoc.c title/pc5_parental.c title/pc5_ftp.c title/pc5_web.c title/pc5_cab.c title/pc5_msi.c title/pc5_steam.c title/pc5_gog.c title/pc5_gog_plan.c title/pc5_gog_fetch.c title/pc5_gog_job.c title/pc5_gog_play.c title/pc5_epic.c title/pc5_epic_manifest.c title/pc5_epic_job.c title/pc5_lzma.c title/pc5_inno.c title/pc5_gamezip.c title/pc5_zstd.c title/pc5_steam_wire.c title/pc5_steam_crypto.c title/pc5_steam_cm.c title/pc5_steam_online.c title/pc5_steam_auth.c title/pc5_steam_app.c title/pc5_steam_depot.c title/pc5_steam_job.c title/pc5_net.c title/pc5_identity.c title/pc5_i18n.c "${upstream[@]}" "${text_sources[@]}" "$out/libmbedtls-pc5.a" -lm -lpthread -o "$out/draw-shots"
     mkdir -p "$out/shots" "$out/shotwork"
     "$out/draw-shots" "$out/shots" "$out/shotwork" "$out/covers" "$out/programs" "$out/fonts.bin"
     python3 -c "import sys, pathlib; from PIL import Image

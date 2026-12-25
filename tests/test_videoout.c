@@ -129,7 +129,7 @@ int main(void)
     CHECK(wsi_videoout_window_sized(320, 200) && !wsi_videoout_window_sized(319, 200) && !wsi_videoout_window_sized(320, 199),
           "a window's picture is 320x200 or more");
 
-    /* 3440x1440 framebuffers (patches/radv 0017): only where PC5's request was accepted and the
+    /* 3440x1440 framebuffers (patches/radv 0020): only where PC5's request was accepted and the
      * output has that size; the console accepts one it then answers with its 16:9 mode. */
     CHECK(!wsi_videoout_ultrawide_output(NULL, 3440, 1440), "not asked for: 16:9");
     CHECK(!wsi_videoout_ultrawide_output("0", 3440, 1440), "off: 16:9");

@@ -5,6 +5,7 @@
  * them. Every offset, size and index read from the package is checked before it is used. */
 #include "pc5_msi.h"
 #include "pc5_cab.h"
+#include "pc5_pe.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -1724,3 +1725,86 @@ int pc5_udk_eula_register(const char *root, const char *prefix, const char *prog
     return 1;
 }
 
+/* ---- NVIDIA's legacy PhysX System Software, for a game that needs it and doesn't carry it ---- */
+
+const char pc5_physx_legacy_url[] = "https://us.download.nvidia.com/Windows/9.13.0604/PhysX-9.13.0604-SystemSoftware-Legacy.msi";
+const char pc5_physx_legacy_sha256[] = "2b78df4a9004f5c4220d62c363709e5ac5e2e58df9f2284df0254cbfa4970d91";
+
+/* What came of it for a game: prefixes/<prefix>/pc5/physx-legacy.txt. */
+static int legacy_note(const char *root, const char *prefix, char *out, size_t size)
+{
+    return pc5_format(out, size, "%s/prefixes/%s/pc5/physx-legacy.txt", root, prefix);
+}
+
+int pc5_physx_legacy_needed(const char *root, const char *prefix, const char *program)
+{
+    static const char *const places[] = { "drive_c/windows/syswow64", "drive_c/windows/system32",
+                                          "drive_c/Program Files (x86)/NVIDIA Corporation/PhysX/Common",
+                                          "drive_c/Program Files/NVIDIA Corporation/PhysX/Common" };
+    char dir[PC5_PATH], path[PC5_PATH], found[PC5_PATH];
+    Pc5PeInfo pe;
+    Pc5Buf note = { 0 };
+
+    if (!prefix || !prefix[0] || !strcmp(prefix, "default") || !program || pc5_pe_read(program, &pe) || pe.dll ||
+        !(pe.imports & PC5_IMPORT_PHYSX))
+        return 0;
+    /* One beside the program is the game's own. */
+    pc5_copy(dir, sizeof(dir), program);
+    char *slash = strrchr(dir, '/');
+    if (!slash) return 0;
+    *slash = 0;
+    if (!file_any_case(dir, "PhysXLoader.dll", found, sizeof(found))) return 0;
+    /* One in the game's Windows: a package of its own installed it, or this did. */
+    for (size_t i = 0; i < sizeof(places) / sizeof(places[0]); i++)
+        if (!pc5_format(path, sizeof(path), "%s/prefixes/%s/%s", root, prefix, places[i]) &&
+            !file_any_case(path, "PhysXLoader.dll", found, sizeof(found)))
+            return 0;
+    /* Tried by this PC5 already and it failed: not every start again. */
+    int tried = 0;
+    if (!legacy_note(root, prefix, path, sizeof(path)) && pc5_is_file(path) && !pc5_read_file(path, &note, 4096) &&
+        !pc5_buf_terminate(&note))
+        tried = !strncmp((char *)note.data, REDIST_FAILED "\n", strlen(REDIST_FAILED) + 1);
+    pc5_buf_free(&note);
+    return !tried;
+}
+
+int pc5_physx_legacy_install(const char *root, const char *prefix, const char *package, const char *sha256,
+                             void (*log)(void *context, const char *line), void *context)
+{
+    char prefix_dir[PC5_PATH], note[PC5_PATH], folder[PC5_PATH], error[PC5_ERROR] = "", hex[65];
+    Pc5MsiReport report;
+    int failed = 0;
+
+    if (pc5_format(prefix_dir, sizeof(prefix_dir), "%s/prefixes/%s", root, prefix) ||
+        legacy_note(root, prefix, note, sizeof(note)) || pc5_format(folder, sizeof(folder), "%s/pc5", prefix_dir) ||
+        pc5_mkdirs(folder))
+        return -1;
+    /* Only the package NVIDIA publishes, byte for byte. */
+    if (sha256) {
+        Pc5Sha256 sha;
+        uint8_t digest[32], block[65536];
+        int fd = open(package, O_RDONLY);
+        ssize_t got = 0;
+        pc5_sha256_init(&sha);
+        while (fd >= 0 && (got = read(fd, block, sizeof(block))) > 0) pc5_sha256_update(&sha, block, (size_t)got);
+        if (fd >= 0) close(fd);
+        pc5_sha256_final(&sha, digest);
+        for (int i = 0; i < 32; i++) snprintf(hex + 2 * i, 3, "%02x", digest[i]);
+        if (fd < 0 || got < 0 || strcmp(hex, sha256)) {
+            snprintf(error, sizeof(error), "the package isn't NVIDIA's (SHA-256 %s)", fd < 0 || got < 0 ? "unread" : hex);
+            failed = 1;
+        }
+    }
+    if (!failed && pc5_msi_install(package, 0, prefix_dir, &report, error, sizeof(error))) failed = 1;
+    if (failed) {
+        say_line(log, context, "PC5 problem physx legacy: %s", error);
+        (void)pc5_write_file(note, REDIST_FAILED "\n", strlen(REDIST_FAILED) + 1);
+        return -1;
+    }
+    say_line(log, context, "PC5 physx legacy installed (%s) files=%d kept=%d skipped=%d registry=%d path=%d",
+             report.product[0] ? report.product : "?", report.files, report.kept, report.skipped, report.registry,
+             report.path);
+    (void)pc5_write_file(note, "installed\n", 10);
+    pc5_physx_register(root, prefix, log, context);
+    return 1;
+}

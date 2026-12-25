@@ -47,6 +47,22 @@ int pc5_redist_install(const char *root, const char *prefix, const char *game_di
 int pc5_physx_register(const char *root, const char *prefix, void (*log)(void *context, const char *line),
                        void *context);
 
+/* NVIDIA's legacy PhysX System Software (9.13.0604: PhysXLoader.dll and the PhysX 2.3 to 2.8
+ * engines), for a game that imports PhysXLoader.dll and carries neither it nor a package with it
+ * (Bionic Commando Rearmed, #1078). Its licence doesn't let PC5 carry it, so it is downloaded from
+ * NVIDIA (pc5_physx_legacy_url), once a console, and only that file is installed
+ * (pc5_physx_legacy_sha256). */
+extern const char pc5_physx_legacy_url[];
+extern const char pc5_physx_legacy_sha256[];
+/* 1 when program (a host path) imports PhysXLoader.dll and there is none beside it or in the
+ * game's Windows, and this PC5 hasn't failed to install it for the game before; 0 otherwise. */
+int pc5_physx_legacy_needed(const char *root, const char *prefix, const char *program);
+/* Installs the package at package into the game's Windows when its SHA-256 is sha256 (lower-case
+ * hex; NULL: not checked), then registers PhysX (pc5_physx_register); what happened to log, and
+ * to prefixes/<prefix>/pc5/physx-legacy.txt. 1 installed, -1 failed. */
+int pc5_physx_legacy_install(const char *root, const char *prefix, const char *package, const char *sha256,
+                             void (*log)(void *context, const char *line), void *context);
+
 /* An Unreal Development Kit game (Binaries/InstallInfo.xml beside or above its program, at
  * program, a host path): Epic's EULA marked accepted for its install GUID in both registry
  * views, as Steam's install does, since the game otherwise starts UnSetup.exe to ask and stops

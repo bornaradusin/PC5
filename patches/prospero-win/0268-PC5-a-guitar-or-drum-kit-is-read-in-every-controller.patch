@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Fri, 25 Dec 2026 18:30:00 +0000
+Subject: [PATCH] PC5: a guitar or drum kit is read in every controller
+ mode (test)
+
+Only the xinput modes looked for an instrument on the special port: in DualSense and keyboard modes nothing did. Every mode now polls it, and while one is there it is XInput controller 0 with its kind: over the controller in the xinput modes, as before, and alone in the others, gone again with it. The start of a game logs whether the poll is on (PW_WINE64 instrument poll=), so a log shows it even before anything answers.
+---
+ native/wine64_main.c | 26 ++++++++++++++++++++++----
+ 1 file changed, 22 insertions(+), 4 deletions(-)
+
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index 4819fb4..5115038 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -1977,10 +1977,14 @@ int main(int argc, char **argv)
+     int (*dualsense_output)(PwDualSenseOutput *) = NULL;
+     uint64_t dualsense_outputs = 0;
+     void (*set_pad_at)(uint32_t, const PwWinePad *) = NULL;
+-    /* A guitar or drum kit on the special port, put over controller 0 with its kind (patch 1115). */
++    /* A guitar or drum kit on the special port, put over controller 0 with its kind (patch 1115),
++     * in every controller mode: with the DualSense's own in the xinput modes (set_pad), and alone,
++     * only while it is there, in the others (instrument_pad). */
+     static PwInstrumentPs5 instrument = { .handle = -1, .user_id = -1, .device_class = -1 };
++    void (*instrument_pad)(const PwWinePad *) = NULL;
+     void (*set_pad_kind_at)(uint32_t, uint32_t) = NULL;
+     uint32_t pad_kind = 0;
++    int instrument_shown = 0;
+     int (*rumble_at)(uint32_t, uint32_t *, uint32_t *) = NULL;
+     uint64_t player_vibrations[PW_PLAYERS_PS5_MAX] = { 0 };
+     /* dualsense mode: players 2 to 4 as DualSenses of their own (Wine patch 1122), not XInput controllers */
+@@ -2272,8 +2276,6 @@ int main(int argc, char **argv)
+         if (game_input.mode == PW_GAME_INPUT_XINPUT || game_input.mode == PW_GAME_INPUT_XINPUT_DUALSENSE) {
+             set_pad = (void (*)(const PwWinePad *))
+                 (uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_set_pad");
+-            set_pad_kind_at = (void (*)(uint32_t, uint32_t))
+-                (uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_set_pad_kind_at");
+             rumble = (int (*)(uint32_t *, uint32_t *))
+                 (uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_rumble");
+         }
+@@ -2309,6 +2311,15 @@ int main(int argc, char **argv)
+             rumble_at = (int (*)(uint32_t, uint32_t *, uint32_t *))
+                 (uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_rumble_at");
+         }
++        /* A guitar or drum kit on the special port, in every controller mode: XInput's controller 0
++         * with its kind, which games that take instruments look for. */
++        instrument_pad = set_pad ? set_pad : (void (*)(const PwWinePad *))
++            (uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_set_pad");
++        set_pad_kind_at = (void (*)(uint32_t, uint32_t))
++            (uintptr_t)pw_prx_lookup(start.descriptor, "pw_wine_set_pad_kind_at");
++        if (!set_pad_kind_at) instrument_pad = NULL;
++        PS5LOG_LOG("PW_WINE64 instrument poll=%s with=%s", instrument_pad ? "on" : "off (no pw_wine_set_pad_kind_at)",
++                   set_pad ? "the controller" : "nothing (not an xinput mode: controller 0 only while one is there)");
+         if (video_status != PW_OK) video_status = pw_videoout_ps5_open(&video);   /* open with the loading screen */
+         pad_status = pw_pad_ps5_platform_ops(&pad_ops);
+         if (pad_status == PW_OK)
+@@ -2529,7 +2540,7 @@ int main(int argc, char **argv)
+          * stays down until its release. */
+         /* A guitar or drum kit on the special port, the signed-in player's: put over controller 0,
+          * which the game then finds as an Xbox 360 Rock Band guitar or drum kit. */
+-        int instrument_read = pad_status == PW_OK && set_pad &&
++        int instrument_read = pad_status == PW_OK && instrument_pad &&
+                               pw_instrument_ps5_poll(&instrument, pad.user_id, now / 1000000u);
+         if (set_pad_kind_at) {
+             uint32_t kind = instrument_read ? pw_instrument_ps5_kind(&instrument) : 0;
+@@ -2553,6 +2564,13 @@ int main(int argc, char **argv)
+             connected = pw_wine_script_pad(&state, connected, &script_pad, scripted);
+ #endif
+             if (pad_read || scripted || instrument_read || pad_kind) set_pad(connected ? &state : NULL);
++        } else if (instrument_pad && (instrument_read || instrument_shown)) {
++            /* not an xinput mode: controller 0 is the instrument alone, and gone again with it */
++            PwWinePad state;
++            memset(&state, 0, sizeof(state));
++            if (instrument_read) pw_instrument_ps5_xinput(&instrument, &state);
++            instrument_pad(instrument_read ? &state : NULL);
++            instrument_shown = instrument_read;
+         }
+         /* dualsense mode: the controller as the game's DualSense, and what
+          * the game sent it back. */

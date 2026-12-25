@@ -35,6 +35,7 @@
 #include "pc5_steam_store.h"
 #include "pc5_inno.h"
 #include "pc5_gamezip.h"
+#include "pc5_parental.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -91,7 +92,7 @@ typedef enum Screen {
     S_MEDIA_DELETE, S_COMPAT_SHARE, S_SETTING_ABOUT, S_RESET_CONFIRM, S_KNOWN_CONFIRM, S_CLEANUP_CONFIRM, S_CLEANING,
     S_GOG, S_GOG_SIGNIN, S_GOG_GAME, S_GOG_WORK, S_GOG_SIGNOUT, S_STEAM, S_STEAM_SIGNIN, S_STEAM_TYPING, S_STEAM_GAME,
     S_STEAM_WORK, S_STEAM_SIGNOUT, S_EPIC, S_EPIC_SIGNIN, S_EPIC_GAME, S_EPIC_WORK, S_EPIC_SIGNOUT, S_UNPACK_READ, S_UNPACK_ASK, S_UNPACK, S_GITHUB_LINK,
-    S_DETAILED_ASK
+    S_DETAILED_ASK, S_PIN, S_PARENTAL
 } Screen;
 
 static const char *const screen_names[] = { "start", "covers", "library", "settings", "about", "scan", "sources",
@@ -110,7 +111,7 @@ static const char *const screen_names[] = { "start", "covers", "library", "setti
                                             "gog-signout", "steam", "steam-signin", "steam-typing", "steam-game",
                                             "steam-work", "steam-signout", "epic", "epic-signin", "epic-game", "epic-work",
                                             "epic-signout", "unpack-read", "unpack-ask", "unpack", "github-link",
-                                            "detailed-ask" };
+                                            "detailed-ask", "pin", "parental" };
 
 /* One game of several being installed in a row. */
 typedef enum QueueState { Q_WAITING, Q_INSTALLED, Q_FAILED, Q_STOPPED, Q_SKIPPED } QueueState;
@@ -141,6 +142,7 @@ typedef enum SettingRow {
     SR_STARTUP_SOUND, SR_STARTUP_VOLUME, SR_KEEP_LOGS, SR_GITHUB, SR_COMPAT_TAB, SR_PICTURES, SR_CHECK_ON_OPEN, SR_CHECK_NOW, SR_UPDATE_NOW,
     SR_FILES, SR_FTP, SR_WEB, SR_PHONE_LIBRARY, SR_NETWORK, SR_REMOTE_USER, SR_REMOTE_PASSWORD, SR_LANGUAGE, SR_KEYBOARD,
     SR_HIGH_REFRESH, SR_CHECK_COPIES, SR_OTHER_PROGRAMS, SR_CLEANUP, SR_GOG, SR_STEAM, SR_EPIC, SR_MY_REPORTS,
+    SR_PARENTAL,
     SR_SOURCE   /* a picture source: SR_SOURCE + its index (pc5_cover.h) */
 } SettingRow;
 
@@ -150,7 +152,8 @@ static const char *const page_titles[SETTING_PAGES] = { N_("Settings"), N_("In g
                                                         N_("Game maintenance"), N_("Network") };
 /* Where each page's row is on the first page (Back goes there); System's rows move with its
  * startup sound (system_row). */
-enum { ROW_MAINTENANCE = 0, ROW_GAMES = 1, ROW_OVERLAY = 2, ROW_FILES = 3, ROW_SYSTEM = 4, ROW_NETWORK = 5, ROW_ABOUT = 6 };
+enum { ROW_MAINTENANCE = 0, ROW_GAMES = 1, ROW_OVERLAY = 2, ROW_FILES = 3, ROW_SYSTEM = 4, ROW_NETWORK = 5, ROW_PARENTAL = 6,
+       ROW_ABOUT = 7 };
 /* Game maintenance's rows. */
 enum { ROW_INSTALL = 0, ROW_UNINSTALL = 1, ROW_COMPATIBILITY = 2, ROW_CLEANUP = 3, ROW_GOG = 4, ROW_STEAM = 5, ROW_EPIC = 6 };
 
@@ -216,6 +219,7 @@ static int page_rows(const Pc5Settings *set, int page, int offer_update, Setting
         rows[n++] = SR_FILES;
         rows[n++] = SR_SYSTEM;
         rows[n++] = SR_NETWORK;
+        rows[n++] = SR_PARENTAL;
         rows[n++] = SR_ABOUT;
     }
     return n;
@@ -548,7 +552,8 @@ struct Pc5Ui {
     uint64_t launch_ready_at;
     int runtime_state;
     /* Starting a game: its redistributables the first time (pc5_msi.h). 0: not looked at yet,
-     * 1: installing them (the busy line names them), 2: nothing (more) to do. */
+     * 1: installing them (the busy line names them), 2: NVIDIA's legacy PhysX not looked at yet,
+     * 3: downloading and installing it, 4: nothing (more) to do. */
     int redist_state;
     char redist_name[PC5_NAME];
     int steam_dlls;                /* the game whose menu is open: its steam_api DLLs (pc5_steam.h) */
@@ -817,6 +822,17 @@ struct Pc5Ui {
     int edit_read_only;            /* in a read-only place: shown, never changed */
     int edit_at, edit_top;         /* the line chosen, and the first one shown */
     int edit_typing;               /* S_FILES_EDIT_TYPING: 0 the line chosen, 1 a new one below it, 2 above it */
+
+    /* Parental control (pc5_parental.h, pc5_ui_parental.h): its PIN and locked games, read as PC5
+     * opens. The PIN window (S_PIN): what it is asked for (PIN_*), the digits typed, the key chosen
+     * on its pad, the first PIN while a new one is asked again, a new PIN in place of one (1) or the
+     * first (0), what went wrong (PIN_PROBLEM_*), the game's name, where Back goes; pin_passed: the
+     * PIN was just given, so what asked for it goes on once; the wrong PINs in a row. */
+    Pc5Parental parental;
+    int pin_for, pin_count, pin_key, pin_change, pin_passed, pin_problem, pin_wait_shown;
+    char pin[PC5_PIN_DIGITS + 1], pin_first[PC5_PIN_DIGITS + 1], pin_game[PC5_NAME];
+    Screen pin_back;
+    Pc5PinTries pin_tries;
 
     uint8_t *falloff;              /* the glow's shape, 0-255 per pixel */
     uint32_t *backdrop;            /* the background without the glow */
@@ -1243,6 +1259,7 @@ Pc5Ui *pc5_ui_create(const Pc5UiConfig *config, const Pc5Platform *platform)
     ui->screen = S_START;
     ui->dirty = 1;
     pc5_settings_load(ui->root, &ui->settings);
+    pc5_parental_load(ui->root, &ui->parental);
     pc5_update_track(ui->settings.test_versions);
     language_apply(ui);
     make_backdrop(ui);
@@ -2698,6 +2715,17 @@ static void language_apply(Pc5Ui *ui)
 
 static int offer_update(const Pc5Ui *ui);
 
+/* Parental control (pc5_ui_parental.h): what the PIN is asked for. */
+enum { PIN_NEW, PIN_CONFIRM, PIN_SETTINGS, PIN_OFF, PIN_PLAY, PIN_TILE, PIN_MENU, PIN_UNINSTALL, PIN_FILES };
+static int parental_count(const Pc5Ui *ui);
+static void pin_open(Pc5Ui *ui, int purpose, Screen back);
+static int parental_ask(Pc5Ui *ui, const char *id, int purpose, Screen back);
+static void parental_open(Pc5Ui *ui);
+static void pin_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
+static void parental_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
+static void pin_draw(Pc5Ui *ui, Pc5Canvas *c);
+static void parental_draw(Pc5Ui *ui, Pc5Canvas *c);
+
 static void setting_text(Pc5Ui *ui, SettingRow row, const char **label, char *about, size_t about_size, char *value,
                          size_t value_size)
 {
@@ -2888,6 +2916,14 @@ static void setting_text(Pc5Ui *ui, SettingRow row, const char **label, char *ab
         pc5_copy(about, about_size, set->remote_password[0] ? T("The password the FTP server and the web page ask for")
                                                             : T("Optional: none set, no password is asked for"));
         pc5_copy(value, value_size, set->remote_password[0] ? "\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2" : T("None"));
+        break;
+    case SR_PARENTAL:
+        *label = T("Parental control");
+        if (ui->parental.on)
+            pc5_tf(about, about_size, "Games locked: %d. The PIN is asked to play them and to open this", parental_count(ui));
+        else
+            pc5_copy(about, about_size, T("Lock games with a PIN, so younger players can't start them"));
+        pc5_copy(value, value_size, ui->parental.on ? T("On") : T("Off"));
         break;
     case SR_FILES:
         *label = T("File manager");
@@ -3271,6 +3307,51 @@ static void redist_log(void *context, const char *line)
     say(context, "%s", line);
 }
 
+/* A download into a file (physx_legacy_package). */
+typedef struct FileSink { FILE *file; int failed; } FileSink;
+static int file_sink_begin(void *context, uint64_t length)
+{
+    (void)context;
+    return length > (64u << 20) ? -1 : 0;
+}
+static int file_sink_write(void *context, const void *data, size_t size)
+{
+    FileSink *sink = context;
+    if (fwrite(data, 1, size, sink->file) != size) sink->failed = 1;
+    return sink->failed ? -1 : 0;
+}
+
+/* NVIDIA's legacy PhysX System Software, downloaded from NVIDIA once a console into
+ * pc5/physx/ (pc5_msi.h): 0 and its path in out, or -1 with why in the log. */
+static int physx_legacy_package(Pc5Ui *ui, char *out, size_t size)
+{
+    char dir[PC5_PATH], part[PC5_PATH];
+    const char *name = strrchr(pc5_physx_legacy_url, '/') + 1;
+    if (pc5_format(dir, sizeof(dir), "%s/pc5/physx", ui->root) || pc5_join(out, size, dir, name) ||
+        pc5_format(part, sizeof(part), "%s.part", out))
+        return -1;
+    if (pc5_is_file(out)) return 0;   /* its SHA-256 is checked before it is installed */
+    if (!ui->platform.http.download || pc5_mkdirs(dir)) {
+        say(ui, "PC5 problem physx legacy: no download here");
+        return -1;
+    }
+    FileSink file = { fopen(part, "wb"), 0 };
+    if (!file.file) {
+        say(ui, "PC5 problem physx legacy: %s can't be written", part);
+        return -1;
+    }
+    const Pc5Sink sink = { &file, file_sink_begin, file_sink_write, NULL };
+    int status = 0, rc = ui->platform.http.download(ui->platform.http.context, pc5_physx_legacy_url, &sink, &status);
+    if (fclose(file.file)) file.failed = 1;
+    if (rc || status != 200 || file.failed || rename(part, out)) {
+        unlink(part);
+        say(ui, "PC5 problem physx legacy: the download from NVIDIA failed (status %d)", status);
+        return -1;
+    }
+    say(ui, "PC5 physx legacy downloaded from NVIDIA");
+    return 0;
+}
+
 /* The game compatibility list as PC5 last saved it (Game maintenance shows it), refreshed in
  * the background once it is a day old. */
 static void compat_ready(Pc5Ui *ui)
@@ -3358,7 +3439,9 @@ static void known_lines(Pc5Ui *ui, const Pc5Controls *now, char *out, size_t siz
 /* A game's menu, with its controller as PC5 kept it. */
 static void game_menu_open(Pc5Ui *ui, const char *id)
 {
-    pc5_copy(ui->launch_id, sizeof(ui->launch_id), id);
+    /* A locked game's menu (it plays it, changes it, uninstalls it): the PIN first. */
+    if (parental_ask(ui, id, PIN_MENU, S_LIBRARY)) return;
+    if (id != ui->launch_id) pc5_copy(ui->launch_id, sizeof(ui->launch_id), id);
     pc5_controls_load(ui->root, id, &ui->controls);
     if (!ui->config.tiles_root || !pc5_home_find(ui->config.tiles_root, id, ui->tile)) ui->tile[0] = 0;
     /* Steam's library in its folder: its Steam emulator row (looked for once, pc5_steam.h). */
@@ -5178,6 +5261,9 @@ static void play(Pc5Ui *ui, Screen back)
         message(ui, 0, T("This game is updating"), T("Play it once its Steam update is done, or stop the update."), back);
         return;
     }
+    /* A locked game: the PIN first, except from its menu, which asked for it, and after Settings
+     * that worked for others, asked at a Play that passed here. */
+    if (ui->known_from_play != 2 && ui->screen != S_GAME_MENU && parental_ask(ui, ui->launch_id, PIN_PLAY, back)) return;
     if (ui->known_from_play != 2) {
         Pc5Controls current;
         char marker[PC5_PATH];
@@ -5372,6 +5458,7 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 if (index >= 0 && ui->library.games[index].playable) {
                     pc5_copy(ui->launch_id, sizeof(ui->launch_id), ui->start);
                     ui->start[0] = 0;
+                    if (parental_ask(ui, ui->launch_id, PIN_TILE, S_LIBRARY)) break;
                     go(ui, S_LAUNCH);
                     break;
                 }
@@ -5406,6 +5493,8 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
     case S_REPORTING: reports_update(ui, k, accept, back); break;
     case S_MY_REPORTS: my_reports_update(ui, k, accept, back); break;
     case S_DETAILED_ASK: detailed_update(ui, k, accept, back); break;
+    case S_PIN: pin_update(ui, k, accept, back); break;
+    case S_PARENTAL: parental_update(ui, k, accept, back); break;
     case S_UPGRADE_ASK:
         if (k & (PC5_KEY_LEFT | PC5_KEY_RIGHT)) { ui->button = !ui->button; ui->dirty = 1; }
         if ((k & accept) && !ui->button) {
@@ -5617,7 +5706,12 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             case SR_GAMES: settings_open(ui, PAGE_GAMES, 0); break;
             case SR_OVERLAY: settings_open(ui, PAGE_OVERLAY, 0); break;
             case SR_SYSTEM: settings_open(ui, PAGE_SYSTEM, 0); break;
-            case SR_FILES: files_open(ui, 0); break;
+            case SR_FILES:
+                /* It can delete games and parental control's file: the PIN first while it is on. */
+                if (ui->parental.on) pin_open(ui, PIN_FILES, S_SETTINGS);
+                else files_open(ui, 0);
+                break;
+            case SR_PARENTAL: parental_open(ui); break;
             case SR_PICTURES: settings_open(ui, PAGE_PICTURES, 0); break;
             case SR_ABOUT: go(ui, S_ABOUT); break;
             case SR_CHECK_NOW: go(ui, S_CHECKING); break;
@@ -6410,6 +6504,7 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
         if (list_move(&ui->menu, ui->library.count + ui->saves_count, k)) ui->dirty = 1;
         if (k & back) settings_open(ui, PAGE_MAINTENANCE, ROW_UNINSTALL);
         else if ((k & accept) && ui->menu < ui->library.count) {
+            if (parental_ask(ui, ui->library.games[ui->menu].id, PIN_UNINSTALL, S_UNINSTALL_LIST)) break;
             ui->button = 0;   /* Cancel first */
             ui->uninstall_back = S_UNINSTALL_LIST;
             go(ui, S_UNINSTALL_CONFIRM);
@@ -6760,6 +6855,28 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 int installed = pc5_redist_install(ui->root, ui->launch_id, game_dir, redist_log, ui);
                 say(ui, "PC5 redist %s installed=%d", ui->launch_id, installed);
                 ui->redist_state = 2;
+            }
+            /* Then NVIDIA's legacy PhysX for a program that imports PhysXLoader.dll and has none
+             * (Bionic Commando Rearmed, #1078): downloaded from NVIDIA once, installed once. */
+            if (ui->redist_state == 2) {
+                ui->redist_state = 4;
+                if (own && !pc5_game_program(ui->root, ui->launch_id, program, sizeof(program)) &&
+                    pc5_physx_legacy_needed(ui->root, ui->launch_id, program)) {
+                    pc5_copy(ui->redist_name, sizeof(ui->redist_name), "NVIDIA PhysX");
+                    ui->redist_state = 3;
+                    ui->drawn = 0;
+                    ui->dirty = 1;
+                    break;
+                }
+            }
+            if (ui->redist_state == 3) {
+                char package[PC5_PATH] = "";
+                int installed = physx_legacy_package(ui, package, sizeof(package)) ? -1
+                                : pc5_physx_legacy_install(ui->root, ui->launch_id, package, pc5_physx_legacy_sha256, redist_log, ui);
+                /* a package that isn't NVIDIA's is fetched again the next time */
+                if (installed < 0 && package[0] && pc5_is_file(package)) unlink(package);
+                say(ui, "PC5 physx legacy %s installed=%d", ui->launch_id, installed);
+                ui->redist_state = 4;
             }
             if (own) pc5_physx_register(ui->root, ui->launch_id, redist_log, ui);
             /* Steam: a program in Steam's DRM wrapper can't start without it; Steam's library
@@ -9894,10 +10011,12 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_REPORTING: reports_draw(ui, c); break;
     case S_MY_REPORTS: my_reports_draw(ui, c); break;
     case S_DETAILED_ASK: detailed_draw(ui, c); break;
+    case S_PIN: pin_draw(ui, c); break;
+    case S_PARENTAL: parental_draw(ui, c); break;
     case S_LAUNCH: {
         int index = pc5_library_find(&ui->library, ui->launch_id);
         pc5_tf(line, sizeof(line), "Starting %s", index >= 0 ? ui->library.games[index].title : T("the game"));
-        if (ui->redist_state == 1) {
+        if (ui->redist_state == 1 || ui->redist_state == 3) {
             char count[PC5_NAME + 64];
             pc5_tf(count, sizeof(count), "Installing %.80s for it, once", ui->redist_name);
             busy_dialog(ui, c, line, count, 0);
@@ -10033,3 +10152,4 @@ static void store_draw_progress(Pc5Ui *ui, Pc5Canvas *c, float x, float y, float
 #include "pc5_ui_steam.h"
 #include "pc5_ui_unpack.h"
 #include "pc5_ui_reports.h"
+#include "pc5_ui_parental.h"

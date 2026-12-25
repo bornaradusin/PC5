@@ -27,6 +27,7 @@ Changes are saved at once, in `/data/prospero-win/pc5/settings.txt`. Settings fo
 | File manager › | Copy, move, rename and delete files on the console and its drives. See [File manager](File-manager). |
 | System › | The startup sound, the logs, the picture sources, updates and PC5's language. When a newer PC5 is out, the row says so. See [System](#system). |
 | Network › | The FTP server, the web page, and the username and password they ask for. See [Network](#network). |
+| Parental control | **Off**, On. Lock games with a 4-digit PIN, so younger players can't start them. See [Parental control](#parental-control). |
 | About PC5 | The version, where games are kept, the free space on the console, and a QR code for Buy Me a Coffee. |
 
 ## Game maintenance
@@ -152,6 +153,30 @@ All lines are **Off** by default. A line the console can't read is left out. Wit
 | Wikidata | Steam's cover and background for a game Steam's own search doesn't find by that name |
 
 A source turned off isn't asked when PC5 installs a game, looks for its background, or when you choose a cover or background by hand. Pictures already kept stay. See [Covers](Covers).
+
+## Parental control
+
+Lock the games you choose behind a 4-digit PIN, so younger players can't start them.
+
+**Setting it up.** Open **Options › Parental control**. The first time, PC5 asks for a new PIN, then the same PIN again. Then it shows its page: press **✕** on each game you want to lock (a ticked box and **Locked** under its name), and **○** when you are done. A lock is saved as soon as you press **✕**.
+
+**Entering the PIN.** Move along the number pad with the directional buttons and press **✕** on each digit. **□** deletes the last digit, and **○** cancels. The PIN is checked as soon as the fourth digit is in. The digits show as dots, never as numbers.
+
+**What asks for the PIN.** Once you leave Parental control, the PIN is asked whenever someone:
+
+- starts a locked game: from Home, the Library, the game's home screen tile, or **Run once more with detailed logging**;
+- opens a locked game's menu (**△**). Its settings, files, update and uninstall are in there, and **Play** in the menu doesn't ask a second time;
+- uninstalls a locked game from **Game maintenance › Uninstall game**;
+- opens **Parental control** again;
+- opens the **File manager** while parental control is on, because it can delete games and parental control's own file.
+
+Games that aren't locked start as before. After 3 wrong PINs in a row, PC5 waits 30 seconds before it takes another one.
+
+**On its page.** **Change PIN** asks for a new PIN twice. **Turn off parental control** asks for the PIN once more, then clears the PIN and unlocks every game. Next time, Parental control starts from a new PIN.
+
+**Forgot the PIN?** Delete `/data/prospero-win/pc5/parental.txt` with the tool you use to move files to and from the console (an FTP server payload, for example; PC5's own FTP server only reaches its INSTALL folder). Parental control is then off and no game is locked. Your games and saves stay.
+
+The PIN is never kept as it was typed: `parental.txt` holds a salted hash of it and the ids of the locked games. Parental control is a family lock, not security against the console's owner: anyone who can change the console's files can turn it off. The web page and the FTP server aren't locked: set a [username and password](#network) for them if they are on.
 
 ## About PC5
 

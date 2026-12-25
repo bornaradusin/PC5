@@ -24,6 +24,9 @@ enum {
     PC5_IMPORT_D3DX9 = 1u << 11,
     PC5_IMPORT_D3DX10 = 1u << 12,
     PC5_IMPORT_D3DX11 = 1u << 13,
+    /* NVIDIA's PhysX loader (PhysXLoader.dll, PhysX 2.x): the PhysX System Software's
+     * (pc5_physx_legacy_needed) */
+    PC5_IMPORT_PHYSX = 1u << 14,
     /* the libraries a program draws with */
     PC5_IMPORT_DRAWING = PC5_IMPORT_D3D8 | PC5_IMPORT_D3D9 | PC5_IMPORT_D3D10 | PC5_IMPORT_D3D11 | PC5_IMPORT_DXGI |
                          PC5_IMPORT_D3D12 | PC5_IMPORT_OPENGL | PC5_IMPORT_VULKAN | PC5_IMPORT_DDRAW,
