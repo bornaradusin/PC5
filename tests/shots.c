@@ -199,7 +199,7 @@ static Pc5Ui *open_ui(const char *root, int network)
     fmt(tile_template, sizeof(tile_template), "%s/app0/pc5/forwarder", work);
     fmt(file, sizeof(file), "%s/eboot.bin", tile_template);
     pc5_write_file(file, "eboot", 5);
-    platform = (Pc5Platform){ NULL, { NULL, network ? sample_net : offline, NULL, NULL }, fake_clock, fake_play, NULL, NULL, NULL, 0, NULL,
+    platform = (Pc5Platform){ NULL, { NULL, network ? sample_net : offline, NULL, NULL, NULL }, fake_clock, fake_play, NULL, NULL, NULL, 0, NULL,
                               NULL, keyboard_open, keyboard_state, keyboard_close, NULL, NULL };
     config = (Pc5UiConfig){ root, template_prefix, fonts, roots, tiles, tile_template, NULL, NULL, NULL, NULL, 0, 0, boot_shot,
                             getenv("PC5_SHOTS_LANG") };
