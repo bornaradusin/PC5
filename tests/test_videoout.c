@@ -133,11 +133,27 @@ int main(void)
      * output has that size; the console accepts one it then answers with its 16:9 mode. */
     CHECK(!wsi_videoout_ultrawide_output(NULL, 3440, 1440), "not asked for: 16:9");
     CHECK(!wsi_videoout_ultrawide_output("0", 3440, 1440), "off: 16:9");
-    CHECK(wsi_videoout_ultrawide_output("1", 3440, 1440), "accepted and applied: ultrawide");
+    CHECK(wsi_videoout_ultrawide_output("1", 3440, 1440) == 3440, "accepted and applied: ultrawide");
     CHECK(!wsi_videoout_ultrawide_output("1", 1920, 1080), "accepted, 1080p sent: 16:9");
     CHECK(!wsi_videoout_ultrawide_output("1", 3840, 2160), "accepted, 4K sent: 16:9");
     CHECK(!wsi_videoout_ultrawide_output("1", 0, 0), "VideoOut doesn't tell: 16:9");
-    CHECK(wsi_videoout_ultrawide_output("force", 1920, 1080), "forced: ultrawide");
+    CHECK(wsi_videoout_ultrawide_output("force", 1920, 1080) == 3440, "forced: ultrawide");
+
+    /* 2560x1080 and 3440x1440 (modes 80/83 and 81/84, at 59.94 or 119.88 Hz: the same sizes):
+     * framebuffers of the size asked for, only where the output has it. */
+    CHECK(wsi_videoout_ultrawide_output("3440x1440", 3440, 1440) == 3440, "3440x1440 accepted and applied");
+    CHECK(wsi_videoout_ultrawide_output("2560x1080", 2560, 1080) == 2560, "2560x1080 accepted and applied");
+    CHECK(wsi_videoout_ultrawide_height(2560) == 1080 && wsi_videoout_ultrawide_height(3440) == 1440,
+          "2560x1080 and 3440x1440 framebuffers");
+    CHECK(!wsi_videoout_ultrawide_output("2560x1080", 3440, 1440), "2560x1080 asked, 3440x1440 sent: 16:9");
+    CHECK(!wsi_videoout_ultrawide_output("3440x1440", 2560, 1080), "3440x1440 asked, 2560x1080 sent: 16:9");
+    CHECK(!wsi_videoout_ultrawide_output("1", 2560, 1080), "3440x1440 asked as 1, 2560x1080 sent: 16:9");
+    CHECK(!wsi_videoout_ultrawide_output("2560x1080", 1920, 1080), "2560x1080 accepted, 1080p sent: 16:9");
+    CHECK(!wsi_videoout_ultrawide_output("2560x1080", 2560, 1440), "2560x1440 is not 2560x1080");
+    CHECK(!wsi_videoout_ultrawide_output("2560x1080", 0, 0), "2560x1080, VideoOut doesn't tell: 16:9");
+    CHECK(wsi_videoout_ultrawide_output("force:2560x1080", 1920, 1080) == 2560, "2560x1080 forced");
+    CHECK(wsi_videoout_ultrawide_output("force:3440x1440", 1920, 1080) == 3440, "3440x1440 forced");
+    CHECK(!wsi_videoout_ultrawide_output("2560x1080 ", 2560, 1080), "an unknown setting: 16:9");
 
     if (failures) return 1;
     puts("test_videoout: ok");

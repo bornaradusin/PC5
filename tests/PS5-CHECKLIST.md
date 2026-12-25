@@ -805,9 +805,13 @@ controller's speaker.
 
 | # | Do | Expect | In the log |
 |---|----|--------|------------|
-| 524 | A game that supports ultrawide: △ › Graphics › Resolution 3440x1440, then Aspect ratio Keep; start it and look in its own video options | 3440x1440 is offered and used; more shows at the sides; black bars above and below | `PC5 controls … resolution=3440x1440`; `PW_WINE64 profile … desktop=3440x1440`; `PC5 HDMI 3440x1440 accepted`; `wsi/videoout: 3440x1440 output asked for …` |
+| 524 | A game that supports ultrawide: △ › Graphics › Resolution 3440x1440, then Aspect ratio Keep; start it and look in its own video options | 3440x1440 is offered and used; more shows at the sides; black bars above and below | `PC5 controls … resolution=3440x1440`; `PW_WINE64 profile … desktop=3440x1440`; `PC5 HDMI 3440x1440@59.94 accepted`; `wsi/videoout: 3440x1440 output asked for …` |
 | 525 | Resolution to 1080p, then 3440x1440 again: Aspect ratio says Stretch by itself; start the game on an ultrawide monitor set to fill its screen | the whole monitor, round things round | `… presents stretched to 3840x2160 at (0, 0) …` |
 | 526 | The same with Frame generation 30 → 60 fps (regression check for 524) | smooth, the picture whole | `pw_framegen: swapchain 3440x1440` |
+| 527 | Resolution: right from 1080p goes 2560x1080, 1440p, 3440x1440, 4K, 1080p; 2560x1080 sets Aspect ratio Stretch; start a game at 2560x1080 | Resolution goes round in that order; the monitor shows 2560x1080, round things round | `PC5 controls … resolution=2560x1080`; `PW_WINE64 profile … desktop=2560x1080`; `PC5 HDMI 2560x1080@59.94 accepted`; `wsi/videoout: 2560x1080 output asked for … 2560x1080 framebuffers` |
+| 528 | Settings › 120 Hz output on; start the game at 2560x1080, then at 3440x1440, on a monitor that takes 120 Hz | 120 Hz ultrawide (modes 83 and 84) | `PC5 HDMI 2560x1080@119.88 accepted` / `PC5 HDMI 3440x1440@119.88 accepted`; `wsi/videoout: ultrawide output, a vblank every 8.3… ms; presenting at 119.88 Hz` |
+| 529 | The same on a monitor or link that doesn't take 120 Hz ultrawide (for example 3440x1440 on an HDMI 2.0 monitor) | 60 Hz ultrawide, the game at 60 Hz | `PC5 HDMI 3440x1440@119.88 refused … trying 59.94 Hz`; `PC5 HDMI 3440x1440@59.94 accepted … 120 Hz output off for this game` |
+| 530 | Quit the game at 2560x1080 or at 120 Hz ultrawide | PC5's menu is 16:9 again | `PC5 HDMI: 1920x1080 at 59.94 Hz again rc=0x00000000` |
 
 ## Parental control (#1066)
 

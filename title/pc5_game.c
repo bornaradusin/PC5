@@ -2583,7 +2583,7 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
      * whose large-address flag asks for it, as on Windows), and CPU sharing, which Wine's server
      * reads (patch 0882, WINE_PS5_SCHED=1; the profile says it too, but PC5 writes
      * only the profiles of the games it installed). */
-    int memory_4gb = 0, stretch = 0, ultrawide = 0, cpu_sharing = 0, cpu_cores = 0, video_memory_full = 0, video_memory_mb = 0, pointer_hide = 0;
+    int memory_4gb = 0, stretch = 0, ultrawide = 0, ultrawide_width = 0, ultrawide_height = 0, cpu_sharing = 0, cpu_cores = 0, video_memory_full = 0, video_memory_mb = 0, pointer_hide = 0;
     int surround = 0, direct_syscalls = 0, steam_online = 0, read_files = 0;
     game->create_kept = 0;
     game->fps_cap = 0;
@@ -2594,7 +2594,9 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
         game->fps_cap = controls.fps_cap;
         memory_4gb = controls.memory_4gb;
         stretch = controls.stretch;
-        ultrawide = controls.resolution == 3;
+        ultrawide = controls.resolution == 3 || controls.resolution == 4;
+        ultrawide_width = controls.resolution == 4 ? 2560 : 3440;
+        ultrawide_height = controls.resolution == 4 ? 1080 : 1440;
         cpu_sharing = controls.cpu_sharing;
         cpu_cores = controls.cpu_cores;
         video_memory_full = controls.video_memory_full;
@@ -2659,20 +2661,34 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
         say(game, "PC5 this game's data files are read into memory, not mapped");
     } else
         unsetenv("WINE_PS5_READ_VIEWS");
-    /* Resolution 3440x1440: the console is asked for that HDMI mode, for an ultrawide monitor.
-     * Refused, nothing changes: the picture is shown in 16:9, as Aspect ratio says. Accepted,
-     * RADV looks whether the output has that size, and draws for it (patches/radv 0020). It is
-     * a 60 Hz mode, so 120 Hz output is off with it. */
-    int hdmi_ultrawide = 0;
+    /* Resolution 2560x1080 or 3440x1440: the console is asked for that HDMI mode, for an
+     * ultrawide monitor. With 120 Hz output on (Settings), the 119.88 Hz mode first (modes 83
+     * and 84); refused, the 59.94 Hz one (modes 80 and 81), and 120 Hz output is off for the
+     * game. Refused too, nothing changes: the picture is shown in 16:9, as Aspect ratio says,
+     * and 120 Hz output stays as Settings say. Accepted, RADV looks whether the output has that
+     * size, and draws for it (patches/radv 0020). At 59.94 Hz, 120 Hz output is off with it. */
+    int hdmi_ultrawide = 0, hdmi_ultrawide_120 = 0;
     if (ultrawide && game->ops.hdmi_ultrawide) {
-        const int rc = game->ops.hdmi_ultrawide();
-        hdmi_ultrawide = rc == 0;
-        say(game, "PC5 HDMI 3440x1440 %s rc=0x%08x%s", hdmi_ultrawide ? "accepted" : "refused", (unsigned)rc,
-            hdmi_ultrawide ? "" : ": the output stays 16:9");
+        int rc = 0;
+        if (game->settings.high_refresh) {
+            rc = game->ops.hdmi_ultrawide(ultrawide_width, ultrawide_height, 1);
+            hdmi_ultrawide = hdmi_ultrawide_120 = rc == 0;
+            say(game, "PC5 HDMI %dx%d@119.88 %s rc=0x%08x%s", ultrawide_width, ultrawide_height,
+                hdmi_ultrawide ? "accepted" : "refused", (unsigned)rc,
+                hdmi_ultrawide ? "" : ": trying 59.94 Hz");
+        }
+        if (!hdmi_ultrawide) {
+            rc = game->ops.hdmi_ultrawide(ultrawide_width, ultrawide_height, 0);
+            hdmi_ultrawide = rc == 0;
+            say(game, "PC5 HDMI %dx%d@59.94 %s rc=0x%08x%s", ultrawide_width, ultrawide_height,
+                hdmi_ultrawide ? "accepted" : "refused", (unsigned)rc,
+                hdmi_ultrawide ? (game->settings.high_refresh ? ": 120 Hz output off for this game" : "")
+                               : ": the output stays 16:9");
+        }
     }
-    if (hdmi_ultrawide) setenv("PW_PC5_HDMI_UW", "1", 1);
+    if (hdmi_ultrawide) setenv("PW_PC5_HDMI_UW", ultrawide_width == 2560 ? "2560x1080" : "3440x1440", 1);
     else unsetenv("PW_PC5_HDMI_UW");
-    const int high_refresh = game->settings.high_refresh && !hdmi_ultrawide;
+    const int high_refresh = game->settings.high_refresh && (!hdmi_ultrawide || hdmi_ultrawide_120);
     /* One generator at most: PC5's own (PW_PC5_FRAMEGEN=1; 60 -> 120, or 30 -> 60 at 60 Hz) or
      * MihawkGen at three pictures a frame (PW_FRAMEGEN=3; 40 -> 120). That one only with 120 Hz
      * output: without, it would be 30 -> 60 as PC5's own is, and the menu shows it as that. */

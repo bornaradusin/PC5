@@ -159,8 +159,8 @@ const char *pc5_video_memory_key(const Pc5Controls *controls)
 
 const char *pc5_resolution_key(const Pc5Controls *controls)
 {
-    return controls->resolution == 3 ? "3440x1440" : controls->resolution == 2 ? "2160p" :
-           controls->resolution == 1 ? "1440p" : "1080p";
+    return controls->resolution == 4 ? "2560x1080" : controls->resolution == 3 ? "3440x1440" :
+           controls->resolution == 2 ? "2160p" : controls->resolution == 1 ? "1440p" : "1080p";
 }
 
 void pc5_controls_default(Pc5Controls *controls)
@@ -301,6 +301,7 @@ static void controls_parse(char *data, Pc5Controls *controls)
             else if (!strcmp(value, "1440p")) controls->resolution = 1;
             else if (!strcmp(value, "2160p")) controls->resolution = 2;
             else if (!strcmp(value, "3440x1440")) controls->resolution = 3;
+            else if (!strcmp(value, "2560x1080")) controls->resolution = 4;
         } else if (!strcmp(name, "aspect_ratio")) {
             if (!strcmp(value, "stretch")) controls->stretch = 1;
             else if (!strcmp(value, "keep")) controls->stretch = 0;

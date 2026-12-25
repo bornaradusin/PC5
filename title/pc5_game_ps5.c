@@ -454,7 +454,10 @@ int pc5_screens_keyboard_open(uint16_t *buffer, uint32_t capacity, const uint16_
 int pc5_screens_keyboard_state(void) { return keyboard_state(); }
 int pc5_screens_keyboard_close(void) { return keyboard_close(); }
 
-static int hdmi_ultrawide(void) { return pc5_hdmi_ultrawide(ps5_log); }
+static int hdmi_ultrawide(int width, int height, int hz120)
+{
+    return pc5_hdmi_set_ultrawide(width, height, hz120, ps5_log);
+}
 
 void pc5_game_ps5_ops(Pc5GameOps *ops, void (*log)(const char *line));
 void pc5_game_ps5_ops(Pc5GameOps *ops, void (*log)(const char *line))

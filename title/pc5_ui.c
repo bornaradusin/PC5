@@ -647,7 +647,7 @@ struct Pc5Ui {
     Pc5Settings settings;
     int page;                      /* Settings: 0 its first page, 1 In games, 2 System, ... (PAGE_*) */
     Pc5Controls controls;          /* the controller of the game in launch_id (its menu) */
-    int aspect_before;             /* its Aspect ratio before Resolution 3440x1440 set Stretch: 1 Keep, 2 Stretch, 0 not known */
+    int aspect_before;             /* its Aspect ratio before an ultrawide Resolution set Stretch: 1 Keep, 2 Stretch, 0 not known */
     int game_page;                 /* its menu's page: GP_MAIN or a group's */
     int pad_row, pad_top;          /* Button mapping: the row chosen, the first one shown */
     int key_control, key_choice;   /* the key picker: for which control, the key chosen */
@@ -6171,16 +6171,23 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_RESOLUTION) {
             int step = (k & PC5_KEY_LEFT) ? -1 : 1;
+            /* 1080p, 2560x1080, 1440p, 3440x1440, 4K, round: the ultrawide sizes by their height */
+            static const int order[] = { 0, 4, 1, 3, 2 };
             const int was = ui->controls.resolution;
-            ui->controls.resolution = (was + 4 + step) % 4;
-            /* 3440x1440 is for an ultrawide monitor, which fills its screen with the console's
-             * 16:9 picture: kept in its own shape the game would be flat, with bars. So it comes
-             * with Stretch (Keep can still be chosen after), and another size brings back the
-             * Aspect ratio there was, as the row passes 3440x1440 on its way round. */
-            if (ui->controls.resolution == 3) {
+            int at = 0;
+            for (int i = 0; i < 5; i++)
+                if (order[i] == was) at = i;
+            ui->controls.resolution = order[(at + 5 + step) % 5];
+            /* 2560x1080 and 3440x1440 are for an ultrawide monitor, which fills its screen with
+             * the console's 16:9 picture: kept in its own shape the game would be flat, with
+             * bars. So they come with Stretch (Keep can still be chosen after), and another size
+             * brings back the Aspect ratio there was, as the row passes them on its way round. */
+            const int wide = ui->controls.resolution == 3 || ui->controls.resolution == 4;
+            const int was_wide = was == 3 || was == 4;
+            if (wide && !was_wide) {
                 ui->aspect_before = ui->controls.stretch ? 2 : 1;
                 ui->controls.stretch = 1;
-            } else if (was == 3) {
+            } else if (!wide && was_wide) {
                 ui->controls.stretch = ui->aspect_before == 2;
                 ui->aspect_before = 0;
             }
@@ -7938,16 +7945,16 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
     }
     case GR_RESOLUTION:
         *label = T("Resolution");
-        if (ui->controls.resolution == 3)
+        if (ui->controls.resolution == 3 || ui->controls.resolution == 4)
             *text = ui->controls.stretch ? T("Ultrawide 21:9, for an ultrawide monitor set to fill its whole screen")
                                          : T("Ultrawide 21:9, with bars above and below: zoom in on an ultrawide monitor");
         else
             *text = ui->controls.resolution == 2 ? T("Drawn at 4K, as the console shows it; four times the work of 1080p") : ui->controls.resolution == 1 ? T("Drawn at 1440p and shown at 4K; sharper than 1080p, slower") : T("Drawn at 1080p and shown at 4K by the console");
-        *value = ui->controls.resolution == 3 ? "3440x1440" : ui->controls.resolution == 2 ? T("4K") : ui->controls.resolution == 1 ? "1440p" : "1080p";
+        *value = ui->controls.resolution == 4 ? "2560x1080" : ui->controls.resolution == 3 ? "3440x1440" : ui->controls.resolution == 2 ? T("4K") : ui->controls.resolution == 1 ? "1440p" : "1080p";
         break;
     case GR_ASPECT:
         *label = T("Aspect ratio");
-        if (ui->controls.resolution == 3)
+        if (ui->controls.resolution == 3 || ui->controls.resolution == 4)
             *text = ui->controls.stretch ? T("Fills an ultrawide monitor; choose Keep if the picture looks too tall")
                                          : T("The picture's own shape, with bars above and below");
         else
@@ -8230,6 +8237,7 @@ static int setting_about(Pc5Ui *ui, GameRow row, const char *lines[6])
         lines[n++] = T("1440p: sharper, but slower.");
         lines[n++] = T("4K: the sharpest, four times the work of 1080p: only for light games.");
         lines[n++] = T("3440x1440: ultrawide (21:9), for a game that supports it; about two and a half times the work of 1080p. It sets Aspect ratio to Stretch, so set the monitor to fill its whole screen. On a 16:9 TV, choose another size.");
+        lines[n++] = T("2560x1080: ultrawide (21:9) too, a little more work than 1080p. Both ultrawide sizes are at 120 Hz where 120 Hz output is on in Settings and the monitor takes it, else at 60 Hz.");
         break;
     case GR_ASPECT:
         lines[n++] = T("The shape of the picture on the TV.");
