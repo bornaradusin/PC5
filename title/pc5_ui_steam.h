@@ -172,22 +172,39 @@ static void steam_typed(Pc5Ui *ui)
 
 /* ---- a download ---- */
 
+/* A finished job freed for another: 0; -1 (said so, then back) while one is still under way. */
+static int steam_job_free(Pc5Ui *ui, Screen back)
+{
+    Pc5SteamStatus st;
+    if (!ui->steam.job) return 0;
+    pc5_steam_status(ui->steam.job, &st);
+    if (st.phase < PC5_STEAM_DONE) {
+        message(ui, 0, T("A Steam download is under way"), T("Wait for it to finish, or stop it, before starting another."),
+                back);
+        return -1;
+    }
+    pc5_steam_end(ui->steam.job);
+    ui->steam.job = NULL;
+    return 0;
+}
+
+/* The job just begun, on its screen. */
+static void steam_job_started(Pc5Ui *ui, int update, uint32_t appid, int from_menu)
+{
+    ui->steam.job_update = update;
+    ui->steam.job_app = appid;
+    ui->steam.job_handed = 0;
+    ui->steam.job_menu = from_menu;
+    store_speed_reset(&ui->steam.speed);
+    say(ui, "PC5 Steam %s app=%u", update ? "update" : "download", appid);
+    go(ui, S_STEAM_WORK);
+}
+
 static void steam_job_begin(Pc5Ui *ui, int update)
 {
     char error[PC5_ERROR] = "";
     const Pc5SteamGame *g = ui->steam.menu < ui->steam.library.count ? &ui->steam.library.games[ui->steam.menu] : NULL;
-    if (!g) return;
-    if (ui->steam.job) {
-        Pc5SteamStatus st;
-        pc5_steam_status(ui->steam.job, &st);
-        if (st.phase < PC5_STEAM_DONE) {
-            message(ui, 0, T("A Steam download is under way"), T("Wait for it to finish, or stop it, before starting another."),
-                    S_STEAM);
-            return;
-        }
-        pc5_steam_end(ui->steam.job);
-        ui->steam.job = NULL;
-    }
+    if (!g || steam_job_free(ui, S_STEAM)) return;
     if (update) {
         char dir[PC5_PATH];
         if (!g->installed || pc5_game_folder(ui->root, g->installed_id, dir, sizeof(dir))) return;
@@ -201,12 +218,48 @@ static void steam_job_begin(Pc5Ui *ui, int update)
         message(ui, 0, update ? T("The update can't start") : T("The download can't start"), TX(error), S_STEAM);
         return;
     }
-    ui->steam.job_update = update;
-    ui->steam.job_app = g->appid;
-    ui->steam.job_handed = 0;
-    store_speed_reset(&ui->steam.speed);
-    say(ui, "PC5 Steam %s app=%u", update ? "update" : "download", g->appid);
-    go(ui, S_STEAM_WORK);
+    steam_job_started(ui, update, g->appid, 0);
+}
+
+/* The game menu's Steam update (a game PC5 downloaded from Steam): its update under way or just
+ * ended shown, or one begun. */
+static void steam_menu_update(Pc5Ui *ui)
+{
+    char dir[PC5_PATH], error[PC5_ERROR] = "";
+    uint32_t appid;
+    steam_setup(ui);
+    if (pc5_game_folder(ui->root, ui->launch_id, dir, sizeof(dir)) || !(appid = pc5_steam_installed_app(dir))) return;
+    if (ui->steam.job && ui->steam.job_update) {
+        Pc5SteamStatus st;
+        pc5_steam_status(ui->steam.job, &st);
+        if (!strcmp(st.folder, dir)) {
+            ui->steam.job_menu = 1;
+            go(ui, S_STEAM_WORK);
+            return;
+        }
+    }
+    if (steam_job_free(ui, S_GAME_MENU)) return;
+    if (!pc5_steam_signed_in(NULL, 0)) {
+        message(ui, 0, T("Sign in to Steam"),
+                T("Sign in under Settings \xe2\x80\xba Game maintenance \xe2\x80\xba Steam games, then try again."), S_GAME_MENU);
+        return;
+    }
+    ui->steam.job = pc5_steam_update_begin(dir, error, sizeof(error));
+    if (!ui->steam.job) {
+        message(ui, 0, T("The update can't start"), TX(error), S_GAME_MENU);
+        return;
+    }
+    steam_job_started(ui, 1, appid, 1);
+}
+
+/* 1 while an update is putting files in the folder of the game in launch_id: not played then. */
+static int steam_updating(Pc5Ui *ui)
+{
+    Pc5SteamStatus st;
+    char dir[PC5_PATH];
+    if (!ui->steam.job || !ui->steam.job_update) return 0;
+    pc5_steam_status(ui->steam.job, &st);
+    return st.phase < PC5_STEAM_DONE && !pc5_game_folder(ui->root, ui->launch_id, dir, sizeof(dir)) && !strcmp(dir, st.folder);
 }
 
 /* A finished download: its folder read as one in the INSTALL folder, then PC5's install. */
@@ -328,11 +381,12 @@ static void steam_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back)
         break;
     }
     case S_STEAM_WORK: {
+        Screen from = ui->steam.job_menu ? S_GAME_MENU : S_STEAM;
         Pc5SteamStatus st;
         pc5_steam_status(ui->steam.job, &st);
         store_speed_update(&ui->steam.speed, ui->now, st.done, st.phase == PC5_STEAM_DOWNLOADING);
         ui->dirty = 1;
-        if (!ui->steam.job) { go(ui, S_STEAM); break; }
+        if (!ui->steam.job) { go(ui, from); break; }
         if (st.phase == PC5_STEAM_DONE && !ui->steam.job_handed) {
             ui->steam.job_handed = 1;
             say(ui, "PC5 Steam %s done app=%u", ui->steam.job_update ? "update" : "download", ui->steam.job_app);
@@ -341,7 +395,8 @@ static void steam_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back)
                 pc5_tf(title, sizeof(title), "%s is up to date", st.title);
                 pc5_steam_end(ui->steam.job);
                 ui->steam.job = NULL;
-                message(ui, 1, title, T("The new build's files are in place. Its saves and settings were kept."), S_STEAM);
+                message(ui, 1, title, st.files ? T("The new build's files are in place. Its saves and settings were kept.")
+                                               : T("This is Steam's newest build."), from);
             } else {
                 char folder[PC5_PATH];
                 pc5_copy(folder, sizeof(folder), st.folder);
@@ -357,11 +412,11 @@ static void steam_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back)
                 pc5_steam_end(ui->steam.job);
                 ui->steam.job = NULL;
                 if (signed_out) pc5_steam_sign_out();
-                go(ui, S_STEAM);
+                go(ui, from);
             }
             break;
         }
-        if (k & back) go(ui, S_STEAM);   /* it goes on */
+        if (k & back) go(ui, from);   /* it goes on */
         else if (k & PC5_KEY_SQUARE) pc5_steam_cancel(ui->steam.job);
         break;
     }
@@ -559,7 +614,10 @@ static void steam_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_STEAM_SIGNIN: steam_draw_signin(ui, c); break;
     case S_STEAM_TYPING: busy_dialog(ui, c, T("Sign in to Steam"), T("Type on the console's keyboard"), 0); break;
     case S_STEAM_GAME: steam_draw_game(ui, c); break;
-    case S_STEAM_WORK: steam_draw_work(ui, c); break;
+    case S_STEAM_WORK:
+        if (ui->steam.job_menu) game_menu_screen(ui, c, ui->menu);
+        steam_draw_work(ui, c);
+        break;
     case S_STEAM_SIGNOUT: {
         float w = 1180, h = 460, x = (W - w) / 2, y = (H - h) / 2;
         dim(c, 150);

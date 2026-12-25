@@ -8,6 +8,7 @@
  * later, Copyright Playden contributors), written again in C for PC5. */
 #include "pc5_steam_base.h"
 #include <strings.h>
+#include <time.h>
 
 /* ---- PICS ---------------------------------------------------------------------------------- */
 
@@ -48,7 +49,25 @@ typedef struct Info {
     /* packages */
     uint32_t *apps, *depots;
     int app_count, depot_count, max;
+    /* each answered package's line for the cache, the licenses asked about giving its change */
+    Pc5Buf *lines;
+    const SteamLicense *const *asked;
+    int asked_count;
 } Info;
+
+/* A package's line as kept: "package<tab>change<tab>apps<tab>depots", the ids with commas. */
+static void package_line(Info *in, uint32_t package, int app_from, int depot_from)
+{
+    for (int i = 0; in->lines && i < in->asked_count; i++) {
+        if (in->asked[i]->package != package || !in->asked[i]->change) continue;
+        pc5_buf_printf(in->lines, "%u\t%u\t", package, in->asked[i]->change);
+        for (int k = app_from; k < in->app_count; k++) pc5_buf_printf(in->lines, "%u,", in->apps[k]);
+        pc5_buf_puts(in->lines, "\t");
+        for (int k = depot_from; k < in->depot_count; k++) pc5_buf_printf(in->lines, "%u,", in->depots[k]);
+        pc5_buf_puts(in->lines, "\n");
+        return;
+    }
+}
 
 static int info_answer(void *context, const uint8_t *body, size_t size)
 {
@@ -84,15 +103,20 @@ static int info_answer(void *context, const uint8_t *body, size_t size)
             PbField g;
             const uint8_t *buffer = NULL;
             size_t buffer_size = 0;
+            uint32_t package = 0;
+            int app_from = in->app_count, depot_from = in->depot_count;
             pb_reader(&a, f.data, f.size);
-            while (pb_next(&a, &g) > 0)
-                if (g.field == 5 && g.wire == 2) { buffer = g.data; buffer_size = g.size; }
+            while (pb_next(&a, &g) > 0) {
+                if (g.field == 1 && g.wire == 0) package = (uint32_t)g.value;
+                else if (g.field == 5 && g.wire == 2) { buffer = g.data; buffer_size = g.size; }
+            }
             if (buffer && buffer_size > 4) {
                 /* u32 1, then binary KeyValues: <package> { appids {...} depotids {...} } */
                 int n = bkv_ids(buffer + 4, buffer_size - 4, "appids", in->apps + in->app_count, in->max - in->app_count);
                 if (n > 0) in->app_count += n;
                 n = bkv_ids(buffer + 4, buffer_size - 4, "depotids", in->depots + in->depot_count, in->max - in->depot_count);
                 if (n > 0) in->depot_count += n;
+                package_line(in, package, app_from, depot_from);
             }
         }
     }
@@ -157,45 +181,118 @@ out:
     return result;
 }
 
+/* What the account's packages hold is kept (pc5/steam/packages.txt), each with its change number:
+ * only a package that is new or changed is asked about again, and all of them once a day. */
+enum { PACKAGES_KEPT_S = 24 * 60 * 60 };
+
+static int packages_path(char *out, size_t size)
+{
+    return pc5_format(out, size, "%s/pc5/steam/packages.txt", steam_root);
+}
+
+static void ids_add(const char *p, uint32_t *ids, int *count, int max)
+{
+    while (*p >= '0' && *p <= '9' && *count < max) {
+        char *end;
+        ids[(*count)++] = (uint32_t)strtoul(p, &end, 10);
+        p = *end == ',' ? end + 1 : end;
+    }
+}
+
+/* The kept packages whose licenses haven't changed into in (marked in have) and lines; since: when
+ * the oldest of them was asked about. */
+static void packages_kept(Info *in, const SteamLicense *licenses, int count, uint8_t *have, long long *since)
+{
+    char path[PC5_PATH];
+    Pc5Buf file = { 0 };
+    long long now = (long long)time(NULL), from = 0;
+    if (packages_path(path, sizeof(path)) || pc5_read_file(path, &file, 16u << 20) || pc5_buf_terminate(&file)) goto out;
+    char *line = (char *)file.data, *end = strchr(line, '\n');
+    if (!end || strncmp(line, "since\t", 6)) goto out;
+    from = strtoll(line + 6, NULL, 10);
+    if (from > now || now - from > PACKAGES_KEPT_S) goto out;
+    *since = from;
+    for (line = end + 1; *line; line = end + 1) {
+        if (!(end = strchr(line, '\n'))) break;   /* a line cut short: asked about */
+        *end = 0;
+        char *change = strchr(line, '\t'), *apps = change ? strchr(change + 1, '\t') : NULL;
+        char *depots = apps ? strchr(apps + 1, '\t') : NULL;
+        if (!depots) continue;
+        uint32_t package = (uint32_t)strtoul(line, NULL, 10), number = (uint32_t)strtoul(change + 1, NULL, 10);
+        for (int i = 0; i < count; i++) {
+            if (have[i] || licenses[i].package != package || !number || licenses[i].change != number) continue;
+            have[i] = 1;
+            ids_add(apps + 1, in->apps, &in->app_count, in->max);
+            ids_add(depots + 1, in->depots, &in->depot_count, in->max);
+            pc5_buf_printf(in->lines, "%s\n", line);
+            break;
+        }
+    }
+out:
+    pc5_buf_free(&file);
+}
+
 /* The account's apps and depots: its licenses' packages, 50 to a request. */
 static int owned(Cm *cm, uint32_t **apps, int *app_count, uint32_t **depots, int *depot_count, char *error, size_t size)
 {
-    int count = 0;
+    int count = 0, asked = 0, result = -1;
     const SteamLicense *licenses = cm_licenses(cm, &count);
+    Pc5Buf lines = { 0 }, file = { 0 };
+    long long since = (long long)time(NULL);
+    uint64_t began = steam_now_ms();
     Info info;
     memset(&info, 0, sizeof(info));
     info.max = 200000;
+    info.lines = &lines;
     info.apps = pc5_alloc(sizeof(uint32_t) * (size_t)info.max);
     info.depots = pc5_alloc(sizeof(uint32_t) * (size_t)info.max);
-    if (!info.apps || !info.depots) {
-        pc5_free(info.apps);
-        pc5_free(info.depots);
+    uint8_t *have = pc5_alloc((size_t)count + 1);
+    if (!info.apps || !info.depots || !have) {
         snprintf(error, size, "%s", "Out of memory.");
-        return -1;
+        goto out;
     }
-    for (int at = 0; at < count; at += 50) {
+    packages_kept(&info, licenses, count, have, &since);
+    for (int at = 0; at < count;) {
+        const SteamLicense *batch[50];
         Pc5Buf req = { 0 };
-        int failed = 0, eresult = 0;
-        for (int i = at; i < count && i < at + 50 && !failed; i++) {
+        int n = 0, failed = 0, eresult = 0;
+        for (; at < count && n < 50 && !failed; at++) {
+            if (have[at]) continue;
             Pc5Buf p = { 0 };
-            failed = pb_varint(&p, 1, licenses[i].package) || pb_varint(&p, 2, licenses[i].token) ||
+            batch[n++] = &licenses[at];
+            failed = pb_varint(&p, 1, licenses[at].package) || pb_varint(&p, 2, licenses[at].token) ||
                      pb_bytes(&req, 1, p.data, p.len);
             pc5_buf_free(&p);
         }
+        if (!n) break;
+        info.asked = batch;
+        info.asked_count = n;
+        asked += n;
         if (!failed) failed = cm_job(cm, EMSG_PICS_INFO, NULL, &req, info_answer, &info, &eresult, 30000) || eresult != 1;
         pc5_buf_free(&req);
         if (failed) {
-            pc5_free(info.apps);
-            pc5_free(info.depots);
             snprintf(error, size, "%s", "Steam didn't list the account's games. Try again later.");
-            return -1;
+            goto out;
         }
     }
+    char path[PC5_PATH];
+    if (asked && !packages_path(path, sizeof(path)) && !pc5_buf_printf(&file, "since\t%lld\n", since) &&
+        !pc5_buf_put(&file, lines.data, lines.len))
+        steam_write_whole(path, file.data, file.len);   /* not kept: asked about again */
+    steam_say("PC5 Steam packages: %d, %d asked about (%u ms)", count, asked, (unsigned)(steam_now_ms() - began));
     *apps = info.apps;
     *app_count = info.app_count;
     *depots = info.depots;
     *depot_count = info.depot_count;
-    return 0;
+    info.apps = info.depots = NULL;
+    result = 0;
+out:
+    pc5_free(info.apps);
+    pc5_free(info.depots);
+    pc5_free(have);
+    pc5_buf_free(&lines);
+    pc5_buf_free(&file);
+    return result;
 }
 
 static int in_list(const uint32_t *list, int count, uint32_t id)
