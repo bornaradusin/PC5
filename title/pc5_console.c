@@ -25,6 +25,7 @@
 #include "../include/prospero_win.h"
 
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
 #include <signal.h>
@@ -33,6 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -557,6 +559,7 @@ void pc5_console_run(const Pc5Console *config)
     uint64_t frames = 0, drawn = 0, draw_ms = 0, last_report;
     Pc5Platform platform;
     Pc5Ui *ui;
+    int no_rights;
 
     console = config;
     pc5_net_ps5_init(config->app, plain_log);
@@ -574,6 +577,16 @@ void pc5_console_run(const Pc5Console *config)
     plain_log(line);
     pc5_system_text(line, sizeof(line));
     plain_log(line);
+    {
+        /* PC5's rights (the Lapy helper's grant, pw_data_mount.c): another payload (nexHEN,
+         * ShadowMountPlus) can show /data to every app without them, and the title then goes on
+         * where nothing in it can be read: lstat() answers EPERM on every path (prospero-win
+         * #376). On 14.40 2.7.2's helper quit before it answered (helper_errno=54) and PC5 said
+         * its INSTALL folder wasn't there (#1089): PC5 says what is wrong instead. */
+        struct stat data;
+        no_rights = lstat("/data", &data) != 0 && errno == EPERM;
+        if (no_rights) plain_log("PC5 rights missing: /data is seen but nothing in it can be read (the jailbreak's helper didn't elevate PC5)");
+    }
     {
         /* What is mounted in /mnt (USB drives, extended storage, the M.2 drive): its name, its free
          * space and whether PC5 may write there, as a drive a game can be installed on must be. */
@@ -655,6 +668,7 @@ void pc5_console_run(const Pc5Console *config)
                  ui_config.language ? ui_config.language : "-");
         plain_log(line);
         ui = pc5_ui_create(&ui_config, &platform);
+        if (ui && no_rights) pc5_ui_no_rights(ui);
     }
     if (!ui) {
         plain_log("PC5 out of memory");

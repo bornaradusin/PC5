@@ -36,7 +36,10 @@ issue that it doesn't, and the row names the game's other reports and issues bes
 that an earlier issue was closed about as unable to run ("doesn't run", or anti-cheat: CANT_RUN)
 keeps that row while a new issue about it is open, with the new one named beside it: reporting
 it again doesn't make it being looked at, until the new issue is closed or labelled "fix ready".
-That new issue is labelled "known not to run" (KNOWN_LABEL), with no comment. An open
+That new issue is labelled "known not to run" (KNOWN_LABEL), with no comment. A game closed as
+not running (not anti-cheat) that consoles have reached the menu of since it was closed shows as
+needs testing instead, so the row doesn't say "doesn't run" beside results that it does. Issues
+about one program ("Program" field) whose names overlap ("The Adventures-v1.1.0") share a row. An open
 issue whose game an earlier report lists as running gets one comment with what that report says
 (its settings may help).
 
@@ -64,6 +67,7 @@ its game as tested by them (VERIFIED).
 
 Run by .github/workflows/compatibility.yml with GITHUB_TOKEN and GITHUB_REPOSITORY.
 """
+import calendar
 import json
 import os
 import re
@@ -304,6 +308,12 @@ def main() -> int:
                 and close_fixed(row, found, owner, name)):
             row["shown"], row["open"] = FIXED, False
             row["pc5"] = found.get("playable_on") or row["pc5"]
+    same_program(issues)
+    for row in issues:   # closed as not running, but consoles have reached its menu since: needs testing
+        if menu_since(row, results.get(game_key(row["game"]))):
+            row["shown"] = NEEDS_TESTING
+            row["notes"] = ("Closed as not running, but consoles have reached its menu since, on newer PC5s: "
+                            "it needs testing again.")
     listed = {}
     for r in reports:
         listed.setdefault(game_key(r["game"]), []).append(r)
@@ -608,7 +618,7 @@ def issue_reports(owner: str, name: str, named: dict) -> list:
                     "author": (node["author"] or {}).get("login", "someone"), "date": node["createdAt"][:10],
                     "id": node["id"], "open": node["state"] == "OPEN",
                     "told_listed": any(LISTED_ALREADY in (c["body"] or "") for c in node["comments"]["nodes"]),
-                    "labels": issue["labels"],
+                    "labels": issue["labels"], "program": program_key(fields.get("Program", "")),
                     "fix_labelled": max(labelled) if labelled else "", "comments": node["comments"]["nodes"],
                 }
                 rows.append(row)
@@ -860,6 +870,50 @@ def linked_issue(owner: str, name: str, text: str):
         return None
     return {"number": node["number"], "url": node["url"], "state": node["state"], "stateReason": node["stateReason"],
             "labels": [label["name"].casefold() for label in node["labels"]["nodes"]]}
+
+
+GENERIC_PROGRAMS = re.compile(r"^(?:game|launcher|start|play|setup|main|app|client|run|bin|engine|unityplayer|"
+                              r"default|program|eboot|steam|gog|epic|python|pythonw|java|javaw|node|win-shipping|shipping|"
+                              r"emulator|retroarch|dosbox|scummvm)(?:[-_ ]?(?:win)?(?:32|64|x64|x86))?$")
+
+
+def program_key(text: str) -> str:
+    """An issue's "Program" field as a key: the program's own name, lower case, no folder or
+    ".exe" ("Elliot-Win64-Shipping.exe" is "elliot-win64-shipping"); "" for a name many games
+    share (Game.exe, Launcher.exe), which says nothing about which game it is."""
+    name = (text.strip().splitlines() or [""])[0].strip().strip("`").replace("\\", "/").rsplit("/", 1)[-1].casefold()
+    name = re.sub(r"\.exe$", "", name)
+    return "" if len(name) < 4 or GENERIC_PROGRAMS.match(name) else name
+
+
+def same_program(issues: list) -> None:
+    """Issues about one program under different names ("The Adventures-v1.1.0" and "The Adventures
+    of Elliot The Millennium Tales", both Elliot-Win64-Shipping.exe) are one game: a later one
+    whose name is the start of the oldest one's (or the other way round) takes the oldest issue's
+    name, so they share its row. Names that don't overlap stay apart: an emulator or engine runs
+    many games under one program name."""
+    by_program = {}
+    for row in issues:
+        if row.get("program"):
+            by_program.setdefault(row["program"], []).append(row)
+    for group in by_program.values():
+        if len({game_key(r["game"]) for r in group}) < 2:
+            continue
+        first = min(group, key=lambda r: r["created"])
+        key = game_key(first["game"])
+        for row in group:
+            own = game_key(row["game"])
+            if own != key and (key.startswith(own) or own.startswith(key)):
+                row["game"], row["edition"] = first["game"], row["edition"] or first["edition"]
+
+
+def menu_since(row: dict, found) -> bool:
+    """An issue closed as not running (not anti-cheat: that is the game itself) whose game consoles
+    have reached the menu of since it was closed: a newer PC5 gets further, so it needs testing."""
+    if row["shown"] != UNRESOLVED or not found or not row.get("closed_at") or not int(found.get("menu") or 0):
+        return False
+    closed = calendar.timegm(time.strptime(row["closed_at"][:19], "%Y-%m-%dT%H:%M:%S"))
+    return int(found.get("last") or 0) > closed
 
 
 def by_shown(group: list) -> list:

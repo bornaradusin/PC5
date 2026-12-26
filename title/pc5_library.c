@@ -3,11 +3,14 @@
 #include "pc5_library.h"
 #include "pc5_i18n.h"
 #include "pc5_cover.h"
+#include "pc5_gog.h"
 #include "pc5_image.h"
+#include "pc5_logs.h"
 #include "pc5_play.h"
 
 #include "pw_wine_library.h"
 
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -15,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -776,6 +780,31 @@ static void launch_options(const char *root, const char *id, const Pc5Info *info
     pc5_buf_free(&text);
 }
 
+/* The arguments GOG starts the program with when it is a goggame-<id>.info's primary task in the
+ * game's folder: Sam & Max's seasons share one Launcher.exe, which shows Season 1's episodes
+ * unless it is given -S2 or -S3 (#994). "" when it isn't one. */
+static void gog_task_arguments(const char *root, const char *id, const Pc5Info *info, char *out, size_t size)
+{
+    char top[PC5_PATH], task[PC5_PATH], arguments[512], working[PC5_PATH];
+    DIR *d;
+    struct dirent *e;
+
+    if (size) out[0] = 0;
+    if (!info->exe[0] || game_dir(root, id, info, top, sizeof(top)) || !(d = opendir(top))) return;
+    while ((e = readdir(d))) {
+        char *end;
+        if (strncasecmp(e->d_name, "goggame-", 8) || !isdigit((unsigned char)e->d_name[8])) continue;
+        unsigned long long product = strtoull(e->d_name + 8, &end, 10);
+        if (strcasecmp(end, ".info") || !product) continue;
+        if (!pc5_gog_primary_task(top, product, task, sizeof(task), arguments, sizeof(arguments), working, sizeof(working)) &&
+            arguments[0] && !strcasecmp(task, info->exe)) {
+            pc5_copy(out, size, arguments);
+            break;
+        }
+    }
+    closedir(d);
+}
+
 int pc5_game_folder(const char *root, const char *id, char *out, size_t size)
 {
     Pc5Info info;
@@ -1179,12 +1208,28 @@ int pc5_profile_refresh(const char *root, const char *id, char *error, size_t si
         }
     }
     pc5_controls_load(root, id, &controls);
+    /* A game from GOG without launch.txt: the arguments GOG starts its program with (#994). */
+    if (!options[0]) {
+        gog_task_arguments(root, id, &info, options, sizeof(options));
+        size_t n = strlen(arguments);
+        if (options[0] && pc5_format(arguments + n, sizeof(arguments) - n, "%s%s", n ? " " : "", options)) arguments[n] = 0;
+    }
     /* A game PC5 knows, without launch.txt: the options its own launcher would give it. */
     if (!options[0]) {
         char known[256];
         pc5_known_arguments(program.exe, desktop_size(&program, &controls), known, sizeof(known));
         size_t n = strlen(arguments);
         if (known[0] && pc5_format(arguments + n, sizeof(arguments) - n, "%s%s", n ? " " : "", known)) arguments[n] = 0;
+    }
+    /* A Godot 4 game that crashed in OpenGL: Direct3D 12 (#1037), unless its arguments name a
+     * drawing (launch.txt is the player's). First: Godot gives the game what follows "--". Also
+     * after a crash an earlier PC5 kept the log of, before it knew to switch. */
+    pc5_godot_earlier(root, id);
+    if (pc5_godot_drawing(root, id) == PC5_GODOT_D3D12 && !pc5_godot_names_drawing(arguments)) {
+        char rest[sizeof(arguments)];
+        pc5_copy(rest, sizeof(rest), arguments);
+        if (pc5_format(arguments, sizeof(arguments), "%s%s%s", PC5_GODOT_D3D12_OPTIONS, rest[0] ? " " : "", rest))
+            pc5_copy(arguments, sizeof(arguments), rest);
     }
     program_folder(root, id, &program, folder, sizeof(folder));
     pc5_own_dlls(folder, own, sizeof(own));

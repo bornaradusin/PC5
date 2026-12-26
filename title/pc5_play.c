@@ -5,6 +5,7 @@
 #include "pc5_library.h"
 #include "pc5_pe.h"
 #include "pc5_i18n.h"
+#include "pc5_json.h"
 
 #include <dirent.h>
 #include <pthread.h>
@@ -13,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -1336,10 +1338,10 @@ int pc5_my_issues_load(const char *root, Pc5MyIssue *list, int max)
     if (read_pc5_file(root, "github-issues.txt", &text, 256 * 1024)) return 0;
     for (line = strtok_r((char *)text.data, "\n", &save); line && count < max; line = strtok_r(NULL, "\n", &save)) {
         Pc5MyIssue *m = &list[count];
-        char *field[10], *p = line, *tab;
+        char *field[12], *p = line, *tab;
         int n = 0;
         memset(m, 0, sizeof(*m));
-        while (n < 10) {
+        while (n < 12) {
             field[n++] = p;
             if (!(tab = strchr(p, '\t'))) break;
             *tab = 0;
@@ -1355,6 +1357,8 @@ int pc5_my_issues_load(const char *root, Pc5MyIssue *list, int max)
         pc5_copy(m->key, sizeof(m->key), field[7]);
         pc5_copy(m->title, sizeof(m->title), field[8]);
         if (n > 9) pc5_copy(m->fix_version, sizeof(m->fix_version), field[9]);   /* not in an older list */
+        if (n > 10 && strcmp(field[10], "-") && valid_profile(field[10])) pc5_copy(m->profile, sizeof(m->profile), field[10]);
+        if (n > 11) m->tested = strtoll(field[11], NULL, 10);
         count++;
     }
     pc5_buf_free(&text);
@@ -1372,15 +1376,17 @@ int pc5_my_issues_save(const char *root, const Pc5MyIssue *list, int count)
     Pc5Buf text = { 0 };
     int rc = 0;
     for (int i = 0; i < count && !rc; i++) {
-        char key[160], title[PC5_NAME], fix[24];
+        char key[160], title[PC5_NAME], fix[24], profile[PC5_ID];
         pc5_copy(key, sizeof(key), list[i].key[0] ? list[i].key : "-");
         pc5_copy(title, sizeof(title), list[i].title[0] ? list[i].title : "-");
         pc5_copy(fix, sizeof(fix), list[i].fix_version);
+        pc5_copy(profile, sizeof(profile), valid_profile(list[i].profile) ? list[i].profile : "-");
         no_tabs(key);
         no_tabs(title);
         no_tabs(fix);
-        rc = pc5_buf_printf(&text, "%d\t%d\t%d\t%d\t%d\t%d\t%lld\t%s\t%s\t%s\n", list[i].number, list[i].opened, list[i].open,
-                            list[i].fix_ready, list[i].fixed, list[i].news, (long long)list[i].comments, key, title, fix);
+        rc = pc5_buf_printf(&text, "%d\t%d\t%d\t%d\t%d\t%d\t%lld\t%s\t%s\t%s\t%s\t%lld\n", list[i].number, list[i].opened,
+                            list[i].open, list[i].fix_ready, list[i].fixed, list[i].news, (long long)list[i].comments, key,
+                            title, fix, profile, (long long)list[i].tested);
     }
     if (!rc) rc = write_pc5_file(root, "github-issues.txt", text.data ? (const char *)text.data : "", text.len);
     pc5_buf_free(&text);
@@ -1654,6 +1660,491 @@ int pc5_report_comment(const Pc5ReportText *t, Pc5Buf *body)
         return -1;
     }
     return 0;
+}
+
+/* ---- the replies on a player's issue (My reports) ---- */
+
+static int has_ci(const char *text, const char *word)
+{
+    size_t n = strlen(word);
+    for (; *text; text++)
+        if (!strncasecmp(text, word, n)) return 1;
+    return 0;
+}
+
+int pc5_comment_asks_log(const char *body, int by_owner)
+{
+    if (!body) return 0;
+    if (strstr(body, "<!-- pc5-needs-log -->")) return 1;
+    return by_owner && has_ci(body, " log") &&
+           (has_ci(body, "send") || has_ci(body, "attach") || has_ci(body, "upload") || has_ci(body, "need") ||
+            has_ci(body, "please"));
+}
+
+int64_t pc5_github_time(const char *text)
+{
+    int y, mo, d, h, mi, s;
+    char z = 0;
+    if (!text || sscanf(text, "%4d-%2d-%2dT%2d:%2d:%2d%c", &y, &mo, &d, &h, &mi, &s, &z) != 7 || z != 'Z' || y < 1970 ||
+        mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 60)
+        return 0;
+    /* days since 1970 (Howard Hinnant's days_from_civil) */
+    int64_t yy = y - (mo <= 2), era = (yy >= 0 ? yy : yy - 399) / 400, yoe = yy - era * 400;
+    int64_t doy = (153 * (mo + (mo > 2 ? -3 : 9)) + 2) / 5 + d - 1, doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    int64_t days = era * 146097 + doe - 719468;
+    return days * 86400 + h * 3600 + mi * 60 + s;
+}
+
+/* ---- Markdown as plain text ---- */
+
+static int md_word(int c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c >= 0x80; }
+
+/* An HTML entity at p ("&amp;"): its text into out (and how many bytes it took), 0 when it isn't one PC5 reads. */
+static size_t md_entity(const char *p, const char **out)
+{
+    static const struct { const char *name, *text; } names[] = {
+        { "&amp;", "&" }, { "&lt;", "<" }, { "&gt;", ">" }, { "&quot;", "\"" }, { "&#39;", "'" }, { "&apos;", "'" },
+        { "&nbsp;", " " }, { "&#x27;", "'" }, { "&mdash;", "\xe2\x80\x94" }, { "&ndash;", "\xe2\x80\x93" },
+        { "&rarr;", "\xe2\x86\x92" }, { "&hellip;", "\xe2\x80\xa6" },
+    };
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+        if (!strncmp(p, names[i].name, strlen(names[i].name))) {
+            *out = names[i].text;
+            return strlen(names[i].name);
+        }
+    return 0;
+}
+
+/* One line's inline marks (text of n bytes) into out. */
+static int md_inline(const char *t, size_t n, Pc5Buf *out)
+{
+    for (size_t i = 0; i < n;) {
+        char c = t[i];
+        const char *ent;
+        size_t took;
+        if (c == '\\' && i + 1 < n && strchr("\\`*_{}[]()#+-.!|~<>", t[i + 1])) {
+            if (pc5_buf_put(out, t + i + 1, 1)) return -1;
+            i += 2;
+        } else if (c == '`') {   /* code: as it is, to its closing run of as many backticks */
+            size_t run = 0, j;
+            while (i + run < n && t[i + run] == '`') run++;
+            for (j = i + run; j + run <= n; j++) {
+                size_t k = 0;
+                while (k < run && t[j + k] == '`') k++;
+                if (k == run && (j + run == n || t[j + run] != '`')) break;
+            }
+            if (j + run > n) {   /* not closed: the backticks as they are */
+                if (pc5_buf_put(out, t + i, run)) return -1;
+                i += run;
+                continue;
+            }
+            size_t a = i + run, b = j;
+            if (b > a + 1 && t[a] == ' ' && t[b - 1] == ' ') a++, b--;
+            if (pc5_buf_put(out, t + a, b - a)) return -1;
+            i = j + run;
+        } else if ((c == '!' && i + 1 < n && t[i + 1] == '[') || c == '[') {
+            /* [words](address) and ![words](address) */
+            size_t open = i + (c == '!'), close = open + 1, depth = 1;
+            for (; close < n && depth; close++) depth += t[close] == '[' ? 1 : t[close] == ']' ? -1 : 0;
+            if (depth || close >= n || t[close] != '(') {
+                if (pc5_buf_put(out, t + i, 1)) return -1;
+                i++;
+                continue;
+            }
+            size_t url = close + 1, end = url;
+            while (end < n && t[end] != ')' && t[end] != ' ') end++;
+            size_t url_end = end;
+            while (end < n && t[end] != ')') end++;   /* a title after the address: left out */
+            if (end >= n) {
+                if (pc5_buf_put(out, t + i, 1)) return -1;
+                i++;
+                continue;
+            }
+            size_t words = open + 1, words_n = close - 1 - words;
+            if (c == '!') {
+                if (md_inline(t + words, words_n, out)) return -1;
+            } else {
+                if (md_inline(t + words, words_n, out)) return -1;
+                if (url_end > url && (words_n != url_end - url || strncmp(t + words, t + url, words_n)) &&
+                    t[url] != '#' && (pc5_buf_puts(out, " (") || pc5_buf_put(out, t + url, url_end - url) || pc5_buf_puts(out, ")")))
+                    return -1;
+            }
+            i = end + 1;
+        } else if (c == '<') {
+            /* <https://...> as its address; an HTML tag left out (<br> a new line) */
+            size_t j = i + 1;
+            while (j < n && t[j] != '>' && t[j] != '<') j++;
+            if (j < n && t[j] == '>' && (!strncmp(t + i + 1, "http://", 7) || !strncmp(t + i + 1, "https://", 8))) {
+                if (pc5_buf_put(out, t + i + 1, j - i - 1)) return -1;
+                i = j + 1;
+            } else if (j < n && t[j] == '>' && i + 1 < n &&
+                       ((t[i + 1] >= 'a' && t[i + 1] <= 'z') || (t[i + 1] >= 'A' && t[i + 1] <= 'Z') || t[i + 1] == '/')) {
+                if (!strncasecmp(t + i, "<br", 3) && pc5_buf_puts(out, "\n")) return -1;
+                i = j + 1;
+            } else {
+                if (pc5_buf_put(out, t + i, 1)) return -1;
+                i++;
+            }
+        } else if (c == '&' && (took = md_entity(t + i, &ent))) {
+            if (pc5_buf_puts(out, ent)) return -1;
+            i += took;
+        } else if ((c == '*' || c == '_' || c == '~') && i + 1 < n && t[i + 1] == c) {
+            /* ** __ ~~ left out (a word_with__two stays) */
+            int inside = i > 0 && md_word((unsigned char)t[i - 1]) && i + 2 < n && md_word((unsigned char)t[i + 2]);
+            if (c == '_' && inside) {
+                if (pc5_buf_put(out, t + i, 2)) return -1;
+            }
+            i += 2;
+        } else if (c == '*' || c == '_') {
+            /* emphasis: a mark beside a word on one side only; snake_case and 2 * 3 stay */
+            int before = i > 0 && md_word((unsigned char)t[i - 1]), after = i + 1 < n && md_word((unsigned char)t[i + 1]);
+            int space_before = i == 0 || t[i - 1] == ' ', space_after = i + 1 >= n || t[i + 1] == ' ';
+            int mark = c == '*' ? !(space_before && space_after) : (before != after);
+            if (!mark && pc5_buf_put(out, t + i, 1)) return -1;
+            i++;
+        } else {
+            if (pc5_buf_put(out, t + i, 1)) return -1;
+            i++;
+        }
+    }
+    return 0;
+}
+
+/* The n bytes at s are all of set. */
+static int md_only(const char *s, size_t n, const char *set)
+{
+    for (size_t i = 0; i < n; i++)
+        if (!strchr(set, s[i]) || !s[i]) return 0;
+    return 1;
+}
+
+/* A rule: three or more of one of - * _, spaces between allowed. */
+static int md_rule(const char *s, size_t n)
+{
+    size_t marks = 0;
+    if (!n || !strchr("-*_", s[0]) || !s[0]) return 0;
+    for (size_t i = 0; i < n; i++) {
+        if (s[i] == s[0]) marks++;
+        else if (s[i] != ' ') return 0;
+    }
+    return marks >= 3;
+}
+
+int pc5_markdown_plain(const char *md, size_t length, Pc5Buf *out)
+{
+    Pc5Buf text = { 0 }, line = { 0 };
+    int code = 0, blank = 1, rc = 0;   /* blank: the last line put was blank (none at the start) */
+    memset(out, 0, sizeof(*out));
+    /* HTML comments and \r out first: a comment may run over lines */
+    for (size_t i = 0; i < length && !rc;) {
+        if (!strncmp(md + i, "<!--", 4) && i + 4 <= length) {
+            const char *end = NULL;
+            for (size_t j = i + 4; j + 3 <= length; j++)
+                if (!strncmp(md + j, "-->", 3)) {
+                    end = md + j + 3;
+                    break;
+                }
+            i = end ? (size_t)(end - md) : length;
+        } else {
+            if (md[i] != '\r') rc = pc5_buf_put(&text, md + i, 1);
+            i++;
+        }
+    }
+    const char *t = text.data ? (const char *)text.data : "";
+    size_t n = text.len;
+    for (size_t at = 0; at < n && !rc;) {
+        const char *nl = memchr(t + at, '\n', n - at);
+        size_t len = nl ? (size_t)(nl - (t + at)) : n - at, indent = 0;
+        const char *l = t + at;
+        at += len + (nl != NULL);
+        while (indent < len && (l[indent] == ' ' || l[indent] == '\t')) indent++;
+        const char *s = l + indent;
+        size_t sn = len - indent;
+        if (sn >= 3 && (!strncmp(s, "```", 3) || !strncmp(s, "~~~", 3))) {   /* a code block's fence */
+            code = !code;
+            continue;
+        }
+        line.len = 0;
+        if (code) {
+            rc = pc5_buf_puts(&line, "    ") || pc5_buf_put(&line, l, len);
+        } else if (!sn) {
+            /* blank */
+        } else if (md_rule(s, sn)) {
+            /* a rule: a blank line */
+        } else if (s[0] == '|' && md_only(s, sn, "|-: ")) {
+            continue;   /* a table's line under its heads */
+        } else {
+            size_t lead = 0;
+            while (lead < 2 * (indent / 2) && lead < 8) {   /* a list in a list: two spaces a level */
+                if ((rc = pc5_buf_puts(&line, " "))) break;
+                lead++;
+            }
+            if (s[0] == '#') {   /* a heading */
+                size_t h = 0;
+                while (h < sn && s[h] == '#') h++;
+                if (h <= 6 && (h == sn || s[h] == ' ')) {
+                    s += h, sn -= h;
+                    while (sn && *s == ' ') s++, sn--;
+                    while (sn && (s[sn - 1] == '#' || s[sn - 1] == ' ')) sn--;
+                }
+            }
+            while (sn && s[0] == '>') {   /* a quote */
+                s++, sn--;
+                if (sn && s[0] == ' ') s++, sn--;
+                if (!rc) rc = pc5_buf_puts(&line, "| ");
+            }
+            if (sn >= 2 && (s[0] == '-' || s[0] == '*' || s[0] == '+') && s[1] == ' ') {
+                s += 2, sn -= 2;
+                if (sn >= 4 && s[0] == '[' && (s[1] == ' ' || s[1] == 'x' || s[1] == 'X') && s[2] == ']' && s[3] == ' ') {
+                    if (!rc) rc = pc5_buf_puts(&line, s[1] == ' ' ? "[ ] " : "[x] ");
+                    s += 4, sn -= 4;
+                } else if (!rc) {
+                    rc = pc5_buf_puts(&line, "\xe2\x80\xa2 ");
+                }
+            }
+            if (!rc && s[0] == '|') {   /* a table's row: its cells with a dot between */
+                size_t a = 1;
+                int first = 1;
+                while (sn && (s[sn - 1] == ' ' || s[sn - 1] == '|')) sn--;
+                while (a < sn && !rc) {
+                    size_t b = a;
+                    while (b < sn && !(s[b] == '|' && s[b - 1] != '\\')) b++;
+                    size_t x = a, y = b;
+                    while (x < y && s[x] == ' ') x++;
+                    while (y > x && s[y - 1] == ' ') y--;
+                    if (!first) rc = pc5_buf_puts(&line, " \xc2\xb7 ");
+                    if (!rc) rc = md_inline(s + x, y - x, &line);
+                    first = 0;
+                    a = b + 1;
+                }
+            } else if (!rc) {
+                while (sn && s[sn - 1] == ' ') sn--;
+                rc = md_inline(s, sn, &line);
+            }
+        }
+        if (rc) break;
+        /* the line, unless it's blank after one (or at the start) */
+        size_t keep = line.len;
+        while (keep && (line.data[keep - 1] == ' ' || line.data[keep - 1] == '\t')) keep--;
+        int empty = 1;
+        for (size_t i = 0; i < keep && empty; i++) empty = line.data[i] == ' ' || line.data[i] == '\n';
+        if (empty && !code) {
+            if (!blank) rc = pc5_buf_puts(out, "\n");
+            blank = 1;
+            continue;
+        }
+        rc = pc5_buf_put(out, line.data, keep) || pc5_buf_puts(out, "\n");
+        blank = 0;
+    }
+    /* no blank lines at the end */
+    while (!rc && out->len && out->data[out->len - 1] == '\n') out->len--;
+    if (!rc) rc = pc5_buf_terminate(out);
+    pc5_buf_free(&text);
+    pc5_buf_free(&line);
+    if (rc) pc5_buf_free(out);
+    return rc ? -1 : 0;
+}
+
+/* ---- the replies, read from GitHub's comments ---- */
+
+static const char *const replies_bot = "github-actions[bot]";
+
+int pc5_github_replies(const char *json_text, size_t length, const char *player, Pc5Replies *out, Pc5Buf *text)
+{
+    Pc5Json json;
+    uint32_t chosen[PC5_REPLIES_SHOWN];
+    int count = 0, total = 0, last_player = -1, newest_owner = -1;
+    memset(out, 0, sizeof(*out));
+    memset(text, 0, sizeof(*text));
+    if (!json_text || pc5_json_parse(&json, json_text, length, 1u << 18)) return -1;
+    if (!json.count || json.tokens[0].type != PC5_JSON_ARRAY) {
+        pc5_json_free(&json);
+        return -1;
+    }
+    char *body = malloc(65536);
+    if (!body) {
+        pc5_json_free(&json);
+        return -1;
+    }
+    /* first the player's newest comment, the owner's newest, and the newest pc5-try and pc5-test-fix marks */
+    for (uint32_t i = 0;; i++) {
+        uint32_t comment = pc5_json_item(&json, 0, i), user, token;
+        char login[64] = "", association[32] = "";
+        if (!comment) break;
+        total = (int)i + 1;
+        if ((user = pc5_json_get(&json, comment, "user"))) {
+            token = pc5_json_get(&json, user, "login");
+            if (!token || pc5_json_text(&json, token, login, sizeof(login))) login[0] = 0;
+        }
+        token = pc5_json_get(&json, comment, "author_association");
+        if (!token || pc5_json_text(&json, token, association, sizeof(association))) association[0] = 0;
+        token = pc5_json_get(&json, comment, "body");
+        if (!token || pc5_json_text(&json, token, body, 65536)) body[0] = 0;
+        int owner = !strcasecmp(login, PC5_GITHUB_OWNER) && !strcmp(association, "OWNER");
+        if (player && player[0] && !strcasecmp(login, player) && !owner) last_player = (int)i;
+        if (owner) {
+            const char *mark = strstr(body, "<!-- pc5-try:");
+            newest_owner = (int)i;
+            if (mark) {
+                const char *end = strstr(mark, "-->");
+                size_t n;
+                mark += strlen("<!-- pc5-try:");
+                n = end ? (size_t)(end - mark) : 0;
+                if (n && n < sizeof(out->try_text)) {
+                    memcpy(out->try_text, mark, n);
+                    out->try_text[n] = 0;
+                } else {
+                    out->try_text[0] = 0;   /* too long or not closed: not a mark PC5 takes */
+                }
+            }
+        }
+        if (owner || !strcmp(login, replies_bot)) {
+            char version[24];
+            pc5_test_fix_version(body, version, sizeof(version));
+            if (version[0]) pc5_copy(out->fix_version, sizeof(out->fix_version), version);
+        }
+    }
+    /* the replies after the player's newest comment, newest first */
+    for (int i = total - 1; i > last_player && count < PC5_REPLIES_SHOWN; i--) {
+        uint32_t comment = pc5_json_item(&json, 0, (uint32_t)i), user = pc5_json_get(&json, comment, "user"), token;
+        char login[64] = "", association[32] = "";
+        if (user && (token = pc5_json_get(&json, user, "login")) && pc5_json_text(&json, token, login, sizeof(login)))
+            login[0] = 0;
+        token = pc5_json_get(&json, comment, "author_association");
+        if (!token || pc5_json_text(&json, token, association, sizeof(association))) association[0] = 0;
+        if ((!strcasecmp(login, PC5_GITHUB_OWNER) && !strcmp(association, "OWNER")) || !strcmp(login, replies_bot))
+            chosen[count++] = comment;
+    }
+    if (!count && newest_owner >= 0) {
+        chosen[count++] = pc5_json_item(&json, 0, (uint32_t)newest_owner);
+        out->earlier = 1;
+    }
+    int rc = 0;
+    for (int k = 0; k < count && !rc; k++) {
+        uint32_t user = pc5_json_get(&json, chosen[k], "user"), token;
+        char login[64] = "", when[32] = "", who[96];
+        Pc5Buf plain;
+        if (user && (token = pc5_json_get(&json, user, "login")) && pc5_json_text(&json, token, login, sizeof(login)))
+            login[0] = 0;
+        token = pc5_json_get(&json, chosen[k], "created_at");
+        if (!token || pc5_json_text(&json, token, when, sizeof(when))) when[0] = 0;
+        token = pc5_json_get(&json, chosen[k], "body");
+        if (!token || pc5_json_text(&json, token, body, 65536)) body[0] = 0;
+        int owner = strcmp(login, replies_bot) != 0;
+        int64_t at = pc5_github_time(when);
+        if (at > out->newest) out->newest = at;
+        if (pc5_comment_asks_log(body, owner)) out->log_asked = 1;
+        pc5_tf(who, sizeof(who), owner ? "PC5's developer" : "PC5's issue bot");
+        if (pc5_markdown_plain(body, strlen(body), &plain)) {
+            rc = -1;
+            break;
+        }
+        rc = pc5_buf_printf(text, "%s%s \xc2\xb7 %.10s\n%s\n", k ? "\n" : "", who, when[0] ? when : "-",
+                            plain.data ? (const char *)plain.data : "");
+        pc5_buf_free(&plain);
+    }
+    out->count = count;
+    if (!rc) rc = pc5_buf_terminate(text);
+    free(body);
+    pc5_json_free(&json);
+    if (rc) {
+        pc5_buf_free(text);
+        return -1;
+    }
+    return 0;
+}
+
+int pc5_replies_save(const char *root, int number, int64_t comments, const Pc5Replies *r, const char *text)
+{
+    char name[64], try_text[PC5_TRY_TEXT], fix[24];
+    Pc5Buf file = { 0 };
+    int rc;
+    if (number <= 0) return -1;
+    pc5_copy(try_text, sizeof(try_text), r->try_text);
+    pc5_copy(fix, sizeof(fix), r->fix_version);
+    no_tabs(try_text);
+    no_tabs(fix);
+    rc = pc5_format(name, sizeof(name), "github-replies/%d.txt", number) ||
+         pc5_buf_printf(&file, "%lld\t%d\t%d\t%d\t%lld\t%s\t%s\n", (long long)comments, r->count, r->earlier, r->log_asked,
+                        (long long)r->newest, fix[0] ? fix : "-", try_text[0] ? try_text : "-") ||
+         pc5_buf_puts(&file, text ? text : "");
+    if (!rc) {
+        char dir[PC5_PATH];
+        rc = pc5_format(dir, sizeof(dir), "%s/pc5/github-replies", root) || pc5_mkdirs(dir) ||
+             write_pc5_file(root, name, file.data, file.len);
+    }
+    pc5_buf_free(&file);
+    return rc ? -1 : 0;
+}
+
+int pc5_replies_load(const char *root, int number, int64_t *comments, Pc5Replies *r, Pc5Buf *text)
+{
+    char name[64], *nl, *field[7], *p;
+    Pc5Buf file;
+    int n = 0;
+    memset(r, 0, sizeof(*r));
+    memset(text, 0, sizeof(*text));
+    *comments = -1;
+    if (number <= 0 || pc5_format(name, sizeof(name), "github-replies/%d.txt", number) ||
+        read_pc5_file(root, name, &file, 1 << 20))
+        return -1;
+    p = (char *)file.data;
+    if (!(nl = strchr(p, '\n'))) {
+        pc5_buf_free(&file);
+        return -1;
+    }
+    *nl = 0;
+    while (n < 7) {
+        char *tab;
+        field[n++] = p;
+        if (!(tab = strchr(p, '\t'))) break;
+        *tab = 0;
+        p = tab + 1;
+    }
+    if (n < 7) {
+        pc5_buf_free(&file);
+        return -1;
+    }
+    *comments = strtoll(field[0], NULL, 10);
+    r->count = atoi(field[1]);
+    r->earlier = atoi(field[2]) != 0;
+    r->log_asked = atoi(field[3]) != 0;
+    r->newest = strtoll(field[4], NULL, 10);
+    if (strcmp(field[5], "-")) pc5_copy(r->fix_version, sizeof(r->fix_version), field[5]);
+    if (strcmp(field[6], "-")) pc5_copy(r->try_text, sizeof(r->try_text), field[6]);
+    if (pc5_buf_puts(text, nl + 1) || pc5_buf_terminate(text)) {
+        pc5_buf_free(text);
+        pc5_buf_free(&file);
+        return -1;
+    }
+    pc5_buf_free(&file);
+    return 0;
+}
+
+int pc5_report_answer(const Pc5Answer *a, Pc5Buf *body)
+{
+    static const char *const marks[] = { "fails", "works", "log" };
+    const char *pc5 = a->pc5 && a->pc5[0] ? a->pc5 : "-", *firmware = a->firmware && a->firmware[0] ? a->firmware : "-";
+    int kind = a->kind >= PC5_ANSWER_FAILS && a->kind <= PC5_ANSWER_LOG ? (int)a->kind : 0;
+    int has_log = kind != PC5_ANSWER_WORKS && a->log && a->log_length;   /* Works now sends none */
+    int rc;
+    memset(body, 0, sizeof(*body));
+    if (kind == PC5_ANSWER_WORKS) rc = pc5_buf_puts(body, "Works now on PC5 ");
+    else if (kind == PC5_ANSWER_FAILS) rc = pc5_buf_puts(body, "Still fails on PC5 ");
+    else rc = pc5_buf_puts(body, "The log asked for, of ") || put_plain(body, a->game && a->game[0] ? a->game : "the game", 120) ||
+              pc5_buf_puts(body, " on PC5 ");
+    rc = rc || put_plain(body, pc5, 32) || pc5_buf_puts(body, ", firmware ") || put_plain(body, firmware, 32) ||
+         pc5_buf_puts(body, kind == PC5_ANSWER_LOG ? ". (Sent from PC5.)" : ". (Said from PC5.)") ||
+         (a->settings && a->settings[0]
+              ? pc5_buf_puts(body, "\n\nPC5's settings for it: ") || put_plain(body, a->settings, 700) : 0);
+    if (!rc && kind != PC5_ANSWER_WORKS) {
+        if (has_log) rc = pc5_buf_puts(body, "\n\n") || put_log(body, a->log, a->log_length);
+        else rc = pc5_buf_puts(body, "\n\nNo log with it: the game wasn't played since the last reply.");
+    }
+    rc = rc || pc5_buf_printf(body, "\n\n<!-- pc5-answer: %s log=%d -->", marks[kind], has_log ? 1 : 0) ||
+         pc5_buf_terminate(body);
+    if (rc) pc5_buf_free(body);
+    return rc ? -1 : 0;
 }
 
 /* ---- a detailed session's whole log, for /v1/full-log ---- */

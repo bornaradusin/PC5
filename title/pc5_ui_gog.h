@@ -202,7 +202,7 @@ static void gog_job_begin(Pc5Ui *ui, int update)
         if (!g->installed || pc5_game_folder(ui->root, g->installed_id, dir, sizeof(dir))) return;
         ui->gog.job = pc5_gog_update_begin(&ui->gog.library, dir, error, sizeof(error));
     } else if (!gog_install_dir(ui)) {
-        pc5_copy(error, sizeof(error), T("PC5's INSTALL folder isn't there."));
+        pc5_copy(error, sizeof(error), T(install_folder_problem(ui)));
     } else {
         ui->gog.job = pc5_gog_install_begin(&ui->gog.library, g->id, g->title, gog_install_dir(ui), gog_language(), error,
                                             sizeof(error));
@@ -215,9 +215,22 @@ static void gog_job_begin(Pc5Ui *ui, int update)
     ui->gog.job_product = g->id;
     pc5_copy(ui->gog.job_prefix, sizeof(ui->gog.job_prefix), update ? g->installed_id : "");
     ui->gog.job_handed = 0;
+    ui->gog.job_failure_said = 0;
     store_speed_reset(&ui->gog.speed);
     say(ui, "PC5 GOG %s product=%llu", update ? "update" : "download", (unsigned long long)g->id);
     go(ui, S_GOG_WORK);
+}
+
+/* A failed download's or update's error in PC5's log, once. */
+static void gog_job_watch(Pc5Ui *ui)
+{
+    Pc5GogStatus st;
+    if (!ui->gog.job || ui->gog.job_failure_said) return;
+    pc5_gog_status(ui->gog.job, &st);
+    if (st.phase != PC5_GOG_FAILED) return;
+    ui->gog.job_failure_said = 1;
+    say(ui, "PC5 problem gog %s product=%llu: %s", ui->gog.job_update ? "update" : "download",
+        (unsigned long long)ui->gog.job_product, st.error);
 }
 
 /* A finished download: its folder read as one in the INSTALL folder, then PC5's install. */

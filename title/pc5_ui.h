@@ -109,4 +109,10 @@ int pc5_make_card(const Pc5Fonts *fonts, const char *title, const Pc5Image *icon
 /* For tests and screenshots: the current screen's name. */
 const char *pc5_ui_screen(const Pc5Ui *ui);
 
+/* The jailbreak's helper didn't give PC5 its rights: /data is seen (another payload shows it to
+ * every app) but nothing in it can be read. Called once, before the first pc5_ui_update: PC5
+ * says so as the library shows, and its downloads say so in place of "PC5's INSTALL folder
+ * isn't there" (#1089). */
+void pc5_ui_no_rights(Pc5Ui *ui);
+
 #endif

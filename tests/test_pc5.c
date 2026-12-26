@@ -39,6 +39,7 @@ void pc5_web_host_init(void);   /* the same */
 #include "pc5_epic.h"
 #include "pc5_steam_base.h"
 #include "mbedtls/aes.h"
+#include "mbedtls/sha1.h"
 #include "pc5_tile.h"
 #include "pc5_dds.h"
 #include "pc5_update.h"
@@ -1500,6 +1501,74 @@ static void test_install(void)
         pw_wine_library_load(pw, root);
         profile = pw_wine_library_find(pw, "neondrift");
         CHECK(profile && !strcmp(profile->app.arguments, "-fullscreen"), "new options");
+    }
+    /* A game from GOG without launch.txt: the arguments GOG starts its program with, when it is
+     * the .info's primary task (Sam & Max's seasons share a Launcher.exe that needs -S2, #994). */
+    {
+        char error[PC5_ERROR], info_file[PC5_PATH], launch[PC5_PATH];
+        path(launch, sizeof(launch), "%s/neondrift/drive_c/Games/NeonDrift/launch.txt", prefixes);
+        unlink(launch);
+        path(info_file, sizeof(info_file), "%s/neondrift/drive_c/Games/NeonDrift/goggame-1207659064.info", prefixes);
+        write_text(info_file, "{ \"gameId\" : \"1207659064\", \"playTasks\" : [ { \"isPrimary\" : true, \"type\" : "
+                              "\"FileTask\", \"path\" : \"neondrift.exe\", \"workingDir\" : \"\", \"arguments\" : \"-S2\" } ] }\n");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh with GOG's note");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !strcmp(profile->app.arguments, "-S2"), "GOG's arguments: '%s'", profile ? profile->app.arguments : "");
+        write_text(launch, "-fullscreen\n");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh with launch.txt");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !strcmp(profile->app.arguments, "-fullscreen"), "launch.txt first: '%s'",
+              profile ? profile->app.arguments : "");
+        unlink(launch);
+        write_text(info_file, "{ \"gameId\" : \"1207659064\", \"playTasks\" : [ { \"isPrimary\" : true, \"type\" : "
+                              "\"FileTask\", \"path\" : \"Other.exe\", \"arguments\" : \"-S2\" } ] }\n");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh, another program GOG's");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !profile->app.arguments[0], "not for another program: '%s'", profile ? profile->app.arguments : "");
+        unlink(info_file);
+        write_text(launch, "-fullscreen\n");
+    }
+    /* A Godot 4 game that crashed in OpenGL (#1037): Direct3D 12 from its next start, its options
+     * first (Godot gives the game what follows "--"), with VKD3D-Proton; launch.txt as it was. Not
+     * when its launch options name a drawing, nor once Direct3D 12 didn't start either. */
+    {
+        char error[PC5_ERROR], launch[PC5_PATH], godot[PC5_PATH];
+        Pc5Buf kept = { 0 };
+        path(launch, sizeof(launch), "%s/neondrift/drive_c/Games/NeonDrift/launch.txt", prefixes);
+        path(godot, sizeof(godot), "%s/neondrift/pc5/godot.txt", prefixes);
+        CHECK(pc5_godot_drawing(root, "neondrift") == PC5_GODOT_AS_IT_IS, "a game's drawing as it is at first");
+        CHECK(!pc5_godot_drawing_set(root, "neondrift", PC5_GODOT_D3D12) &&
+                  pc5_godot_drawing(root, "neondrift") == PC5_GODOT_D3D12, "Direct3D 12 kept");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh, Direct3D 12 for Godot");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !strcmp(profile->app.arguments, PC5_GODOT_D3D12_OPTIONS " -fullscreen") &&
+                  strstr(profile->app.dll_overrides, "d3d12,d3d12core,dxgi=n"),
+              "Godot's Direct3D 12 options first, VKD3D-Proton: '%s' %s", profile ? profile->app.arguments : "",
+              profile ? profile->app.dll_overrides : "");
+        CHECK(!pc5_read_file(launch, &kept, 4096) && kept.len == 12 && !memcmp(kept.data, "-fullscreen\n", 12),
+              "launch.txt left as it was");
+        pc5_buf_free(&kept);
+        write_text(launch, "--rendering-method gl_compatibility\n");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh, a drawing of the player's");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !strcmp(profile->app.arguments, "--rendering-method gl_compatibility"), "the player's drawing: '%s'",
+              profile ? profile->app.arguments : "");
+        write_text(launch, "-fullscreen\n");
+        CHECK(!pc5_godot_drawing_set(root, "neondrift", PC5_GODOT_OPENGL_AGAIN) &&
+                  pc5_godot_drawing(root, "neondrift") == PC5_GODOT_OPENGL_AGAIN, "OpenGL again kept");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh, OpenGL again");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !strcmp(profile->app.arguments, "-fullscreen"), "no Direct3D 12 then: '%s'",
+              profile ? profile->app.arguments : "");
+        CHECK(!pc5_godot_drawing_set(root, "neondrift", PC5_GODOT_AS_IT_IS) && !pc5_exists(godot) &&
+                  pc5_godot_drawing(root, "neondrift") == PC5_GODOT_AS_IT_IS, "as it is: no file");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh, as it is");
     }
     /* The game's own Microsoft DLLs go first (native, then builtin), in name order, the
      * others Wine's; a Resolution of 4K or 1440p is the game's desktop. */
@@ -5346,6 +5415,13 @@ static void test_logs(void)
                             "leaving the game\n") == PC5_LOG_FINE, "closed by the player, ended when it didn't close");
     CHECK(CLASSIFY("launcher", pc5_problem) == PC5_LOG_PC5_PROBLEM && !strcmp(issue.detail, "install Blur: Not enough space"),
           "PC5's problem: %s", issue.detail);
+    /* #1089: a store's download that failed is a problem of PC5's session, kept as an issue zip */
+    CHECK(CLASSIFY("launcher", "REC seq=1 t=10.000 PC5 start version=1.0.0\n"
+                               "REC seq=2 t=90.000 PC5 Epic download app=Sugar\n"
+                               "REC seq=3 t=95.000 PC5 problem epic download Sugar: Big/Pack.pak failed Epic's SHA-1 check.\n"
+                               "REC seq=4 t=99.000 PW_WINE64 session_end reason=pc5\n") == PC5_LOG_PC5_PROBLEM &&
+              !strcmp(issue.detail, "epic download Sugar: Big/Pack.pak failed Epic's SHA-1 check."),
+          "a failed Epic download: %s", issue.detail);
     CHECK(!strcmp(pc5_log_problem_text(PC5_LOG_GAME_CRASHED), "stopped with an error"), "a problem in words");
     /* Causes a player can act on: an installer it tried to start (RV There Yet's starter), files of a
      * copy that aren't the game's, OpenGL that never started. */
@@ -5495,6 +5571,87 @@ static void test_logs(void)
         (void)CLASSIFY("xml", "REC seq=1 t=1.0 WINE Could not load file or assembly 'Game.XmlSerializers, Version=1.0.0.0' or "
                               "one of its dependencies.\nREC seq=2 t=1.1 PW_WINE64 session_end reason=wine-exit\n");
         CHECK(issue.cause == PC5_CAUSE_NONE, "an assembly a game goes on without isn't a cause: %d", (int)issue.cause);
+        /* A Godot 4 game that crashed in Mesa's OpenGL (Mortal Kombat Platinum, #1037): Direct3D 12 by
+         * launch options; not when they already ask for a driver, nor for Godot 3 (no Direct3D 12). */
+        static const char godot_crash[] =
+            "REC seq=194 t=2906.1 STDOUT Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n"
+            "REC seq=261 t=2912.8 WINE wine: Unhandled page fault on read access to 0000000000000070 at address "
+            "00000013F46C6967 (thread 007c), handed to the program's own crash handler\n"
+            "REC seq=263 t=2912.8 WINE wine: crash report: at L\"libgallium_wgl.dll\"+0x626967\n";
+        CHECK(CLASSIFY("mkp", godot_crash) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_GODOT_OPENGL,
+              "a Godot 4 game's OpenGL crash (#1037): %d %d", (int)issue.problem, (int)issue.cause);
+        pc5_log_cause_text(&issue, cause, sizeof(cause));
+        CHECK(!strncmp(cause, "Godot's OpenGL crashed", 22) && strstr(cause, "--rendering-driver d3d12"), "in words: %s", cause);
+        snprintf(more_text, sizeof(more_text), "REC seq=20 t=2905.0 PW_WINE64 arguments words=4 line=--rendering-method "
+                 "forward_plus --rendering-driver vulkan\n%s", godot_crash);
+        CHECK(CLASSIFY("mkp", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE,
+              "not when its launch options name a driver: %d", (int)issue.cause);
+        snprintf(more_text, sizeof(more_text), "REC seq=1 t=1.0 STDOUT Godot Engine v3.5.stable\n%s", strchr(godot_crash, '\n') + 1);
+        CHECK(CLASSIFY("g3", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE,
+              "nor for Godot 3: %d", (int)issue.cause);
+        snprintf(more_text, sizeof(more_text), "REC seq=1 t=1.0 STDOUT Godot Engine v4.2.2.stable\n%s", strchr(godot_crash, '\n') + 1);
+        CHECK(CLASSIFY("g42", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE && !issue.godot4,
+              "nor for Godot 4.2, which has no Direct3D 12: %d", (int)issue.cause);
+        snprintf(more_text, sizeof(more_text), "REC seq=20 t=2905.0 PW_WINE64 arguments words=2 line=--rendering-method "
+                 "gl_compatibility\n%s", godot_crash);
+        CHECK(CLASSIFY("mkp", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE,
+              "nor when they name a rendering method: %d", (int)issue.cause);
+        /* What a session changes of how PC5 starts it: Direct3D 12 after the OpenGL crash ... */
+        (void)CLASSIFY("mkp", godot_crash);
+        CHECK(issue.godot4 && pc5_godot_after(&issue, PC5_GODOT_AS_IT_IS) == PC5_GODOT_D3D12, "an OpenGL crash: Direct3D 12");
+        CHECK(pc5_godot_after(&issue, PC5_GODOT_OPENGL_AGAIN) == PC5_GODOT_OPENGL_AGAIN, "not again once it didn't start");
+        /* ... OpenGL again when Direct3D 12 as PC5 gave it crashed before showing anything ... */
+        snprintf(more_text, sizeof(more_text),
+                 "REC seq=20 t=10.0 PW_WINE64 arguments words=4 line=" PC5_GODOT_D3D12_OPTIONS "\n"
+                 "REC seq=21 t=10.1 PC5 Godot: d3d12 after an OpenGL crash\n"
+                 "REC seq=22 t=10.5 STDOUT Godot Engine v4.7.2.stable.official\n"
+                 "REC seq=23 t=14.0 WINE wine: Unhandled page fault on read access to 0000000000000000 at address "
+                 "00000013F46C6967 (thread 007c)\n");
+        CHECK(CLASSIFY("mkp", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE &&
+                  pc5_godot_after(&issue, PC5_GODOT_D3D12) == PC5_GODOT_OPENGL_AGAIN,
+              "Direct3D 12 that didn't start: OpenGL again (%d %d)", (int)issue.problem, (int)issue.cause);
+        CHECK(pc5_godot_after(&issue, PC5_GODOT_AS_IT_IS) == PC5_GODOT_AS_IT_IS, "only Direct3D 12 PC5 gave it");
+        /* ... but not for a crash after it showed the game for minutes, nor one of the player's options. */
+        snprintf(more_text, sizeof(more_text),
+                 "REC seq=20 t=10.0 PW_WINE64 arguments words=4 line=" PC5_GODOT_D3D12_OPTIONS "\n"
+                 "REC seq=22 t=10.5 STDOUT Godot Engine v4.7.2.stable.official\n"
+                 "REC seq=30 t=20.0 PW_WINE64 alive frames=1 shown=600 vk_shown=600\n"
+                 "REC seq=40 t=400.0 WINE wine: Unhandled page fault on read access to 0000000000000000 at address "
+                 "00000013F46C6967 (thread 007c)\n");
+        CHECK(CLASSIFY("mkp", more_text) == PC5_LOG_GAME_CRASHED && issue.shown &&
+                  pc5_godot_after(&issue, PC5_GODOT_D3D12) == PC5_GODOT_D3D12,
+              "a crash after minutes of Direct3D 12 keeps it");
+        snprintf(more_text, sizeof(more_text),
+                 "REC seq=20 t=10.0 PW_WINE64 arguments words=2 line=--rendering-driver d3d12\n"
+                 "REC seq=23 t=14.0 WINE wine: Unhandled page fault on read access to 0000000000000000 at address "
+                 "00000013F46C6967 (thread 007c)\n");
+        CHECK(CLASSIFY("mkp", more_text) == PC5_LOG_GAME_CRASHED &&
+                  pc5_godot_after(&issue, PC5_GODOT_D3D12) == PC5_GODOT_D3D12, "the player's own Direct3D 12 isn't PC5's");
+        /* A direct system call with Direct system calls off: the console's kernel messages say so,
+         * for the process the log's first line names (Persona 4 Arena Ultimax, #1038). */
+        {
+            static const char sud_off[] = "REC seq=71 t=2512.8 WINE wine-ps5: kstuff SUD off: the game's Direct system calls "
+                                          "option is off\nREC seq=173 t=2514.1 WINE wine-ps5: sgdt at 144055dfb emulated\n";
+            static const char kernel[] = "--- read when PC5 opened again\n"
+                                         "PPRBUG-22859: the process pid=1 directly issued a syscall 54 at 0x1491608a6\n"
+                                         "# exception: 0xa002030a (SYSTEM_ILLEGAL_FUNCTION_CALL)\n";
+            CHECK(CLASSIFY("p4u2", sud_off) == PC5_LOG_NO_PICTURE && issue.cause == PC5_CAUSE_NONE, "the log alone: %d %d",
+                  (int)issue.problem, (int)issue.cause);
+            pc5_log_kernel_cause(text, strlen(text), kernel, strlen(kernel), &issue);
+            CHECK(issue.cause == PC5_CAUSE_DIRECT_CALLS, "with the kernel's messages: %d", (int)issue.cause);
+            pc5_log_cause_text(&issue, cause, sizeof(cause));
+            CHECK(!strncmp(cause, "direct system calls: ", 21) && strstr(cause, "kstuff-ng with SUD"), "in words: %s", cause);
+            CLASSIFY("p4u2", sud_off);
+            pc5_log_kernel_cause(text, strlen(text), kernel + 31, 30, &issue);
+            CHECK(issue.cause == PC5_CAUSE_NONE, "not without the kernel's line: %d", (int)issue.cause);
+            static const char other[] = "PPRBUG-22859: the process pid=12 directly issued a syscall 54 at 0x1\n";
+            CLASSIFY("p4u2", sud_off);
+            pc5_log_kernel_cause(text, strlen(text), other, strlen(other), &issue);
+            CHECK(issue.cause == PC5_CAUSE_NONE, "nor for another process: %d", (int)issue.cause);
+            CLASSIFY("p4u2", "REC seq=71 t=2512.8 WINE wine-ps5: kstuff SUD enable rc=0 caps=0x3\n");
+            pc5_log_kernel_cause(text, strlen(text), kernel, strlen(kernel), &issue);
+            CHECK(issue.cause == PC5_CAUSE_NONE, "nor with Direct system calls on: %d", (int)issue.cause);
+        }
     }
     /* The firmware a report names: the kernel's own, with the number libkernel answered beside it. */
     CHECK(CLASSIFY("gtaiv", "REC seq=1 t=1.0 PC5 system firmware=13.60 firmware_version=0x13590001 reported=13.59 "
@@ -5650,6 +5807,136 @@ static void test_logs(void)
     log_file(logs, "session-0.log", "blur", now - 100, played);
     CHECK(pc5_logs_tidy(root_dir, 1, now, 0, NULL) == 0 && count_entries(logs, "log-") == 4, "keep all: %d",
           count_entries(logs, "log-"));   /* both of Blur's, longplay's and PC5's session before it */
+    /* The console's kernel messages kept with a session say what its log can't: a direct system
+     * call with Direct system calls off, in about.txt and the problem PC5 shows (#1038). */
+    path(root_dir, sizeof(root_dir), "%s/logs-root-kernel", work);
+    path(logs, sizeof(logs), "%s/logs", root_dir);
+    pc5_mkdirs(logs);
+    path(file, sizeof(file), "%s/next.txt", logs);
+    write_text(file, "2\n");
+    log_file(logs, "session-0.log", "p4u2", now - 600,
+             "REC seq=71 t=2512.8 WINE wine-ps5: kstuff SUD off: the game's Direct system calls option is off\n"
+             "REC seq=173 t=2514.1 WINE wine-ps5: sgdt at 144055dfb emulated\n");
+    path(file, sizeof(file), "%s/session-0.kernel.log", logs);
+    write_text(file, "PPRBUG-22859: the process pid=276 directly issued a syscall 54 at 0x1491608a6\n");
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 1 && issue.cause == PC5_CAUSE_DIRECT_CALLS,
+          "a direct system call from the kernel's messages: %d", (int)issue.cause);
+    {
+        static char about[64 * 1024];
+        CHECK(!pc5_logs_newest(root_dir, "p4u2", file, sizeof(file)) && !zip_text(file, "about.txt", about, sizeof(about)) &&
+                  strstr(about, "\nLikely cause: direct system calls: "),
+              "in about.txt: %s", about);
+    }
+    /* A Godot 4 game whose OpenGL crashed (#1037): PC5 starts it with Direct3D 12 from then on,
+     * and says so; when that doesn't start either, with OpenGL again, once. */
+    path(root_dir, sizeof(root_dir), "%s/logs-root-godot", work);
+    path(logs, sizeof(logs), "%s/logs", root_dir);
+    pc5_mkdirs(logs);
+    path(file, sizeof(file), "%s/prefixes/mkp/pc5", root_dir);
+    pc5_mkdirs(file);
+    path(file, sizeof(file), "%s/next.txt", logs);
+    write_text(file, "4\n");
+    log_file(logs, "session-0.log", "mkp", now - 900,
+             "REC seq=194 t=2906.1 STDOUT Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n"
+             "REC seq=261 t=2912.8 WINE wine: Unhandled page fault on read access to 0000000000000070 at address "
+             "00000013F46C6967 (thread 007c), handed to the program's own crash handler\n"
+             "REC seq=263 t=2912.8 WINE wine: crash report: at L\"libgallium_wgl.dll\"+0x626967\n");
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 1 && issue.cause == PC5_CAUSE_GODOT_OPENGL &&
+              pc5_godot_drawing(root_dir, "mkp") == PC5_GODOT_D3D12,
+          "an OpenGL crash: Direct3D 12 from now on (%d)", (int)issue.cause);
+    {
+        static char about[64 * 1024];
+        CHECK(!pc5_logs_newest(root_dir, "mkp", file, sizeof(file)) && !zip_text(file, "about.txt", about, sizeof(about)) &&
+                  strstr(about, "\nLikely cause: Godot's OpenGL crashed: ") && strstr(about, "Direct3D 12 from now on"),
+              "in about.txt: %s", about);
+    }
+    log_file(logs, "session-1.log", "mkp", now - 600,
+             "REC seq=20 t=10.0 PW_WINE64 arguments words=4 line=" PC5_GODOT_D3D12_OPTIONS "\n"
+             "REC seq=21 t=10.1 PC5 Godot: d3d12 after an OpenGL crash\n"
+             "REC seq=22 t=10.5 STDOUT Godot Engine v4.7.2.stable.official\n"
+             "REC seq=23 t=14.0 WINE wine: Unhandled page fault on read access to 0000000000000000 at address "
+             "00000013F46C6967 (thread 007c)\n");
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 1 && issue.cause == PC5_CAUSE_GODOT_D3D12 &&
+              pc5_godot_drawing(root_dir, "mkp") == PC5_GODOT_OPENGL_AGAIN,
+          "Direct3D 12 didn't start: OpenGL again (%d)", (int)issue.cause);
+    {
+        static char about[64 * 1024];
+        CHECK(!pc5_logs_newest(root_dir, "mkp", file, sizeof(file)) && !zip_text(file, "about.txt", about, sizeof(about)) &&
+                  strstr(about, "\nLikely cause: Godot's Direct3D 12 didn't start: ") &&
+                  strstr(about, "  PC5 Godot: d3d12 after an OpenGL crash.\n"),
+              "in about.txt: %s", about);
+    }
+    log_file(logs, "session-2.log", "mkp", now - 300,
+             "REC seq=21 t=10.1 PC5 Godot: OpenGL again, as d3d12 didn't start either\n"
+             "REC seq=194 t=2906.1 STDOUT Godot Engine v4.7.2.stable.official\n"
+             "REC seq=263 t=2912.8 WINE wine: Unhandled page fault on read access to 0000000000000070 at address "
+             "00000013F46C6967 (thread 007c)\nREC seq=264 t=2912.8 WINE wine: crash report: at L\"libgallium_wgl.dll\"+0x626967\n");
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 1 && issue.cause == PC5_CAUSE_GODOT_D3D12 &&
+              pc5_godot_drawing(root_dir, "mkp") == PC5_GODOT_OPENGL_AGAIN,
+          "OpenGL's crash again: no going back and forth (%d)", (int)issue.cause);
+    /* A crash from before the update (#1037): an earlier PC5 kept its log, without godot.txt. PC5
+     * reads it at the game's next start and starts it with Direct3D 12 then: no crash more. */
+    path(root_dir, sizeof(root_dir), "%s/logs-root-godot-before", work);
+    path(logs, sizeof(logs), "%s/logs", root_dir);
+    pc5_mkdirs(logs);
+    static const char *const before_ids[] = { "mkb", "g42", "own", "fine" };
+    for (int i = 0; i < 4; i++) {
+        path(file, sizeof(file), "%s/prefixes/%s/pc5", root_dir, before_ids[i]);
+        pc5_mkdirs(file);
+    }
+    path(file, sizeof(file), "%s/next.txt", logs);
+    write_text(file, "5\n");
+    static const char godot_before[] =
+        "REC seq=194 t=2906.1 STDOUT Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n"
+        "REC seq=261 t=2912.8 WINE wine: Unhandled page fault on read access to 0000000000000070 at address "
+        "00000013F46C6967 (thread 007c), handed to the program's own crash handler\n"
+        "REC seq=263 t=2912.8 WINE wine: crash report: at L\"libgallium_wgl.dll\"+0x626967\n";
+    log_file(logs, "session-0.log", "mkb", now - 1200, godot_before);
+    log_file(logs, "session-1.log", "g42", now - 1100,
+             "REC seq=194 t=2906.1 STDOUT Godot Engine v4.2.2.stable.official\n"
+             "REC seq=261 t=2912.8 WINE wine: Unhandled page fault on read access to 0000000000000070 at address "
+             "00000013F46C6967 (thread 007c)\nREC seq=263 t=2912.8 WINE wine: crash report: at L\"libgallium_wgl.dll\"+0x626967\n");
+    static char own_text[1024];
+    snprintf(own_text, sizeof(own_text), "REC seq=20 t=2905.0 PW_WINE64 arguments words=2 line=--rendering-method "
+             "gl_compatibility\n%s", godot_before);
+    log_file(logs, "session-2.log", "own", now - 1000, own_text);
+    log_file(logs, "session-3.log", "fine", now - 900, godot_before);
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 4, "four crashes kept");
+    /* As an earlier PC5 left them: their logs, and no godot.txt. */
+    for (int i = 0; i < 4; i++) CHECK(!pc5_godot_drawing_set(root_dir, before_ids[i], PC5_GODOT_AS_IT_IS), "no godot.txt");
+    /* "fine" played well since, in OpenGL: that newer log is the one PC5 reads. */
+    log_file(logs, "session-4.log", "fine", now - 300,
+             "REC seq=1 t=100.000 PW_WINE64 args argc=3 mode=game profile=fine\n"
+             "REC seq=2 t=101.000 STDOUT Godot Engine v4.7.2.stable.official\n"
+             "REC seq=3 t=900.000 PW_WINE64 alive tick=46800 sink_calls=1 frames_put=2 shown=0 rejected=0 vk_shown=40000\n"
+             "REC seq=4 t=901.000 PW_WINE64 session_end reason=wine-exit\n");
+    path(file, sizeof(file), "%s/next.txt", logs);
+    write_text(file, "6\n");
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 0, "a session that went well");
+    CHECK(pc5_godot_earlier(root_dir, "mkb") == 1 && pc5_godot_drawing(root_dir, "mkb") == PC5_GODOT_D3D12,
+          "a Godot OpenGL crash from before the update: Direct3D 12 at this start");
+    {
+        char godot[PC5_PATH];
+        Pc5Buf kept = { 0 };
+        path(godot, sizeof(godot), "%s/prefixes/mkb/pc5/godot.txt", root_dir);
+        CHECK(!pc5_read_file(godot, &kept, 4096) && pc5_buf_put(&kept, "", 1) == 0 &&
+                  strstr((const char *)kept.data, "its log from before: issue-") && strstr((const char *)kept.data, "\nd3d12\n"),
+              "godot.txt names the log: %s", kept.data ? (const char *)kept.data : "");
+        pc5_buf_free(&kept);
+    }
+    CHECK(pc5_godot_earlier(root_dir, "mkb") == 0 && pc5_godot_drawing(root_dir, "mkb") == PC5_GODOT_D3D12,
+          "once decided, it isn't read again");
+    CHECK(!pc5_godot_drawing_set(root_dir, "mkb", PC5_GODOT_OPENGL_AGAIN) && pc5_godot_earlier(root_dir, "mkb") == 0 &&
+              pc5_godot_drawing(root_dir, "mkb") == PC5_GODOT_OPENGL_AGAIN,
+          "OpenGL again stays: no going back and forth");
+    CHECK(pc5_godot_earlier(root_dir, "g42") == 0 && pc5_godot_drawing(root_dir, "g42") == PC5_GODOT_AS_IT_IS,
+          "not Godot 4.2, which has no Direct3D 12");
+    CHECK(pc5_godot_earlier(root_dir, "own") == 0 && pc5_godot_drawing(root_dir, "own") == PC5_GODOT_AS_IT_IS,
+          "not when the player's options named a drawing");
+    CHECK(pc5_godot_earlier(root_dir, "fine") == 0 && pc5_godot_drawing(root_dir, "fine") == PC5_GODOT_AS_IT_IS,
+          "not a game that crashed in OpenGL before but went well since");
+    CHECK(pc5_godot_earlier(root_dir, "nothing") == 0 && pc5_godot_drawing(root_dir, "nothing") == PC5_GODOT_AS_IT_IS,
+          "not a game without logs");
 }
 
 static void test_cover_fill(void)
@@ -7838,6 +8125,36 @@ static void test_game(const char *fonts_path)
         pc5_controls_save(game_root, "liberty", &controls);
         pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
         CHECK(!getenv("CPU_TOPOLOGY"), "and All unsets CPU_TOPOLOGY again");
+        /* Bionic Commando Rearmed (#1078) divides by zero with more than 8 processors: All gives
+         * it 4, and a number the player chose is kept. */
+        {
+            Pc5Info bionic;
+            Pc5Controls mine;
+            char text[2048];
+            memset(&bionic, 0, sizeof(bionic));
+            pc5_copy(bionic.title, sizeof(bionic.title), "Bionic Commando Rearmed");
+            pc5_copy(bionic.folder, sizeof(bionic.folder), "Bionic Commando Rearmed");
+            pc5_copy(bionic.exe, sizeof(bionic.exe), "Bionic Commando - Rearmed/bcr.exe");
+            bionic.bits = 32;
+            bionic.api = PC5_API_D3D9;
+            CHECK(!pc5_info_text(&bionic, text, sizeof(text)), "Bionic Commando Rearmed: its notes");
+            path(file, sizeof(file), "%s/prefixes/bionic/pc5/info.txt", game_root);
+            write_text(file, text);
+            path(file, sizeof(file), "%s/prefixes/bionic/drive_c/Games/Bionic Commando Rearmed/Bionic Commando - Rearmed/bcr.exe",
+                 game_root);
+            write_text(file, "MZ");
+            pc5_game_begin(&game, &ops, game_root, app, "bionic", "Bionic Commando Rearmed");
+            env = getenv("CPU_TOPOLOGY");
+            CHECK(env && !strcmp(env, "4:0,1,2,3"), "Bionic Commando Rearmed sees 4 processors: %s", env ? env : "(none)");
+            pc5_controls_load(game_root, "bionic", &mine);
+            mine.cpu_cores = 8;
+            pc5_controls_save(game_root, "bionic", &mine);
+            pc5_game_begin(&game, &ops, game_root, app, "bionic", "Bionic Commando Rearmed");
+            env = getenv("CPU_TOPOLOGY");
+            CHECK(env && !strcmp(env, "8:0,1,2,3,4,5,6,7"), "and the 8 its player chose: %s", env ? env : "(none)");
+            pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+            CHECK(!getenv("CPU_TOPOLOGY"), "another game sees them all");
+        }
         /* Sound output: the speakers the game is offered, stereo by default. */
         env = getenv("WINE_PS5_SPEAKERS");
         CHECK(env && !strcmp(env, "2"), "stereo by default: %s", env ? env : "(none)");
@@ -8467,6 +8784,23 @@ static void test_tile_start(const char *fonts)
               pc5_ui_screen(ui));
         press(ui, PC5_KEY_ACCEPT, &canvas);
         CHECK(!strcmp(pc5_ui_screen(ui), "library"), "then the library: %s", pc5_ui_screen(ui));
+        pc5_ui_destroy(ui);
+    }
+    /* PC5 without its rights (the jailbreak's helper didn't elevate it, #1089: helper_errno=54 on
+     * 14.40): said as the library shows, once, not "PC5's INSTALL folder isn't there". */
+    {
+        Pc5UiConfig config = { root, template_prefix, fonts, roots, tiles, tile_template, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
+        Pc5Ui *ui = pc5_ui_create(&config, &platform);
+        pc5_ui_no_rights(ui);
+        until_screen(ui, "message", &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "message"), "no rights: said as PC5 opens: %s", pc5_ui_screen(ui));
+        press(ui, PC5_KEY_ACCEPT, &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "library"), "no rights: then the library: %s", pc5_ui_screen(ui));
+        press(ui, PC5_KEY_OPTIONS, &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "settings"), "no rights: settings: %s", pc5_ui_screen(ui));
+        press(ui, PC5_KEY_BACK, &canvas);
+        frames(ui, 0, 0, 30, &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "library"), "no rights: said only once: %s", pc5_ui_screen(ui));
         pc5_ui_destroy(ui);
     }
     /* An installed game's cover from the covers folder, by the game's name. */
@@ -11223,6 +11557,53 @@ static void test_msi(void)
               "NVIDIA's own file, pinned");
     }
 
+    /* Microsoft's Visual C++ 2005 MFC for a 32-bit program that imports mfc80u.dll and carries none
+     * (Prince of Persia's launcher, #1094): needed until it is installed from Microsoft's package
+     * (the test's here); only MFC's assemblies go into the game's Windows, named as Wine looks
+     * them up; never with an mfc80u.dll of the game's own beside it. */
+    {
+        char dir[PC5_PATH], program[PC5_PATH], note[PC5_PATH], package[PC5_PATH];
+        const char *mfc = "x86_microsoft.vc80.mfc_1fc8b3b9a1e18e3b_8.0.50727.6195_none_cbf5e994470a1a8f";
+        path(dir, sizeof(dir), "%s/prefixes/mfc80/drive_c/Games/Prince of Persia/Launcher", game_root);
+        path(program, sizeof(program), "%s/Launcher.exe", dir);
+        path(file, sizeof(file), "%s/mfc32.exe", programs);
+        copy_file(file, program);
+        CHECK(pc5_mfc80_needed(game_root, "mfc80", program) == 1, "a program that imports mfc80u.dll: needed");
+        path(file, sizeof(file), "%s/game32.exe", programs);
+        CHECK(pc5_mfc80_needed(game_root, "mfc80", file) == 0, "one that doesn't: not");
+        path(file, sizeof(file), "%s/MFC80U.DLL", dir);
+        write_text(file, "MZ");
+        CHECK(pc5_mfc80_needed(game_root, "mfc80", program) == 0, "its own beside it, in any case: not");
+        unlink(file);
+        path(package, sizeof(package), "%s/mfc80/vcredist_x86.EXE", out);
+        CHECK(pc5_mfc80_install(game_root, "mfc80", package, "00", NULL, NULL) == -1, "a package that isn't the one pinned: not installed");
+        CHECK(pc5_mfc80_needed(game_root, "mfc80", program) == 0, "and not tried again by this PC5");
+        path(note, sizeof(note), "%s/prefixes/mfc80/pc5/mfc80.txt", game_root);
+        unlink(note);
+        CHECK(pc5_mfc80_install(game_root, "mfc80", package, NULL, NULL, NULL) == 1, "the package installed");
+        CHECK(file_holds_text(note, "installed\n"), "noted");
+        path(file, sizeof(file), "%s/prefixes/mfc80/drive_c/windows/winsxs/%s/mfc80u.dll", game_root, mfc);
+        CHECK(file_is(file, "MZ mfc80u"), "mfc80u.dll in MFC's assembly folder");
+        path(file, sizeof(file), "%s/prefixes/mfc80/drive_c/windows/winsxs/%s/mfc80.dll", game_root, mfc);
+        CHECK(file_is(file, "MZ mfc80"), "and mfc80.dll");
+        path(file, sizeof(file), "%s/prefixes/mfc80/drive_c/windows/winsxs/manifests/%s.manifest", game_root, mfc);
+        CHECK(file_holds_text(file, "name=\"Microsoft.VC80.MFC\" version=\"8.0.50727.6195\""), "its manifest where Wine looks");
+        path(file, sizeof(file),
+             "%s/prefixes/mfc80/drive_c/windows/winsxs/x86_microsoft.vc80.mfcloc_1fc8b3b9a1e18e3b_8.0.50727.6195_none_03ce2c72205943d3/mfc80ENU.dll",
+             game_root);
+        CHECK(file_is(file, "MZ mfc80enu"), "MFC's language DLLs too");
+        path(file, sizeof(file),
+             "%s/prefixes/mfc80/drive_c/windows/winsxs/x86_microsoft.vc80.crt_1fc8b3b9a1e18e3b_8.0.50727.6195_none_d09154e044272b9a", game_root);
+        CHECK(!pc5_exists(file), "not Microsoft's C runtime: Wine's own stays");
+        path(file, sizeof(file), "%s/prefixes/mfc80/drive_c/Windows", game_root);
+        CHECK(!pc5_exists(file), "nothing else of the package left in the game's Windows");
+        path(file, sizeof(file), "%s/prefixes/mfc80/pc5/mfc80-package", game_root);
+        CHECK(!pc5_exists(file), "the package's files gone");
+        CHECK(pc5_mfc80_needed(game_root, "mfc80", program) == 0, "then not needed");
+        CHECK(strlen(pc5_mfc80_sha256) == 64 && !strncmp(pc5_mfc80_url, "https://download.microsoft.com/", 31),
+              "Microsoft's own file, pinned");
+    }
+
     /* PhysX's runtime copied into a game's Windows by hand (as from a PC): registered as its
      * setup program would, once; a prefix without it is left as it is. */
     path(file, sizeof(file), "%s/prefixes/physx-hand/drive_c/Program Files (x86)/NVIDIA Corporation/PhysX/Engine/v2.8.1/PhysXCore.dll",
@@ -13331,6 +13712,20 @@ typedef struct MockEpic {
     Pc5Buf manifest;
     Pc5Buf chunk;
     char expected_chunk_url[512];
+    /* Many chunks: chunk i (its GUID's last word) is bodies[i], as Epic's CDN keeps it. */
+    Pc5Buf *bodies;
+    int body_count;
+    int second_cdn;          /* the manifest info lists cdn2.example after cdn.example */
+    int dead_on_first;       /* this chunk is never served by cdn.example (-1: none) */
+    int fail_once;           /* this chunk's first request gets a 503 (-1: none) */
+    int corrupt;             /* this chunk comes with a byte changed corrupt_times times (-1: none) */
+    int corrupt_times;
+    int pace;                /* bytes a second on each connection (0: at once) */
+    int stagger;             /* of each 8 chunks, the later ones answer sooner */
+    pthread_mutex_t lock;
+    int requests[64];
+    int in_flight, max_in_flight;
+    int order[256], finished;   /* the chunks in the order their bodies were sent whole */
 } MockEpic;
 
 static void fill_eg1(char *out, size_t len, const char *tail)
@@ -13369,7 +13764,7 @@ static int mock_epic_post(void *ctx, const char *url, const char *auth, const ch
 
 static int mock_epic_get(void *ctx, const char *url, const char *auth, Pc5Buf *out, size_t max, int *status)
 {
-    (void)ctx; (void)max;
+    (void)max;
     out->len = 0;
     if (!auth || strncmp(auth, "Bearer eg1~", 11) || !strstr(auth, "_ACC_END")) { *status = 401; return 0; }
     if (strstr(url, "/assets/Windows?label=Live")) {
@@ -13390,8 +13785,12 @@ static int mock_epic_get(void *ctx, const char *url, const char *auth, Pc5Buf *o
         return 0;
     }
     if (strstr(url, "/assets/v2/platform/Windows/")) {
-        const char *json = "{\"elements\":[{\"manifests\":[{\"uri\":\"https://cdn.example/builds/game.manifest\"}]}]}";
-        pc5_buf_puts(out, json);
+        const MockEpic *m = ctx;
+        if (m && m->second_cdn)
+            pc5_buf_puts(out, "{\"elements\":[{\"manifests\":[{\"uri\":\"https://cdn.example/builds/game.manifest\"},"
+                              "{\"uri\":\"https://cdn2.example/builds/game.manifest\",\"queryParams\":[{\"name\":\"t\",\"value\":\"1\"}]}]}]}");
+        else
+            pc5_buf_puts(out, "{\"elements\":[{\"manifests\":[{\"uri\":\"https://cdn.example/builds/game.manifest\"}]}]}");
         *status = 200;
         return 0;
     }
@@ -13412,6 +13811,56 @@ static int mock_epic_download(void *ctx, const char *url, const char *auth, cons
         *status = 200;
         return sink->write(sink->context, m->chunk.data, m->chunk.len);
     }
+    const char *tail = strstr(url, "/ChunksV4/07/0123456789ABCDEF_111111112222222233333333");
+    if (m->bodies && tail) {
+        int i = (int)strtol(tail + 54, NULL, 16);
+        if (i < 0 || i >= m->body_count || i >= 64) { *status = 404; return 0; }
+        int second = !strncmp(url, "https://cdn2.example/", 21);
+        pthread_mutex_lock(&m->lock);
+        int asked = m->requests[i]++;
+        if (++m->in_flight > m->max_in_flight) m->max_in_flight = m->in_flight;
+        int corrupt = i == m->corrupt && m->corrupt_times > 0 ? (m->corrupt_times--, 1) : 0;
+        pthread_mutex_unlock(&m->lock);
+        int rc = 0;
+        *status = 200;
+        if ((i == m->dead_on_first && !second) || (i == m->fail_once && !asked)) {
+            *status = (i == m->fail_once) ? 503 : 404;
+        } else {
+            const Pc5Buf *b = &m->bodies[i];
+            if (m->stagger) {
+                struct timespec ts = { 0, (long)(7 - i % 8) * 4 * 1000000L };
+                nanosleep(&ts, NULL);
+            }
+            uint8_t *copy = corrupt ? pc5_alloc(b->len) : NULL;
+            if (copy) { memcpy(copy, b->data, b->len); copy[b->len - 1] ^= 0x5a; }
+            const uint8_t *data = copy ? copy : b->data;
+            size_t piece = m->pace ? 64u << 10 : b->len;
+            if (m->pace) {
+                struct timespec rtt = { 0, 30 * 1000000L };   /* the request's round trip */
+                nanosleep(&rtt, NULL);
+            }
+            for (size_t at = 0; at < b->len && !rc; at += piece) {
+                size_t n = b->len - at < piece ? b->len - at : piece;
+                if (sink->stop && sink->stop(sink->context)) { rc = -1; break; }
+                if (m->pace) {
+                    long ns = (long)((double)n / m->pace * 1e9);
+                    struct timespec ts = { ns / 1000000000L, ns % 1000000000L };
+                    nanosleep(&ts, NULL);
+                }
+                rc = sink->write(sink->context, data + at, n);
+            }
+            pc5_free(copy);
+            if (!rc) {
+                pthread_mutex_lock(&m->lock);
+                if (m->finished < 256) m->order[m->finished++] = i;
+                pthread_mutex_unlock(&m->lock);
+            }
+        }
+        pthread_mutex_lock(&m->lock);
+        m->in_flight--;
+        pthread_mutex_unlock(&m->lock);
+        return rc;
+    }
     *status = 404;
     return 0;
 }
@@ -13429,6 +13878,189 @@ static void put_fstr(Pc5Buf *b, const char *s)
     uint32_t n = (uint32_t)strlen(s) + 1;
     put_u32(b, n);
     pc5_buf_put(b, s, n);
+}
+
+/* An Epic manifest of one chunk (the test's GUID and hash, window bytes) and files made of parts of it:
+ * file i is parts[i] times the chunk's first part_size bytes, its SHA-1 sha[i]. */
+static void epic_manifest(Pc5Buf *out, uint32_t window, uint64_t chunk_file_size, const uint8_t chunk_sha[20], int count,
+                          const char *const *names, const uint8_t (*sha)[20], const uint32_t *parts, uint32_t part_size)
+{
+    Pc5Buf mbody = { 0 }, meta = { 0 }, cdl = { 0 }, fml = { 0 };
+    put_u8(&meta, 0); put_u32(&meta, 18); put_u8(&meta, 0); put_u32(&meta, 1);
+    put_fstr(&meta, "SampleApp"); put_fstr(&meta, "1.0"); put_fstr(&meta, names[0]);
+    put_u32(&mbody, (uint32_t)(meta.len + 4)); pc5_buf_put(&mbody, meta.data, meta.len);
+    put_u8(&cdl, 0); put_u32(&cdl, 1);
+    put_u32(&cdl, 0x11111111u); put_u32(&cdl, 0x22222222u); put_u32(&cdl, 0x33333333u); put_u32(&cdl, 0x44444444u);
+    put_u64(&cdl, 0x0123456789ABCDEFULL);
+    pc5_buf_put(&cdl, chunk_sha, 20);
+    put_u8(&cdl, 7);
+    put_u32(&cdl, window);
+    put_u64(&cdl, chunk_file_size);
+    put_u32(&mbody, (uint32_t)(cdl.len + 4)); pc5_buf_put(&mbody, cdl.data, cdl.len);
+    put_u8(&fml, 0); put_u32(&fml, (uint32_t)count);
+    for (int i = 0; i < count; i++) put_fstr(&fml, names[i]);
+    for (int i = 0; i < count; i++) put_fstr(&fml, "");
+    for (int i = 0; i < count; i++) pc5_buf_put(&fml, sha[i], 20);
+    for (int i = 0; i < count; i++) put_u8(&fml, 0);
+    for (int i = 0; i < count; i++) put_u32(&fml, 0);
+    for (int i = 0; i < count; i++) {
+        put_u32(&fml, parts[i]);
+        for (uint32_t k = 0; k < parts[i]; k++) {
+            put_u32(&fml, 28);
+            put_u32(&fml, 0x11111111u); put_u32(&fml, 0x22222222u); put_u32(&fml, 0x33333333u); put_u32(&fml, 0x44444444u);
+            put_u32(&fml, 0); put_u32(&fml, part_size);
+        }
+    }
+    put_u32(&mbody, (uint32_t)(fml.len + 4)); pc5_buf_put(&mbody, fml.data, fml.len);
+    uint8_t msha[20];
+    pc5_epic_sha1(mbody.data, mbody.len, msha);
+    out->len = 0;
+    put_u32(out, 0x44BEC00Cu);
+    put_u32(out, 41);
+    put_u32(out, (uint32_t)mbody.len);
+    put_u32(out, (uint32_t)mbody.len);
+    pc5_buf_put(out, msha, 20);
+    put_u8(out, 0);
+    put_u32(out, 18);
+    pc5_buf_put(out, mbody.data, mbody.len);
+    pc5_buf_free(&meta); pc5_buf_free(&cdl); pc5_buf_free(&fml); pc5_buf_free(&mbody);
+}
+
+/* A part of a file in an Epic manifest of many chunks: chunk (its GUID's last word), offset, size. */
+typedef struct EpicPart {
+    uint32_t chunk, offset, size;
+} EpicPart;
+
+static uint8_t epic_byte(uint32_t chunk, uint32_t at) { return (uint8_t)(chunk * 37 + at * 13 + (at >> 9)); }
+
+/* Chunk i of window bytes as Epic's CDN keeps it: a version 3 header carrying its SHA-1, stored. */
+static void epic_chunk_body(Pc5Buf *out, uint32_t i, uint32_t window)
+{
+    uint8_t *data = pc5_alloc(window), sha[20];
+    for (uint32_t k = 0; k < window; k++) data[k] = epic_byte(i, k);
+    pc5_epic_sha1(data, window, sha);
+    out->len = 0;
+    put_u32(out, 0xB1FE3AA2u);
+    put_u32(out, 3);
+    put_u32(out, 66);
+    put_u32(out, window);
+    put_u32(out, 0x11111111u); put_u32(out, 0x22222222u); put_u32(out, 0x33333333u); put_u32(out, i);
+    put_u64(out, 0x0123456789ABCDEFULL);
+    put_u8(out, 0);
+    pc5_buf_put(out, sha, 20);
+    put_u8(out, 2);            /* hash type: SHA-1 */
+    put_u32(out, window);
+    pc5_buf_put(out, data, window);
+    pc5_free(data);
+}
+
+/* A file's bytes made from its parts; its SHA-1 into sha. */
+static uint8_t *epic_file_bytes(const EpicPart *parts, uint32_t count, size_t *size, uint8_t sha[20])
+{
+    size_t n = 0;
+    for (uint32_t p = 0; p < count; p++) n += parts[p].size;
+    uint8_t *data = pc5_alloc(n + 1), *at = data;
+    for (uint32_t p = 0; p < count; p++)
+        for (uint32_t k = 0; k < parts[p].size; k++) *at++ = epic_byte(parts[p].chunk, parts[p].offset + k);
+    pc5_epic_sha1(data, n, sha);
+    *size = n;
+    return data;
+}
+
+/* An Epic manifest of chunks 0..chunks-1 (window bytes, bodies as the CDN keeps them) and count files. */
+static void epic_manifest_multi(Pc5Buf *out, uint32_t chunks, uint32_t window, const Pc5Buf *bodies, int count,
+                                const char *const *names, const EpicPart *const *parts, const uint32_t *part_counts)
+{
+    Pc5Buf mbody = { 0 }, meta = { 0 }, cdl = { 0 }, fml = { 0 };
+    put_u8(&meta, 0); put_u32(&meta, 18); put_u8(&meta, 0); put_u32(&meta, 1);
+    put_fstr(&meta, "SampleApp"); put_fstr(&meta, "1.0"); put_fstr(&meta, names[0]);
+    put_u32(&mbody, (uint32_t)(meta.len + 4)); pc5_buf_put(&mbody, meta.data, meta.len);
+    put_u8(&cdl, 0); put_u32(&cdl, chunks);
+    for (uint32_t i = 0; i < chunks; i++) {
+        put_u32(&cdl, 0x11111111u); put_u32(&cdl, 0x22222222u); put_u32(&cdl, 0x33333333u); put_u32(&cdl, i);
+    }
+    for (uint32_t i = 0; i < chunks; i++) put_u64(&cdl, 0x0123456789ABCDEFULL);
+    for (uint32_t i = 0; i < chunks; i++) pc5_buf_put(&cdl, bodies[i].data + 41, 20);
+    for (uint32_t i = 0; i < chunks; i++) put_u8(&cdl, 7);
+    for (uint32_t i = 0; i < chunks; i++) put_u32(&cdl, window);
+    for (uint32_t i = 0; i < chunks; i++) put_u64(&cdl, bodies[i].len);
+    put_u32(&mbody, (uint32_t)(cdl.len + 4)); pc5_buf_put(&mbody, cdl.data, cdl.len);
+    put_u8(&fml, 0); put_u32(&fml, (uint32_t)count);
+    for (int i = 0; i < count; i++) put_fstr(&fml, names[i]);
+    for (int i = 0; i < count; i++) put_fstr(&fml, "");
+    for (int i = 0; i < count; i++) {
+        size_t n;
+        uint8_t sha[20];
+        pc5_free(epic_file_bytes(parts[i], part_counts[i], &n, sha));
+        pc5_buf_put(&fml, sha, 20);
+    }
+    for (int i = 0; i < count; i++) put_u8(&fml, 0);
+    for (int i = 0; i < count; i++) put_u32(&fml, 0);
+    for (int i = 0; i < count; i++) {
+        put_u32(&fml, part_counts[i]);
+        for (uint32_t k = 0; k < part_counts[i]; k++) {
+            put_u32(&fml, 28);
+            put_u32(&fml, 0x11111111u); put_u32(&fml, 0x22222222u); put_u32(&fml, 0x33333333u); put_u32(&fml, parts[i][k].chunk);
+            put_u32(&fml, parts[i][k].offset); put_u32(&fml, parts[i][k].size);
+        }
+    }
+    put_u32(&mbody, (uint32_t)(fml.len + 4)); pc5_buf_put(&mbody, fml.data, fml.len);
+    uint8_t msha[20];
+    pc5_epic_sha1(mbody.data, mbody.len, msha);
+    out->len = 0;
+    put_u32(out, 0x44BEC00Cu);
+    put_u32(out, 41);
+    put_u32(out, (uint32_t)mbody.len);
+    put_u32(out, (uint32_t)mbody.len);
+    pc5_buf_put(out, msha, 20);
+    put_u8(out, 0);
+    put_u32(out, 18);
+    pc5_buf_put(out, mbody.data, mbody.len);
+    pc5_buf_free(&meta); pc5_buf_free(&cdl); pc5_buf_free(&fml); pc5_buf_free(&mbody);
+}
+
+/* The mock's counters cleared for the next run. */
+static void epic_mock_reset(MockEpic *m)
+{
+    pthread_mutex_lock(&m->lock);
+    memset(m->requests, 0, sizeof(m->requests));
+    m->in_flight = m->max_in_flight = m->finished = 0;
+    m->dead_on_first = m->fail_once = m->corrupt = -1;
+    m->corrupt_times = m->pace = m->stagger = m->second_cdn = 0;
+    pthread_mutex_unlock(&m->lock);
+}
+
+/* path's bytes are data's. */
+static int epic_file_is(const char *file, const uint8_t *data, size_t size)
+{
+    Pc5Buf b = { 0 };
+    int same = !pc5_read_file(file, &b, size + 16) && b.len == size && (!size || !memcmp(b.data, data, size));
+    pc5_buf_free(&b);
+    return same;
+}
+
+static double epic_seconds(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
+}
+
+/* An Epic job run to its end: its last status. */
+static Pc5EpicStatus epic_run(const Pc5EpicGame *game, const char *inst)
+{
+    char err[PC5_ERROR] = "";
+    Pc5EpicStatus st = { 0 };
+    Pc5EpicJob *job = pc5_epic_install_begin(game, inst, err, sizeof(err));
+    if (!job) { st.phase = PC5_EPIC_FAILED; pc5_copy(st.error, sizeof(st.error), err); return st; }
+    for (int tries = 0; tries < 12000; tries++) {
+        pc5_epic_status(job, &st);
+        if (st.phase >= PC5_EPIC_DONE) break;
+        struct timespec ts = { 0, 10 * 1000 * 1000 };
+        nanosleep(&ts, NULL);
+    }
+    pc5_epic_end(job);
+    return st;
 }
 
 static void test_epic(void)
@@ -13548,6 +14180,241 @@ static void test_epic(void)
         char out_file[PC5_PATH];
         path(out_file, sizeof(out_file), "%s/Sample Epic Game/Bin/Game.exe", inst);
         CHECK(file_holds_text(out_file, "Hello Epic PS5!"), "Epic downloaded file matches payload");
+    }
+
+    /* #1089: a file over 256 MB (Rocket League's and Trackmania's big files) passes Epic's SHA-1
+     * check; it "failed" every time when the check read the whole file into memory with a 256 MB
+     * cap. A file that doesn't match is named; run again, the big file already there is checked
+     * a piece at a time and kept, not downloaded again. */
+    {
+        enum { MIB = 1u << 20, BIG_PARTS = 257 };
+        uint8_t *window = pc5_alloc(MIB);
+        for (uint32_t i = 0; i < MIB; i++) window[i] = (uint8_t)(i * 7 + (i >> 11));
+        uint8_t chunk_sha[20], sha[2][20];
+        pc5_epic_sha1(window, MIB, chunk_sha);
+        mbedtls_sha1_context ctx;
+        mbedtls_sha1_init(&ctx);
+        mbedtls_sha1_starts(&ctx);
+        for (int i = 0; i < BIG_PARTS; i++) mbedtls_sha1_update(&ctx, window, MIB);
+        mbedtls_sha1_finish(&ctx, sha[0]);
+        mbedtls_sha1_free(&ctx);
+        pc5_epic_sha1(window, MIB, sha[1]);   /* each part is the chunk's whole MiB */
+        uint8_t wrong[2][20];
+        memcpy(wrong[0], sha[0], 20);
+        memcpy(wrong[1], sha[1], 20);
+        wrong[1][0] ^= 0xff;
+
+        mock.chunk.len = 0;
+        put_u32(&mock.chunk, 0xB1FE3AA2u);
+        put_u32(&mock.chunk, 2);
+        put_u32(&mock.chunk, 41);
+        put_u32(&mock.chunk, MIB);
+        put_u32(&mock.chunk, 0x11111111u); put_u32(&mock.chunk, 0x22222222u);
+        put_u32(&mock.chunk, 0x33333333u); put_u32(&mock.chunk, 0x44444444u);
+        put_u64(&mock.chunk, 0x0123456789ABCDEFULL);
+        put_u8(&mock.chunk, 0);
+        pc5_buf_put(&mock.chunk, window, MIB);
+
+        static const char *const names[2] = { "Big/Pack.pak", "Bin/Small.dll" };
+        const uint32_t parts_big[2] = { BIG_PARTS, 1 };
+        /* the big file whole, then a small one whose SHA-1 doesn't match */
+        epic_manifest(&mock.manifest, MIB, mock.chunk.len, chunk_sha, 2, names, (const uint8_t (*)[20])wrong, parts_big, MIB);
+        Pc5EpicStatus st = epic_run(&lib.games[0], inst);
+        char big[PC5_PATH];
+        path(big, sizeof(big), "%s/Sample Epic Game/Big/Pack.pak", inst);
+        struct stat bst;
+        CHECK(st.phase == PC5_EPIC_FAILED && !strcmp(st.error, "Bin/Small.dll failed Epic's SHA-1 check.") &&
+                  st.files_done == 1,
+              "a 257 MB file passes Epic's SHA-1 check, a wrong one is named: phase=%d files=%u '%s'", st.phase, st.files_done,
+              st.error);
+        CHECK(!stat(big, &bst) && (uint64_t)bst.st_size == (uint64_t)BIG_PARTS * MIB, "the big file is whole: %lld",
+              (long long)bst.st_size);
+        /* the small file's SHA-1 right: the big one is checked on the disk and kept */
+        epic_manifest(&mock.manifest, MIB, mock.chunk.len, chunk_sha, 2, names, (const uint8_t (*)[20])sha, parts_big, MIB);
+        struct timespec before = bst.st_mtim;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_DONE && st.files_done == 2 && st.done == (uint64_t)(BIG_PARTS + 1) * MIB,
+              "run again: done, phase=%d files=%u done=%llu '%s'", st.phase, st.files_done, (unsigned long long)st.done, st.error);
+        CHECK(!stat(big, &bst) && bst.st_mtim.tv_sec == before.tv_sec && bst.st_mtim.tv_nsec == before.tv_nsec,
+              "the big file already there was kept, not written again");
+        unlink(big);
+        pc5_free(window);
+    }
+
+    /* #1089: Epic's chunks come several at once (1 MB/s on Epic against 12 MB/s on Steam), out of
+     * order, and each file is still written in order with the right SHA-1; a chunk used again
+     * later is fetched again; an empty file is made. Then: a chunk failing once, one that only the
+     * second CDN has, one that comes corrupted, a run again keeping the files there, and Cancel. */
+    {
+        enum { WIN = 64u << 10, NCHUNKS = 20 };
+        Pc5Buf bodies[NCHUNKS];
+        memset(bodies, 0, sizeof(bodies));
+        for (uint32_t i = 0; i < NCHUNKS; i++) epic_chunk_body(&bodies[i], i, WIN);
+        EpicPart one[10], two[1] = { { 10, 0, WIN / 2 } }, three[11];
+        for (uint32_t i = 0; i < 10; i++) one[i] = (EpicPart){ i, 0, WIN };
+        three[0] = (EpicPart){ 10, WIN / 2, WIN / 2 };
+        for (uint32_t i = 0; i < 8; i++) three[1 + i] = (EpicPart){ 11 + i, 0, WIN };
+        three[9] = (EpicPart){ 0, 100, 1000 };
+        three[10] = (EpicPart){ 19, 0, WIN };
+        static const char *const multi_names[4] = { "A/one.bin", "A/empty.txt", "B/two.bin", "B/three.bin" };
+        const EpicPart *const multi_parts[4] = { one, NULL, two, three };
+        const uint32_t multi_counts[4] = { 10, 0, 1, 11 };
+        size_t sizes[4];
+        uint8_t *want[4], shas[4][20];
+        uint64_t all = 0;
+        for (int i = 0; i < 4; i++) {
+            want[i] = epic_file_bytes(multi_parts[i], multi_counts[i], &sizes[i], shas[i]);
+            all += sizes[i];
+        }
+        char files[4][PC5_PATH];
+        for (int i = 0; i < 4; i++) path(files[i], sizeof(files[i]), "%s/Sample Epic Game/%s", inst, multi_names[i]);
+        epic_manifest_multi(&mock.manifest, NCHUNKS, WIN, bodies, 4, multi_names, multi_parts, multi_counts);
+        pthread_mutex_init(&mock.lock, NULL);
+        mock.bodies = bodies;
+        mock.body_count = NCHUNKS;
+        pc5_epic_retry_ms = 1;
+
+        epic_mock_reset(&mock);
+        mock.stagger = 1;
+        Pc5EpicStatus st = epic_run(&lib.games[0], inst);
+        int inversions = 0, requests = 0;
+        for (int i = 1; i < mock.finished; i++) inversions += mock.order[i] < mock.order[i - 1];
+        for (int i = 0; i < NCHUNKS; i++) requests += mock.requests[i];
+        CHECK(st.phase == PC5_EPIC_DONE && st.files_done == 4 && st.done == all,
+              "Epic chunks several at once: phase=%d files=%u done=%llu '%s'", st.phase, st.files_done,
+              (unsigned long long)st.done, st.error);
+        CHECK(mock.max_in_flight > 1 && mock.max_in_flight <= 8 && inversions > 0,
+              "the chunks were fetched at once (%d at most) and came out of order (%d)", mock.max_in_flight, inversions);
+        CHECK(requests == 21 && mock.requests[0] == 2, "each chunk fetched once, the one used again later twice: %d, %d",
+              requests, mock.requests[0]);
+        int same = 1;
+        for (int i = 0; i < 4; i++) same &= epic_file_is(files[i], want[i], sizes[i]);
+        CHECK(same, "the files written from chunks out of order are whole and in order");
+
+        /* a run again: the files there are kept, a missing one fetched */
+        struct stat kept_before, kept_after;
+        stat(files[0], &kept_before);
+        unlink(files[3]);
+        epic_mock_reset(&mock);
+        st = epic_run(&lib.games[0], inst);
+        requests = 0;
+        for (int i = 0; i < NCHUNKS; i++) requests += mock.requests[i];
+        CHECK(st.phase == PC5_EPIC_DONE && st.files_done == 4 && st.done == all && epic_file_is(files[3], want[3], sizes[3]),
+              "run again: done, phase=%d files=%u '%s'", st.phase, st.files_done, st.error);
+        CHECK(requests == 11 && !stat(files[0], &kept_after) && kept_after.st_mtim.tv_nsec == kept_before.st_mtim.tv_nsec &&
+                  kept_after.st_mtim.tv_sec == kept_before.st_mtim.tv_sec,
+              "only the missing file's chunks were fetched (%d), the others kept", requests);
+
+        /* a chunk failing once, then served */
+        for (int i = 0; i < 4; i++) unlink(files[i]);
+        epic_mock_reset(&mock);
+        mock.fail_once = 5;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_DONE && mock.requests[5] == 2 && epic_file_is(files[0], want[0], sizes[0]),
+              "a chunk failing once is asked again: phase=%d asked=%d '%s'", st.phase, mock.requests[5], st.error);
+
+        /* a chunk the first CDN doesn't have comes from the second */
+        for (int i = 0; i < 4; i++) unlink(files[i]);
+        epic_mock_reset(&mock);
+        mock.second_cdn = 1;
+        mock.dead_on_first = 12;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_DONE && epic_file_is(files[3], want[3], sizes[3]),
+              "a chunk missing on one CDN comes from the next: phase=%d '%s'", st.phase, st.error);
+
+        /* a chunk corrupted once is fetched again; always corrupted, the download says so */
+        for (int i = 0; i < 4; i++) unlink(files[i]);
+        epic_mock_reset(&mock);
+        mock.corrupt = 3;
+        mock.corrupt_times = 1;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_DONE && mock.requests[3] == 2 && epic_file_is(files[0], want[0], sizes[0]),
+              "a corrupted chunk (its SHA-1) is fetched again: phase=%d asked=%d '%s'", st.phase, mock.requests[3], st.error);
+        unlink(files[0]);
+        epic_mock_reset(&mock);
+        mock.corrupt = 3;
+        mock.corrupt_times = 100;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_FAILED && !strcmp(st.error, "A downloaded Epic chunk was corrupted.") && mock.requests[3] == 5,
+              "a chunk corrupted every time fails the download: phase=%d asked=%d '%s'", st.phase, mock.requests[3], st.error);
+        epic_mock_reset(&mock);
+        mock.dead_on_first = 3;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_FAILED && !strcmp(st.error, "Couldn't download a game chunk from Epic."),
+              "a chunk no CDN has fails the download: phase=%d '%s'", st.phase, st.error);
+
+        for (int i = 0; i < NCHUNKS; i++) pc5_buf_free(&bodies[i]);
+        for (int i = 0; i < 4; i++) pc5_free(want[i]);
+
+        /* Speed: 8 chunks of 512 KiB from a CDN giving each connection 1 MB/s, one at a time (as
+         * before) and several at once; then Cancel in the middle. */
+        enum { BIG = 512u << 10, NBIG = 8 };
+        Pc5Buf big_bodies[NBIG];
+        memset(big_bodies, 0, sizeof(big_bodies));
+        for (uint32_t i = 0; i < NBIG; i++) epic_chunk_body(&big_bodies[i], i, BIG);
+        EpicPart big_parts[NBIG];
+        for (uint32_t i = 0; i < NBIG; i++) big_parts[i] = (EpicPart){ i, 0, BIG };
+        static const char *const big_names[1] = { "Paks/Big.pak" };
+        const EpicPart *const big_list[1] = { big_parts };
+        const uint32_t big_count[1] = { NBIG };
+        size_t big_size;
+        uint8_t big_sha[20];
+        uint8_t *big_want = epic_file_bytes(big_parts, NBIG, &big_size, big_sha);
+        char big_file[PC5_PATH];
+        path(big_file, sizeof(big_file), "%s/Sample Epic Game/Paks/Big.pak", inst);
+        epic_manifest_multi(&mock.manifest, NBIG, BIG, big_bodies, 1, big_names, big_list, big_count);
+        mock.bodies = big_bodies;
+        mock.body_count = NBIG;
+        double took[2];
+        for (int run = 0; run < 2; run++) {
+            unlink(big_file);
+            epic_mock_reset(&mock);
+            mock.pace = 1000000;
+            pc5_epic_fetchers = run ? 8 : 1;
+            double t0 = epic_seconds();
+            st = epic_run(&lib.games[0], inst);
+            took[run] = epic_seconds() - t0;
+            CHECK(st.phase == PC5_EPIC_DONE && epic_file_is(big_file, big_want, big_size),
+                  "the paced download is whole (%d at once): phase=%d '%s'", run ? 8 : 1, st.phase, st.error);
+        }
+        pc5_epic_fetchers = 8;
+        printf("Epic speed, 4 MiB at 1 MB/s a connection: one chunk at a time %.2f s (%.2f MB/s), 8 at once %.2f s (%.2f MB/s)\n",
+               took[0], big_size / took[0] / 1e6, took[1], big_size / took[1] / 1e6);
+        CHECK(took[1] * 3 < took[0], "8 chunks at once are at least 3 times as fast: %.2f s against %.2f s", took[1], took[0]);
+
+        unlink(big_file);
+        epic_mock_reset(&mock);
+        mock.pace = 1000000;
+        char cerr[PC5_ERROR] = "";
+        Pc5EpicJob *cjob = pc5_epic_install_begin(&lib.games[0], inst, cerr, sizeof(cerr));
+        Pc5EpicStatus cst = { 0 };
+        int fetching = 0;
+        for (int tries = 0; cjob && tries < 300 && !fetching; tries++) {
+            struct timespec ts = { 0, 10 * 1000 * 1000 };
+            nanosleep(&ts, NULL);
+            pthread_mutex_lock(&mock.lock);
+            fetching = mock.in_flight > 0;
+            pthread_mutex_unlock(&mock.lock);
+        }
+        double t0 = epic_seconds();
+        pc5_epic_cancel(cjob);
+        for (int tries = 0; cjob && tries < 500; tries++) {
+            pc5_epic_status(cjob, &cst);
+            if (cst.phase >= PC5_EPIC_DONE) break;
+            struct timespec ts = { 0, 10 * 1000 * 1000 };
+            nanosleep(&ts, NULL);
+        }
+        pc5_epic_end(cjob);
+        double stopped = epic_seconds() - t0;
+        CHECK(fetching && cst.phase == PC5_EPIC_CANCELLED && !strcmp(cst.error, "Cancelled.") && stopped < 1.0,
+              "Cancel in the middle stops the fetchers: phase=%d '%s' in %.2f s", cst.phase, cst.error, stopped);
+        unlink(big_file);
+        for (int i = 0; i < NBIG; i++) pc5_buf_free(&big_bodies[i]);
+        pc5_free(big_want);
+        mock.bodies = NULL;
+        mock.body_count = 0;
+        pc5_epic_retry_ms = 1000;
+        pthread_mutex_destroy(&mock.lock);
     }
 
     pc5_epic_library_free(&lib);
@@ -13776,6 +14643,151 @@ static void test_github_side(void)
         CHECK(merged == 3 && kept[0].number == 700 && kept[1].number == 812 && kept[1].fix_ready && kept[2].number == 950 &&
                   !strcmp(kept[0].title, "Older one"), "merged: %d", merged);
         CHECK(pc5_my_issues_merge(kept, 3, 2, found, 0) == 2 && kept[0].number == 812 && kept[1].number == 950, "the newest kept");
+        /* the game and the player's last answer, kept with the list (2.7.3-test3) */
+        {
+            Pc5MyIssue game = one;
+            Pc5MyIssue back[PC5_MY_ISSUES];
+            pc5_copy(game.profile, sizeof(game.profile), "half-life-2");
+            game.tested = 1798000000;
+            CHECK(!pc5_my_issues_save(root_dir, &game, 1) && pc5_my_issues_load(root_dir, back, PC5_MY_ISSUES) == 1 &&
+                      !strcmp(back[0].profile, "half-life-2") && back[0].tested == 1798000000 &&
+                      !strcmp(back[0].key, "steam-220|abc"), "the game kept: %s", back[0].profile);
+            game.profile[0] = 0, game.tested = 0;
+            CHECK(!pc5_my_issues_save(root_dir, &game, 1) && pc5_my_issues_load(root_dir, back, PC5_MY_ISSUES) == 1 &&
+                      !back[0].profile[0] && !back[0].tested, "none: %s", back[0].profile);
+        }
+        /* a log asked for: the owner's words, or the needs-log bot's mark */
+        CHECK(pc5_comment_asks_log("Thanks, please send the log of that session.", 1), "the owner asks");
+        CHECK(!pc5_comment_asks_log("Thanks, please send the log of that session.", 0), "someone else's words");
+        CHECK(pc5_comment_asks_log("It needs one.\n<!-- pc5-needs-log -->", 0), "the bot's mark");
+        CHECK(!pc5_comment_asks_log("Fixed in 2.7.3, please test.", 1), "no log in it");
+        /* GitHub's time */
+        CHECK(pc5_github_time("1970-01-01T00:00:00Z") == 0 && pc5_github_time("2026-12-26T01:02:03Z") == 1798246923LL &&
+                  pc5_github_time("2024-02-29T12:00:00Z") == 1709208000LL && !pc5_github_time("yesterday") &&
+                  !pc5_github_time("2026-12-26 01:02:03"), "times");
+        /* a reply's Markdown as plain text */
+        {
+            static const char md[] =
+                "## Thanks!\r\n\r\n"
+                "Please try **these** steps:\n"
+                "1. Set *Graphics mode* to `Compatibility`.\n"
+                "- Turn on __Direct system calls__ (see [the wiki](https://github.com/bornaradusin/PC5/wiki/Settings)).\n"
+                "  - keep direct_syscalls and 2 * 3 as they are\n"
+                "> quoted &amp; kept\n\n\n\n"
+                "<!-- pc5-try: cpu_cores=6 -->\n"
+                "```\nwine: crash <here>\n```\n"
+                "| Key | Value |\n| --- | --- |\n| a | b |\n"
+                "---\n"
+                "<details><summary>More</summary>\n\n![a picture](https://x/y.png) <https://example.com/a>\n</details>\n\n";
+            Pc5Buf plain;
+            CHECK(!pc5_markdown_plain(md, strlen(md), &plain) && plain.data, "made");
+            const char *p = plain.data ? (const char *)plain.data : "";
+            CHECK(!strncmp(p, "Thanks!\n\nPlease try these steps:\n1. Set Graphics mode to Compatibility.\n"
+                              "\xe2\x80\xa2 Turn on Direct system calls (see the wiki (https://github.com/bornaradusin/PC5/wiki/Settings)).\n"
+                              "  \xe2\x80\xa2 keep direct_syscalls and 2 * 3 as they are\n| quoted & kept\n\n    wine: crash <here>\n"
+                              "Key \xc2\xb7 Value\na \xc2\xb7 b\n\nMore\n\na picture https://example.com/a", 400),
+                  "plain: [%s]", p);
+            CHECK(!strstr(p, "pc5-try") && !strstr(p, "**") && !strstr(p, "<details") && p[strlen(p) - 1] != '\n', "nothing left over");
+            pc5_buf_free(&plain);
+        }
+        /* the replies on an issue, from GitHub's comments: the owner's and the bot's after the
+         * player's own newest; the suggested settings only from the owner (association OWNER) */
+        {
+            static const char json[] =
+                "[{\"user\":{\"login\":\"bornaradusin\"},\"author_association\":\"OWNER\",\"created_at\":\"2026-12-20T10:00:00Z\","
+                "\"body\":\"First answer <!-- pc5-try: cpu_cores=4 -->\"},"
+                "{\"user\":{\"login\":\"Player1\"},\"author_association\":\"NONE\",\"created_at\":\"2026-12-21T10:00:00Z\","
+                "\"body\":\"Still fails on PC5 2.7.2. (Said from PC5.)\"},"
+                "{\"user\":{\"login\":\"bornaradusin\"},\"author_association\":\"OWNER\",\"created_at\":\"2026-12-22T10:00:00Z\","
+                "\"body\":\"Please **send the log** of it.\\n<!-- pc5-try: graphics_api=wine; cpu_cores=6 -->\"},"
+                "{\"user\":{\"login\":\"someone\"},\"author_association\":\"NONE\",\"created_at\":\"2026-12-23T10:00:00Z\","
+                "\"body\":\"<!-- pc5-try: steam_emulator=off -->\"},"
+                "{\"user\":{\"login\":\"BornaRadusin\"},\"author_association\":\"NONE\",\"created_at\":\"2026-12-23T11:00:00Z\","
+                "\"body\":\"<!-- pc5-try: memory=4gb -->\"},"
+                "{\"user\":{\"login\":\"github-actions[bot]\"},\"author_association\":\"NONE\",\"created_at\":\"2026-12-24T10:00:00Z\","
+                "\"body\":\"A fix is out. <!-- pc5-test-fix: 2.7.3 -->\"}]";
+            Pc5Replies r;
+            Pc5Buf text;
+            CHECK(!pc5_github_replies(json, strlen(json), "player1", &r, &text) && text.data, "read");
+            const char *t = text.data ? (const char *)text.data : "";
+            CHECK(r.count == 2 && !r.earlier && r.log_asked && r.newest == pc5_github_time("2026-12-24T10:00:00Z") &&
+                      !strcmp(r.try_text, " graphics_api=wine; cpu_cores=6 ") && !strcmp(r.fix_version, "2.7.3"),
+                  "replies: %d %d %d [%s] %s", r.count, r.earlier, r.log_asked, r.try_text, r.fix_version);
+            CHECK(!strcmp(t, "PC5's issue bot \xc2\xb7 2026-12-24\nA fix is out.\n\nPC5's developer \xc2\xb7 2026-12-22\nPlease send the log of it.\n") &&
+                      !strstr(t, "First answer") && !strstr(t, "steam_emulator"), "newest first: [%s]", t);
+            pc5_buf_free(&text);
+            /* the player answered last: the owner's newest, said to be earlier */
+            static const char answered[] =
+                "[{\"user\":{\"login\":\"bornaradusin\"},\"author_association\":\"OWNER\",\"created_at\":\"2026-12-20T10:00:00Z\","
+                "\"body\":\"Try it again\"},{\"user\":{\"login\":\"player1\"},\"author_association\":\"NONE\","
+                "\"created_at\":\"2026-12-21T10:00:00Z\",\"body\":\"ok\"}]";
+            CHECK(!pc5_github_replies(answered, strlen(answered), "Player1", &r, &text) && r.count == 1 && r.earlier &&
+                      !r.log_asked && text.data && strstr((const char *)text.data, "Try it again"), "the newest earlier one");
+            /* kept, and read back as they were */
+            Pc5Replies back;
+            Pc5Buf again;
+            int64_t comments = 0;
+            pc5_copy(r.try_text, sizeof(r.try_text), "cpu_cores=6");
+            CHECK(!pc5_replies_save(root_dir, 812, 7, &r, (const char *)text.data) &&
+                      !pc5_replies_load(root_dir, 812, &comments, &back, &again) && comments == 7 && back.count == 1 &&
+                      back.earlier && !strcmp(back.try_text, "cpu_cores=6") && again.data &&
+                      !strcmp((const char *)again.data, (const char *)text.data), "kept: %lld", (long long)comments);
+            pc5_buf_free(&again);
+            CHECK(pc5_replies_load(root_dir, 813, &comments, &back, &again) == -1 && comments == -1, "none kept");
+            pc5_buf_free(&text);
+            CHECK(pc5_github_replies("{}", 2, "p", &r, &text) == -1 && pc5_github_replies("[]", 2, "p", &r, &text) == 0 &&
+                      r.count == 0, "not a list, an empty one");
+            pc5_buf_free(&text);
+        }
+        /* the suggested settings: only the keys and values PC5 allows, all or nothing */
+        {
+            char lines[PC5_TRY_TEXT];
+            CHECK(pc5_controls_try(" graphics_api=wine; direct_system_calls=on; cpu_cores=6 ", lines, sizeof(lines)) == 3 &&
+                      !strcmp(lines, "graphics_api = wine\ndirect_system_calls = on\ncpu_cores = 6\n"), "three: [%s]", lines);
+            CHECK(pc5_controls_try("Graphics_Mode = AUTO, direct_syscalls=1, read_files=no, cpu_cores=4, cpu_cores=8", lines,
+                                   sizeof(lines)) == 4 &&
+                      !strcmp(lines, "graphics_api = auto\ndirect_system_calls = on\nread_data_files = off\ncpu_cores = 8\n"),
+                  "names, 1/0, the last one counts: [%s]", lines);
+            CHECK(pc5_controls_try("cpu_cores=6; steam_online=on", lines, sizeof(lines)) == -1 && !lines[0], "a key not allowed");
+            CHECK(pc5_controls_try("cpu_cores=5", lines, sizeof(lines)) == -1, "a value not allowed");
+            CHECK(pc5_controls_try("graphics_api=wine\nlaunch=-x", lines, sizeof(lines)) == -1, "anything else in it");
+            CHECK(pc5_controls_try("a_btn = mouse_left", lines, sizeof(lines)) == -1, "no button mapping");
+            CHECK(pc5_controls_try("cpu_cores", lines, sizeof(lines)) == -1 && pc5_controls_try(" ; ", lines, sizeof(lines)) == 0,
+                  "no value; nothing");
+            CHECK(pc5_controls_try("video_memory=3gb; frame_rate_cap=40; resolution=1440p; aspect_ratio=stretch; speakers=6; "
+                                   "steam_emulator=pc5; memory=4gb; frame_generation=mihawkgen; cpu_sharing=off; mode=dualsense",
+                                   lines, sizeof(lines)) == 10, "every other key: [%s]", lines);
+            Pc5Controls k;
+            pc5_controls_default(&k);
+            pc5_controls_try("graphics_api=wine; direct_system_calls=on; cpu_cores=6; read_data_files=on", lines, sizeof(lines));
+            pc5_controls_apply_text(lines, &k);
+            CHECK(k.graphics == PC5_GRAPHICS_WINE && k.direct_syscalls && k.cpu_cores == 6 && k.read_files, "applied");
+        }
+        /* the player's answer: version, firmware, settings, the log when there is one, and its mark */
+        {
+            Pc5Buf body;
+            Pc5Answer a = { PC5_ANSWER_FAILS, "Half-Life 2", "2.7.3", "12.40", "64-bit; Graphics mode Auto", "line one\nline two", 17 };
+            CHECK(!pc5_report_answer(&a, &body) && body.data, "fails");
+            const char *b = body.data ? (const char *)body.data : "";
+            CHECK(strstr(b, "Still fails on PC5 2.7.3, firmware 12.40. (Said from PC5.)\n\nPC5's settings for it: 64-bit; Graphics mode Auto") == b &&
+                      strstr(b, "line two") && strstr(b, "<!-- pc5-answer: fails log=1 -->"), "fails: %s", b);
+            pc5_buf_free(&body);
+            a.kind = PC5_ANSWER_WORKS;
+            CHECK(!pc5_report_answer(&a, &body) && strstr((const char *)body.data, "Works now on PC5 2.7.3") &&
+                      !strstr((const char *)body.data, "line two") && strstr((const char *)body.data, "<!-- pc5-answer: works log=0 -->"),
+                  "works: %s", (const char *)body.data);
+            pc5_buf_free(&body);
+            a.kind = PC5_ANSWER_FAILS, a.log = NULL, a.log_length = 0, a.firmware = NULL;
+            CHECK(!pc5_report_answer(&a, &body) && strstr((const char *)body.data, "firmware -") &&
+                      strstr((const char *)body.data, "No log with it") && strstr((const char *)body.data, "log=0 -->"),
+                  "fails, no log: %s", (const char *)body.data);
+            pc5_buf_free(&body);
+            a.kind = PC5_ANSWER_LOG, a.log = "x", a.log_length = 1, a.settings = "<b>";
+            CHECK(!pc5_report_answer(&a, &body) && !strncmp((const char *)body.data, "The log asked for, of Half-Life 2 on PC5", 40) &&
+                      strstr((const char *)body.data, "(b)") && strstr((const char *)body.data, "<!-- pc5-answer: log log=1 -->"),
+                  "the log: %s", (const char *)body.data);
+            pc5_buf_free(&body);
+        }
     }
     /* one Report a game a day */
     CHECK(pc5_report_day_ok(root_dir, "dirt3", 20000) && !pc5_report_day_mark(root_dir, "dirt3", 20000) &&

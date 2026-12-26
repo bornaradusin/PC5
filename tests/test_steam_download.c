@@ -282,12 +282,31 @@ static const char *SERVERS_JSON =
     "\"allowed_app_ids\":[7]},"
     "{\"type\":\"CDN\",\"host\":\"plain.test\",\"load\":0,\"weighted_load\":1,\"https_support\":\"unavailable\"}]}}";
 
+/* The library: the Web API's owned games (a played one), and the store's names for the licenses'. */
+static int store_type = -1;        /* the store's type for app 1: -1 left out (a game), 4 a DLC */
+static int owned_asked, store_asked;
+
 static int fake_get(void *context, const char *url, Pc5Buf *out, size_t max, int *status)
 {
     (void)context;
     (void)max;
     *status = 200;
     out->len = 0;
+    if (strstr(url, "IPlayerService/GetOwnedGames")) {
+        owned_asked++;
+        if (!strstr(url, "access_token=access-token")) { *status = 401; return 0; }
+        return pc5_buf_puts(out, "{\"response\":{\"game_count\":1,\"games\":[{\"appid\":57300,\"name\":\"Deponia\"}]}}");
+    }
+    if (strstr(url, "IStoreBrowseService/GetItems")) {
+        store_asked++;
+        /* asked about app 1 (the package's), not about the game the owned games already list */
+        if (!strstr(url, "%7B%22appid%22%3A1%7D") || strstr(url, "57300")) { *status = 400; return 0; }
+        char answer[256];
+        snprintf(answer, sizeof(answer),
+                 "{\"response\":{\"store_items\":[{\"item_type\":0,\"id\":1,\"success\":1,\"visible\":true,"
+                 "\"name\":\"Unturned\",\"appid\":1%s}]}}", store_type < 0 ? "" : store_type == 4 ? ",\"type\":4" : ",\"type\":0");
+        return pc5_buf_puts(out, answer);
+    }
     return pc5_buf_puts(out, strstr(url, "GetCMListForConnect")
                                  ? "{\"response\":{\"serverlist\":[{\"endpoint\":\"cm.test:443\"}]}}"
                                  : SERVERS_JSON);
@@ -368,9 +387,12 @@ static int fake_ws_send(void *ws, const void *data, size_t size)
     PbField f;
     uint64_t job = 0, first = 0;
     int apps = 0;
+    char target[96] = "";
     pb_reader(&r, p + 8, header);
-    while (pb_next(&r, &f) > 0)
+    while (pb_next(&r, &f) > 0) {
         if (f.field == 10 && f.wire == 1) job = f.value;
+        if (f.field == 12 && f.wire == 2 && f.size < sizeof(target)) memcpy(target, f.data, f.size), target[f.size] = 0;
+    }
     pb_reader(&r, p + 8 + header, size - 8 - header);
     while (pb_next(&r, &f) > 0) {
         if (f.field == 1 && f.wire == 0) first = f.value;
@@ -409,6 +431,9 @@ static int fake_ws_send(void *ws, const void *data, size_t size)
         pb_varint(&body, 2, first);
         pb_bytes(&body, 3, key, 32);
         answer(EMSG_DEPOT_KEY_RESPONSE, job, &body);
+    } else if (emsg == EMSG_SERVICE_CALL && strstr(target, "GenerateAccessTokenForApp")) {
+        pb_string(&body, 1, "access-token");
+        answer(EMSG_SERVICE_RESPONSE, job, &body);
     } else if (emsg == EMSG_SERVICE_CALL) {
         code_requests++;
         pb_varint(&body, 1, 777);
@@ -703,6 +728,38 @@ static void whole_jobs(const char *work)
     license_change = 0;
 }
 
+/* The library (#1089): a free game added to it but not played yet is in the account's licenses,
+ * not in the Web API's owned games; the licenses' games are named by the store and listed too. */
+static void library(void)
+{
+    Pc5SteamLibrary lib;
+    char error[PC5_ERROR] = "";
+    int signed_out = 0;
+    store_type = -1;
+    owned_asked = store_asked = 0;
+    int r = pc5_steam_library_load(&lib, error, sizeof(error), &signed_out);
+    CHECK(!r && owned_asked == 1 && store_asked == 1, "the library loaded: %d '%s' %d %d", r, error, owned_asked, store_asked);
+    CHECK(lib.count == 2 && lib.games[0].appid == 57300 && !strcmp(lib.games[0].name, "Deponia") && lib.games[1].appid == 1 &&
+              !strcmp(lib.games[1].name, "Unturned"),
+          "the owned game and the licensed free one: %d %s %s", lib.count, lib.count > 0 ? lib.games[0].name : "",
+          lib.count > 1 ? lib.games[1].name : "");
+    pc5_steam_library_free(&lib);
+    Pc5SteamLibrary kept;
+    CHECK(!pc5_steam_library_cached(&kept) && kept.count == 2, "both kept for next time: %d", kept.count);
+    pc5_steam_library_free(&kept);
+
+    store_type = 0;
+    r = pc5_steam_library_load(&lib, error, sizeof(error), &signed_out);
+    CHECK(!r && lib.count == 2, "a game the store says is a game (type 0): %d %d", r, lib.count);
+    pc5_steam_library_free(&lib);
+
+    store_type = 4;
+    r = pc5_steam_library_load(&lib, error, sizeof(error), &signed_out);
+    CHECK(!r && lib.count == 1 && lib.games[0].appid == 57300, "a licensed DLC isn't a game of the list: %d %d", r, lib.count);
+    pc5_steam_library_free(&lib);
+    store_type = -1;
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2) { fprintf(stderr, "usage: test_steam_download WORK_DIR\n"); return 2; }
@@ -881,6 +938,7 @@ int main(int argc, char **argv)
         make_manifest(build * 2 + 1, build, DLC_DEPOT, GIDS[build][1]);
     }
     whole_jobs(work);
+    library();
     free(plan);
     for (int i = 0; i < chunk_count; i++) free(bodies[i]);
     for (int i = 0; i < 4; i++) pc5_buf_free(&manifests[i].zip);

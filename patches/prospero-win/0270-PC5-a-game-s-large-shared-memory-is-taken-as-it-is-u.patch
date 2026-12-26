@@ -1,0 +1,727 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 26 Dec 2026 12:00:00 +0000
+Subject: [PATCH] PC5: a game's large shared memory is taken as it is used, in
+ direct memory (Wine patch 1129)
+
+Top Spin 4 Recomp froze the console on "Launching game" and the PS button
+stopped working (#1079): a view of its section of over 4 GB took all of its
+pages at once from the console's system pool. Such a section's memory is now
+direct memory, taken 2 MB at a time as the game uses it, the same for every
+view of it. ntdll's console glue maps the chunks (__wine_ps5_map_shared), and
+its host test checks them, with its out-of-memory case brought up to date with
+the fallback to the host's memory.
+---
+ tests/test_pw_wine_dmem_ps5.c                 |  69 ++-
+ ...rge-shared-sections-in-direct-memory.patch | 533 ++++++++++++++++++
+ wine/ps5/pw_wine_dmem_ps5.c                   |  48 ++
+ 3 files changed, 640 insertions(+), 10 deletions(-)
+ create mode 100644 wine/patches/1129-server-ntdll-ps5-large-shared-sections-in-direct-memory.patch
+
+diff --git a/tests/test_pw_wine_dmem_ps5.c b/tests/test_pw_wine_dmem_ps5.c
+index b52ec3f..151b057 100644
+--- a/tests/test_pw_wine_dmem_ps5.c
++++ b/tests/test_pw_wine_dmem_ps5.c
+@@ -29,6 +29,9 @@ unsigned int __wine_ps5_memory_stats(uint64_t *out, unsigned int count);
+ size_t __wine_ps5_fill(const void *address, size_t bytes, const void *source);
+ int __wine_ps5_owns(const void *address, size_t bytes);
+ size_t __wine_ps5_free_direct_memory(unsigned *count_us);
++int __wine_ps5_shared_alloc(size_t bytes, int64_t *offset);
++void __wine_ps5_shared_release(int64_t offset, size_t bytes);
++int __wine_ps5_map_shared(void *address, size_t bytes, int64_t offset);
+ 
+ enum { PAGE = 0x4000, PHYS_PAGES = 1024, COUNTERS = 13 };
+ static int phys_fd, refuse_map, cpu_only_refused;
+@@ -240,6 +243,49 @@ static void test_fill(uint8_t *base)
+            base + PAGE && used() == before);
+ }
+ 
++/* A chunk of a large shared section (ntdll's views of it, Wine patch 1129, #1079):
++ * taken zeroed, shown at two places of a region at once and at an offset in it,
++ * protected like the rest without being backed again, kept when one view goes, and
++ * given back only by the section. region is a fresh region of 8 pages. */
++static void test_shared(uint8_t *region)
++{
++    /* the same memory at two addresses: no access may be moved past another */
++    volatile uint8_t *base = region;
++    int64_t chunk;
++    unsigned char saved[PHYS_PAGES];
++
++    assert(used() == 0);
++    assert(!__wine_ps5_shared_alloc(2 * PAGE, &chunk) && used() == 2);
++    assert(!__wine_ps5_map_shared(region, 2 * PAGE, chunk));
++    assert(!__wine_ps5_map_shared(region + 4 * PAGE, 2 * PAGE, chunk));
++    assert(used() == 2 && base[0] == 0 && base[6 * PAGE - 1] == 0);
++    base[1] = 0x5a;
++    base[5 * PAGE] = 0x6b;
++    assert(base[4 * PAGE + 1] == 0x5a && base[PAGE] == 0x6b);
++    assert(!__wine_ps5_map_shared(region + 2 * PAGE, PAGE, chunk + PAGE) && base[2 * PAGE] == 0x6b);
++    assert(!__wine_ps5_mprotect(region + 4 * PAGE, 2 * PAGE, PROT_READ) && used() == 2 && base[4 * PAGE + 1] == 0x5a);
++    assert(!__wine_ps5_mprotect(region + 4 * PAGE, 2 * PAGE, PROT_READ | PROT_WRITE));
++    base[4 * PAGE + 2] = 0x7c;
++    assert(base[2] == 0x7c);
++    /* one view goes: the other keeps the chunk */
++    assert(!__wine_ps5_munmap(region, 3 * PAGE) && used() == 2 && base[4 * PAGE + 1] == 0x5a);
++    /* refused: unaligned, or no memory left; nothing taken */
++    errno = 0;
++    assert(__wine_ps5_map_shared(region + 100, PAGE, chunk) == -1 && errno == EINVAL);
++    memcpy(saved, allocated, sizeof(saved));
++    memset(allocated, 1, sizeof(allocated));
++    {
++        int64_t none;
++        errno = 0;
++        assert(__wine_ps5_shared_alloc(PAGE, &none) == -1 && errno == ENOMEM);
++    }
++    memcpy(allocated, saved, sizeof(saved));
++    assert(!__wine_ps5_munmap(region, 8 * PAGE) && used() == 2);
++    assert(free_space(region, 8 * PAGE));
++    __wine_ps5_shared_release(chunk, 2 * PAGE);
++    assert(used() == 0);
++}
++
+ /* With the heap's direct memory installed, headroom 4 MiB and spill cap
+  * 3 MiB (set in main), out of a 16 MiB pool. */
+ static void test_heap(void)
+@@ -453,31 +499,34 @@ int main(void)
+     __wine_ps5_dmem_region(base, 8 * PAGE);
+     assert(!__wine_ps5_mprotect(base, PAGE, PROT_READ | PROT_WRITE) && used() == 1 && base[0] == 0);
+     test_fill(base);
+-    /* Out of direct memory: the call fails with ENOMEM and the range stays
+-     * reserved. */
++    /* Out of direct memory: the host's anonymous memory takes the range's
++     * place, zeroed (the fallback since "fall back to anonymous mmap when
++     * pw_wine_dmem_replace fails"), and no direct memory is taken. */
+     {
+         unsigned char saved[PHYS_PAGES];
+         memcpy(saved, allocated, sizeof(saved));
+         memset(allocated, 1, sizeof(allocated));
+-        errno = 0;
+         assert(__wine_ps5_mmap(base + PAGE, PAGE, PROT_READ | PROT_WRITE,
+-                               MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED && errno == ENOMEM);
+-        assert(__wine_ps5_mprotect(base + 2 * PAGE, PAGE, PROT_READ) == -1 && errno == ENOMEM);
++                               MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == base + PAGE && base[PAGE] == 0);
++        assert(!__wine_ps5_mprotect(base + 2 * PAGE, PAGE, PROT_READ));
+         memcpy(allocated, saved, sizeof(saved));
+         assert(!free_space(base + PAGE, PAGE));
+-        /* A map refused after the GPU-bits variant was chosen fails the
+-         * call; nothing is written to the unmapped page, nothing leaks. */
++        /* A map refused after the GPU-bits variant was chosen: the same,
++         * nothing leaks. */
+         refuse_map = 1;
+-        errno = 0;
++        base[PAGE] = 1;
+         assert(__wine_ps5_mmap(base + PAGE, PAGE, PROT_READ | PROT_WRITE,
+-                               MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED && errno == ENOMEM);
++                               MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == base + PAGE && base[PAGE] == 0);
+         assert(!memcmp(allocated, saved, sizeof(saved)));
+         refuse_map = 0;
+     }
+     assert(!__wine_ps5_munmap(base, 8 * PAGE) && used() == 0);
++    assert(!sceKernelReserveVirtualRange((void **)&base, 8 * PAGE, 0x90, PAGE));
++    __wine_ps5_dmem_region(base, 8 * PAGE);
++    test_shared(base);
+     test_heap();
+     printf("wine dmem ps5 glue passed: pass-through before and outside the regions, commit, protect, "
+            "a mapping across the edge, private and shared file views, munmap, a region given back and taken again, "
+-           "a refused self-check, and the heap's blocks in direct memory with headroom and spill\n");
++           "a refused self-check, a large shared section's chunks in two views, and the heap's blocks in direct memory with headroom and spill\n");
+     return 0;
+ }
+diff --git a/wine/patches/1129-server-ntdll-ps5-large-shared-sections-in-direct-memory.patch b/wine/patches/1129-server-ntdll-ps5-large-shared-sections-in-direct-memory.patch
+new file mode 100644
+index 0000000..d1ea2d8
+--- /dev/null
++++ b/wine/patches/1129-server-ntdll-ps5-large-shared-sections-in-direct-memory.patch
+@@ -0,0 +1,533 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Sat, 26 Dec 2026 12:00:00 +0000
++Subject: [PATCH] server, ntdll: PS5: large shared sections in direct memory,
++ taken as they are used.
++
++wineserver keeps an anonymous section of up to 2 GiB in direct memory, all of
++it from the start (patch 1050). A larger one, or a reserved (SEC_RESERVE) one
++over 512 MiB, was a shared memory object, and on the console a view of one
++takes all of its pages at once, from the console's system pool rather than the
++game's. Top Spin 4 Recomp (ReXGlue, an Xbox 360 recompilation) maps views of up
++to 1 GiB of a section of over 4 GiB: the pool ran dry inside the first mmap,
++the kernel logged FMEM allocation timeouts, the console's own menus lost their
++memory and the PS button stopped working until a reboot (#1079). Mapped 64 MiB
++at a time, the 14th piece hung the same way.
++
++Such a section is now a table of 2 MiB chunks of direct memory ("PS5DMEML",
++up to 64 GiB): nothing is taken when it is created or mapped. A chunk is taken,
++zeroed, when a page of it is first used or committed in a view, and every view
++of the section maps that same chunk, as views of one section share memory on
++Windows. A page of such a view not there yet waits with VPROT_DEMAND: a fault
++on a committed one, a commit or protection change, and a system call about to
++use it put the chunk behind it; one not committed stays an access violation.
++wineserver gives the chunks back with the section. A demand-committed run
++before a system call no longer runs on into the next view.
++---
++ dlls/ntdll/unix/virtual.c | 250 +++++++++++++++++++++++++++++++++++++-
++ server/mapping.c          |  94 +++++++++++++-
++ 2 files changed, 332 insertions(+), 12 deletions(-)
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++index 31fd018..2d0127f 100644
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -369,6 +369,7 @@ struct file_view
++     size_t        size;          /* size in bytes */
++     unsigned int  protect;       /* protection for all pages at allocation time and SEC_* flags */
++     struct file_copy *copy;      /* PS5: how to read it again, for a view that may be dropped */
+++    struct shared_backing *shared; /* PS5: a large shared section's memory, taken as it is used */
++ };
++ 
++ /* per-page protection flags */
++@@ -2307,6 +2308,7 @@ static void unregister_view( struct file_view *view )
++ 
++ #if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++ static void file_view_forget( struct file_view *view );
+++static void shared_view_forget( struct file_view *view );
++ #endif
++ 
++ /***********************************************************************
++@@ -2318,6 +2320,7 @@ static void delete_view( struct file_view *view ) /* [in] View */
++ {
++ #if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++     file_view_forget( view );
+++    shared_view_forget( view );
++ #endif
++     if (!(view->protect & VPROT_SYSTEM)) unmap_area( view->base, view->size );
++     set_page_vprot( view->base, view->size, 0 );
++@@ -2377,6 +2380,7 @@ static NTSTATUS create_view( struct file_view **view_ret, void *base, size_t siz
++     view->base    = base;
++     view->size    = size;
++     view->copy = NULL;
+++    view->shared = NULL;
++     view->protect = vprot & ~VPROT_DEMAND;
++     if (use_kernel_writewatch) vprot &= ~VPROT_WRITEWATCH;
++     set_page_vprot( base, size, vprot );
++@@ -2945,6 +2949,192 @@ static void file_view_forget( struct file_view *view )
++     free( copy );
++ }
++ 
+++/***********************************************************************
+++ * Large shared sections in direct memory, taken as they are used (PS5)
+++ *
+++ * wineserver keeps an anonymous section of up to 2 GB in direct memory, all of it from the
+++ * start. A larger one, or a reserved one over 512 MB, was a shared memory object, and on the
+++ * console a view of one takes all of its pages at once, from the console's system pool, not
+++ * the game's: Top Spin 4 Recomp's 1 GB view of its 8 GB section emptied the pool, the
+++ * console's own menus lost their memory and the PS button stopped working (#1079). Such a
+++ * section is now a table of chunks of direct memory (server/mapping.c, "PS5DMEML"): a chunk
+++ * is taken, zeroed, when a page of it in a view is first used or committed, and every view
+++ * of the section shows that same chunk, as Windows' views of one section show the same
+++ * memory. A page of such a view not there yet has VPROT_DEMAND. wineserver gives the chunks
+++ * back with the section. virtual_mutex must be held for all of this.
+++ */
+++#define PS5_SHARED_MAGIC 0x505335444D454D4CULL  /* "PS5DMEML" */
+++
+++struct shared_header
+++{
+++    ULONGLONG magic;
+++    ULONGLONG chunk;    /* bytes in a chunk */
+++    ULONGLONG size;     /* of the section */
+++    ULONGLONG count;    /* chunks; then one entry each: 0, or the chunk's offset | 1 */
+++};
+++
+++struct shared_backing
+++{
+++    int       fd;       /* the section's table of chunks */
+++    ULONGLONG offset;   /* of the view in the section */
+++    ULONGLONG chunk;
+++    ULONGLONG count;
+++};
+++
+++static ULONGLONG shared_chunks, shared_failures;
+++
+++#ifdef __PROSPERO__
+++extern int __wine_ps5_shared_alloc( size_t bytes, LONGLONG *offset );
+++extern void __wine_ps5_shared_release( LONGLONG offset, size_t bytes );
+++extern int __wine_ps5_map_shared( void *address, size_t bytes, LONGLONG offset );
+++#else
+++static int __wine_ps5_shared_alloc( size_t bytes, LONGLONG *offset ) { errno = ENOMEM; return -1; }
+++static void __wine_ps5_shared_release( LONGLONG offset, size_t bytes ) { }
+++static int __wine_ps5_map_shared( void *address, size_t bytes, LONGLONG offset ) { errno = ENOMEM; return -1; }
+++#endif
+++
+++/* Before virtual_mutex is taken: whether fd is such a section's table, and if it is, what a
+++ * view of [offset, +size) of it needs, in *ret. STATUS_SUCCESS for any other section too. */
+++static NTSTATUS shared_prepare( int fd, ULONGLONG offset, size_t size, struct shared_backing **ret )
+++{
+++    struct shared_header hdr;
+++    struct shared_backing *shared;
+++    struct stat st;
+++
+++    *ret = NULL;
+++    if (fd == -1 || fstat( fd, &st ) || st.st_size < (off_t)sizeof(hdr) ||
+++        pread( fd, &hdr, sizeof(hdr), 0 ) != sizeof(hdr) || hdr.magic != PS5_SHARED_MAGIC)
+++        return STATUS_SUCCESS;
+++    if (hdr.chunk < host_page_size || (hdr.chunk & host_page_mask) || !hdr.count ||
+++        hdr.count > ((ULONGLONG)st.st_size - sizeof(hdr)) / sizeof(LONGLONG) ||
+++        hdr.count > ~(ULONGLONG)0 / hdr.chunk || (offset & host_page_mask) ||
+++        offset > hdr.count * hdr.chunk || size > hdr.count * hdr.chunk - offset)
+++        return STATUS_INVALID_PARAMETER;
+++    if (!(shared = malloc( sizeof(*shared) ))) return STATUS_NO_MEMORY;
+++    if ((shared->fd = fcntl( fd, F_DUPFD_CLOEXEC, 0 )) == -1)
+++    {
+++        free( shared );
+++        return STATUS_NO_MEMORY;
+++    }
+++    shared->offset = offset;
+++    shared->chunk = hdr.chunk;
+++    shared->count = hdr.count;
+++    *ret = shared;
+++    return STATUS_SUCCESS;
+++}
+++
+++static void shared_free( struct shared_backing *shared )
+++{
+++    if (!shared) return;
+++    close( shared->fd );
+++    free( shared );
+++}
+++
+++static void shared_view_forget( struct file_view *view )
+++{
+++    shared_free( view->shared );
+++    view->shared = NULL;
+++}
+++
+++/* the chunk's direct memory, taken now if no view has used it yet */
+++static BOOL shared_chunk( struct shared_backing *shared, ULONGLONG index, LONGLONG *offset )
+++{
+++    off_t at = sizeof(struct shared_header) + index * sizeof(LONGLONG);
+++    LONGLONG entry = 0;
+++
+++    if (index >= shared->count || pread( shared->fd, &entry, sizeof(entry), at ) != sizeof(entry)) return FALSE;
+++    if (!entry)
+++    {
+++        if (__wine_ps5_shared_alloc( shared->chunk, &entry )) return FALSE;
+++        if (pwrite( shared->fd, &(LONGLONG){ entry | 1 }, sizeof(entry), at ) != sizeof(entry))
+++        {
+++            __wine_ps5_shared_release( entry, shared->chunk );
+++            return FALSE;
+++        }
+++        shared_chunks++;
+++        entry |= 1;
+++    }
+++    *offset = entry & ~(LONGLONG)1;
+++    return TRUE;
+++}
+++
+++/* Put the section's memory behind the host pages [start, end) of the view; they take the
+++ * protection their pages have. Called for a fault too: no allocation. */
+++static BOOL shared_view_load_pages( struct file_view *view, char *start, char *end )
+++{
+++    struct shared_backing *shared = view->shared;
+++    char *first = start;
+++    int saved_errno = errno;  /* this runs in the middle of any code */
+++
+++    while (start < end)
+++    {
+++        ULONGLONG at = shared->offset + (start - (char *)view->base), inside = at % shared->chunk;
+++        size_t size = min( (ULONGLONG)(end - start), shared->chunk - inside );
+++        LONGLONG offset;
+++
+++        if (!shared_chunk( shared, at / shared->chunk, &offset ) ||
+++            __wine_ps5_map_shared( start, size, offset + inside ))
+++        {
+++            if (shared_failures++ < 16)
+++            {
+++                char line[160];
+++                int len = snprintf( line, sizeof(line), "wine-ps5: no direct memory for a large shared section's "
+++                                    "%zu bytes at %p: %s (%llu chunks taken)\n", size, start, strerror( errno ),
+++                                    (unsigned long long)shared_chunks );
+++                if (len > 0) (void)!write( 2, line, min( len, (int)sizeof(line) - 1 ));
+++            }
+++            if (start > first) mprotect_range( first, start - first, 0, 0 );
+++            errno = saved_errno;
+++            return FALSE;
+++        }
+++        set_page_vprot_bits( start, size, 0, VPROT_DEMAND );
+++        start += size;
+++    }
+++    mprotect_range( first, end - first, 0, 0 );
+++    errno = saved_errno;
+++    return TRUE;
+++}
+++
+++/* a host page of the view whose memory isn't there yet */
+++static BOOL shared_waits( const char *page, BOOL committed )
+++{
+++    BYTE vprot = get_host_page_vprot( page );
+++    return (vprot & VPROT_DEMAND) && (!committed || (vprot & VPROT_COMMITTED));
+++}
+++
+++/* For a fault on a committed page: the committed pages around it in its chunk, at once. */
+++static BOOL shared_view_load( struct file_view *view, char *page )
+++{
+++    struct shared_backing *shared = view->shared;
+++    char *base = view->base, *end = base + ROUND_SIZE( 0, view->size, host_page_mask ), *start, *stop;
+++    ULONGLONG inside = (shared->offset + (page - base)) % shared->chunk;
+++
+++    start = (ULONG_PTR)(page - base) > inside ? page - inside : base;
+++    stop = (ULONG_PTR)(end - page) > shared->chunk - inside ? page + (shared->chunk - inside) : end;
+++    for (; page > start && shared_waits( page - host_page_size, TRUE ); page -= host_page_size) ;
+++    start = page;
+++    for (page += host_page_size; page < stop && shared_waits( page, TRUE ); page += host_page_size) ;
+++    return shared_view_load_pages( view, start, page );
+++}
+++
+++/* Before pages of the view are committed or change protection: all of [base, +size). */
+++static BOOL shared_view_load_range( struct file_view *view, void *base, size_t size )
+++{
+++    char *page = ROUND_ADDR( base, host_page_mask ), *end = (char *)base + size, *start;
+++
+++    while (page < end)
+++    {
+++        if (!shared_waits( page, FALSE ))
+++        {
+++            page += host_page_size;
+++            continue;
+++        }
+++        for (start = page; page < end && shared_waits( page, FALSE ); page += host_page_size) ;
+++        if (!shared_view_load_pages( view, start, page )) return FALSE;
+++    }
+++    return TRUE;
+++}
+++
++ /* before virtual_mutex is taken: what a view of this section needs to be dropped, or NULL */
++ static struct file_copy *file_copy_prepare( HANDLE handle, int fd, unsigned int vprot, unsigned int sec_flags,
++                                             size_t size, off_t offset, ULONG alloc_type )
++@@ -3032,6 +3222,8 @@ static NTSTATUS set_protection( struct file_view *view, void *base, SIZE_T size,
++ #if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++     /* the new protection has no VPROT_DEMAND: read what isn't there first */
++     if (view->copy && !file_view_load_range( view, base, size )) return STATUS_NO_MEMORY;
+++    /* the section's own memory, not memory of the view's, behind what is committed */
+++    if (view->shared && !shared_view_load_range( view, base, size )) return STATUS_NO_MEMORY;
++ #endif
++     if (!set_vprot( view, base, size, vprot | VPROT_COMMITTED )) return STATUS_ACCESS_DENIED;
++     return STATUS_SUCCESS;
++@@ -3920,6 +4112,7 @@ static NTSTATUS remove_pages_from_view( struct file_view *view, char *base, size
++         new_view->base    = base + size;
++         new_view->size    = (char *)view->base + view->size - (char *)new_view->base;
++         new_view->copy = NULL;    /* only a placeholder is split, and those are never dropped */
+++        new_view->shared = NULL;
++         new_view->protect = view->protect;
++ 
++         unregister_view( view );
++@@ -3977,6 +4170,9 @@ static NTSTATUS free_pages_preserve_placeholder( struct file_view *view, char *b
++         if (status) return status;
++     }
++ 
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    shared_view_forget( view );  /* a view of a section unmapped back to a placeholder */
+++#endif
++     view->protect = VPROT_PLACEHOLDER | VPROT_FREE_PLACEHOLDER;
++     set_page_vprot( view->base, view->size, 0 );
++     anon_mmap_fixed( view->base, ROUND_SIZE( 0, view->size, host_page_mask ), PROT_NONE, 0 );
++@@ -4968,6 +5164,7 @@ static unsigned int virtual_map_section( HANDLE handle, PVOID *addr_ptr, ULONG_P
++     sigset_t sigset;
++ #if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++     struct file_copy *copy;
+++    struct shared_backing *shared = NULL;
++     BOOL lazy = FALSE;
++ #endif
++ 
++@@ -5048,6 +5245,11 @@ static unsigned int virtual_map_section( HANDLE handle, PVOID *addr_ptr, ULONG_P
++ 
++ #if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++     copy = file_copy_prepare( handle, unix_handle, vprot, sec_flags, size, offset.QuadPart, alloc_type );
+++    if (!copy && (res = shared_prepare( unix_handle, offset.QuadPart, size, &shared )))
+++    {
+++        if (needs_close) server_put_unix_fd( unix_handle );
+++        return res;
+++    }
++ #endif
++     server_enter_uninterrupted_section( &virtual_mutex, &sigset );
++ 
++@@ -5058,9 +5260,11 @@ static unsigned int virtual_map_section( HANDLE handle, PVOID *addr_ptr, ULONG_P
++         file_views_report();
++         lazy = file_free_memory( FALSE ) < file_lazy_below();
++     }
++-    res = map_view( &view, base, size, alloc_type, vprot | (lazy ? VPROT_DEMAND : 0), limit_low, limit_high, 0 );
+++    res = map_view( &view, base, size, alloc_type, vprot | (lazy || shared ? VPROT_DEMAND : 0),
+++                    limit_low, limit_high, 0 );
++     if (res == STATUS_NO_MEMORY && file_views_trim( TRUE, NULL ))
++-        res = map_view( &view, base, size, alloc_type, vprot | (lazy ? VPROT_DEMAND : 0), limit_low, limit_high, 0 );
+++        res = map_view( &view, base, size, alloc_type, vprot | (lazy || shared ? VPROT_DEMAND : 0),
+++                        limit_low, limit_high, 0 );
++     if (res)
++     {
++         if (copy)
++@@ -5068,8 +5272,22 @@ static unsigned int virtual_map_section( HANDLE handle, PVOID *addr_ptr, ULONG_P
++             free( copy->path );
++             free( copy );
++         }
+++        shared_free( shared );
++         goto done;
++     }
+++    if (shared)
+++    {
+++        /* nothing of the section is taken here: each page as it is used or committed */
+++        static BOOL told;
+++        if (!told)
+++        {
+++            told = TRUE;
+++            fprintf( stderr, "wine-ps5: a large shared section's memory is taken as it is used "
+++                     "(first view: %zu MiB at %p)\n", size >> 20, view->base );
+++        }
+++        view->shared = shared;
+++        shared = NULL;
+++    }
++     if (copy && (!__wine_ps5_owns( view->base, size ) || !file_buffer_ready()))
++     {
++         /* not in direct memory: a copy for good, as before */
++@@ -5097,7 +5315,7 @@ static unsigned int virtual_map_section( HANDLE handle, PVOID *addr_ptr, ULONG_P
++ 
++     TRACE( "handle=%p size=%lx offset=%s\n", handle, size, wine_dbgstr_longlong(offset.QuadPart) );
++ #if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++-    if (lazy) res = STATUS_SUCCESS;  /* read as it is used */
+++    if (lazy || view->shared) res = STATUS_SUCCESS;  /* read, or taken, as it is used */
++     else
++     {
++         res = map_file_into_view( view, unix_handle, 0, size, offset.QuadPart, vprot, needs_close );
++@@ -6515,7 +6733,19 @@ NTSTATUS virtual_handle_fault( struct thread_data *data, EXCEPTION_RECORD *rec,
++ #endif
++ 
++ #if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++-    if (err == EXCEPTION_READ_FAULT && (vprot & VPROT_COMMITTED) && (file_view = find_view( page, 0 )) && file_view->copy)
+++    if ((vprot & VPROT_DEMAND) && (file_view = find_view( page, 0 )) && file_view->shared)
+++    {
+++        /* a large shared section's memory: a page committed in this view gets the
+++         * section's chunk; one that isn't stays the program's error, and waits */
+++        if ((vprot & VPROT_COMMITTED) && shared_view_load( file_view, page )) ret = STATUS_SUCCESS;
+++        if (ret == STATUS_SUCCESS)
+++        {
+++            mutex_unlock( &virtual_mutex );
+++            rec->ExceptionCode = ret;
+++            return ret;
+++        }
+++    }
+++    else if (err == EXCEPTION_READ_FAULT && (vprot & VPROT_COMMITTED) && (file_view = find_view( page, 0 )) && file_view->copy)
++     {
++         if (vprot & VPROT_DEMAND)
++         {
++@@ -6868,9 +7098,17 @@ static int demand_commit_range( const void *base, size_t size )
++             if (!file_view_load( view, addr + i )) return -1;
++             continue;
++         }
+++        if (view && view->shared)
+++        {
+++            /* not committed: the kernel's EFAULT is the program's error, as it is on Windows */
+++            if (!(get_host_page_vprot( addr + i ) & VPROT_COMMITTED)) i += host_page_size;
+++            else if (!shared_view_load( view, addr + i )) return -1;
+++            continue;
+++        }
++         run_start = i;
++-        do i += host_page_size;
++-        while (i < len && (get_host_page_vprot( addr + i ) & VPROT_DEMAND));
+++        do i += host_page_size;  /* not into the next view: it may be a copy, or a shared section's */
+++        while (i < len && (get_host_page_vprot( addr + i ) & VPROT_DEMAND) &&
+++               (!view || addr + i < (char *)view->base + ROUND_SIZE( 0, view->size, host_page_mask )));
++         set_page_vprot_bits( addr + run_start, i - run_start, 0, VPROT_DEMAND );
++         if (mprotect_range( addr + run_start, i - run_start, 0, 0 ))
++         {
++diff --git a/server/mapping.c b/server/mapping.c
++index afb3865..5d6a335 100644
++--- a/server/mapping.c
+++++ b/server/mapping.c
++@@ -115,24 +115,61 @@ struct ps5_dmem_shm_header
++     uint64_t logical_size;
++ };
++ 
+++/* A section too large for that, or a reserved one over 512 MiB, is direct memory taken as
+++ * it is used: a table of chunks, each taken by ntdll (virtual.c) when a view of it is first
+++ * used, and given back here with the section. A shared memory object holding all of it
+++ * took all its pages at the first view, from the console's system pool: a 1 GiB view froze
+++ * the console (Top Spin 4 Recomp's 8 GiB section, #1079). */
+++#define PS5_DMEM_LAZY_MAGIC 0x505335444D454D4CULL  /* "PS5DMEML" */
+++#define PS5_DMEM_LAZY_CHUNK ((file_pos_t)2 << 20)  /* 2 MiB */
+++#define PS5_DMEM_LAZY_MAX   ((file_pos_t)64 << 30) /* 64 GiB */
+++
+++struct ps5_dmem_lazy_header
+++{
+++    uint64_t magic;
+++    uint64_t chunk;         /* bytes in a chunk */
+++    uint64_t size;          /* of the section */
+++    uint64_t count;         /* chunks; then one int64_t each: 0, or the chunk's offset | 1 */
+++};
+++
++ /* refcounted direct-memory backing for a large anonymous section */
++ struct ps5_dmem_backing
++ {
++     struct object obj;
++     int64_t       offset;
++     size_t        size;
+++    int           table_fd; /* taken as it is used: the table of chunks, or -1 */
+++    uint64_t      chunk;
+++    uint64_t      count;
++ };
++ 
++ static void ps5_dmem_backing_dump( struct object *obj, int verbose )
++ {
++     struct ps5_dmem_backing *dmem = (struct ps5_dmem_backing *)obj;
++-    fprintf( stderr, "PS5 dmem backing offset=%lld size=%zu\n", (long long)dmem->offset, dmem->size );
+++    fprintf( stderr, "PS5 dmem backing offset=%lld size=%zu chunks=%llu\n", (long long)dmem->offset, dmem->size,
+++             (unsigned long long)dmem->count );
++ }
++ 
++ static void ps5_dmem_backing_destroy( struct object *obj )
++ {
++     struct ps5_dmem_backing *dmem = (struct ps5_dmem_backing *)obj;
++     if (dmem->size) sceKernelReleaseDirectMemory( dmem->offset, dmem->size );
+++    if (dmem->table_fd != -1)
+++    {
+++        int64_t entries[512];
+++        uint64_t i, j, n;
+++
+++        for (i = 0; i < dmem->count; i += n)
+++        {
+++            n = min( dmem->count - i, (uint64_t)ARRAY_SIZE(entries) );
+++            if (pread( dmem->table_fd, entries, n * sizeof(entries[0]),
+++                       sizeof(struct ps5_dmem_lazy_header) + i * sizeof(entries[0]) ) != (ssize_t)(n * sizeof(entries[0])))
+++                break;
+++            for (j = 0; j < n; j++)
+++                if (entries[j]) sceKernelReleaseDirectMemory( entries[j] & ~(int64_t)1, dmem->chunk );
+++        }
+++        close( dmem->table_fd );
+++    }
++ }
++ 
++ static const struct object_ops ps5_dmem_backing_ops =
++@@ -528,13 +565,58 @@ static struct ps5_dmem_backing *create_ps5_dmem_mapping( file_pos_t size, unsign
++         sceKernelReleaseDirectMemory( phys_offset, aligned_size );
++         return NULL;
++     }
++-    dmem->offset = phys_offset;
++-    dmem->size   = aligned_size;
++-    *out_fd      = fd;
+++    dmem->offset   = phys_offset;
+++    dmem->size     = aligned_size;
+++    dmem->table_fd = -1;
+++    dmem->chunk    = 0;
+++    dmem->count    = 0;
+++    *out_fd        = fd;
++     if (!logged++)
++         fprintf( stderr, "wine-ps5: large anonymous mappings in direct memory (first: %zu bytes)\n", aligned_size );
++     return dmem;
++ }
+++
+++/* A large anonymous section create_ps5_dmem_mapping didn't take: its direct memory taken as
+++ * it is used (see PS5_DMEM_LAZY_MAGIC). Nothing is taken here; the Unix fd is the table of
+++ * chunks, all of them none yet. */
+++static struct ps5_dmem_backing *create_ps5_dmem_lazy_mapping( file_pos_t size, int *out_fd )
+++{
+++    static int logged;
+++    struct ps5_dmem_lazy_header hdr;
+++    struct ps5_dmem_backing *dmem;
+++    int fd, table_fd;
+++
+++    if (size < PS5_DMEM_MIN_SIZE || size > PS5_DMEM_LAZY_MAX) return NULL;
+++    hdr.magic = PS5_DMEM_LAZY_MAGIC;
+++    hdr.chunk = PS5_DMEM_LAZY_CHUNK;
+++    hdr.size  = size;
+++    hdr.count = (size + PS5_DMEM_LAZY_CHUNK - 1) / PS5_DMEM_LAZY_CHUNK;
+++
+++    if ((fd = shm_open( SHM_ANON, O_RDWR, 0600 )) == -1) return NULL;
+++    if (ftruncate( fd, sizeof(hdr) + hdr.count * sizeof(int64_t) ) != 0 ||
+++        pwrite( fd, &hdr, sizeof(hdr), 0 ) != (ssize_t)sizeof(hdr) ||
+++        (table_fd = dup( fd )) == -1)
+++    {
+++        close( fd );
+++        return NULL;
+++    }
+++    if (!(dmem = alloc_object( &ps5_dmem_backing_ops )))
+++    {
+++        close( table_fd );
+++        close( fd );
+++        return NULL;
+++    }
+++    dmem->offset   = 0;
+++    dmem->size     = 0;
+++    dmem->table_fd = table_fd;
+++    dmem->chunk    = hdr.chunk;
+++    dmem->count    = hdr.count;
+++    *out_fd        = fd;
+++    if (!logged++)
+++        fprintf( stderr, "wine-ps5: large anonymous mappings in direct memory as they are used (first: %llu MiB)\n",
+++                 (unsigned long long)(size >> 20) );
+++    return dmem;
+++}
++ #endif
++ 
++ /* find a memory view from its base address */
++@@ -1326,8 +1408,8 @@ static bool mapping_init( struct object *obj, const void *init_data )
++         mapping->size = round_size( mapping->size, page_mask );
++ #ifdef __PROSPERO__
++         unix_fd = -1;
++-        if (data->allow_dmem)
++-            mapping->dmem = create_ps5_dmem_mapping( mapping->size, data->flags, &unix_fd );
+++        if (data->allow_dmem && !(mapping->dmem = create_ps5_dmem_mapping( mapping->size, data->flags, &unix_fd )))
+++            mapping->dmem = create_ps5_dmem_lazy_mapping( mapping->size, &unix_fd );
++         if (unix_fd == -1 && (unix_fd = create_anonymous_mapping_fd( mapping->size )) == -1) goto error;
++ #else
++         if ((unix_fd = create_anonymous_mapping_fd( mapping->size )) == -1) goto error;
+diff --git a/wine/ps5/pw_wine_dmem_ps5.c b/wine/ps5/pw_wine_dmem_ps5.c
+index adcdc48..fd8fdce 100644
+--- a/wine/ps5/pw_wine_dmem_ps5.c
++++ b/wine/ps5/pw_wine_dmem_ps5.c
+@@ -676,6 +676,54 @@ int __wine_ps5_owns(const void *address, size_t bytes)
+     return state > 0 && pw_wine_dmem_owns(&dmem, page_down(address), page_span(address, bytes));
+ }
+ 
++/* A large shared section's memory, taken as it is used (ntdll's virtual.c, Wine patch
++ * 1129). The section's shared memory object held all of it from the first view, in the
++ * console's system pool: a 1 GB view froze the console (Top Spin 4 Recomp, #1079). Now a
++ * chunk of the section is direct memory, zeroed, taken when a view of it is first used;
++ * every view of the section shows the same chunk; wineserver gives the chunks back with
++ * the section. 0, or -1. */
++int __wine_ps5_shared_alloc(size_t bytes, int64_t *offset)
++{
++    if (!bytes || (bytes & (PAGE - 1)) || allocate(NULL, bytes, offset)) {
++        errno = ENOMEM;
++        return -1;
++    }
++    return 0;
++}
++
++void __wine_ps5_shared_release(int64_t offset, size_t bytes)
++{
++    (void)release(NULL, offset, bytes);
++}
++
++/* [address, +bytes), reserved by ntdll, shows the direct memory at offset, read-write: in
++ * a region, as a mapping of the caller's (protected like the rest, never backed or given
++ * back by the module), as the eager sections' views are in __wine_ps5_mmap. 0, or -1 with
++ * the range reserved. */
++int __wine_ps5_map_shared(void *address, size_t bytes, int64_t offset)
++{
++    uintptr_t at = (uintptr_t)address, end = at + bytes, cur;
++    size_t piece;
++
++    if (!bytes || ((at | bytes) & (PAGE - 1)) || offset < 0 || (offset & (PAGE - 1))) {
++        errno = EINVAL;
++        return -1;
++    }
++    if (state > 0)
++        for (cur = at; cur < end; cur += piece)
++            if (pw_wine_dmem_split(&dmem, cur, end - cur, &piece))
++                (void)pw_wine_dmem_replace(&dmem, cur, piece, 0);
++    if (map(NULL, at, bytes, offset)) {
++        errno = ENOMEM;
++        return -1;
++    }
++    if (state > 0)
++        for (cur = at; cur < end; cur += piece)
++            if (pw_wine_dmem_split(&dmem, cur, end - cur, &piece))
++                (void)pw_wine_dmem_adopt(&dmem, cur, piece);
++    return 0;
++}
++
+ /* Every free block added up. total_free_bytes() asks 512 questions, for the log:
+  * memory cut up in thousands of pieces has more, and 3 GB free counted as 0.1. Stops
+  * after 5 ms, with what it has: *complete says which. */

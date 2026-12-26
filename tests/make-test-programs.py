@@ -4,7 +4,7 @@
 
     tests/make-test-programs.py OUT_DIR
 
-They import what real games import (d3d9, d3d11, d3d12, opengl32, mscoree for .NET, steam_api64, d3dx9_43, PhysXLoader), and one carries a
+They import what real games import (d3d9, d3d11, d3d12, opengl32, mscoree for .NET, steam_api64, d3dx9_43, PhysXLoader, mfc80u), and one carries a
 version resource and an icon, so PC5's PE reader is tested on real PE files.
 """
 import subprocess
@@ -26,6 +26,7 @@ PROGRAMS = {
     "steam64.exe": ("x86_64-w64-mingw32-gcc", "steam", ["-L.", "-lsteam_api64", "-ld3d11"], True, False),
     "d3dx.dll": ("i686-w64-mingw32-gcc", "d3dx", ["-ld3dx9_43"], True, False),
     "physx32.exe": ("i686-w64-mingw32-gcc", "physx", ["-L.", "-lPhysXLoader", "-ld3d9"], True, False),
+    "mfc32.exe": ("i686-w64-mingw32-gcc", "mfc", ["-L.", "-lmfc80u"], True, False),
 }
 
 SOURCES = {
@@ -44,6 +45,8 @@ SOURCES = {
     "d3dx": "#include <windows.h>\nextern void *WINAPI D3DXMatrixMultiply(void *, const void *, const void *);\n__declspec(dllexport) int engine(void) { return (int)(INT_PTR)&D3DXMatrixMultiply + (int)(INT_PTR)LoadLibraryA(\"d3d9.dll\"); }\nBOOL WINAPI DllMain(HINSTANCE a, DWORD b, LPVOID c) { return TRUE; }\n",
     # A 2008 game's program that imports NVIDIA's PhysX loader (PhysXLoader.dll, PhysX 2.x).
     "physx": "#include <windows.h>\nextern void *NxCreatePhysicsSDK(unsigned);\nextern void *WINAPI Direct3DCreate9(UINT);\nint WINAPI WinMain(HINSTANCE a, HINSTANCE b, LPSTR c, int d) { return NxCreatePhysicsSDK(0) != 0 && Direct3DCreate9(32) != 0; }\n",
+    # A launcher made with Visual C++ 2005's MFC (mfc80u.dll), as Prince of Persia's (2008) is.
+    "mfc": "#include <windows.h>\nextern int WINAPI AfxWinMain(HINSTANCE, HINSTANCE, LPWSTR, int);\nint WINAPI WinMain(HINSTANCE a, HINSTANCE b, LPSTR c, int d) { return AfxWinMain(a, b, 0, d); }\n",
     "dotnet": "#include <windows.h>\nextern int WINAPI _CorExeMain(void);\nint WINAPI WinMain(HINSTANCE a, HINSTANCE b, LPSTR c, int d) { return _CorExeMain(); }\n",
 }
 
@@ -91,6 +94,9 @@ def main() -> int:
     # ... nor one for NVIDIA's PhysX loader (32-bit).
     (out / "PhysXLoader.def").write_text("LIBRARY PhysXLoader.dll\nEXPORTS\nNxCreatePhysicsSDK\n")
     subprocess.run(["i686-w64-mingw32-dlltool", "-d", "PhysXLoader.def", "-l", "libPhysXLoader.a"], cwd=out, check=True)
+    # ... nor one for Visual C++ 2005's MFC (32-bit).
+    (out / "mfc80u.def").write_text("LIBRARY MFC80U.DLL\nEXPORTS\nAfxWinMain@16\n")
+    subprocess.run(["i686-w64-mingw32-dlltool", "-k", "-d", "mfc80u.def", "-l", "libmfc80u.a"], cwd=out, check=True)
     for name, (cc, source, libs, gui, resources) in PROGRAMS.items():
         (out / f"{source}.c").write_text(SOURCES[source])
         args = [cc, "-O1", "-s", f"{source}.c", "-o", name]

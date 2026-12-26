@@ -457,6 +457,7 @@ typedef struct GogUi {
     char signin_error[PC5_ERROR];
     Pc5GogJob *job;
     int job_update, job_handed;
+    int job_failure_said;      /* its failure is in PC5's log */
     uint64_t job_product;
     char job_prefix[PC5_ID];
     int update_state;          /* 0 not asked, 1 newest, 2 newer one, -1 couldn't tell */
@@ -479,6 +480,7 @@ typedef struct EpicUi {
     char signin_error[PC5_ERROR];
     Pc5EpicJob *job;
     int job_handed;
+    int job_failure_said;      /* its failure is in PC5's log */
     char job_app[128];
     StoreSpeed speed;
 } EpicUi;
@@ -501,6 +503,7 @@ typedef struct SteamUi {
     char account[128], password[256];
     Pc5SteamJob *job;
     int job_update, job_handed;
+    int job_failure_said;      /* its failure is in PC5's log */
     int job_menu;              /* shown from the game's menu, which it goes back to */
     uint32_t job_app;
     int update_state;          /* 0 not asked, 1 newest, 2 newer one, -1 couldn't tell */
@@ -658,6 +661,7 @@ struct Pc5Ui {
     UpdateJob update_job;
     Pc5LogIssue issue;             /* what went wrong last time, told once the library shows */
     int issue_pending;
+    int no_rights, no_rights_told; /* the jailbreak's helper didn't give PC5 its rights (pc5_ui_no_rights); told */
     atomic_int share_busy;         /* the results' sender is running */
     /* Settings › Network › GitHub account: the link being made (the device flow, on a thread of
      * its own): LINK_* in state, GitHub's code to enter, the account once linked. */
@@ -686,7 +690,24 @@ struct Pc5Ui {
         char settings[600], said[1024];
     } rep;
     Pc5MyIssue mine[PC5_MY_ISSUES];   /* Settings › Network › My reports */
-    int mine_count, mine_asking;
+    int mine_count, mine_asking;      /* mine_asking: what's over the list (MINE_*, pc5_ui_reports.h) */
+    int mine_back;                    /* where My reports goes back to: S_SETTINGS, or S_LIBRARY from a reply's question */
+    int mine_scroll;                  /* the reply's first line shown */
+    /* The replies on the issue being read (My reports), kept and asked of GitHub on a thread. */
+    struct {
+        atomic_int busy;
+        int number, asked, failed;
+        Pc5Replies replies;
+        Pc5Buf text;
+        char profile[PC5_ID];         /* its game in the library, "" when PC5 can't tell */
+        char try_lines[PC5_TRY_TEXT]; /* the suggested settings as controls.txt's lines (pc5_controls_try) */
+        int try_count;
+        /* the thread's answer, taken by the screen once it's done (got_ok 0: GitHub didn't answer) */
+        int got_ok, got_number;
+        Pc5Replies got;
+        Pc5Buf got_text;
+    } reply;
+    int news_issue, news_asked;       /* an issue with a reply, asked about on the library once PC5 opens */
     /* When PC5 opens: the news of the player's issues and a log wanted (reports_start's thread). */
     atomic_int start_busy;
     int start_done;
@@ -876,6 +897,20 @@ static void game_menu_at(Pc5Ui *ui, GameRow row)
 const char *pc5_ui_screen(const Pc5Ui *ui)
 {
     return screen_names[ui->screen];
+}
+
+void pc5_ui_no_rights(Pc5Ui *ui)
+{
+    if (ui) ui->no_rights = 1;
+}
+
+/* Why a download or the FTP server has no INSTALL folder (N_: translated where shown): without
+ * its rights PC5 can't read its own folders, so the folder looked missing (#1089). */
+static const char *install_folder_problem(const Pc5Ui *ui)
+{
+    return ui->no_rights ? N_("PC5 doesn't have the rights it needs, so it can't reach its INSTALL folder. Restart the "
+                              "console, run the jailbreak again, then open PC5.")
+                         : N_("PC5's INSTALL folder isn't there.");
 }
 
 /* Start and stop must use the same provider: an extended-only host need not
@@ -1282,8 +1317,12 @@ void pc5_ui_destroy(Pc5Ui *ui)
     unpack_destroy(ui);
     /* the GitHub side's threads use ui: done first (the link's stops within a second) */
     atomic_store(&ui->link.stop, 1);
-    while (atomic_load(&ui->rep.busy) || atomic_load(&ui->start_busy) || atomic_load(&ui->link.busy)) usleep(10000);
+    while (atomic_load(&ui->rep.busy) || atomic_load(&ui->start_busy) || atomic_load(&ui->link.busy) ||
+           atomic_load(&ui->reply.busy))
+        usleep(10000);
     pc5_buf_free(&ui->session.log);
+    pc5_buf_free(&ui->reply.text);
+    pc5_buf_free(&ui->reply.got_text);
     pc5_ping_stop();
     pc5_matrix_destroy(ui->launch_matrix);
     ui->launch_matrix = NULL;
@@ -3090,7 +3129,7 @@ static void ftp_apply(Pc5Ui *ui)
     ui->ftp_error[0] = 0;
     if (!ui->settings.ftp_server || !ui->install_dir[0]) {
         pc5_ftp_stop();
-        if (ui->settings.ftp_server) pc5_copy(ui->ftp_error, sizeof(ui->ftp_error), N_("PC5's INSTALL folder isn't there."));
+        if (ui->settings.ftp_server) pc5_copy(ui->ftp_error, sizeof(ui->ftp_error), install_folder_problem(ui));
         return;
     }
     Pc5FtpStatus status;
@@ -3308,7 +3347,7 @@ static void redist_log(void *context, const char *line)
     say(context, "%s", line);
 }
 
-/* A download into a file (physx_legacy_package). */
+/* A download into a file (vendor_package). */
 typedef struct FileSink { FILE *file; int failed; } FileSink;
 static int file_sink_begin(void *context, uint64_t length)
 {
@@ -3322,35 +3361,43 @@ static int file_sink_write(void *context, const void *data, size_t size)
     return sink->failed ? -1 : 0;
 }
 
-/* NVIDIA's legacy PhysX System Software, downloaded from NVIDIA once a console into
- * pc5/physx/ (pc5_msi.h): 0 and its path in out, or -1 with why in the log. */
-static int physx_legacy_package(Pc5Ui *ui, char *out, size_t size)
+/* A vendor's package (url, from whom), downloaded once a console into pc5/<dir>/ by its name in
+ * url: 0 and its path in out, or -1 with why in the log ("PC5 problem <what>: ..."). */
+static int vendor_package(Pc5Ui *ui, const char *url, const char *dir_name, const char *what, const char *from, char *out,
+                          size_t size)
 {
     char dir[PC5_PATH], part[PC5_PATH];
-    const char *name = strrchr(pc5_physx_legacy_url, '/') + 1;
-    if (pc5_format(dir, sizeof(dir), "%s/pc5/physx", ui->root) || pc5_join(out, size, dir, name) ||
+    const char *name = strrchr(url, '/') + 1;
+    if (pc5_format(dir, sizeof(dir), "%s/pc5/%s", ui->root, dir_name) || pc5_join(out, size, dir, name) ||
         pc5_format(part, sizeof(part), "%s.part", out))
         return -1;
     if (pc5_is_file(out)) return 0;   /* its SHA-256 is checked before it is installed */
     if (!ui->platform.http.download || pc5_mkdirs(dir)) {
-        say(ui, "PC5 problem physx legacy: no download here");
+        say(ui, "PC5 problem %s: no download here", what);
         return -1;
     }
     FileSink file = { fopen(part, "wb"), 0 };
     if (!file.file) {
-        say(ui, "PC5 problem physx legacy: %s can't be written", part);
+        say(ui, "PC5 problem %s: %s can't be written", what, part);
         return -1;
     }
     const Pc5Sink sink = { &file, file_sink_begin, file_sink_write, NULL };
-    int status = 0, rc = ui->platform.http.download(ui->platform.http.context, pc5_physx_legacy_url, &sink, &status);
+    int status = 0, rc = ui->platform.http.download(ui->platform.http.context, url, &sink, &status);
     if (fclose(file.file)) file.failed = 1;
     if (rc || status != 200 || file.failed || rename(part, out)) {
         unlink(part);
-        say(ui, "PC5 problem physx legacy: the download from NVIDIA failed (status %d)", status);
+        say(ui, "PC5 problem %s: the download from %s failed (status %d)", what, from, status);
         return -1;
     }
-    say(ui, "PC5 physx legacy downloaded from NVIDIA");
+    say(ui, "PC5 %s downloaded from %s", what, from);
     return 0;
+}
+
+/* NVIDIA's legacy PhysX System Software, downloaded from NVIDIA once a console into
+ * pc5/physx/ (pc5_msi.h): 0 and its path in out, or -1 with why in the log. */
+static int physx_legacy_package(Pc5Ui *ui, char *out, size_t size)
+{
+    return vendor_package(ui, pc5_physx_legacy_url, "physx", "physx legacy", "NVIDIA", out, size);
 }
 
 /* The game compatibility list as PC5 last saved it (Game maintenance shows it), refreshed in
@@ -3735,6 +3782,20 @@ static void issue_message(Pc5Ui *ui)
                  "can't handle them, so the console may close the game. Load youss17x's kstuff-ng with SUD in place of "
                  "your usual kstuff, then start the game again.");
         break;
+    case PC5_CAUSE_DIRECT_CALLS:
+        /* TRANSLATORS: "Direct system calls" is the game's option, as the menu shows it. */
+        pc5_tf(why, sizeof(why), "The game asked the system directly (a direct system call), and the console closed it. "
+                 "Load youss17x's kstuff-ng with SUD in place of your usual kstuff, set \xe2\x96\xb3 \xe2\x80\xba Manage \xe2\x80\xba "
+                 "Direct system calls to On, then start the game again.");
+        break;
+    case PC5_CAUSE_GODOT_OPENGL:
+        pc5_copy(why, sizeof(why), T("This Godot game crashed in OpenGL, so PC5 switched its drawing to Direct3D 12. "
+                                     "Start it again."));
+        break;
+    case PC5_CAUSE_GODOT_D3D12:
+        pc5_copy(why, sizeof(why), T("This Godot game crashed in OpenGL and didn't start with Direct3D 12 either, so PC5 "
+                                     "switched its drawing back to OpenGL."));
+        break;
     case PC5_CAUSE_STEAM_LIBRARY:
         /* TRANSLATORS: %s is the game's Steam library (steam_api64.dll). "PC5's" is the Steam
          * emulator setting's value, as the menu shows it. */
@@ -3934,7 +3995,16 @@ static void to_library(Pc5Ui *ui)
     reports_start(ui);
     /* the heartbeat: PC5 is open (pc5_play.h) */
     pc5_ping_start(ui->root, pc5_net_random, share_post);
-    if (ui->issue_pending) {
+    if (ui->no_rights && !ui->no_rights_told) {
+        /* Without its rights nothing PC5 shows is right (no games, no INSTALL folder): said
+         * first, once. */
+        ui->no_rights_told = 1;
+        say(ui, "PC5 rights missing: told");
+        message(ui, 0, T("PC5 doesn't have the rights it needs"),
+                T("Your jailbreak didn't give PC5 access to the console's files, so PC5 can't see its games or its "
+                  "INSTALL folder. Restart the console, run the jailbreak again, then open PC5. If it keeps happening, "
+                  "update PC5: a newer firmware can need a newer PC5."), S_LIBRARY);
+    } else if (ui->issue_pending) {
         issue_message(ui);
     } else if (ui->install_waiting) {
         /* Games put in PC5's INSTALL folder: asked about once each time PC5 opens. */
@@ -5346,6 +5416,9 @@ static void gog_destroy(Pc5Ui *ui);
 static void epic_destroy(Pc5Ui *ui);
 static void steam_open(Pc5Ui *ui);
 static void steam_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
+static void gog_job_watch(Pc5Ui *ui);
+static void epic_job_watch(Pc5Ui *ui);
+static void steam_job_watch(Pc5Ui *ui);
 static void steam_draw(Pc5Ui *ui, Pc5Canvas *c);
 static void unpack_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
 static void unpack_draw(Pc5Ui *ui, Pc5Canvas *c);
@@ -5381,6 +5454,11 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
     if (ui->config.boot && !ui->boot_at) ui->boot_at = now_ms ? now_ms : 1;
     if (ui->config.boot && now_ms - ui->boot_at < BOOT_SHOW_MS + BOOT_FADE_MS) k = 0;
     reports_tick(ui);
+    /* A store's download that failed is a problem in PC5's log, on whatever screen the player is:
+     * without it PC5's session counts as fine and its log is gone when PC5 next opens (#1089). */
+    gog_job_watch(ui);
+    epic_job_watch(ui);
+    steam_job_watch(ui);
 
     switch (ui->screen) {
     case S_START:
@@ -6899,6 +6977,29 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 if (installed < 0 && package[0] && pc5_is_file(package)) unlink(package);
                 say(ui, "PC5 physx legacy %s installed=%d", ui->launch_id, installed);
                 ui->redist_state = 4;
+            }
+            /* Then Microsoft's Visual C++ 2005 MFC for a 32-bit program that imports it and has
+             * none (Prince of Persia's launcher, #1094): downloaded from Microsoft once, installed once. */
+            if (ui->redist_state == 4) {
+                ui->redist_state = 6;
+                if (own && !pc5_game_program(ui->root, ui->launch_id, program, sizeof(program)) &&
+                    pc5_mfc80_needed(ui->root, ui->launch_id, program)) {
+                    pc5_copy(ui->redist_name, sizeof(ui->redist_name), "Microsoft Visual C++ 2005 MFC");
+                    ui->redist_state = 5;
+                    ui->drawn = 0;
+                    ui->dirty = 1;
+                    break;
+                }
+            }
+            if (ui->redist_state == 5) {
+                char package[PC5_PATH] = "";
+                int installed = vendor_package(ui, pc5_mfc80_url, "mfc80", "mfc80", "Microsoft", package, sizeof(package))
+                                    ? -1
+                                    : pc5_mfc80_install(ui->root, ui->launch_id, package, pc5_mfc80_sha256, redist_log, ui);
+                /* a package that isn't Microsoft's is fetched again the next time */
+                if (installed < 0 && package[0] && pc5_is_file(package)) unlink(package);
+                say(ui, "PC5 mfc80 %s installed=%d", ui->launch_id, installed);
+                ui->redist_state = 6;
             }
             if (own) pc5_physx_register(ui->root, ui->launch_id, redist_log, ui);
             /* Steam: a program in Steam's DRM wrapper can't start without it; Steam's library
@@ -10043,7 +10144,7 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_LAUNCH: {
         int index = pc5_library_find(&ui->library, ui->launch_id);
         pc5_tf(line, sizeof(line), "Starting %s", index >= 0 ? ui->library.games[index].title : T("the game"));
-        if (ui->redist_state == 1 || ui->redist_state == 3) {
+        if (ui->redist_state == 1 || ui->redist_state == 3 || ui->redist_state == 5) {
             char count[PC5_NAME + 64];
             pc5_tf(count, sizeof(count), "Installing %.80s for it, once", ui->redist_name);
             busy_dialog(ui, c, line, count, 0);

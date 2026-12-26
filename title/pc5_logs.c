@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: keeping logs for a report (pc5_logs.h). */
 #include "pc5_logs.h"
+#include "pc5_cab.h"
 #include "pc5_zip.h"
 
 #include <dirent.h>
@@ -123,7 +124,7 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
     const char *end_of_text = text + length, *line = text;
     double first_t = -1, last_t = -1;
     int ended = 0, launch_failed = 0, unhandled = 0, forced = 0, pc5_problem = 0, picture = 0, asked = 0, handed_off = 0;
-    int out_of_memory = 0, no_sud = 0;
+    int out_of_memory = 0, no_sud = 0, godot4 = 0, gallium_crash = 0;
     char steam_library[32] = "";
     char crash[200] = "", problem[200] = "", installer[160] = "", copy_file[160] = "", missing_dll[64] = "",
          wrong_dll[64] = "";
@@ -191,6 +192,11 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
                 }
         }
         if (after(line, end, "called without a rendering context")) no_opengl = 1;
+        /* A Godot 4 game that crashed inside Mesa's OpenGL ("STDOUT Godot Engine v4.7.2.stable",
+         * then "crash report: at L"libgallium_wgl.dll"+0x626967": Mortal Kombat Platinum, #1037):
+         * Godot draws with Direct3D 12 when its arguments ask, from 4.3 on (4.0 to 4.2 have none). */
+        if ((found = after(line, end, "STDOUT Godot Engine v4.")) && strtol(found, NULL, 10) >= 3) godot4 = 1;
+        if (after(line, end, "crash report: at L\"libgallium_wgl.dll\"")) gallium_crash = 1;
         /* Direct system calls on, but the kstuff running doesn't take PC5's request for it
          * ("wine-ps5: kstuff SUD enable rc=52": 0 when it does): the game's direct calls then go
          * to the console, which closes it (SYSTEM_ILLEGAL_FUNCTION_CALL, #903). */
@@ -275,7 +281,11 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
         pc5_copy(issue->cause_what, sizeof(issue->cause_what), wrong_dll);
     } else if (out_of_memory) {
         issue->cause = PC5_CAUSE_OUT_OF_MEMORY;
+    } else if (godot4 && gallium_crash && !pc5_godot_names_drawing(issue->arguments)) {
+        issue->cause = PC5_CAUSE_GODOT_OPENGL;
     }
+    issue->godot4 = godot4;
+    issue->shown = picture;
     issue->closed = ended;
     issue->ended = issue->time;
     if (first_t >= 0 && last_t > first_t) issue->ended += (int64_t)(last_t - first_t);
@@ -310,9 +320,184 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
     if (!strcmp(issue->profile, "launcher")) issue->cause = PC5_CAUSE_NONE;
     /* Copy protection is the cause only of a game that failed: one that ran is fine as it is. */
     if (issue->problem == PC5_LOG_FINE && (issue->cause == PC5_CAUSE_ANTI_CHEAT || issue->cause == PC5_CAUSE_STORE_APP ||
-                                           issue->cause == PC5_CAUSE_NO_SUD || issue->cause == PC5_CAUSE_STEAM_LIBRARY))
+                                           issue->cause == PC5_CAUSE_NO_SUD || issue->cause == PC5_CAUSE_STEAM_LIBRARY ||
+                                           issue->cause == PC5_CAUSE_GODOT_OPENGL))
         issue->cause = PC5_CAUSE_NONE;
     return issue->problem;
+}
+
+static const char *const GODOT_DRAWING[] = { "as-it-is", "d3d12", "opengl-again" };
+
+Pc5GodotDrawing pc5_godot_drawing(const char *root, const char *id)
+{
+    char path[PC5_PATH];
+    Pc5Buf text = { 0 };
+    Pc5GodotDrawing drawing = PC5_GODOT_AS_IT_IS;
+
+    if (!pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/godot.txt", root, id) && pc5_is_file(path) &&
+        !pc5_read_file(path, &text, 4096)) {
+        /* Its last line that isn't a note. */
+        const char *line = (const char *)text.data, *end_of_text = line + text.len;
+        while (line < end_of_text) {
+            const char *end = memchr(line, '\n', (size_t)(end_of_text - line));
+            if (!end) end = end_of_text;
+            for (int i = 1; i < 3 && *line != '#'; i++)
+                if ((size_t)(end - line) >= strlen(GODOT_DRAWING[i]) && !strncmp(line, GODOT_DRAWING[i], strlen(GODOT_DRAWING[i])))
+                    drawing = (Pc5GodotDrawing)i;
+            line = end + 1;
+        }
+    }
+    pc5_buf_free(&text);
+    return drawing;
+}
+
+int pc5_godot_drawing_set(const char *root, const char *id, Pc5GodotDrawing drawing)
+{
+    char path[PC5_PATH], text[400];
+    const char *note = drawing == PC5_GODOT_D3D12
+                           ? "# PC5: this Godot game crashed in OpenGL, so PC5 starts it with Direct3D 12\n"
+                             "# (" PC5_GODOT_D3D12_OPTIONS ")\n"
+                           : "# PC5: this Godot game crashed in OpenGL, and didn't start with Direct3D 12 either,\n"
+                             "# so PC5 starts it with OpenGL again\n";
+
+    if (drawing < PC5_GODOT_AS_IT_IS || drawing > PC5_GODOT_OPENGL_AGAIN ||
+        pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/godot.txt", root, id))
+        return -1;
+    if (drawing == PC5_GODOT_AS_IT_IS) return unlink(path) && errno != ENOENT ? -1 : 0;
+    snprintf(text, sizeof(text), "%s%s\n", note, GODOT_DRAWING[drawing]);
+    return pc5_write_file(path, text, strlen(text));
+}
+
+Pc5GodotDrawing pc5_godot_after(const Pc5LogIssue *issue, Pc5GodotDrawing now)
+{
+    if (!strcmp(issue->profile, "launcher")) return now;
+    if (now == PC5_GODOT_AS_IT_IS && issue->cause == PC5_CAUSE_GODOT_OPENGL) return PC5_GODOT_D3D12;
+    /* Direct3D 12 as PC5 gave it (its options in the arguments) that didn't start: closed before it
+     * showed anything, or crashed before it did or in its first minute. A crash later on is the
+     * game's, as in OpenGL. */
+    if (now == PC5_GODOT_D3D12 && strstr(issue->arguments, PC5_GODOT_D3D12_OPTIONS) &&
+        (issue->cause == PC5_CAUSE_NONE || issue->cause == PC5_CAUSE_CRASH_REPORT) &&
+        (issue->problem == PC5_LOG_NO_PICTURE ||
+         ((issue->problem == PC5_LOG_GAME_CRASHED || issue->problem == PC5_LOG_CRASHED) &&
+          (!issue->shown || issue->ended - issue->time < NO_PICTURE_S))))
+        return PC5_GODOT_OPENGL_AGAIN;
+    return now;
+}
+
+int pc5_godot_names_drawing(const char *arguments)
+{
+    return arguments && (strstr(arguments, "--rendering-driver") || strstr(arguments, "--rendering-method"));
+}
+
+/* One file of a zip PC5 wrote (pc5_zip.c: stored or deflated), added to out: 0, or -1 when it
+ * isn't there or can't be read. */
+static int zip_member(const Pc5Buf *zip, const char *wanted, Pc5Buf *out)
+{
+    if (zip->len < 22) return -1;
+    const uint8_t *z = zip->data, *end = z + zip->len - 22;
+    while (end > z && !(end[0] == 0x50 && end[1] == 0x4b && end[2] == 5 && end[3] == 6)) end--;
+    if (end == z && !(end[0] == 0x50 && end[1] == 0x4b && end[2] == 5 && end[3] == 6)) return -1;
+    uint32_t count = end[10] | end[11] << 8, at = end[16] | end[17] << 8 | end[18] << 16 | (uint32_t)end[19] << 24;
+    size_t n = strlen(wanted);
+    for (uint32_t i = 0; i < count && (uint64_t)at + 46 <= zip->len; i++) {
+        const uint8_t *c = z + at;
+        uint32_t name = c[28] | c[29] << 8, extra = c[30] | c[31] << 8, comment = c[32] | c[33] << 8;
+        uint32_t method = c[10] | c[11] << 8, packed = c[20] | c[21] << 8 | c[22] << 16 | (uint32_t)c[23] << 24;
+        uint32_t plain = c[24] | c[25] << 8 | c[26] << 16 | (uint32_t)c[27] << 24;
+        uint32_t local = c[42] | c[43] << 8 | c[44] << 16 | (uint32_t)c[45] << 24;
+        if (c[0] != 0x50 || c[1] != 0x4b || c[2] != 1 || c[3] != 2 || (uint64_t)at + 46 + name > zip->len) return -1;
+        if (name == n && !memcmp(c + 46, wanted, n)) {
+            if ((uint64_t)local + 30 > zip->len || plain > (64u << 20)) return -1;
+            const uint8_t *l = z + local;
+            uint64_t data = (uint64_t)local + 30 + (uint32_t)(l[26] | l[27] << 8) + (uint32_t)(l[28] | l[29] << 8);
+            if (data + packed > zip->len) return -1;
+            if (method == 0) return plain == packed ? pc5_buf_put(out, z + data, plain) : -1;
+            if (method != 8) return -1;
+            uint8_t *bytes = pc5_alloc(plain ? plain : 1);
+            int failed = !bytes || pc5_inflate(z + data, packed, NULL, 0, bytes, plain) != (long)plain ||
+                         pc5_buf_put(out, bytes, plain);
+            pc5_free(bytes);
+            return failed ? -1 : 0;
+        }
+        at += 46 + name + extra + comment;
+    }
+    return -1;
+}
+
+int pc5_godot_earlier(const char *root, const char *id)
+{
+    char path[PC5_PATH], newest[PC5_PATH], base[PC5_PATH], logs[PC5_PATH];
+    Pc5Buf text = { 0 };
+    Pc5LogIssue issue;
+    int zipped, switched = 0;
+
+    /* Only a game PC5 hasn't decided for yet (no godot.txt: nothing after an OpenGL crash, nor
+     * OpenGL again after Direct3D 12), whose newest kept log is a problem's. A session that went
+     * well since is the newest (log-...), and a week's logs are all PC5 keeps. */
+    if (!id || !id[0] || !strcmp(id, "launcher") ||
+        pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/godot.txt", root, id) || pc5_exists(path) ||
+        pc5_format(logs, sizeof(logs), "%s/logs", root) || pc5_logs_newest(root, id, newest, sizeof(newest)))
+        return 0;
+    const char *name = strrchr(newest, '/');
+    name = name ? name + 1 : newest;
+    zipped = pc5_ends_with_ci(name, ".zip");
+    if (strncmp(name, "issue-", 6) || strlen(name) >= sizeof(base)) return 0;
+    pc5_copy(base, sizeof(base), name);
+    base[strlen(base) - 4] = 0;   /* .zip or .log */
+    /* Its parts in the order a session's are read (read_session), from the zip or as plain files. */
+    if (zipped) {
+        Pc5Buf zip = { 0 };
+        if (!pc5_read_file(newest, &zip, 128u << 20))
+            for (int i = 0; i < PART_COUNT; i++) {
+                char member[PC5_PATH + 16];
+                if (!pc5_format(member, sizeof(member), "%s%s.log", base, PARTS[i][1])) zip_member(&zip, member, &text);
+            }
+        pc5_buf_free(&zip);
+    } else {
+        for (int i = 0; i < PART_COUNT; i++) {
+            Pc5Buf part = { 0 };
+            if (!pc5_format(path, sizeof(path), "%s/%s%s.log", logs, base, PARTS[i][1]) && pc5_is_file(path) &&
+                !pc5_read_file(path, &part, 64u << 20))
+                pc5_buf_put(&text, part.data, part.len);
+            pc5_buf_free(&part);
+        }
+    }
+    if (text.len) {
+        pc5_log_classify((const char *)text.data, text.len, &issue);
+        /* The same rule as after a session now: a Godot 4.3 or newer game that crashed in OpenGL
+         * (Mesa's), with no drawing named in its arguments. */
+        if (!strcmp(issue.profile, id) && pc5_godot_after(&issue, PC5_GODOT_AS_IT_IS) == PC5_GODOT_D3D12) {
+            char note[PC5_PATH + 400];
+            snprintf(note, sizeof(note),
+                     "# PC5: this Godot game crashed in OpenGL (its log from before: %s), so PC5 starts it with\n"
+                     "# Direct3D 12 (" PC5_GODOT_D3D12_OPTIONS ")\nd3d12\n",
+                     name);
+            switched = !pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/godot.txt", root, id) &&
+                       !pc5_write_file(path, note, strlen(note));
+        }
+    }
+    pc5_buf_free(&text);
+    return switched;
+}
+
+void pc5_log_kernel_cause(const char *text, size_t length, const char *kernel, size_t kernel_length, Pc5LogIssue *issue)
+{
+    const char *end_of_text = text + length, *first_end, *found;
+    char pid[24] = "", needle[64];
+
+    if (issue->cause != PC5_CAUSE_NONE || !issue->problem || !strcmp(issue->profile, "launcher") || !kernel ||
+        !kernel_length)
+        return;
+    /* Direct system calls off for this game ("kstuff SUD off: the game's Direct system calls
+     * option is off"): with it on, PC5 takes the calls, or the log already says why it can't. */
+    if (!after(text, end_of_text, "kstuff SUD off")) return;
+    first_end = memchr(text, '\n', length);
+    if (!first_end) first_end = end_of_text;
+    if (!(found = after(text, first_end, " pid="))) return;
+    word(found, first_end, pid, sizeof(pid));
+    if (!pid[0] || snprintf(needle, sizeof(needle), "the process pid=%s directly issued a syscall", pid) >= (int)sizeof(needle))
+        return;
+    if (after(kernel, kernel + kernel_length, needle)) issue->cause = PC5_CAUSE_DIRECT_CALLS;
 }
 
 void pc5_dll_from(const char *dll, char *out, size_t size)
@@ -381,6 +566,18 @@ void pc5_log_cause_text(const Pc5LogIssue *issue, char *out, size_t size)
     case PC5_CAUSE_NO_SUD:
         snprintf(out, size, "no SUD: Direct system calls is on, but the kstuff running can't handle them (it needs "
                  "kstuff-ng with SUD)");
+        break;
+    case PC5_CAUSE_DIRECT_CALLS:
+        snprintf(out, size, "direct system calls: the game made a system call directly with Direct system calls off, "
+                 "and the console closed it (it needs Direct system calls on, with kstuff-ng with SUD)");
+        break;
+    case PC5_CAUSE_GODOT_OPENGL:
+        snprintf(out, size, "Godot's OpenGL crashed: this Godot 4 game crashed in OpenGL, so PC5 starts it with "
+                 "Direct3D 12 from now on (" PC5_GODOT_D3D12_OPTIONS ")");
+        break;
+    case PC5_CAUSE_GODOT_D3D12:
+        snprintf(out, size, "Godot's Direct3D 12 didn't start: this Godot 4 game crashed in OpenGL, and didn't start "
+                 "with Direct3D 12 either, so PC5 starts it with OpenGL again");
         break;
     case PC5_CAUSE_STEAM_LIBRARY:
         snprintf(out, size, "Steam library crashed: %s crashed as it loaded, before the game ran (a Steam stand-in of "
@@ -547,7 +744,7 @@ void pc5_log_notes(const char *text, size_t length, Pc5Buf *out)
 {
     const char *end_of_text = text + length, *line = text, *alive = NULL, *alive_end = NULL;
     char missing[NOTE_MISSING][64], needed_by[NOTE_MISSING][160], crash[200] = "", said[NOTE_SAID] = "", locale[48] = "", dxvk[24] = "";
-    char pending[160] = "", libs[NOTE_LIBS][200];
+    char pending[160] = "", libs[NOTE_LIBS][200], godot[120] = "";
     NoteProgram programs[NOTE_STARTED];
     NoteError errors[NOTE_ERRORS];
     NoteModule *modules = calloc(NOTE_MODULES, sizeof(*modules));
@@ -603,6 +800,8 @@ void pc5_log_notes(const char *text, size_t length, Pc5Buf *out)
         if (after(line, end, "OpenGL Device: zink") || after(line, end, "PW_WINE64 zink provider=ok")) zink = 1;
         if (!locale[0] && (found = after(line, end, "PW_WINE64 pc5 locale="))) word(found, end, locale, sizeof(locale));
         if (after(line, end, " PC5 tile game=")) tile = 1;
+        /* How PC5 started a Godot 4 game (#1037: "PC5 Godot: d3d12 after an OpenGL crash"). */
+        if (!godot[0] && (found = after(line, end, " PC5 Godot: "))) line_text(found, end, godot, sizeof(godot));
         /* The programs it started: the console runs one at a time. */
         if ((found = after(line, end, "trace:process:NtCreateUserProcess L\""))) {
             const char *image = after(found, end, "image L\"");
@@ -702,6 +901,7 @@ void pc5_log_notes(const char *text, size_t length, Pc5Buf *out)
         pc5_buf_puts(out, ".\n");
     }
     if (said_n) pc5_buf_printf(out, "  The game said: %s%s\n", said, said_n > 1 ? " (and more like it)" : "");
+    if (godot[0]) pc5_buf_printf(out, "  PC5 Godot: %s.\n", godot);
     if (unshared)
         pc5_buf_printf(out, "  Pictures one of its Direct3D 11 devices shared couldn't be opened by another (%d times): "
                             "its videos may show green%s.\n",
@@ -1381,9 +1581,8 @@ static int keep(const char *root, const char *logs, int session, const char *kin
                      pc5_zip_add(&zip, name, data.data, data.len, (int64_t)st.st_mtime + offset_s);
             pc5_buf_free(&data);
         }
-        /* The console's kernel messages while it ran, and after it ended. */
+        /* The console's kernel messages while it ran, and after it ended (read in pc5_logs_tidy). */
         int kernel = 0;
-        kmsg_after_end(logs, session);
         for (int i = 0; i < 2 && !failed; i++) {
             static const char *const parts[2][2] = { { "kernel-earlier.log", "-kernel-earlier" }, { "kernel.log", "-kernel" } };
             char from[PC5_PATH], name[PC5_PATH + 24];
@@ -1524,9 +1723,28 @@ int pc5_logs_tidy(const char *root, int keep_all, int64_t now, int offset_s, Pc5
             continue;
         }
         pc5_log_classify((const char *)text.data, text.len, &issue);
+        /* The kernel's messages after it ended (the console closed the game, and PC5 with it,
+         * then PC5 opened again), and what they add: a direct system call (#1038). */
+        kmsg_after_end(logs, session);
+        int game = strcmp(issue.profile, "launcher") != 0;
+        if (game && issue.problem && !issue.cause) {
+            char kernel_path[PC5_PATH];
+            Pc5Buf kernel = { 0 };
+            if (!kmsg_path(logs, session, "kernel.log", kernel_path, sizeof(kernel_path)) && pc5_is_file(kernel_path) &&
+                !pc5_read_file(kernel_path, &kernel, 4u << 20))
+                pc5_log_kernel_cause((const char *)text.data, text.len, (const char *)kernel.data, kernel.len, &issue);
+            pc5_buf_free(&kernel);
+        }
+        /* A Godot 4 game's drawing, as this session changes it (#1037): Direct3D 12 from its next
+         * start after an OpenGL crash, OpenGL again when that didn't start either. */
+        if (game) {
+            Pc5GodotDrawing was = pc5_godot_drawing(root, issue.profile), now_drawing = pc5_godot_after(&issue, was);
+            if (now_drawing != was) pc5_godot_drawing_set(root, issue.profile, now_drawing);
+            if (now_drawing == PC5_GODOT_OPENGL_AGAIN && (was == PC5_GODOT_D3D12 || issue.cause == PC5_CAUSE_GODOT_OPENGL))
+                issue.cause = PC5_CAUSE_GODOT_D3D12;
+        }
         /* What the log shows, for about.txt: a game's session only, and only one that is kept. */
         Pc5Buf notes = { 0 };
-        int game = strcmp(issue.profile, "launcher") != 0;
         if (game) pc5_log_notes((const char *)text.data, text.len, &notes);
         /* PC5's own crash (pc5_console.c leaves crash-<session>.txt behind). */
         if (!pc5_format(marker, sizeof(marker), "%s/pc5/crash-%d.txt", root, session) && pc5_exists(marker)) {

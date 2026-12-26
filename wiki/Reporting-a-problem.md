@@ -68,7 +68,52 @@ When a session went wrong, PC5 tells you the next time it opens, and names the z
 2. When a game goes wrong, press **△** on PC5's message.
 3. Choose what goes wrong and, if you like, say what happened.
 
-PC5 first checks whether the problem is already known or fixed in a newer PC5. Then it opens the issue as you, or adds your report to the game's open issue. Replies show in **Settings › Network › My reports** and when PC5 opens.
+PC5 first checks whether the problem is already known or fixed in a newer PC5, or whether you have an issue about the game open already. Then it opens the issue as you, or adds your report to the game's open issue.
+
+### Replies, on the console
+
+When there's a reply, PC5 asks when it opens whether to read it now. You can also read it any time in **Settings › Network › My reports**: choose the report with **✕**.
+
+- The reply shows as text: the newest replies since your last answer, newest first. **Up** and **Down** scroll it.
+- **✕ Answer**: **Still fails** or **Works now**. Play the game again first. Your answer goes on the issue as you, with PC5's version, the console's firmware and the game's settings. **Still fails** also sends the log of your newest session of the game, when you played it after the reply.
+- **□ Send log**, when the reply asks for a log: the end of your newest session's log of the game goes on the issue, with paths, addresses and account names taken out, as with a report.
+- **△ Try the suggested settings**, when the reply suggests some: PC5 shows what changes and, if you choose **Try them**, makes them the game's own settings. You can change them back in the game's menu.
+
+When a PC5 with the fix for one of your reports is installed, PC5 reminds you once to test it.
+
+### For the maintainer: settings in a reply
+
+A reply from the repository's owner can carry settings that PC5 offers with one button (**Try the suggested settings**). Put this mark anywhere in the comment. GitHub doesn't show it:
+
+```text
+<!-- pc5-try: graphics_api=wine; direct_system_calls=on; cpu_cores=6 -->
+```
+
+- PC5 takes the mark only from the owner's own comments: the author is the owner, and GitHub says their association is `OWNER`. Marks from anyone else are ignored. If several of the owner's comments carry one, the newest counts.
+- Pairs are `key=value`, separated by `;` (or `,`). Spaces and capitals don't matter.
+- If any key or value isn't one of those below, PC5 ignores the whole mark. A mark with a typo is never half applied.
+- The player sees what changes and confirms first. The settings are saved as the game's own, as if the player had changed them in its menu.
+
+| Key | Values | In the game's menu |
+| --- | --- | --- |
+| `graphics_api` (or `graphics_mode`) | `auto`, `wine`, `wine_vulkan`, `wine_2d`, `windows_only` | Graphics mode |
+| `direct_system_calls` (or `direct_syscalls`) | `on`, `off` | Manage › Direct system calls |
+| `read_data_files` (or `read_files`) | `on`, `off` | Manage › Read data files |
+| `cpu_cores` | `all`, `4`, `6`, `8` | Graphics › CPU cores |
+| `cpu_sharing` | `on`, `off` | Stutter fix |
+| `memory` | `auto`, `4gb` | Game memory (32-bit games) |
+| `video_memory` | `auto`, `full`, `512mb`, `1gb`, `2gb`, `3gb`, `5gb`, `6gb` | Graphics memory |
+| `frame_generation` | `off`, `on`, `mihawkgen` | Frame generation |
+| `frame_rate_cap` | `off`, `30`, `40`, `60` | Frame rate cap |
+| `resolution` | `1080p`, `1440p`, `2160p` | Resolution |
+| `aspect_ratio` | `keep`, `stretch` | Aspect ratio |
+| `steam_emulator` | `auto`, `pc5`, `off` | Manage › Steam emulator |
+| `speakers` | `2`, `6`, `8` | Sound output |
+| `mode` | `xinput`, `dualsense`, `xinput_dualsense`, `keyboard` | Controller |
+
+For on/off keys, `1`/`0`, `true`/`false` and `yes`/`no` work too. Nothing else can be set this way: no launch options, Steam Online, button mapping or files.
+
+A comment asks for the log when it says so ("please send the log"), or when the issue has the **needs log** label. PC5 then offers **Send log**. Answers from PC5 end with a hidden mark, `<!-- pc5-answer: works|fails|log log=0|1 -->`. An answer without a log (`log=0`) doesn't take the **needs log** label off.
 
 ### When there is no message
 

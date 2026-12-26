@@ -161,6 +161,10 @@ typedef struct SteamApp {
 } SteamApp;
 /* The app's appinfo through PICS (text VDF): 0 into out, -1. */
 int steam_appinfo(Cm *cm, uint32_t appid, Pc5Buf *out, char *error, size_t size);
+/* The apps of the account's own licenses, as Steam's library shows them: free games added to it too
+ * (CS2, Unturned), which the Web API's owned games leave out until played; Steam's free sub
+ * (package 0) and a family member's licenses left out. 0 with *apps (freed by the caller), or -1. */
+int steam_licensed_apps(Cm *cm, uint32_t **apps, int *count, char *error, size_t size);
 /* What to install: the app's depots (and its owned DLC's), by license, language, OS. */
 int steam_app_plan(Cm *cm, uint32_t appid, const char *language, SteamApp *app, char *error, size_t size);
 

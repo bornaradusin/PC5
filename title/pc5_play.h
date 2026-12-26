@@ -237,6 +237,8 @@ typedef struct Pc5MyIssue {
     char title[PC5_NAME];       /* the game's */
     char fix_version[24];       /* the PC5 the player was asked to test the fix in ("<!-- pc5-test-fix: X -->",
                                    .github/scripts/auto_issues.py), "" none */
+    char profile[PC5_ID];       /* the game's id in the library when PC5 knows it (a Report), "" not */
+    int64_t tested;             /* when the player last answered on it from PC5 (seconds since 1970), 0 never */
 } Pc5MyIssue;
 int pc5_my_issues_load(const char *root, Pc5MyIssue *list, int max);   /* how many */
 int pc5_my_issues_save(const char *root, const Pc5MyIssue *list, int count);
@@ -261,6 +263,53 @@ void pc5_test_fix_version(const char *comment, char *out, size_t size);
  * log_asked: a comment since asks for a log; not_enough: "fix doesn't seem to be enough". */
 void pc5_issue_news(const Pc5MyIssue *before, const Pc5MyIssue *now, int owner_said, int log_asked, int not_enough,
                     char *out, size_t size);
+
+/* A comment that asks for the game's log: the owner's words ("please send the log"), or the
+ * needs-log bot's mark (issue_triage.py's "<!-- pc5-needs-log -->"). */
+int pc5_comment_asks_log(const char *body, int by_owner);
+
+/* ---- the replies on a player's issue, read on the console (My reports) ----
+ *
+ * GitHub's newest page of an issue's comments (oldest first, as its API lists them), read for the
+ * player: the replies after their own newest comment from the repository's owner (login
+ * PC5_GITHUB_OWNER whose author_association is OWNER) and from GitHub's Actions bot, newest first,
+ * at most PC5_REPLIES_SHOWN; none after it, the owner's newest (earlier set). Into text as plain
+ * text a reply each ("PC5's developer · 2026-12-26", then its words: pc5_markdown_plain). */
+enum { PC5_REPLIES_SHOWN = 3, PC5_TRY_TEXT = 300 };
+typedef struct Pc5Replies {
+    int count;                  /* replies in text */
+    int earlier;                /* none came after the player's own newest comment: the owner's newest */
+    int log_asked;              /* one of them asks for the game's log (pc5_comment_asks_log) */
+    int64_t newest;             /* when the newest of them was written (seconds since 1970), 0 none */
+    char try_text[PC5_TRY_TEXT]; /* the owner's newest "<!-- pc5-try: ... -->" mark's settings, as written ("" none):
+                                   pc5_controls_try reads them */
+    char fix_version[24];       /* the newest "<!-- pc5-test-fix: X -->" (pc5_test_fix_version), "" none */
+} Pc5Replies;
+int pc5_github_replies(const char *json, size_t length, const char *player, Pc5Replies *out, Pc5Buf *text);
+/* GitHub's time ("2026-12-26T01:02:03Z") in seconds since 1970, 0 when it isn't one. */
+int64_t pc5_github_time(const char *text);
+/* A comment's Markdown as plain text for the console: headings, bold, italics and strikes without
+ * their marks, list items with a bullet, links as their text with the address after it, images as
+ * their words, code as it is (blocks indented), tables a row a line, HTML tags and comments left out
+ * and its entities read; blank lines at most one in a row. 0, or -1. */
+int pc5_markdown_plain(const char *md, size_t length, Pc5Buf *out);
+/* The replies kept for an issue (<root>/pc5/github-replies/<number>.txt) with the comment count
+ * they were read at, so they are asked of GitHub again only when it has more. */
+int pc5_replies_save(const char *root, int number, int64_t comments, const Pc5Replies *replies, const char *text);
+int pc5_replies_load(const char *root, int number, int64_t *comments, Pc5Replies *replies, Pc5Buf *text);   /* 0, or -1 */
+
+/* What the player says on their issue from My reports, as a comment, with PC5's version, the
+ * console's firmware and the game's settings: it works now, it still fails, or the log asked for.
+ * log: the end of the game's newest log made public (pc5_play_public_log), NULL for none; with one
+ * it goes in as a Report's does. The mark "<!-- pc5-answer: works|fails|log log=0|1 -->" ends it
+ * (.github/scripts/no_reply.py: an answer without a log isn't the log asked for). */
+typedef enum Pc5AnswerKind { PC5_ANSWER_FAILS, PC5_ANSWER_WORKS, PC5_ANSWER_LOG } Pc5AnswerKind;
+typedef struct Pc5Answer {
+    Pc5AnswerKind kind;
+    const char *game, *pc5, *firmware, *settings, *log;
+    size_t log_length;
+} Pc5Answer;
+int pc5_report_answer(const Pc5Answer *answer, Pc5Buf *body);
 
 /* One Report a game a day from this console: 1 when profile may be reported now (day: days
  * since 1970), and pc5_report_day_mark once it was. <root>/pc5/github-reported.txt. */

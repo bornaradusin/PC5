@@ -194,6 +194,7 @@ static void steam_job_started(Pc5Ui *ui, int update, uint32_t appid, int from_me
     ui->steam.job_update = update;
     ui->steam.job_app = appid;
     ui->steam.job_handed = 0;
+    ui->steam.job_failure_said = 0;
     ui->steam.job_menu = from_menu;
     store_speed_reset(&ui->steam.speed);
     say(ui, "PC5 Steam %s app=%u", update ? "update" : "download", appid);
@@ -210,7 +211,7 @@ static void steam_job_begin(Pc5Ui *ui, int update)
         if (!g->installed || pc5_game_folder(ui->root, g->installed_id, dir, sizeof(dir))) return;
         ui->steam.job = pc5_steam_update_begin(dir, error, sizeof(error));
     } else if (!ui->install_dir[0]) {
-        pc5_copy(error, sizeof(error), T("PC5's INSTALL folder isn't there."));
+        pc5_copy(error, sizeof(error), T(install_folder_problem(ui)));
     } else {
         ui->steam.job = pc5_steam_install_begin(g->appid, g->name, ui->install_dir, gog_language(), error, sizeof(error));
     }
@@ -250,6 +251,17 @@ static void steam_menu_update(Pc5Ui *ui)
         return;
     }
     steam_job_started(ui, 1, appid, 1);
+}
+
+/* A failed download's or update's error in PC5's log, once. */
+static void steam_job_watch(Pc5Ui *ui)
+{
+    Pc5SteamStatus st;
+    if (!ui->steam.job || ui->steam.job_failure_said) return;
+    pc5_steam_status(ui->steam.job, &st);
+    if (st.phase != PC5_STEAM_FAILED) return;
+    ui->steam.job_failure_said = 1;
+    say(ui, "PC5 problem steam %s app=%u: %s", ui->steam.job_update ? "update" : "download", ui->steam.job_app, st.error);
 }
 
 /* 1 while an update is putting files in the folder of the game in launch_id: not played then. */

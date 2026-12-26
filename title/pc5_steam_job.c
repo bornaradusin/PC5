@@ -69,26 +69,108 @@ int pc5_steam_library_cached(Pc5SteamLibrary *library)
     return 0;
 }
 
+/* text for a URL's query, into out. */
+static void query_encode(const char *text, char *out, size_t size)
+{
+    size_t at = 0;
+    for (const char *p = text; *p && at + 4 < size; p++) {
+        int plain = (*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') || *p == '-' || *p == '.' ||
+                    *p == '_' || *p == '~';
+        at += (size_t)(plain ? snprintf(out + at, 2, "%c", *p) : snprintf(out + at, 4, "%%%02X", (unsigned char)*p));
+    }
+    out[at] = 0;
+}
+
+static int library_add(Pc5SteamLibrary *library, int *room, uint32_t appid, const char *name)
+{
+    if (library->count == *room) {
+        int more = *room * 2 + 16;
+        Pc5SteamGame *grown = pc5_realloc(library->games, sizeof(Pc5SteamGame) * (size_t)more);
+        if (!grown) return -1;
+        library->games = grown;
+        *room = more;
+    }
+    Pc5SteamGame *game = &library->games[library->count++];
+    memset(game, 0, sizeof(*game));
+    game->appid = appid;
+    pc5_copy(game->name, sizeof(game->name), name);
+    for (char *c = game->name; *c; c++)
+        if ((unsigned char)*c < 0x20) *c = ' ';
+    return 0;
+}
+
+/* The games of the account's licenses that the owned games left out (a free game added to the
+ * library and not played yet: CS2, Unturned, #1089), named by the store; its DLC, soundtracks,
+ * tools and servers aren't games and stay out. How many were added. */
+static int library_add_licensed(Pc5SteamLibrary *library, int *room, const uint32_t *apps, int app_count)
+{
+    enum { BATCH = 40 };
+    uint32_t *missing = pc5_alloc(sizeof(uint32_t) * (size_t)(app_count + 1));
+    int count = 0, added = 0;
+    if (!missing) return 0;
+    for (int i = 0; i < app_count; i++) {
+        int have = !apps[i];
+        for (int k = 0; k < library->count && !have; k++) have = library->games[k].appid == apps[i];
+        for (int k = 0; k < count && !have; k++) have = missing[k] == apps[i];
+        if (!have) missing[count++] = apps[i];
+    }
+    for (int from = 0; from < count; from += BATCH) {
+        char input[BATCH * 24 + 160], encoded[sizeof(input) * 3], url[sizeof(encoded) + 96];
+        size_t at = (size_t)snprintf(input, sizeof(input), "{\"ids\":[");
+        for (int i = from; i < count && i < from + BATCH; i++)
+            at += (size_t)snprintf(input + at, sizeof(input) - at, "%s{\"appid\":%u}", i > from ? "," : "", (unsigned)missing[i]);
+        snprintf(input + at, sizeof(input) - at, "],\"context\":{\"language\":\"english\",\"country_code\":\"US\"},\"data_request\":{}}");
+        query_encode(input, encoded, sizeof(encoded));
+        snprintf(url, sizeof(url), "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=%s", encoded);
+        Pc5Buf buf = { 0 };
+        Pc5Json json = { 0 };
+        int status = 0;
+        if (!steam_net.get(steam_net.context, url, &buf, 4u << 20, &status) && status == 200 && !pc5_buf_terminate(&buf) &&
+            !pc5_json_parse(&json, (char *)buf.data, buf.len, 200000)) {
+            uint32_t items = pc5_json_get(&json, pc5_json_get(&json, 0, "response"), "store_items");
+            for (uint32_t i = 0; items && i < json.tokens[items].children; i++) {
+                uint32_t item = pc5_json_item(&json, items, i), name = item ? pc5_json_get(&json, item, "name") : 0;
+                char text[PC5_NAME];
+                uint32_t appid = item ? (uint32_t)pc5_json_number(&json, pc5_json_get(&json, item, "appid"), 0) : 0;
+                /* the store's app type: 0 a game (left out of the answer when it is 0) */
+                int type = item ? (int)pc5_json_number(&json, pc5_json_get(&json, item, "type"), 0) : -1;
+                int found = item ? (int)pc5_json_number(&json, pc5_json_get(&json, item, "success"), 1) : 0;
+                int asked = 0;
+                for (int k = from; k < count && k < from + BATCH && !asked; k++) asked = missing[k] == appid;
+                if (!asked || found != 1 || type != 0 || !name || pc5_json_text(&json, name, text, sizeof(text)) || !text[0])
+                    continue;
+                if (library_add(library, room, appid, text)) break;
+                added++;
+            }
+            pc5_json_free(&json);
+        } else {
+            steam_say("PC5 Steam library: the store didn't name %d licensed apps (%d)", count - from < BATCH ? count - from : BATCH,
+                      status);
+        }
+        pc5_buf_free(&buf);
+    }
+    pc5_free(missing);
+    return added;
+}
+
 int pc5_steam_library_load(Pc5SteamLibrary *library, char *error, size_t size, int *signed_out)
 {
-    char token[4200], url[4600], encoded[4400];
+    char token[4200], url[4600], encoded[4400], why[PC5_ERROR] = "";
     Pc5Buf buf = { 0 }, list = { 0 };
     Pc5Json json = { 0 };
-    int status = 0, result = -1;
+    uint32_t *licensed = NULL;
+    int status = 0, result = -1, licensed_count = 0, room = 0;
     memset(library, 0, sizeof(*library));
     Cm *cm = steam_connect(NULL, error, size, signed_out);
     if (!cm) return -1;
     uint64_t steamid = cm_steamid(cm);
     int r = steam_access_token(cm, token, sizeof(token), error, size);
+    /* the licenses as well: Steam's own library is made from them */
+    if (!r && steam_licensed_apps(cm, &licensed, &licensed_count, why, sizeof(why)))
+        steam_say("PC5 Steam library: no licenses: %s", why);
     cm_close(cm);
     if (r) return -1;
-    size_t at = 0;
-    for (const char *p = token; *p && at + 4 < sizeof(encoded); p++) {
-        int plain = (*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') || *p == '-' || *p == '.' ||
-                    *p == '_' || *p == '~';
-        at += (size_t)(plain ? snprintf(encoded + at, 2, "%c", *p) : snprintf(encoded + at, 4, "%%%02X", (unsigned char)*p));
-    }
-    encoded[at] = 0;
+    query_encode(token, encoded, sizeof(encoded));
     snprintf(url, sizeof(url),
              "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?access_token=%s&steamid=%llu&include_appinfo=true"
              "&include_played_free_games=true&format=json",
@@ -103,18 +185,21 @@ int pc5_steam_library_load(Pc5SteamLibrary *library, char *error, size_t size, i
     }
     uint32_t games = pc5_json_get(&json, pc5_json_get(&json, 0, "response"), "games");
     uint32_t n = games ? json.tokens[games].children : 0;
-    if (!(library->games = pc5_alloc(sizeof(Pc5SteamGame) * (size_t)(n + 1)))) goto out;
+    room = (int)n + 1;
+    if (!(library->games = pc5_alloc(sizeof(Pc5SteamGame) * (size_t)room))) goto out;
     for (uint32_t i = 0; i < n; i++) {
         uint32_t g = pc5_json_item(&json, games, i);
         if (!g) break;
-        Pc5SteamGame *game = &library->games[library->count];
-        game->appid = (uint32_t)pc5_json_number(&json, pc5_json_get(&json, g, "appid"), 0);
+        char text[PC5_NAME];
+        uint32_t appid = (uint32_t)pc5_json_number(&json, pc5_json_get(&json, g, "appid"), 0);
         uint32_t name = pc5_json_get(&json, g, "name");
-        if (!game->appid || !name || pc5_json_text(&json, name, game->name, sizeof(game->name))) continue;
-        for (char *c = game->name; *c; c++)
-            if ((unsigned char)*c < 0x20) *c = ' ';
-        library->count++;
+        if (!appid || !name || pc5_json_text(&json, name, text, sizeof(text))) continue;
+        library_add(library, &room, appid, text);
     }
+    int owned_games = library->count;
+    int added = library_add_licensed(library, &room, licensed, licensed_count);
+    steam_say("PC5 Steam library: %d owned games, %d licensed apps, %d more games from them", owned_games, licensed_count,
+              added);
     qsort(library->games, (size_t)library->count, sizeof(Pc5SteamGame), by_name);
     for (int i = 0; i < library->count; i++)
         pc5_buf_printf(&list, "%u\t%s\n", library->games[i].appid, library->games[i].name);
@@ -123,6 +208,7 @@ int pc5_steam_library_load(Pc5SteamLibrary *library, char *error, size_t size, i
     result = 0;
 out:
     if (result) pc5_steam_library_free(library);
+    pc5_free(licensed);
     pc5_buf_free(&buf);
     pc5_buf_free(&list);
     pc5_json_free(&json);

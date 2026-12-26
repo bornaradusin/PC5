@@ -1,0 +1,293 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 14:00:00 +0000
+Subject: [PATCH] radv/ps5: A buffer takes as many blocks as it needs, and a
+ refusal says why
+
+Attack on Titan 3 asks for a 1 GiB depth texture (D32, 4096x4096x16)
+in every story scene, and the console refused it every time, as video
+and as system memory (#887). Both come from the same pool of direct
+memory, which Wine's own memory leaves in thousands of small runs (4.2
+GB in 6806 of them in the game's log). A buffer no one block could hold
+took at most 32, each at most as large as the largest free block and
+halved when refused, never growing again: under 32.5 MiB a block on
+average, 1 GiB was refused however much was free.
+
+A buffer now takes as many blocks as it needs, each as large as the
+largest block free at that moment (whole granules, the last one what is
+left), halved down to one granule when refused. A sparse range bound to
+a piece of a buffer of several blocks maps each block's part where it
+lies (it was refused: the binding wanted one physical address), as does
+a placed mapping of such a buffer. When the pool really hasn't the
+memory, the refusal says in the log how large its largest free block is
+and how much is free in all (the first 32 refusals, then every 100th).
+---
+ src/amd/vulkan/winsys/ps5/radv_ps5_platform.c | 165 ++++++++++++++----
+ 1 file changed, 133 insertions(+), 32 deletions(-)
+
+diff --git a/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c b/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c
+index 69620c7..83e1b7a 100644
+--- a/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c
++++ b/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c
+@@ -17,6 +17,7 @@
+ #include "c11/threads.h"
+ #include "util/macros.h"
+ #include "util/simple_mtx.h"
++#include "util/u_atomic.h"
+ #include "util/u_math.h"
+ 
+ #if defined(__PROSPERO__)
+@@ -280,9 +281,6 @@ radv_ps5_memory_available_bytes(void)
+    return available;
+ }
+ 
+-/* At most this many blocks behind one buffer. */
+-#define RADV_PS5_MAX_BLOCKS 32
+-
+ /* Blocks taken for a buffer, given back: unmapped and released. */
+ static void
+ radv_ps5_blocks_give(uint8_t *base, const struct radv_ps5_block *blocks, uint32_t count)
+@@ -295,23 +293,81 @@ radv_ps5_blocks_give(uint8_t *base, const struct radv_ps5_block *blocks, uint32_
+    }
+ }
+ 
++/* All the free direct memory of the pool, free block by free block, for the
++ * refusal line below: with the largest free block it tells a full pool from
++ * a pool in pieces. At most 4096 questions to the kernel. */
++static uint64_t
++radv_ps5_free_bytes(int64_t pool)
++{
++   struct {
++      int64_t low, high;
++   } waiting[64], now = {0, pool};
++   uint32_t count = 0, questions = 0;
++   uint64_t free_bytes = 0;
++
++   for (;;) {
++      int64_t start = 0;
++      size_t size = 0;
++      if (now.high - now.low >= (int64_t)RADV_PS5_PAGE_BYTES && questions++ < 4096 &&
++          sceKernelAvailableDirectMemorySize(now.low, now.high, RADV_PS5_PAGE_BYTES, &start, &size) == 0 && size &&
++          start >= now.low && size <= (uint64_t)(now.high - start)) {
++         free_bytes += size;
++         if (now.high - (start + (int64_t)size) >= (int64_t)RADV_PS5_PAGE_BYTES && count < ARRAY_SIZE(waiting)) {
++            waiting[count].low = start + (int64_t)size;
++            waiting[count++].high = now.high;
++         }
++         now.high = start;
++         continue;
++      }
++      if (!count)
++         break;
++      now = waiting[--count];
++   }
++   return free_bytes;
++}
++
++/* A buffer the pool could not back, for the game's log: its size, the largest
++ * free block and all the free memory then. The first 32, then every 100th. */
++static void
++radv_ps5_log_refusal(uint64_t bytes, uint32_t blocks)
++{
++   static uint32_t refusals;
++   const uint32_t count = p_atomic_inc_return(&refusals);
++   const int64_t pool = sceKernelGetDirectMemorySize();
++   int64_t start = -1;
++   size_t largest = 0;
++
++   if (count > 32 && count % 100)
++      return;
++   if (pool <= 0 || sceKernelAvailableDirectMemorySize(0, pool, RADV_PS5_PAGE_BYTES, &start, &largest) != 0)
++      largest = 0;
++   fprintf(stderr,
++           "radv/ps5: %" PRIu64 " bytes of device memory refused (%u blocks taken first): largest free block %" PRIu64
++           " MiB, free in all %" PRIu64 " MiB (refusal %u)\n",
++           bytes, (unsigned)blocks, (uint64_t)largest >> 20, radv_ps5_free_bytes(pool) >> 20, (unsigned)count);
++}
++
+ /* A buffer of the device-memory region that no one block of direct memory
+  * could hold. The kernel hands out each block in one piece, and when the pool
+  * is split into pieces, enough can be free while no block is that large (a
+  * game stopped asking for 72 MiB with 1.4 GiB free, in blocks of at most 65).
+  * The GPU reaches a buffer by its address, so it takes several blocks, mapped
+- * side by side where its granules start: each whole granules at the buffer's
+- * alignment, as large as the largest free block, halved when refused anyway,
+- * the last one what is left. Each mapping lands where it is asked or the
+- * buffer is given up, as in radv_ps5_memory_alloc. */
++ * side by side where its granules start: each as large as the largest free
++ * block then, in whole units of the buffer's alignment (at least 2 MiB),
++ * halved when refused anyway, the last one what is left. As many as it takes:
++ * a game's 1 GiB depth texture (Attack on Titan 3, #887) can need hundreds
++ * where the CPU's memory lies in thousands of pieces between them, and with
++ * at most 32 it was refused whenever the free blocks averaged less than a
++ * 32nd of it. Each mapping lands where it is asked or the buffer is given up,
++ * as in radv_ps5_memory_alloc. */
+ static bool
+ radv_ps5_memory_alloc_blocks(uint64_t bytes, uint64_t alignment, struct radv_ps5_memory *out)
+ {
+    const uint64_t unit = MAX2(alignment, RADV_PS5_LARGE_BYTES);
+    const int64_t pool = sceKernelGetDirectMemorySize();
+-   struct radv_ps5_block blocks[RADV_PS5_MAX_BLOCKS];
+-   uint32_t count = 0;
+-   uint64_t done = 0, size = bytes / 2 / unit * unit;
++   struct radv_ps5_block *blocks = NULL;
++   uint32_t count = 0, room = 0;
++   uint64_t done = 0;
+ 
+    if (pool <= 0 || bytes <= unit)
+       return false;
+@@ -322,24 +378,31 @@ radv_ps5_memory_alloc_blocks(uint64_t bytes, uint64_t alignment, struct radv_ps5
+       return false;
+    uint8_t *const base = (uint8_t *)(uintptr_t)(RADV_PS5_REGION_BASE + (uint64_t)granule * RADV_PS5_LARGE_BYTES);
+ 
+-   while (done < bytes && count < RADV_PS5_MAX_BLOCKS) {
++   while (done < bytes) {
+       const uint64_t left = bytes - done;
+       int64_t start = -1, physical = -1;
+       size_t largest = 0;
++      uint64_t size = left;
+ 
+-      if (size > left)
+-         size = left;
+       if (sceKernelAvailableDirectMemorySize(0, pool, alignment, &start, &largest) == 0 && largest < size)
+          size = largest;
+       /* Whole units, so the next block's address keeps the alignment; only
+        * the last may be less. */
+       if (size < left)
+          size = size / unit * unit;
++      while (size && sceKernelAllocateDirectMemory(0, pool, size, alignment, RADV_PS5_DIRECT_TYPE, &physical) != 0)
++         size = size == left && left < unit ? 0 : size / 2 / unit * unit;
+       if (!size)
+          break;
+-      if (sceKernelAllocateDirectMemory(0, pool, size, alignment, RADV_PS5_DIRECT_TYPE, &physical) != 0) {
+-         size = size / 2 / unit * unit;
+-         continue;
++      if (count == room) {
++         const uint32_t more = room ? room * 2 : 64;
++         struct radv_ps5_block *const grown = realloc(blocks, more * sizeof(*blocks));
++         if (!grown) {
++            sceKernelReleaseDirectMemory(physical, size);
++            break;
++         }
++         blocks = grown;
++         room = more;
+       }
+       void *address = base + done;
+       if (sceKernelMapDirectMemory(&address, size, RADV_PS5_PROTECTION, 0, physical, alignment) != 0 ||
+@@ -352,26 +415,51 @@ radv_ps5_memory_alloc_blocks(uint64_t bytes, uint64_t alignment, struct radv_ps5
+       blocks[count++] = (struct radv_ps5_block){.physical = physical, .bytes = size};
+       done += size;
+    }
+-   struct radv_ps5_block *kept = done == bytes ? malloc(count * sizeof(*kept)) : NULL;
+-   if (!kept) {
++   if (done != bytes) {
+       radv_ps5_blocks_give(base, blocks, count);
+       radv_ps5_granules_give(&radv_ps5_region, granule, granules);
++      radv_ps5_log_refusal(bytes, count);
++      free(blocks);
+       return false;
+    }
+-   memcpy(kept, blocks, count * sizeof(*kept));
+    *out = (struct radv_ps5_memory){
+       .cpu = base,
+       .bytes = bytes,
+       .physical = -1,
+       .granule = granule,
+       .granules = granules,
+-      .blocks = kept,
++      .blocks = blocks,
+       .block_count = count,
+    };
+    fprintf(stderr, "radv/ps5: %" PRIu64 " bytes of device memory taken in %u blocks\n", bytes, (unsigned)count);
+    return true;
+ }
+ 
++/* The direct memory behind a range of a buffer, a piece at a time: each piece
++ * lies in one block, as one mapping can only show one block. */
++static bool
++radv_ps5_memory_each_piece(const struct radv_ps5_memory *memory, uint64_t offset, uint64_t bytes,
++                           bool (*piece)(void *context, uint64_t at, int64_t physical, uint64_t bytes), void *context)
++{
++   if (offset > memory->bytes || bytes > memory->bytes - offset)
++      return false;
++   if (!memory->blocks)
++      return memory->physical >= 0 && piece(context, 0, memory->physical + (int64_t)offset, bytes);
++   uint64_t block_start = 0, done = 0;
++   for (uint32_t i = 0; i < memory->block_count && done < bytes; i++) {
++      const uint64_t block_end = block_start + memory->blocks[i].bytes;
++      const uint64_t from = offset + done;
++      if (from < block_end) {
++         const uint64_t length = MIN2(bytes - done, block_end - from);
++         if (!piece(context, done, memory->blocks[i].physical + (int64_t)(from - block_start), length))
++            return false;
++         done += length;
++      }
++      block_start = block_end;
++   }
++   return done == bytes;
++}
++
+ bool
+ radv_ps5_memory_alloc(uint64_t bytes, uint64_t alignment, bool window32, struct radv_ps5_memory *out)
+ {
+@@ -627,13 +715,21 @@ radv_ps5_vrange_unbind(void *at, uint64_t bytes)
+    return true;
+ }
+ 
++static bool
++radv_ps5_vrange_bind_piece(void *context, uint64_t at, int64_t physical, uint64_t bytes)
++{
++   return radv_ps5_map_fixed((uint8_t *)context + at, bytes, physical);
++}
++
++/* A piece of a buffer bound into a range: of one block, or of the blocks of
++ * a buffer that took several (radv_ps5_memory_alloc_blocks), a mapping for
++ * each block it covers. */
+ bool
+ radv_ps5_vrange_bind(void *at, uint64_t bytes, const struct radv_ps5_memory *memory, uint64_t offset)
+ {
+-   if (memory->physical < 0 || offset > memory->bytes || bytes > memory->bytes - offset ||
+-       (uintptr_t)at % RADV_PS5_PAGE_BYTES || offset % RADV_PS5_PAGE_BYTES || bytes % RADV_PS5_PAGE_BYTES)
++   if ((uintptr_t)at % RADV_PS5_PAGE_BYTES || offset % RADV_PS5_PAGE_BYTES || bytes % RADV_PS5_PAGE_BYTES)
+       return false;
+-   return radv_ps5_map_fixed(at, bytes, memory->physical + (int64_t)offset);
++   return radv_ps5_memory_each_piece(memory, offset, bytes, radv_ps5_vrange_bind_piece, at);
+ }
+ 
+ /* A range in the window: a reservation where the kernel puts one it is given
+@@ -775,21 +871,26 @@ radv_ps5_set_hs_offchip_param(uint32_t granularity, uint32_t buffering)
+    return sceAgcDriverSetHsOffchipParam(granularity, buffering);
+ }
+ 
+-bool
+-radv_ps5_memory_map_at(const struct radv_ps5_memory *memory, void *address)
++static bool
++radv_ps5_map_at_piece(void *context, uint64_t at, int64_t physical, uint64_t bytes)
+ {
+-   if (memory->physical < 0)
+-      return false;
+-   void *at = address;
+-   const int32_t result = sceKernelMapDirectMemory(&at, memory->bytes, PS5_KERNEL_PROT_CPU_READ | PS5_KERNEL_PROT_CPU_WRITE,
+-                                                   PS5_KERNEL_MAP_FIXED, memory->physical, PS5_KERNEL_PAGE_SIZE);
+-   if (result == 0 && at != address) {
+-      sceKernelMunmap(at, memory->bytes);
++   void *const address = (uint8_t *)context + at;
++   void *mapped = address;
++   const int32_t result = sceKernelMapDirectMemory(&mapped, bytes, PS5_KERNEL_PROT_CPU_READ | PS5_KERNEL_PROT_CPU_WRITE,
++                                                   PS5_KERNEL_MAP_FIXED, physical, PS5_KERNEL_PAGE_SIZE);
++   if (result == 0 && mapped != address) {
++      sceKernelMunmap(mapped, bytes);
+       return false;
+    }
+    return result == 0;
+ }
+ 
++bool
++radv_ps5_memory_map_at(const struct radv_ps5_memory *memory, void *address)
++{
++   return radv_ps5_memory_each_piece(memory, 0, memory->bytes, radv_ps5_map_at_piece, address);
++}
++
+ bool
+ radv_ps5_memory_grant_gpu(void *address, uint64_t bytes)
+ {

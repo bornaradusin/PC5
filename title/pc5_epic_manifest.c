@@ -36,12 +36,21 @@ long pc5_epic_chunk_decode(const uint8_t *in, size_t size, uint8_t *out, size_t 
     uint8_t stored_as = in[40];
     if (header_size < 41 || header_size > size || (size_t)header_size + data_size > size) return -1;
     const uint8_t *payload = in + header_size;
+    long n;
     if (stored_as & 1) {
-        return pc5_gog_zlib(payload, data_size, out, out_size);
+        n = pc5_gog_zlib(payload, data_size, out, out_size);   /* zlib checks its Adler-32 */
+    } else {
+        if (data_size > out_size) return -1;
+        memcpy(out, payload, data_size);
+        n = (long)data_size;
     }
-    if (data_size > out_size) return -1;
-    memcpy(out, payload, data_size);
-    return (long)data_size;
+    /* A version 2 header or later carries the data's SHA-1 when its hash type says so (bit 2). */
+    if (n >= 0 && rd32(in + 4) >= 2 && header_size >= 62 && (in[61] & 2)) {
+        uint8_t got[20];
+        pc5_epic_sha1(out, (size_t)n, got);
+        if (memcmp(got, in + 41, 20)) return -1;
+    }
+    return n;
 }
 
 int pc5_epic_chunk_path(const Pc5EpicManifest *m, const Pc5EpicChunk *c, char *out, size_t size)
@@ -131,16 +140,41 @@ static int r_fstring(Reader *r, char *out, size_t out_size)
     return 0;
 }
 
-static int find_chunk_by_guid(const Pc5EpicManifest *m, const uint32_t guid[4], uint32_t *out_idx)
+/* The chunks by GUID, sorted, so a part's chunk is found without going through them all (a big
+ * game has 100 000 chunks and more parts). */
+typedef struct GuidIndex {
+    uint32_t guid[4];
+    uint32_t index;
+} GuidIndex;
+
+static int guid_order(const void *a, const void *b)
 {
+    const GuidIndex *x = a, *y = b;
+    for (int g = 0; g < 4; g++)
+        if (x->guid[g] != y->guid[g]) return x->guid[g] < y->guid[g] ? -1 : 1;
+    return 0;
+}
+
+static GuidIndex *guid_index(const Pc5EpicManifest *m)
+{
+    GuidIndex *index = pc5_alloc(sizeof(GuidIndex) * ((size_t)m->chunk_count + 1));
+    if (!index) return NULL;
     for (uint32_t i = 0; i < m->chunk_count; i++) {
-        if (m->chunks[i].guid[0] == guid[0] && m->chunks[i].guid[1] == guid[1] &&
-            m->chunks[i].guid[2] == guid[2] && m->chunks[i].guid[3] == guid[3]) {
-            *out_idx = i;
-            return 0;
-        }
+        memcpy(index[i].guid, m->chunks[i].guid, sizeof(index[i].guid));
+        index[i].index = i;
     }
-    return -1;
+    qsort(index, m->chunk_count, sizeof(GuidIndex), guid_order);
+    return index;
+}
+
+static int find_chunk_by_guid(const Pc5EpicManifest *m, const GuidIndex *index, const uint32_t guid[4], uint32_t *out_idx)
+{
+    GuidIndex key;
+    memcpy(key.guid, guid, sizeof(key.guid));
+    const GuidIndex *hit = m->chunk_count ? bsearch(&key, index, m->chunk_count, sizeof(GuidIndex), guid_order) : NULL;
+    if (!hit) return -1;
+    *out_idx = hit->index;
+    return 0;
 }
 
 void pc5_epic_manifest_free(Pc5EpicManifest *m)
@@ -175,6 +209,7 @@ int pc5_epic_manifest_parse(const uint8_t *data, size_t size, Pc5EpicManifest *o
     }
 
     uint8_t *owned_body = NULL;
+    GuidIndex *index = NULL;
     const uint8_t *body = data + header_size;
     size_t body_len = comp_size;
     if (stored_as & 1) {
@@ -277,6 +312,7 @@ int pc5_epic_manifest_parse(const uint8_t *data, size_t size, Pc5EpicManifest *o
                 if (r_fstring(&r, NULL, 0)) goto trunc;
         }
         /* chunk parts per file */
+        if (!(index = guid_index(out))) { snprintf(error, error_size, "Out of memory."); goto fail; }
         uint32_t parts_cap = file_count < 64 ? 64 : file_count;
         out->parts = pc5_alloc((size_t)parts_cap * sizeof(*out->parts));
         if (!out->parts) { snprintf(error, error_size, "Out of memory."); goto fail; }
@@ -298,7 +334,7 @@ int pc5_epic_manifest_parse(const uint8_t *data, size_t size, Pc5EpicManifest *o
                     r_u32(&r, &guid[0]) || r_u32(&r, &guid[1]) || r_u32(&r, &guid[2]) || r_u32(&r, &guid[3]) ||
                     r_u32(&r, &offset) || r_u32(&r, &sz))
                     goto trunc;
-                if (find_chunk_by_guid(out, guid, &cidx)) {
+                if (find_chunk_by_guid(out, index, guid, &cidx)) {
                     snprintf(error, error_size, "Epic manifest references an unknown chunk.");
                     goto fail;
                 }
@@ -310,12 +346,14 @@ int pc5_epic_manifest_parse(const uint8_t *data, size_t size, Pc5EpicManifest *o
         }
     }
 
+    pc5_free(index);
     pc5_free(owned_body);
     return 0;
 
 trunc:
     snprintf(error, error_size, "Epic manifest ended unexpectedly.");
 fail:
+    pc5_free(index);
     pc5_free(owned_body);
     pc5_epic_manifest_free(out);
     return -1;

@@ -197,6 +197,22 @@ int pc5_prefix_dx9(const char *root, const char *prefix);
  * once: noted in cab_dir/packages.txt), into root/pc5/dx9/{syswow64,system32}. Returns the
  * number of DLLs extracted, or 0. */
 int pc5_dx9_extract_cabs(const char *root, const char *cab_dir);
+/* Microsoft's Visual C++ 2005 MFC (mfc80.dll, mfc80u.dll and their language DLLs), for a 32-bit
+ * program that imports it and has none beside it or in the game's Windows (Prince of Persia's
+ * Ubisoft launcher, #1094). Wine has no MFC and its licence doesn't let PC5 carry Microsoft's,
+ * so the Visual C++ 2005 SP1 MFC security update's redistributable is downloaded from Microsoft
+ * (pc5_mfc80_url) once a console, and only that file is installed (pc5_mfc80_sha256). */
+extern const char pc5_mfc80_url[];
+extern const char pc5_mfc80_sha256[];
+/* 1 when program (a host path) needs it and this PC5 hasn't failed to install it for the game
+ * before; 0 otherwise. */
+int pc5_mfc80_needed(const char *root, const char *prefix, const char *program);
+/* The package at package (its SHA-256 sha256, lower-case hex; NULL: not checked) installed into
+ * a Windows of its own and MFC's side-by-side assemblies moved into the game's, as Wine looks
+ * them up (winsxs/<assembly> and winsxs/manifests/<assembly>.manifest); what happened to log, and to
+ * prefixes/<prefix>/pc5/mfc80.txt. 1 installed, -1 failed. */
+int pc5_mfc80_install(const char *root, const char *prefix, const char *package, const char *sha256,
+                      void (*log)(void *context, const char *line), void *context);
 /* Microsoft's XACT and XAudio2 DLLs from root/pc5/dx9, for a game whose sound needs them
  * rather than Wine's (by its program's name: Saints Row 2), copied into its prefix and
  * registered as native,builtin in its user.reg; any other game is left with Wine's. Returns

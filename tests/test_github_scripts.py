@@ -435,6 +435,13 @@ def logs_asked_for() -> None:
     assert no_reply.log_answered(labelled, {"login": "player", "type": "User"})
     assert not no_reply.log_answered(labelled, {"login": "bornaradusin", "type": "User"})
     assert not no_reply.log_answered(bare, {"login": "player", "type": "User"})
+    # PC5's My reports answer without a log isn't the log asked for; with one it is
+    assert not no_reply.log_answered(labelled, {"login": "player", "type": "User"},
+                                     "Still fails on PC5 2.7.3. (Said from PC5.)\n\n<!-- pc5-answer: fails log=0 -->")
+    assert no_reply.log_answered(labelled, {"login": "player", "type": "User"},
+                                 "Still fails on PC5 2.7.3.\n\n```\nlog\n```\n\n<!-- pc5-answer: fails log=1 -->")
+    assert no_reply.log_overdue(bare, [asked, dict(reply, body="Works now. <!-- pc5-answer: works log=0 -->")], now), \
+        "an answer without its log doesn't stop the wait"
     calls = []
     real_api, real_dry = no_reply.api, no_reply.DRY_RUN
     no_reply.api, no_reply.DRY_RUN = (lambda method, path, body=None: calls.append((method, path, body))), False
@@ -527,6 +534,19 @@ def auto_regression_places_and_fix_test() -> None:
     assert not a.fix_to_test(gh_issue(1, '<!-- pc5-report: {"game":"g","pc5":"2.7.1"} -->'), "2.7.1")
     assert a.fix_to_test(gh_issue(1, '<!-- pc5-auto: {"game":"g","newest":"2.6.3-test13"} -->'), "2.7.0")
     assert not a.fix_to_test(gh_issue(1, form("A")), "")
+    rel = [("2026-12-22T16:26:29Z", "2.7.2"), ("2026-12-25T19:51:07Z", "2.7.3-test1"), ("2026-12-26T02:30:00Z", "2.7.3-test2")]
+    assert a.release_after(rel, "2026-12-25T19:00:00Z") == "2.7.3-test2", "a test version out after the label"
+    assert a.release_after(rel, "2026-12-26T03:00:00Z") == "", "nothing out since the label: wait"
+    assert a.release_after(rel, "") == "", "no label time: wait"
+    # The ask names the newest PC5 whose code holds the fix, never one published later from older code.
+    holds = {"2.7.3-test1", "2.7.3-test2"}
+    assert a.fix_release(rel, lambda v: v in holds) == "2.7.3-test2"
+    assert a.fix_release(rel + [("2026-12-27T00:00:00Z", "2.7.2-hotfix")], lambda v: v in holds) == "2.7.3-test2", \
+        "a later release from older code"
+    assert a.fix_release(rel, lambda v: False) == "", "nothing holds it yet: wait"
+    assert a.tag_has("o/r", "", "2.7.2", {}) is False and a.tag_has("o/r", "abc", "", {}) is False
+    seen = {("abc", "2.7.2"): False, ("abc", "2.7.3-test2"): True}
+    assert a.tag_has("o/r", "abc", "2.7.3-test2", seen) and not a.tag_has("o/r", "abc", "2.7.2", seen)
 
 
 def release_notes_drafted() -> None:
@@ -551,6 +571,32 @@ def release_notes_drafted() -> None:
     assert "No issues" in rn.draft("2.7.1", "2.7.0", since, [])
 
 
+def same_program_and_menu_since() -> None:
+    # Issues about one program under two names share the oldest one's name; a game closed as not
+    # running that consoles reached the menu of since needs testing (anti-cheat stays).
+    c = compatibility_list
+    assert c.program_key("Elliot-Win64-Shipping.exe") == "elliot-win64-shipping"
+    assert c.program_key("C:\\Games\\Elliot\\Elliot-Win64-Shipping.exe\nmore") == "elliot-win64-shipping"
+    assert c.program_key("Game.exe") == "" and c.program_key("Launcher.exe") == "" and c.program_key("") == ""
+    old = {"game": "The Adventures of Elliot The Millennium Tales", "edition": "", "created": "2026-11-01T00:00:00Z",
+           "program": "elliot-win64-shipping"}
+    new = {"game": "The Adventures", "edition": "v1.1.0", "created": "2026-12-15T00:00:00Z", "program": "elliot-win64-shipping"}
+    other = {"game": "Some Game", "edition": "", "created": "2026-12-15T00:00:00Z", "program": ""}
+    c.same_program([old, new, other])
+    assert new["game"] == old["game"] and new["edition"] == "v1.1.0" and other["game"] == "Some Game"
+    one = {"game": "Remothered: Red Nun's Legacy", "edition": "", "created": "2026-11-01T00:00:00Z", "program": "game-x"}
+    two = {"game": "Beast of Reincarnation", "edition": "", "created": "2026-12-01T00:00:00Z", "program": "game-x"}
+    c.same_program([one, two])
+    assert two["game"] == "Beast of Reincarnation", "names that don't overlap are different games"
+    assert c.program_key("pythonw.exe") == "" and c.program_key("Win-Shipping.exe") == ""
+    row = {"shown": c.UNRESOLVED, "closed_at": "2026-11-16T16:55:39Z"}
+    assert c.menu_since(row, {"menu": 2, "last": 1798003542})
+    assert not c.menu_since(row, {"menu": 0, "last": 1798003542}), "only started"
+    assert not c.menu_since(row, {"menu": 2, "last": 1790000000}), "before it was closed"
+    assert not c.menu_since(row, None)
+    assert not c.menu_since(dict(row, shown=c.ANTI_CHEAT), {"menu": 2, "last": 1798003542})
+
+
 def main() -> int:
     assert callable(compatibility_list.issue_reports) and "keep open" in no_reply.KEEP
     malware_comments_hidden()
@@ -570,13 +616,15 @@ def main() -> int:
     linked_issue_triaged()
     auto_regression_places_and_fix_test()
     release_notes_drafted()
+    same_program_and_menu_since()
     print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is "
           "labelled; a version after a game's name goes to its own column; names are cleaned; a game a console played shows as working; "
           "unresolved only by its label; a fix-ready issue closes once a console played its game; automatic issues: "
           "signatures, thresholds, fix-ready logs and cleaning; the summary's badges; an account is linked as the "
           "results server says, and a server that can't be asked closes nothing; duplicates by game go to the open issue with "
           "their details; an issue without a log is asked once and closed after two days, opened again on its author's "
-          "reply; regressions, crash places, the reporter asked to test a fix; release notes drafted")
+          "reply; regressions, crash places, the reporter asked to test a fix; release notes drafted; one program under two names "
+          "is one game; a game that reached its menu since it was closed as not running needs testing")
     return 0
 
 if __name__ == "__main__":

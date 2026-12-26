@@ -3,6 +3,7 @@
 #include "pc5_game.h"
 #include "pc5_logs.h"
 #include "pc5_cab.h"
+#include "pc5_msi.h"
 #include "pc5_i18n.h"
 #include "pc5_controls.h"
 #include "pc5_library.h"
@@ -12,6 +13,7 @@
 #include "pw_pc5_hud.h"
 
 #include <ctype.h>
+#include <errno.h>
 #include <dirent.h>
 #include <fcntl.h>
 #include <math.h>
@@ -615,6 +617,249 @@ int pc5_dx9_extract_cabs(const char *root, const char *cab_dir)
 {
     int failed = 0;
     return dx9_extract_packages(root, cab_dir, &failed) + dx9_extract_cabs(root, cab_dir, &failed);
+}
+
+/* ---- Microsoft's Visual C++ 2005 MFC, for a 32-bit program that needs it and doesn't carry it ---- */
+
+const char pc5_mfc80_url[] =
+    "https://download.microsoft.com/download/8/B/4/8B42259F-5D70-43F4-AC2E-4B208FD8D66A/vcredist_x86.EXE";
+const char pc5_mfc80_sha256[] = "8648c5fc29c44b9112fe52f9a33f80e7fc42d10f3b5b42b2121542a13e44adfd";
+
+/* What came of it for a game: prefixes/<prefix>/pc5/mfc80.txt. */
+static int mfc80_note(const char *root, const char *prefix, char *out, size_t size)
+{
+    return pc5_format(out, size, "%s/prefixes/%s/pc5/mfc80.txt", root, prefix);
+}
+
+/* The entry of dir whose name is name in any case, into out (dir/entry): 0, or -1 for none. */
+static int entry_any_case(const char *dir, const char *name, char *out, size_t size)
+{
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int found = -1;
+    while (d && found && (e = readdir(d)))
+        if (!strcasecmp(e->d_name, name)) found = pc5_format(out, size, "%s/%s", dir, e->d_name) ? -1 : 0;
+    if (d) closedir(d);
+    return found;
+}
+
+/* 1 when dir has an entry whose name starts with start (any case). */
+static int has_entry_starting(const char *dir, const char *start)
+{
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int found = 0;
+    while (d && !found && (e = readdir(d))) found = !strncasecmp(e->d_name, start, strlen(start));
+    if (d) closedir(d);
+    return found;
+}
+
+/* path and all in it gone (a few folders deep, as a package's are). */
+static void remove_tree(const char *path, int depth)
+{
+    DIR *d = depth < 8 ? opendir(path) : NULL;
+    struct dirent *e;
+    while (d && (e = readdir(d))) {
+        char sub[PC5_PATH];
+        struct stat st;
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..") || pc5_format(sub, sizeof(sub), "%s/%s", path, e->d_name) ||
+            lstat(sub, &st))
+            continue;
+        if (S_ISDIR(st.st_mode)) remove_tree(sub, depth + 1);
+        else unlink(sub);
+    }
+    if (d) closedir(d);
+    rmdir(path);
+}
+
+int pc5_mfc80_needed(const char *root, const char *prefix, const char *program)
+{
+    char dir[PC5_PATH], path[PC5_PATH], found[PC5_PATH];
+    Pc5PeInfo pe;
+    Pc5Buf note = { 0 };
+
+    if (!root || !prefix || !prefix[0] || !strcmp(prefix, "default") || !program || pc5_pe_read(program, &pe) || pe.dll ||
+        pe.bits != 32 || !(pe.imports & PC5_IMPORT_MFC80))
+        return 0;
+    /* One beside the program is the game's own. */
+    pc5_copy(dir, sizeof(dir), program);
+    char *slash = strrchr(dir, '/');
+    if (!slash) return 0;
+    *slash = 0;
+    if (!entry_any_case(dir, "mfc80u.dll", found, sizeof(found)) || !entry_any_case(dir, "mfc80.dll", found, sizeof(found)))
+        return 0;
+    /* In the game's Windows already: its own package installed it, or this did. */
+    if (!pc5_format(path, sizeof(path), "%s/prefixes/%s/drive_c/windows/winsxs/manifests", root, prefix) &&
+        has_entry_starting(path, "x86_microsoft.vc80.mfc_"))
+        return 0;
+    /* Tried by this PC5 already and it failed: not every start again. */
+    int tried = 0;
+    if (!mfc80_note(root, prefix, path, sizeof(path)) && pc5_is_file(path) && !pc5_read_file(path, &note, 4096) &&
+        !pc5_buf_terminate(&note))
+        tried = !strncmp((char *)note.data, "failed\n", 7);
+    pc5_buf_free(&note);
+    return !tried;
+}
+
+/* Each file of the package's cabinet into a folder, by its own name (vcredist.msi, vcredis1.cab). */
+static int mfc80_cab_begin(void *context, const char *name, uint32_t size)
+{
+    Dx9CabOut *out = context;
+    const char *base = name;
+    (void)size;
+    for (const char *p = name; *p; p++)
+        if (*p == '/' || *p == '\\') base = p + 1;
+    if (!base[0] || base[0] == '.' || pc5_format(out->to, sizeof(out->to), "%s/%s", out->dst_dir, base) ||
+        pc5_format(out->part, sizeof(out->part), "%s.pc5-part", out->to))
+        return -1;
+    out->fd = open(out->part, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    return out->fd < 0 ? -1 : 1;
+}
+
+/* A file's whole bytes copied to another: 0, or -1. */
+static int copy_whole(const char *from, const char *to)
+{
+    Pc5Buf data = { 0 };
+    int failed = pc5_read_file(from, &data, 4u << 20) || pc5_write_file(to, data.data, data.len);
+    pc5_buf_free(&data);
+    return failed ? -1 : 0;
+}
+
+/* The assemblies the package put in its own Windows (stage) that are MFC's, moved into the game's
+ * Windows as Wine looks them up (actctx.c lookup_winsxs): winsxs/<arch>_<name>_<key>_<version>_
+ * none_<hash>/ with the DLLs, and its manifest as winsxs/manifests/<that>.manifest. Windows' own
+ * hash stays: a "deadbeef" one is how Wine marks its builtin assemblies. How many, or -1. */
+static int mfc80_move_assemblies(const char *stage, const char *winsxs, char *error, size_t size)
+{
+    static const char *const wanted[] = { "x86_microsoft.vc80.mfc_", "x86_microsoft.vc80.mfcloc_" };
+    char drive[PC5_PATH], windows[PC5_PATH], from_sxs[PC5_PATH], manifests[PC5_PATH];
+    DIR *d;
+    struct dirent *e;
+    int moved = 0;
+
+    if (pc5_format(drive, sizeof(drive), "%s/drive_c", stage) || entry_any_case(drive, "windows", windows, sizeof(windows)) ||
+        entry_any_case(windows, "winsxs", from_sxs, sizeof(from_sxs)) || !(d = opendir(from_sxs))) {
+        snprintf(error, size, "the package put no assemblies in WinSxS");
+        return -1;
+    }
+    if (pc5_format(manifests, sizeof(manifests), "%s/manifests", winsxs) || pc5_mkdirs(manifests)) {
+        closedir(d);
+        snprintf(error, size, "C:\\windows\\winsxs can't be made");
+        return -1;
+    }
+    while ((e = readdir(d))) {
+        char lower[PC5_NAME], from[PC5_PATH], to[PC5_PATH], manifest_to[PC5_PATH], manifest_from[PC5_PATH] = "";
+        size_t n = strlen(e->d_name);
+        int take = 0;
+        if (e->d_name[0] == '.' || n >= sizeof(lower)) continue;
+        for (size_t i = 0; i <= n; i++) lower[i] = (char)tolower((unsigned char)e->d_name[i]);
+        for (size_t i = 0; i < sizeof(wanted) / sizeof(wanted[0]); i++) take |= !strncmp(lower, wanted[i], strlen(wanted[i]));
+        if (!take || !strstr(lower, "_none_")) continue;
+        if (pc5_format(from, sizeof(from), "%s/%s", from_sxs, e->d_name) || pc5_format(to, sizeof(to), "%s/%s", winsxs, lower) ||
+            pc5_format(manifest_to, sizeof(manifest_to), "%s/%s.manifest", manifests, lower))
+            continue;
+        DIR *inside = opendir(from);
+        struct dirent *f;
+        while (inside && (f = readdir(inside)))
+            if (pc5_ends_with_ci(f->d_name, ".manifest")) pc5_format(manifest_from, sizeof(manifest_from), "%s/%s", from, f->d_name);
+        if (inside) closedir(inside);
+        if (!manifest_from[0]) continue;
+        remove_tree(to, 0);
+        if (rename(from, to)) {
+            snprintf(error, size, "%s couldn't be moved: %s", lower, strerror(errno));
+            closedir(d);
+            return -1;
+        }
+        char moved_manifest[PC5_PATH];
+        const char *leaf = strrchr(manifest_from, '/') + 1;
+        if (pc5_format(moved_manifest, sizeof(moved_manifest), "%s/%s", to, leaf) || copy_whole(moved_manifest, manifest_to)) {
+            snprintf(error, size, "%s's manifest couldn't be written", lower);
+            closedir(d);
+            return -1;
+        }
+        moved++;
+    }
+    closedir(d);
+    return moved;
+}
+
+int pc5_mfc80_install(const char *root, const char *prefix, const char *package, const char *sha256,
+                      void (*log)(void *context, const char *line), void *context)
+{
+    char note[PC5_PATH], temp[PC5_PATH], stage[PC5_PATH], msi[PC5_PATH], winsxs[PC5_PATH], error[PC5_ERROR] = "", hex[65];
+    char line[PC5_ERROR + 64];
+    Pc5MsiReport report;
+    int moved = -1, fd = -1;
+
+    memset(&report, 0, sizeof(report));
+    if (!root || !prefix || !prefix[0] || mfc80_note(root, prefix, note, sizeof(note)) ||
+        pc5_format(temp, sizeof(temp), "%s/prefixes/%s/pc5/mfc80-package", root, prefix) ||
+        pc5_format(stage, sizeof(stage), "%s/stage", temp) || pc5_format(msi, sizeof(msi), "%s/vcredist.msi", temp) ||
+        pc5_format(winsxs, sizeof(winsxs), "%s/prefixes/%s/drive_c/windows/winsxs", root, prefix))
+        return -1;
+    remove_tree(temp, 0);
+    if (pc5_mkdirs(stage)) {
+        snprintf(error, sizeof(error), "%.200s can't be made", temp);
+        goto out;
+    }
+    /* Only the package Microsoft publishes, byte for byte. */
+    if (sha256) {
+        Pc5Sha256 sha;
+        uint8_t digest[32], block[65536];
+        ssize_t got = 0;
+        int in = open(package, O_RDONLY);
+        pc5_sha256_init(&sha);
+        while (in >= 0 && (got = read(in, block, sizeof(block))) > 0) pc5_sha256_update(&sha, block, (size_t)got);
+        if (in >= 0) close(in);
+        pc5_sha256_final(&sha, digest);
+        for (int i = 0; i < 32; i++) snprintf(hex + 2 * i, 3, "%02x", digest[i]);
+        if (in < 0 || got < 0 || strcmp(hex, sha256)) {
+            snprintf(error, sizeof(error), "the package isn't Microsoft's (SHA-256 %s)", in < 0 || got < 0 ? "unread" : hex);
+            goto out;
+        }
+    }
+    /* A self-extracting program: its cabinet holds vcredist.msi and the cabinet beside it. */
+    struct stat st;
+    uint64_t cab_size = 0;
+    int64_t at;
+    if ((fd = open(package, O_RDONLY)) < 0 || fstat(fd, &st) || (at = embedded_cabinet(fd, (uint64_t)st.st_size, &cab_size)) < 0) {
+        snprintf(error, sizeof(error), "no cabinet in the package");
+        goto out;
+    }
+    {
+        Dx9CabIn in = { fd, cab_size, (uint64_t)at };
+        Dx9CabOut cab_out = { temp, -1, "", "", 0 };
+        Pc5CabIn cab = { &in, in.size, dx9_cab_read };
+        Pc5CabOut cb = { &cab_out, mfc80_cab_begin, dx9_cab_write, dx9_cab_end };
+        if (pc5_cab_extract(&cab, &cb, error, sizeof(error)) < 0) {
+            if (cab_out.fd >= 0) close(cab_out.fd);
+            goto out;
+        }
+    }
+    if (!pc5_is_file(msi)) {
+        snprintf(error, sizeof(error), "the package has no vcredist.msi");
+        goto out;
+    }
+    /* Installed into a Windows of its own, then only MFC's assemblies moved into the game's:
+     * Wine has the C runtime, ATL and OpenMP of Visual C++ 2005 itself. */
+    if (pc5_msi_install(msi, 0, stage, &report, error, sizeof(error))) goto out;
+    moved = mfc80_move_assemblies(stage, winsxs, error, sizeof(error));
+    if (!moved) snprintf(error, sizeof(error), "the package had no MFC");
+
+out:
+    if (fd >= 0) close(fd);
+    remove_tree(temp, 0);
+    if (moved <= 0) {
+        snprintf(line, sizeof(line), "PC5 problem mfc80: %s", error);
+        if (log) log(context, line);
+        (void)pc5_write_file(note, "failed\n", 7);
+        return -1;
+    }
+    snprintf(line, sizeof(line), "PC5 mfc80 installed (%.120s) assemblies=%d files=%d", report.product[0] ? report.product : "?",
+             moved, report.files);
+    if (log) log(context, line);
+    (void)pc5_write_file(note, "installed\n", 10);
+    return 1;
 }
 
 int pc5_prefix_dx9_cabs(const char *root, const char *prefix, const char *program)
@@ -2809,8 +3054,23 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                  * "can't create resource" if Tier 1 is reported; FL 12_0 uses the Tier 1 path (#887). */
                 setenv("VKD3D_FEATURE_LEVEL", "12_0", 1);
                 say(game, "PC5 Attack on Titan 3: VKD3D_FEATURE_LEVEL=12_0");
+            } else if (!pc5_casecmp(base, "bcr.exe") && !cpu_cores) {
+                /* Bionic Commando Rearmed divides by zero as it starts when it sees more than 8
+                 * processors, on a PC too (#1078); players there keep it to 4. CPU cores set to
+                 * 6 or 8, or env.txt, still chooses. */
+                setenv("CPU_TOPOLOGY", "4:0,1,2,3", 1);
+                say(game, "PC5 Bionic Commando Rearmed: CPU_TOPOLOGY=4");
             }
         }
+        /* A Godot 4 game PC5 starts with Direct3D 12 after it crashed in OpenGL, or with OpenGL
+         * again when that didn't start either (#1037, pc5_profile_refresh gave it the options). */
+        Pc5GodotDrawing godot = pc5_godot_drawing(root, prefix);
+        char launch[512] = "";
+        if (godot == PC5_GODOT_D3D12 &&
+            (pc5_game_launch_options(root, prefix, launch, sizeof(launch)) || !pc5_godot_names_drawing(launch)))
+            say(game, "PC5 Godot: d3d12 after an OpenGL crash");
+        else if (godot == PC5_GODOT_OPENGL_AGAIN)
+            say(game, "PC5 Godot: OpenGL again, as d3d12 didn't start either");
     }
     /* .NET Core / 5+ (CoreCLR) games: disable W^X dual-mapping, tiered JIT hot-patching, and
      * ReadyToRun native stubs that crash CoreCLR under Wine on PS5 (Superfighters Deluxe, #868/#870).
