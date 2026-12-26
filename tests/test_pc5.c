@@ -12241,6 +12241,17 @@ static void test_gog(void)
               file_holds_text(reg, "[Software\\\\GOG.com\\\\Games\\\\1207659065]\n\"path\"="),
               "the key the launcher names, in both views, with the game's folder; its own id's not again: %d", keys);
         CHECK(pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game") == 0, "and not again");
+        char said[600];
+        pc5_gog_folder_registry_found(said, sizeof(said));
+        CHECK(!strcmp(said, "own 1207658930; named by its programs 1207658930,1207659065 (1 programs read, 0 too big to read)"),
+              "the game's log names its own id, those its programs name and the programs read: %s", said);
+        /* a key spelled with / as Qt's QSettings takes it, or with doubled backslashes as in a text file */
+        path(file, sizeof(file), "%s/Episodes.exe", dir);
+        write_text(file, "MZ HKEY_LOCAL_MACHINE/SOFTWARE/GOG.COM/Games/1207659098 \"Software\\\\GOG.com\\\\Games\\\\1207659099\"");
+        keys = pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game");
+        CHECK(keys == 4 && file_holds_text(reg, "[Software\\\\GOG.com\\\\Games\\\\1207659098]\n\"path\"=") &&
+              file_holds_text(reg, "[Software\\\\Wow6432Node\\\\GOG.com\\\\Games\\\\1207659099]\n\"path\"="),
+              "the keys named with / and with doubled backslashes, in both views: %d", keys);
         /* a game with no goggame file isn't from GOG: no key for what its programs name */
         char other[PC5_PATH];
         path(other, sizeof(other), "%s/gog/not-gog", work);
