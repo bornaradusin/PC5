@@ -1502,6 +1502,35 @@ static void test_install(void)
         profile = pw_wine_library_find(pw, "neondrift");
         CHECK(profile && !strcmp(profile->app.arguments, "-fullscreen"), "new options");
     }
+    /* A game from GOG without launch.txt: the arguments GOG starts its program with, when it is
+     * the .info's primary task (Sam & Max's seasons share a Launcher.exe that needs -S2, #994). */
+    {
+        char error[PC5_ERROR], info_file[PC5_PATH], launch[PC5_PATH];
+        path(launch, sizeof(launch), "%s/neondrift/drive_c/Games/NeonDrift/launch.txt", prefixes);
+        unlink(launch);
+        path(info_file, sizeof(info_file), "%s/neondrift/drive_c/Games/NeonDrift/goggame-1207659064.info", prefixes);
+        write_text(info_file, "{ \"gameId\" : \"1207659064\", \"playTasks\" : [ { \"isPrimary\" : true, \"type\" : "
+                              "\"FileTask\", \"path\" : \"neondrift.exe\", \"workingDir\" : \"\", \"arguments\" : \"-S2\" } ] }\n");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh with GOG's note");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !strcmp(profile->app.arguments, "-S2"), "GOG's arguments: '%s'", profile ? profile->app.arguments : "");
+        write_text(launch, "-fullscreen\n");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh with launch.txt");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !strcmp(profile->app.arguments, "-fullscreen"), "launch.txt first: '%s'",
+              profile ? profile->app.arguments : "");
+        unlink(launch);
+        write_text(info_file, "{ \"gameId\" : \"1207659064\", \"playTasks\" : [ { \"isPrimary\" : true, \"type\" : "
+                              "\"FileTask\", \"path\" : \"Other.exe\", \"arguments\" : \"-S2\" } ] }\n");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh, another program GOG's");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !profile->app.arguments[0], "not for another program: '%s'", profile ? profile->app.arguments : "");
+        unlink(info_file);
+        write_text(launch, "-fullscreen\n");
+    }
     /* The game's own Microsoft DLLs go first (native, then builtin), in name order, the
      * others Wine's; a Resolution of 4K or 1440p is the game's desktop. */
     path(file, sizeof(file), "%s/neondrift/drive_c/Games/NeonDrift/MSVCP140.dll", prefixes);
@@ -5479,6 +5508,49 @@ static void test_logs(void)
         (void)CLASSIFY("xml", "REC seq=1 t=1.0 WINE Could not load file or assembly 'Game.XmlSerializers, Version=1.0.0.0' or "
                               "one of its dependencies.\nREC seq=2 t=1.1 PW_WINE64 session_end reason=wine-exit\n");
         CHECK(issue.cause == PC5_CAUSE_NONE, "an assembly a game goes on without isn't a cause: %d", (int)issue.cause);
+        /* A Godot 4 game that crashed in Mesa's OpenGL (Mortal Kombat Platinum, #1037): Direct3D 12 by
+         * launch options; not when they already ask for a driver, nor for Godot 3 (no Direct3D 12). */
+        static const char godot_crash[] =
+            "REC seq=194 t=2906.1 STDOUT Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n"
+            "REC seq=261 t=2912.8 WINE wine: Unhandled page fault on read access to 0000000000000070 at address "
+            "00000013F46C6967 (thread 007c), handed to the program's own crash handler\n"
+            "REC seq=263 t=2912.8 WINE wine: crash report: at L\"libgallium_wgl.dll\"+0x626967\n";
+        CHECK(CLASSIFY("mkp", godot_crash) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_GODOT_OPENGL,
+              "a Godot 4 game's OpenGL crash (#1037): %d %d", (int)issue.problem, (int)issue.cause);
+        pc5_log_cause_text(&issue, cause, sizeof(cause));
+        CHECK(!strncmp(cause, "Godot's OpenGL crashed", 22) && strstr(cause, "--rendering-driver d3d12"), "in words: %s", cause);
+        snprintf(more_text, sizeof(more_text), "REC seq=20 t=2905.0 PW_WINE64 arguments words=4 line=--rendering-method "
+                 "forward_plus --rendering-driver vulkan\n%s", godot_crash);
+        CHECK(CLASSIFY("mkp", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE,
+              "not when its launch options name a driver: %d", (int)issue.cause);
+        snprintf(more_text, sizeof(more_text), "REC seq=1 t=1.0 STDOUT Godot Engine v3.5.stable\n%s", strchr(godot_crash, '\n') + 1);
+        CHECK(CLASSIFY("g3", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE,
+              "nor for Godot 3: %d", (int)issue.cause);
+        /* A direct system call with Direct system calls off: the console's kernel messages say so,
+         * for the process the log's first line names (Persona 4 Arena Ultimax, #1038). */
+        {
+            static const char sud_off[] = "REC seq=71 t=2512.8 WINE wine-ps5: kstuff SUD off: the game's Direct system calls "
+                                          "option is off\nREC seq=173 t=2514.1 WINE wine-ps5: sgdt at 144055dfb emulated\n";
+            static const char kernel[] = "--- read when PC5 opened again\n"
+                                         "PPRBUG-22859: the process pid=1 directly issued a syscall 54 at 0x1491608a6\n"
+                                         "# exception: 0xa002030a (SYSTEM_ILLEGAL_FUNCTION_CALL)\n";
+            CHECK(CLASSIFY("p4u2", sud_off) == PC5_LOG_NO_PICTURE && issue.cause == PC5_CAUSE_NONE, "the log alone: %d %d",
+                  (int)issue.problem, (int)issue.cause);
+            pc5_log_kernel_cause(text, strlen(text), kernel, strlen(kernel), &issue);
+            CHECK(issue.cause == PC5_CAUSE_DIRECT_CALLS, "with the kernel's messages: %d", (int)issue.cause);
+            pc5_log_cause_text(&issue, cause, sizeof(cause));
+            CHECK(!strncmp(cause, "direct system calls: ", 21) && strstr(cause, "kstuff-ng with SUD"), "in words: %s", cause);
+            CLASSIFY("p4u2", sud_off);
+            pc5_log_kernel_cause(text, strlen(text), kernel + 31, 30, &issue);
+            CHECK(issue.cause == PC5_CAUSE_NONE, "not without the kernel's line: %d", (int)issue.cause);
+            static const char other[] = "PPRBUG-22859: the process pid=12 directly issued a syscall 54 at 0x1\n";
+            CLASSIFY("p4u2", sud_off);
+            pc5_log_kernel_cause(text, strlen(text), other, strlen(other), &issue);
+            CHECK(issue.cause == PC5_CAUSE_NONE, "nor for another process: %d", (int)issue.cause);
+            CLASSIFY("p4u2", "REC seq=71 t=2512.8 WINE wine-ps5: kstuff SUD enable rc=0 caps=0x3\n");
+            pc5_log_kernel_cause(text, strlen(text), kernel, strlen(kernel), &issue);
+            CHECK(issue.cause == PC5_CAUSE_NONE, "nor with Direct system calls on: %d", (int)issue.cause);
+        }
     }
     /* The firmware a report names: the kernel's own, with the number libkernel answered beside it. */
     CHECK(CLASSIFY("gtaiv", "REC seq=1 t=1.0 PC5 system firmware=13.60 firmware_version=0x13590001 reported=13.59 "
@@ -5634,6 +5706,26 @@ static void test_logs(void)
     log_file(logs, "session-0.log", "blur", now - 100, played);
     CHECK(pc5_logs_tidy(root_dir, 1, now, 0, NULL) == 0 && count_entries(logs, "log-") == 4, "keep all: %d",
           count_entries(logs, "log-"));   /* both of Blur's, longplay's and PC5's session before it */
+    /* The console's kernel messages kept with a session say what its log can't: a direct system
+     * call with Direct system calls off, in about.txt and the problem PC5 shows (#1038). */
+    path(root_dir, sizeof(root_dir), "%s/logs-root-kernel", work);
+    path(logs, sizeof(logs), "%s/logs", root_dir);
+    pc5_mkdirs(logs);
+    path(file, sizeof(file), "%s/next.txt", logs);
+    write_text(file, "2\n");
+    log_file(logs, "session-0.log", "p4u2", now - 600,
+             "REC seq=71 t=2512.8 WINE wine-ps5: kstuff SUD off: the game's Direct system calls option is off\n"
+             "REC seq=173 t=2514.1 WINE wine-ps5: sgdt at 144055dfb emulated\n");
+    path(file, sizeof(file), "%s/session-0.kernel.log", logs);
+    write_text(file, "PPRBUG-22859: the process pid=276 directly issued a syscall 54 at 0x1491608a6\n");
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 1 && issue.cause == PC5_CAUSE_DIRECT_CALLS,
+          "a direct system call from the kernel's messages: %d", (int)issue.cause);
+    {
+        static char about[64 * 1024];
+        CHECK(!pc5_logs_newest(root_dir, "p4u2", file, sizeof(file)) && !zip_text(file, "about.txt", about, sizeof(about)) &&
+                  strstr(about, "\nLikely cause: direct system calls: "),
+              "in about.txt: %s", about);
+    }
 }
 
 static void test_cover_fill(void)

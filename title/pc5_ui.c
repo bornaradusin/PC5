@@ -3780,6 +3780,18 @@ static void issue_message(Pc5Ui *ui)
                  "can't handle them, so the console may close the game. Load youss17x's kstuff-ng with SUD in place of "
                  "your usual kstuff, then start the game again.");
         break;
+    case PC5_CAUSE_DIRECT_CALLS:
+        /* TRANSLATORS: "Direct system calls" is the game's option, as the menu shows it. */
+        pc5_tf(why, sizeof(why), "The game asked the system directly (a direct system call), and the console closed it. "
+                 "Load youss17x's kstuff-ng with SUD in place of your usual kstuff, set \xe2\x96\xb3 \xe2\x80\xba Manage \xe2\x80\xba "
+                 "Direct system calls to On, then start the game again.");
+        break;
+    case PC5_CAUSE_GODOT_OPENGL:
+        /* TRANSLATORS: the launch options are Godot's own words: keep them as they are. */
+        pc5_tf(why, sizeof(why), "This Godot game crashed in OpenGL. Make it draw with Direct3D 12: in PC5's web page, "
+                 "open the game's Launch options, put --rendering-method forward_plus --rendering-driver d3d12 on one "
+                 "line, save, then start the game again.");
+        break;
     case PC5_CAUSE_STEAM_LIBRARY:
         /* TRANSLATORS: %s is the game's Steam library (steam_api64.dll). "PC5's" is the Steam
          * emulator setting's value, as the menu shows it. */

@@ -127,6 +127,8 @@ CAUSES = (   # PC5's cause (pc5_log_cause_text): its kind, and what it names
     (re.compile(r"^out of memory", re.I), "out-of-memory"),
     (re.compile(r"^no SUD", re.I), "no-sud"),
     (re.compile(r"^Steam library crashed: (\S+)", re.I), "steam-library"),
+    (re.compile(r"^direct system calls:", re.I), "direct-calls"),
+    (re.compile(r"^Godot's OpenGL crashed", re.I), "godot-opengl"),
 )
 PAGE_FAULT = re.compile(r"Unhandled page fault on (read|write|execute) access to (?:0x)?([0-9A-Fa-f]+) at address (?:0x)?([0-9A-Fa-f]+)")
 EXCEPTION = re.compile(r"Unhandled exception (0x[0-9A-Fa-f]{8}) in thread \S+ at address (?:0x)?([0-9A-Fa-f]+)")
@@ -255,7 +257,9 @@ def signature_words(sig: str) -> str:
         return {"anti-cheat": f"runs anti-cheat ({what})", "store-app": f"needs its store's app ({what})",
                 "missing-dll": f"needs {what}, which isn't there", "wrong-dll": f"{what} is of the other kind",
                 "out-of-memory": "runs out of memory", "no-sud": "needs kstuff with SUD",
-                "steam-library": f"its Steam library ({what}) crashes"}.get(cause, cause)
+                "steam-library": f"its Steam library ({what}) crashes",
+                "direct-calls": "makes system calls directly (needs Direct system calls and kstuff with SUD)",
+                "godot-opengl": "crashes in Godot's OpenGL (try --rendering-driver d3d12)"}.get(cause, cause)
     if kind == "failed":
         return "closes before showing anything" if detail == "no-picture" else "closes within a minute"
     if kind == "report":

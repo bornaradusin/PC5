@@ -39,6 +39,8 @@ typedef enum Pc5LogCause {
     PC5_CAUSE_OUT_OF_MEMORY,  /* the console ran out of memory ("Internal Memory is running out", then bad_alloc) */
     PC5_CAUSE_NO_SUD,         /* Direct system calls on, but the kstuff running can't handle them (#903) */
     PC5_CAUSE_STEAM_LIBRARY,  /* its Steam library crashed as it loaded (a stand-in of the copy's own, #1003) */
+    PC5_CAUSE_DIRECT_CALLS,   /* it made a system call directly with Direct system calls off: the console closed it (#1038) */
+    PC5_CAUSE_GODOT_OPENGL,   /* a Godot 4 game crashed in OpenGL (Mesa): Direct3D 12 by launch options (#1037) */
 } Pc5LogCause;
 
 typedef struct Pc5LogIssue {
@@ -60,6 +62,12 @@ typedef struct Pc5LogIssue {
 
 /* What a session's log says: the problem, if any. */
 Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *issue);
+
+/* What the console's kernel messages of the session (kernel) add to what its log (text) says:
+ * the game's program made a system call directly ("PPRBUG-22859: the process pid=99 directly
+ * issued a syscall 54"), the process the log's first line names, with Direct system calls off,
+ * so the console closed it (#1038). Only when the log itself names no cause. */
+void pc5_log_kernel_cause(const char *text, size_t length, const char *kernel, size_t kernel_length, Pc5LogIssue *issue);
 
 /* Where a DLL Wine doesn't have comes from, for a player to look for it: "Microsoft Visual C++
  * 2010's MFC" for mfc100u.dll; "" when PC5 doesn't know. */

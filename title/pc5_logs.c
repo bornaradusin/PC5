@@ -123,7 +123,7 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
     const char *end_of_text = text + length, *line = text;
     double first_t = -1, last_t = -1;
     int ended = 0, launch_failed = 0, unhandled = 0, forced = 0, pc5_problem = 0, picture = 0, asked = 0, handed_off = 0;
-    int out_of_memory = 0, no_sud = 0;
+    int out_of_memory = 0, no_sud = 0, godot4 = 0, gallium_crash = 0;
     char steam_library[32] = "";
     char crash[200] = "", problem[200] = "", installer[160] = "", copy_file[160] = "", missing_dll[64] = "",
          wrong_dll[64] = "";
@@ -191,6 +191,11 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
                 }
         }
         if (after(line, end, "called without a rendering context")) no_opengl = 1;
+        /* A Godot 4 game that crashed inside Mesa's OpenGL ("STDOUT Godot Engine v4.7.2.stable",
+         * then "crash report: at L"libgallium_wgl.dll"+0x626967": Mortal Kombat Platinum, #1037):
+         * Godot draws with Direct3D 12 when its launch options ask. */
+        if (after(line, end, "STDOUT Godot Engine v4")) godot4 = 1;
+        if (after(line, end, "crash report: at L\"libgallium_wgl.dll\"")) gallium_crash = 1;
         /* Direct system calls on, but the kstuff running doesn't take PC5's request for it
          * ("wine-ps5: kstuff SUD enable rc=52": 0 when it does): the game's direct calls then go
          * to the console, which closes it (SYSTEM_ILLEGAL_FUNCTION_CALL, #903). */
@@ -275,6 +280,8 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
         pc5_copy(issue->cause_what, sizeof(issue->cause_what), wrong_dll);
     } else if (out_of_memory) {
         issue->cause = PC5_CAUSE_OUT_OF_MEMORY;
+    } else if (godot4 && gallium_crash && !strstr(issue->arguments, "--rendering-driver")) {
+        issue->cause = PC5_CAUSE_GODOT_OPENGL;
     }
     issue->closed = ended;
     issue->ended = issue->time;
@@ -310,9 +317,30 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
     if (!strcmp(issue->profile, "launcher")) issue->cause = PC5_CAUSE_NONE;
     /* Copy protection is the cause only of a game that failed: one that ran is fine as it is. */
     if (issue->problem == PC5_LOG_FINE && (issue->cause == PC5_CAUSE_ANTI_CHEAT || issue->cause == PC5_CAUSE_STORE_APP ||
-                                           issue->cause == PC5_CAUSE_NO_SUD || issue->cause == PC5_CAUSE_STEAM_LIBRARY))
+                                           issue->cause == PC5_CAUSE_NO_SUD || issue->cause == PC5_CAUSE_STEAM_LIBRARY ||
+                                           issue->cause == PC5_CAUSE_GODOT_OPENGL))
         issue->cause = PC5_CAUSE_NONE;
     return issue->problem;
+}
+
+void pc5_log_kernel_cause(const char *text, size_t length, const char *kernel, size_t kernel_length, Pc5LogIssue *issue)
+{
+    const char *end_of_text = text + length, *first_end, *found;
+    char pid[24] = "", needle[64];
+
+    if (issue->cause != PC5_CAUSE_NONE || !issue->problem || !strcmp(issue->profile, "launcher") || !kernel ||
+        !kernel_length)
+        return;
+    /* Direct system calls off for this game ("kstuff SUD off: the game's Direct system calls
+     * option is off"): with it on, PC5 takes the calls, or the log already says why it can't. */
+    if (!after(text, end_of_text, "kstuff SUD off")) return;
+    first_end = memchr(text, '\n', length);
+    if (!first_end) first_end = end_of_text;
+    if (!(found = after(text, first_end, " pid="))) return;
+    word(found, first_end, pid, sizeof(pid));
+    if (!pid[0] || snprintf(needle, sizeof(needle), "the process pid=%s directly issued a syscall", pid) >= (int)sizeof(needle))
+        return;
+    if (after(kernel, kernel + kernel_length, needle)) issue->cause = PC5_CAUSE_DIRECT_CALLS;
 }
 
 void pc5_dll_from(const char *dll, char *out, size_t size)
@@ -381,6 +409,14 @@ void pc5_log_cause_text(const Pc5LogIssue *issue, char *out, size_t size)
     case PC5_CAUSE_NO_SUD:
         snprintf(out, size, "no SUD: Direct system calls is on, but the kstuff running can't handle them (it needs "
                  "kstuff-ng with SUD)");
+        break;
+    case PC5_CAUSE_DIRECT_CALLS:
+        snprintf(out, size, "direct system calls: the game made a system call directly with Direct system calls off, "
+                 "and the console closed it (it needs Direct system calls on, with kstuff-ng with SUD)");
+        break;
+    case PC5_CAUSE_GODOT_OPENGL:
+        snprintf(out, size, "Godot's OpenGL crashed: this Godot 4 game crashed in OpenGL; the launch options "
+                 "--rendering-method forward_plus --rendering-driver d3d12 make it draw with Direct3D 12");
         break;
     case PC5_CAUSE_STEAM_LIBRARY:
         snprintf(out, size, "Steam library crashed: %s crashed as it loaded, before the game ran (a Steam stand-in of "
@@ -1381,9 +1417,8 @@ static int keep(const char *root, const char *logs, int session, const char *kin
                      pc5_zip_add(&zip, name, data.data, data.len, (int64_t)st.st_mtime + offset_s);
             pc5_buf_free(&data);
         }
-        /* The console's kernel messages while it ran, and after it ended. */
+        /* The console's kernel messages while it ran, and after it ended (read in pc5_logs_tidy). */
         int kernel = 0;
-        kmsg_after_end(logs, session);
         for (int i = 0; i < 2 && !failed; i++) {
             static const char *const parts[2][2] = { { "kernel-earlier.log", "-kernel-earlier" }, { "kernel.log", "-kernel" } };
             char from[PC5_PATH], name[PC5_PATH + 24];
@@ -1524,9 +1559,20 @@ int pc5_logs_tidy(const char *root, int keep_all, int64_t now, int offset_s, Pc5
             continue;
         }
         pc5_log_classify((const char *)text.data, text.len, &issue);
+        /* The kernel's messages after it ended (the console closed the game, and PC5 with it,
+         * then PC5 opened again), and what they add: a direct system call (#1038). */
+        kmsg_after_end(logs, session);
+        int game = strcmp(issue.profile, "launcher") != 0;
+        if (game && issue.problem && !issue.cause) {
+            char kernel_path[PC5_PATH];
+            Pc5Buf kernel = { 0 };
+            if (!kmsg_path(logs, session, "kernel.log", kernel_path, sizeof(kernel_path)) && pc5_is_file(kernel_path) &&
+                !pc5_read_file(kernel_path, &kernel, 4u << 20))
+                pc5_log_kernel_cause((const char *)text.data, text.len, (const char *)kernel.data, kernel.len, &issue);
+            pc5_buf_free(&kernel);
+        }
         /* What the log shows, for about.txt: a game's session only, and only one that is kept. */
         Pc5Buf notes = { 0 };
-        int game = strcmp(issue.profile, "launcher") != 0;
         if (game) pc5_log_notes((const char *)text.data, text.len, &notes);
         /* PC5's own crash (pc5_console.c leaves crash-<session>.txt behind). */
         if (!pc5_format(marker, sizeof(marker), "%s/pc5/crash-%d.txt", root, session) && pc5_exists(marker)) {
