@@ -743,6 +743,8 @@ controller's speaker.
 | 469 | The same with △ › Manage › Steam Online On and PC5 signed in to Steam: log in with Steam on the login screen | the login goes through | the game folder's `steam_settings/pc5_online.log`: `RequestEncryptedAppTicket: SUCCESS real Valve ticket` |
 | 470 | Another game that ran on 2.6.3-test1 (Read data files Off, the default): start it | it starts and runs as on 2.6.3-test1 | no `read into memory, not mapped` line, no `wine-ps5: read-only views of files are read` |
 | 471 | The same game with △ › Manage › Read data files On, then Off | the row shows On, then Off; the game starts both times | On: `PC5 this game's data files are read into memory, not mapped`; Off: no such line |
+| 524 | Path of Exile 2 with Read data files On: load the hideout, play 15 minutes and change areas a few times | it loads in about a minute and stays up; it ran out of memory there on 2.7.3-test1 | `wine-ps5: file views: … MB in memory, … MB dropped and … MB read in pieces so far, … MB free`; no `a piece of a file view can't be read` |
+| 525 | Another game with Read data files On: start it and play a while | it runs as on 2.7.3-test1 | no `a piece of a file view can't be read` |
 
 ## DiRT 3 Complete Edition
 
