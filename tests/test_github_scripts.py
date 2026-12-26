@@ -534,6 +534,10 @@ def auto_regression_places_and_fix_test() -> None:
     assert not a.fix_to_test(gh_issue(1, '<!-- pc5-report: {"game":"g","pc5":"2.7.1"} -->'), "2.7.1")
     assert a.fix_to_test(gh_issue(1, '<!-- pc5-auto: {"game":"g","newest":"2.6.3-test13"} -->'), "2.7.0")
     assert not a.fix_to_test(gh_issue(1, form("A")), "")
+    rel = [("2026-12-22T16:26:29Z", "2.7.2"), ("2026-12-25T19:51:07Z", "2.7.3-test1"), ("2026-12-26T02:30:00Z", "2.7.3-test2")]
+    assert a.release_after(rel, "2026-12-25T19:00:00Z") == "2.7.3-test2", "a test version out after the label"
+    assert a.release_after(rel, "2026-12-26T03:00:00Z") == "", "nothing out since the label: wait"
+    assert a.release_after(rel, "") == "", "no label time: wait"
 
 
 def release_notes_drafted() -> None:

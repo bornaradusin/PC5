@@ -512,6 +512,13 @@ def reported_on(issue: dict) -> str:
     return found.group(1) if found else ""
 
 
+def release_after(releases: list, labelled_at: str) -> str:
+    """The newest PC5 published (test versions included) at or after the "fix ready" label went on: the
+    first one that can have the fix. "" when none is out yet. releases: (published at, version)."""
+    out = [version for published, version in releases if labelled_at and published >= labelled_at]
+    return max(out, key=version_key) if out else ""
+
+
 def fix_to_test(issue: dict, newest_release: str) -> bool:
     """The newest published PC5 may have the fix: one newer than the PC5 the issue was reported on
     (a PC5 it was reported on can't have it: the next release will)."""
@@ -947,8 +954,10 @@ def main() -> int:
 
     # "fix ready" on a player's issue: its reporter asked once to test the newest PC5; their own linked
     # console playing the game on it (or newer) since then closes it as fixed.
-    releases = listing.published_releases(*repo.split("/"))
-    newest_release = releases[-1][1] if releases else ""
+    # every published PC5, test versions included: a fix usually comes out in a test version first, so
+    # the newest normal release (2.7.2) can be older than the fix
+    releases = sorted((r["published_at"], r["tag_name"].lstrip("vV")) for r in gh_pages(f"repos/{repo}/releases")
+                      if not r.get("draft") and r.get("published_at"))
     for issue in issues:
         labels = {label["name"].casefold() for label in issue.get("labels") or []}
         if (issue["state"] != "open" or listing.FIX_LABEL not in labels or issue["title"] == SUMMARY_TITLE
@@ -957,12 +966,19 @@ def main() -> int:
         comments = list(gh_pages(f"repos/{repo}/issues/{issue['number']}/comments"))
         asked = [c for c in comments if TEST_FIX.search(c.get("body") or "")]
         game = listing.cell(issue["title"].partition(":")[0], 80)
+        labelled = [e.get("created_at") or "" for e in gh_pages(f"repos/{repo}/issues/{issue['number']}/events")
+                    if e.get("event") == "labeled" and ((e.get("label") or {}).get("name") or "").casefold() == listing.FIX_LABEL]
+        newest_release = release_after(releases, max(labelled) if labelled else "")
         if not asked:
             if fix_to_test(issue, newest_release):
                 run.note("test fix", f"#{issue['number']}", f"{game}: PC5 {newest_release}")
                 run.act("POST", f"repos/{repo}/issues/{issue['number']}/comments", {"body": test_fix_comment(newest_release)})
             continue
         version = TEST_FIX.search(asked[-1]["body"]).group(1)
+        # an earlier ask may name a PC5 older than the fix (it read only normal releases): playing on that
+        # one proves nothing, so the first PC5 out since the label counts
+        if newest_release and version_key(newest_release) > version_key(version):
+            version = newest_release
         since = int(datetime.fromisoformat(asked[-1]["created_at"].replace("Z", "+00:00")).timestamp())
         played = reporter_played(issue, issue_server_games(issue, rows, named), version, since, rows)
         if not played:
