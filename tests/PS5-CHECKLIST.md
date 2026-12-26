@@ -817,6 +817,7 @@ controller's speaker.
 | 538 | 2.7.3-test3: an Epic game over 1 GB downloaded (Rocket League) (#1089) | faster than on 2.7.3-test2, and it finishes; no "failed Epic's SHA-1 check" | `PC5 Epic download app=` and no `PC5 problem epic download` |
 | 539 | 2.7.3-test3: the Steam library of an account with Counter-Strike 2 or Unturned added, not played (#1089) | the game is in the list | |
 | 540 | 2.7.3-test3: Prince of Persia (2008) from Steam, first start (#1094) | "Installing Microsoft Visual C++ 2005 MFC for it, once", then the launcher opens; the second start doesn't install it again | `PC5 mfc80 installed (Microsoft Visual C++ 2005 Redistributable) assemblies=2`; no `MFC80U.DLL ... not found` |
+| 541 | 2.7.3-test4: Bionic Commando Rearmed, CPU cores All (#1078) | it reaches the menu, no divide-by-zero crash at start; a CPU cores number you set is kept | `PC5 Bionic Commando Rearmed: CPU_TOPOLOGY=4` |
 
 ## Parental control (#1066)
 
