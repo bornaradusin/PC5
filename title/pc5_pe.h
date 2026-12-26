@@ -80,7 +80,9 @@ uint32_t pc5_pe_d3dx_drawing(uint32_t imports);
  * d3d12.dll itself, while its imports name only Direct3D 11 or DXGI. Some other games do
  * the same and draw only with Direct3D 12 (Nixxes' ports: Marvel's Spider-Man Remastered,
  * Miles Morales, Ratchet & Clank: Rift Apart): those are known by their program's name,
- * whatever their imports name short of Direct3D 12, 9 or 8. imports: the program's own. */
+ * whatever their imports name short of Direct3D 12, 9 or 8. Any program with Microsoft's
+ * Direct3D 12 for Windows 7 beside it (12on7\D3D12.dll: Red Dead Redemption 2) draws with
+ * it too, whatever its imports name short of Direct3D 12. imports: the program's own. */
 int pc5_pe_unreal_d3d12(const char *path, uint32_t imports);
 /* 1 when the program at path is a Godot Engine game's: its data beside it (<name>.pck) or
  * the engine's name in it ("Godot Engine"). Its imports name Direct3D, but a Godot game

@@ -464,32 +464,61 @@ static int add_id(uint64_t *ids, int *count, uint64_t id)
     return 1;
 }
 
-/* The GOG ids a program names as GOG.com\Games\<id>, in ASCII or UTF-16 and in any case: the
- * install key it reads. A launcher shared between games (each Sam & Max season's reads the
- * first season's key, #994) reads a key no goggame file in its own folder names. */
+/* What the last pc5_gog_folder_registry found, for the game's log: its own ids, the ids its programs
+ * name and how many programs it read (pc5_gog_folder_registry_found). */
+static struct {
+    uint64_t own[GOG_IDS_MAX], named[GOG_IDS_MAX];
+    int own_count, named_count, programs, too_big;
+} found;
+
+/* The letters of word, in any case, at data[at] in characters of width bytes; the place after them
+ * or 0. */
+static size_t match_word(const unsigned char *data, size_t len, size_t at, size_t width, const char *word)
+{
+    for (; *word; word++, at += width) {
+        if (at + width > len || tolower(data[at]) != *word || (width == 2 && data[at + 1])) return 0;
+    }
+    return at;
+}
+
+/* One or two of \ and /, a registry path's separator as a program spells it (Qt's QSettings takes
+ * either; a path in a text file doubles the backslash); the place after it or 0. */
+static size_t match_separator(const unsigned char *data, size_t len, size_t at, size_t width)
+{
+    size_t n = 0;
+    while (n < 2 && at + width <= len && (data[at] == '\\' || data[at] == '/') && (width == 1 || !data[at + 1]))
+        at += width, n++;
+    return n ? at : 0;
+}
+
+/* The GOG ids a program names as GOG.com\Games\<id> (or GOG.com/Games/<id>), in ASCII or UTF-16
+ * and in any case: the install key it reads. A launcher shared between games (each Sam & Max
+ * season's reads the first season's key, #994) reads a key no goggame file in its own folder names. */
 static void exe_ids(const char *path, uint64_t *ids, int *count)
 {
-    static const char key[] = "gog.com\\games\\";
-    const size_t key_len = sizeof(key) - 1;
     Pc5Buf buf = { 0 };
     if (pc5_read_file(path, &buf, GOG_EXE_MAX)) {
         pc5_buf_free(&buf);
         return;
     }
+    found.programs++;
     const unsigned char *data = buf.data;
     for (size_t width = 1; width <= 2; width++)
-        for (size_t at = 0; at + key_len * width < buf.len; at++) {
-            size_t i = 0;
-            for (; i < key_len; i++) {
-                size_t c = at + i * width;
-                if (tolower(data[c]) != key[i] || (width == 2 && data[c + 1])) break;
-            }
-            if (i < key_len) continue;
+        for (size_t at = 0; at + width <= buf.len; at++) {
+            if (tolower(data[at]) != 'g') continue;
+            size_t c = match_word(data, buf.len, at, width, "gog.com");
+            if (c) c = match_separator(data, buf.len, c, width);
+            if (c) c = match_word(data, buf.len, c, width, "games");
+            if (c) c = match_separator(data, buf.len, c, width);
+            if (!c) continue;
             uint64_t id = 0;
-            size_t digits = 0, c = at + key_len * width;
+            size_t digits = 0;
             for (; c + width <= buf.len && isdigit(data[c]) && (width == 1 || !data[c + 1]) && digits < 19; c += width, digits++)
                 id = id * 10 + (uint64_t)(data[c] - '0');
-            if (digits >= 5 && id) add_id(ids, count, id);
+            if (digits >= 5 && id) {
+                add_id(ids, count, id);
+                add_id(found.named, &found.named_count, id);
+            }
         }
     pc5_buf_free(&buf);
 }
@@ -525,8 +554,10 @@ static int folder_registry(const char *file, const char *dir, const char *window
             continue;
         }
         if (programs) {
-            if (S_ISREG(st.st_mode) && st.st_size <= (off_t)GOG_EXE_MAX && has_suffix(name, ".exe"))
-                exe_ids(path, named, &named_count);
+            if (S_ISREG(st.st_mode) && has_suffix(name, ".exe")) {
+                if (st.st_size <= (off_t)GOG_EXE_MAX) exe_ids(path, named, &named_count);
+                else found.too_big++;
+            }
             continue;
         }
         if (strncasecmp(name, "goggame-", 8)) continue;
@@ -554,12 +585,40 @@ int pc5_gog_folder_registry(const char *root, const char *prefix, const char *ga
     char file[PC5_PATH];
     uint64_t own[GOG_IDS_MAX];
     int own_count = 0;
+    memset(&found, 0, sizeof(found));
     if (pc5_format(file, sizeof(file), "%s/prefixes/%s/system.reg", root, prefix) || !pc5_is_file(file)) return 0;
     int written = folder_registry(file, game_dir, windows_dir, 0, 0, own, &own_count);
+    memcpy(found.own, own, sizeof(own[0]) * (size_t)own_count);
+    found.own_count = own_count;
     if (!own_count) return written;
     /* The game is from GOG: the keys its programs read too, other than its own. */
     int named = folder_registry(file, game_dir, windows_dir, 0, 1, own, &own_count);
     return written < 0 || named < 0 ? -1 : written + named;
+}
+
+static void list_ids(char *out, size_t size, const uint64_t *ids, int count)
+{
+    size_t n = 0;
+    out[0] = 0;
+    for (int i = 0; i < count && n < size; i++) {
+        int w = snprintf(out + n, size - n, "%s%llu", i ? "," : "", (unsigned long long)ids[i]);
+        if (w < 0) break;
+        n += (size_t)w;
+    }
+    if (!count) snprintf(out, size, "none");
+}
+
+const char *pc5_gog_folder_registry_found(char *out, size_t size)
+{
+    char own[200], named[200];
+    if (!size) return out;
+    out[0] = 0;
+    if (!found.own_count) return out;
+    list_ids(own, sizeof(own), found.own, found.own_count);
+    list_ids(named, sizeof(named), found.named, found.named_count);
+    snprintf(out, size, "own %s; named by its programs %s (%d programs read, %d too big to read)", own, named,
+             found.programs, found.too_big);
+    return out;
 }
 
 int pc5_gog_before_play(const char *root, const char *prefix, const char *game_dir, const char *windows_dir)

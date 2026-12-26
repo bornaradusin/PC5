@@ -534,12 +534,33 @@ static int agility_sdk(const char *path)
     return found;
 }
 
+/* 1 when 12on7\D3D12.dll (any case) is beside the program at path (either slash). */
+static int d3d12_on_7(const char *path)
+{
+    char dir[PC5_PATH], sub[PC5_PATH], dll[PC5_PATH];
+    char *slash;
+
+    pc5_copy(dir, sizeof(dir), path);
+    for (char *p = dir; *p; p++) if (*p == '\\') *p = '/';
+    slash = strrchr(dir, '/');
+    if (slash) *slash = 0;
+    return entry_ci(!slash ? "." : dir[0] ? dir : "/", "12on7", sub, sizeof(sub)) &&
+           entry_ci(sub, "d3d12.dll", dll, sizeof(dll));
+}
+
 int pc5_pe_unreal_d3d12(const char *path, uint32_t imports)
 {
     char lower[PC5_PATH];
     size_t n = 0;
 
     if (imports & PC5_IMPORT_D3D12) return 0;
+    /* Microsoft's Direct3D 12 for Windows 7 (12on7\D3D12.dll beside the program): only a game
+     * that draws with Direct3D 12 ships it, whatever its packed program's imports show. Red
+     * Dead Redemption 2 tries that folder's d3d12.dll, then system32's: taken for an older
+     * Direct3D, it got Wine's own d3d12 (beside DXVK's dxgi, or Wine's own vkd3d with
+     * Graphics API Alternative) and found no Direct3D 12 ("No DirectX 12 adapter or runtime
+     * found", ERR_GFX_D3D_SWAPCHAIN_ALLOC_2, #874). */
+    if (d3d12_on_7(path)) return 1;
     for (const char *p = path; *p && n + 1 < sizeof(lower); p++) lower[n++] = *p == '\\' ? '/' : (char)pc5_lower((unsigned char)*p);
     lower[n] = 0;
     /* Games that draw only with Direct3D 12 and load it themselves, outside Unreal: given

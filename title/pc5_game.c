@@ -2545,6 +2545,9 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                 if (!pc5_format(gog_windows, sizeof(gog_windows), "C:\\Games\\%s", folder ? folder + 1 : gog_dir)) {
                     int key = pc5_gog_folder_registry(root, prefix, gog_dir, gog_windows);
                     if (key) say(game, "PC5 GOG install key %s %d", key > 0 ? "written" : "failed", key > 0 ? key : 0);
+                    char keys_found[600];
+                    if (pc5_gog_folder_registry_found(keys_found, sizeof(keys_found))[0])
+                        say(game, "PC5 GOG install keys: %s", keys_found);
                 }
             }
             if (!pc5_game_folder(root, prefix, gog_dir, sizeof(gog_dir))) {

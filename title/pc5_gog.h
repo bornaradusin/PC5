@@ -143,6 +143,9 @@ int pc5_gog_before_play(const char *root, const char *prefix, const char *game_d
  * id its programs (.exe, there or one folder down) name as GOG.com\Games\<id>, with their folder:
  * a launcher shared between games reads another game's key. The number of values written, or -1. */
 int pc5_gog_folder_registry(const char *root, const char *prefix, const char *game_dir, const char *windows_dir);
+/* What the last pc5_gog_folder_registry found, for the game's log, in out: the game's own ids, the
+ * ids its programs name and how many programs it read; empty for a game not from GOG. out. */
+const char *pc5_gog_folder_registry_found(char *out, size_t size);
 
 /* The program GOG starts the game with (goggame-<product>.info's primary task; a launcher's hidden
  * game task in its place): its path in the game's folder ('/'), its arguments and its working

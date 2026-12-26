@@ -773,6 +773,28 @@ static void test_pe(void)
                       !pc5_pe_unreal_d3d12(re9, PC5_IMPORT_D3D9),
                   "Resident Evil Requiem (#915) by re9.exe and re_chunk_000.pak");
         }
+        /* Red Dead Redemption 2 (#874): Microsoft's Direct3D 12 for Windows 7 beside it
+         * (12on7\D3D12.DLL), whatever its imports show short of Direct3D 12; not a program
+         * with only the folder, nor one elsewhere. */
+        {
+            char rdr2[PC5_PATH], on7[PC5_PATH], bare[PC5_PATH], bare_dir[PC5_PATH];
+            path(rdr2, sizeof(rdr2), "%s/rdr2/RDR2.exe", work);
+            write_text(rdr2, "MZ ... d3d9.dll vulkan-1.dll ...");
+            path(on7, sizeof(on7), "%s/rdr2/12on7/D3D12.DLL", work);
+            write_text(on7, "MZ");
+            path(bare, sizeof(bare), "%s/rdr2-bare/RDR2.exe", work);
+            write_text(bare, "MZ ... d3d9.dll vulkan-1.dll ...");
+            path(bare_dir, sizeof(bare_dir), "%s/rdr2-bare/12on7/readme.txt", work);
+            write_text(bare_dir, "no dll");
+            CHECK(pc5_pe_unreal_d3d12(rdr2, PC5_IMPORT_D3D9 | PC5_IMPORT_VULKAN) && pc5_pe_unreal_d3d12(rdr2, PC5_IMPORT_DXGI) &&
+                      pc5_pe_unreal_d3d12(rdr2, 0) && !pc5_pe_unreal_d3d12(rdr2, PC5_IMPORT_D3D12 | PC5_IMPORT_D3D9) &&
+                      !pc5_pe_unreal_d3d12(bare, PC5_IMPORT_D3D9) && !pc5_pe_unreal_d3d12(bare, PC5_IMPORT_DXGI),
+                  "a program with 12on7\\D3D12.dll beside it draws with Direct3D 12 (#874)");
+            CHECK(pc5_api_from_imports(pc5_pe_unreal_d3d12(rdr2, PC5_IMPORT_D3D9 | PC5_IMPORT_VULKAN)
+                                           ? PC5_IMPORT_D3D9 | PC5_IMPORT_VULKAN | PC5_IMPORT_D3D12
+                                           : PC5_IMPORT_D3D9 | PC5_IMPORT_VULKAN) == PC5_API_D3D12,
+                  "and so is installed as Direct3D 12 (VKD3D-Proton)");
+        }
         /* Another folder of Binaries (Gears Tactics' Steam), but not a 32-bit one's, Binaries
          * itself or a folder only ending in it. */
         char store[PC5_PATH];
@@ -12355,6 +12377,17 @@ static void test_gog(void)
               file_holds_text(reg, "[Software\\\\GOG.com\\\\Games\\\\1207659065]\n\"path\"="),
               "the key the launcher names, in both views, with the game's folder; its own id's not again: %d", keys);
         CHECK(pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game") == 0, "and not again");
+        char said[600];
+        pc5_gog_folder_registry_found(said, sizeof(said));
+        CHECK(!strcmp(said, "own 1207658930; named by its programs 1207658930,1207659065 (1 programs read, 0 too big to read)"),
+              "the game's log names its own id, those its programs name and the programs read: %s", said);
+        /* a key spelled with / as Qt's QSettings takes it, or with doubled backslashes as in a text file */
+        path(file, sizeof(file), "%s/Episodes.exe", dir);
+        write_text(file, "MZ HKEY_LOCAL_MACHINE/SOFTWARE/GOG.COM/Games/1207659098 \"Software\\\\GOG.com\\\\Games\\\\1207659099\"");
+        keys = pc5_gog_folder_registry(root, "gog-game", dir, "C:\\Games\\A game");
+        CHECK(keys == 4 && file_holds_text(reg, "[Software\\\\GOG.com\\\\Games\\\\1207659098]\n\"path\"=") &&
+              file_holds_text(reg, "[Software\\\\Wow6432Node\\\\GOG.com\\\\Games\\\\1207659099]\n\"path\"="),
+              "the keys named with / and with doubled backslashes, in both views: %d", keys);
         /* a game with no goggame file isn't from GOG: no key for what its programs name */
         char other[PC5_PATH];
         path(other, sizeof(other), "%s/gog/not-gog", work);
