@@ -1,0 +1,136 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 14:00:00 +0000
+Subject: [PATCH] d3d11: A video device made before the Direct3D 12 device runs
+ on it too
+
+Patch 0012 puts a D3D11 device made while a Direct3D 12 device lives on
+that device's Vulkan device, so the textures it shares reach D3D12
+without VK_KHR_external_memory_win32 (the PS5). A game that makes its
+movie player's device first, and its D3D12 device after, still got a
+D3D11 device with a Vulkan device of its own, and D3D12 an empty copy
+of each picture.
+
+A video device (D3D11_CREATE_DEVICE_VIDEO_SUPPORT) made where no D3D12
+device lives yet, in a game that uses Direct3D 12 (d3d12.dll is loaded,
+or its program delay-loads it), now makes the D3D12 device itself, with
+d3d12.dll's D3D12CreateDevice, and runs on it. Direct3D 12 hands out one
+device per adapter while it lives, so the game's own D3D12CreateDevice
+returns that same device later, and both share one Vulkan device in
+either order. Only with PC5's VKD3D-Proton (d3d12core.dll's
+PC5FindD3D12Device); a game's renderer (no video flag) keeps a device of
+its own.
+---
+ src/d3d11/d3d11_main.cpp | 84 +++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 83 insertions(+), 1 deletion(-)
+
+diff --git a/src/d3d11/d3d11_main.cpp b/src/d3d11/d3d11_main.cpp
+index 52a40ef..08b0e42 100644
+--- a/src/d3d11/d3d11_main.cpp
++++ b/src/d3d11/d3d11_main.cpp
+@@ -53,6 +53,75 @@ extern "C" {
+   }
+ 
+ 
++#ifdef _WIN32
++  /* PC5: whether the game's program loads d3d12.dll when it first calls it (a delay-load
++   * import), so it uses Direct3D 12 though the DLL isn't loaded yet. */
++  static bool D3D11ProgramDelayLoadsD3D12() {
++    auto base = reinterpret_cast<const uint8_t*>(::GetModuleHandleW(nullptr));
++    if (!base)
++      return false;
++
++    auto dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
++    auto nt  = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
++
++    if (dos->e_magic != IMAGE_DOS_SIGNATURE || nt->Signature != IMAGE_NT_SIGNATURE)
++      return false;
++
++    const IMAGE_DATA_DIRECTORY& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT];
++
++    if (!dir.VirtualAddress || !dir.Size)
++      return false;
++
++    // IMAGE_DELAYLOAD_DESCRIPTOR: its second field is the DLL name's address.
++    struct DelayLoadDescriptor { DWORD attributes, dllNameRva, moduleHandleRva, importAddressTableRva,
++                                       importNameTableRva, boundImportAddressTableRva,
++                                       unloadInformationTableRva, timeDateStamp; };
++
++    for (auto d = reinterpret_cast<const DelayLoadDescriptor*>(base + dir.VirtualAddress); d->dllNameRva; d++) {
++      if (!lstrcmpiA(reinterpret_cast<const char*>(base + d->dllNameRva), "d3d12.dll"))
++        return true;
++    }
++
++    return false;
++  }
++#endif
++
++
++  /* PC5: a Direct3D 12 device (vkd3d-proton) made on this adapter for a D3D11 device, in a
++   * game that uses Direct3D 12 (d3d12.dll is loaded, or its program delay-loads it) but
++   * hasn't made its device yet. Direct3D 12 hands out one device per adapter while it
++   * lives, so the game's own D3D12CreateDevice later returns this one, and the D3D11
++   * device made on it shares its Vulkan device. Only with PC5's vkd3d-proton
++   * (d3d12core.dll's PC5FindD3D12Device), or null. */
++  static Com<ID3D12Device> D3D11MakeD3D12Device(IDXGIAdapter* pAdapter) {
++    Com<ID3D12Device> device;
++#ifdef _WIN32
++    HMODULE d3d12 = ::GetModuleHandleW(L"d3d12.dll");
++
++    if (!d3d12 && D3D11ProgramDelayLoadsD3D12())
++      d3d12 = ::LoadLibraryW(L"d3d12.dll");   // the game loads it anyway
++
++    // d3d12.dll loads d3d12core.dll at its first call: the same one, by the same name.
++    HMODULE core = d3d12 ? ::LoadLibraryW(L"d3d12core.dll") : nullptr;
++
++    if (!core)
++      return nullptr;
++
++    if (!::GetProcAddress(core, "PC5FindD3D12Device")) {
++      ::FreeLibrary(core);
++      return nullptr;
++    }
++
++    using PfnCreateDevice = HRESULT (__stdcall *)(IUnknown* pAdapter, D3D_FEATURE_LEVEL MinimumFeatureLevel, REFIID riid, void** ppDevice);
++    auto create = reinterpret_cast<PfnCreateDevice>(reinterpret_cast<void*>(::GetProcAddress(d3d12, "D3D12CreateDevice")));
++
++    if (!create || FAILED(create(pAdapter, D3D_FEATURE_LEVEL_11_0, __uuidof(ID3D12Device), reinterpret_cast<void**>(&device))))
++      return nullptr;
++#endif
++    return device;
++  }
++
++
+   /* PC5: a D3D11 device on a living D3D12 device's Vulkan device, as D3D11On12CreateDevice
+    * makes one, on a direct queue of its own. Without VK_KHR_external_memory_win32 (Wine on
+    * the PS5) a texture can't be shared through a memory handle, and a D3D12 game that
+@@ -186,15 +255,28 @@ extern "C" {
+       // True turns it on with external memory too (PC5's tests, on a PC's driver).
+       const Tristate shareD3D12 = dxvkInstance->config().getOption<Tristate>("d3d11.shareD3D12Device", Tristate::Auto);
+ 
++      // A video device made before the game's Direct3D 12 device, in a game that uses
++      // Direct3D 12, while no other D3D11 device lives (a movie player's, which hands its
++      // pictures to D3D12), gets a D3D12 device made for it (D3D11MakeD3D12Device), which the
++      // game's own D3D12CreateDevice returns later: the order they are made in doesn't
++      // matter. A game's first device without the video flag is its renderer: it keeps a
++      // Vulkan device of its own.
+       if (dxvkDevice == nullptr && shareD3D12 != Tristate::False
+        && (shareD3D12 == Tristate::True || !dxvkAdapter->features().khrExternalMemoryWin32)) {
+         Com<ID3D12Device> d3d12Device = D3D11FindD3D12Device(pAdapter);
++        bool made = false;
++
++        if (d3d12Device == nullptr && video) {
++          d3d12Device = D3D11MakeD3D12Device(pAdapter);
++          made = d3d12Device != nullptr;
++        }
+ 
+         if (d3d12Device != nullptr) {
+           HRESULT hr = D3D11CreateDeviceOnD3D12(d3d12Device.ptr(), Flags, devFeatureLevel, ppDevice);
+ 
+           if (SUCCEEDED(hr)) {
+-            Logger::info(str::format("D3D11: A ", video ? "video " : "", "device shares the Direct3D 12 device's Vulkan device, for textures shared within the process"));
++            Logger::info(str::format("D3D11: A ", video ? "video " : "", "device shares the Direct3D 12 device's Vulkan device",
++              made ? " (made for it, before the game's own)" : "", ", for textures shared within the process"));
+             return hr;
+           }
+ 

@@ -596,24 +596,70 @@ cc -std=c11 -Wall -Wextra -Wpedantic -Werror -I"$out/videoout/src/vulkan/wsi" te
 
 }
 
+check_radv_ps5_memory() {
+# patches/radv 0015 and 0020: the console's device memory (RADV's PS5 winsys, included whole by
+# tests/test_radv_ps5_memory.c with a kernel of its own) backs Attack on Titan 3's 1 GiB shadow
+# texture from a pool the CPU's memory left in pieces of at most 24 MiB, a sparse range takes a
+# piece of a buffer of several blocks, and a refusal says in the log how much was free (#887).
+# The winsys and the Mesa headers it needs come from PS5_Mesa at the pinned revision with
+# patches/radv applied (tools/build.sh sources fetches it).
+local dir=$out/radv-ps5-memory pin src
+pin=$(sed -n 's/^mesa_revision=//p' "$B/PS5_Vulkan/tools/build-radv.sh" 2>/dev/null | tr -d '"')
+if [[ -z $pin ]] || ! git -C "$B/PS5_Mesa" cat-file -e "$pin^{commit}" 2>/dev/null; then
+    echo "test_radv_ps5_memory: left out, no PS5_Mesa at $B/PS5_Mesa (tools/build.sh sources fetches it)"
+    return 0
+fi
+mkdir -p "$dir/mesa" "$dir/include/ps5platform"
+git -C "$B/PS5_Mesa" archive "$pin" src/util src/c11 include src/amd/vulkan/winsys/ps5 | tar -xf - -C "$dir/mesa"
+for patch in patches/radv/*.patch; do
+    grep -q '^+++ b/src/amd/vulkan/winsys/ps5/' "$patch" || continue
+    GIT_CEILING_DIRECTORIES=$out git -C "$dir/mesa" apply --include='src/amd/vulkan/winsys/ps5/*' "$(realpath -- "$patch")"
+done
+: > "$dir/include/ps5platform/kernel.h"; : > "$dir/include/ps5platform/agc.h"   # the test declares what they give
+src=$dir/mesa/src/amd/vulkan/winsys/ps5
+cp tests/test_radv_ps5_memory.c "$src/"   # beside the winsys, whose .c it includes
+cc -std=gnu11 -O1 -w -D__PROSPERO__ -DHAVE_PTHREAD -DHAVE_STRUCT_TIMESPEC -DHAVE_TIMESPEC_GET -DHAVE_ENDIAN_H \
+    -I"$dir/include" -I"$src" -I"$dir/mesa/include" -I"$dir/mesa/src" -I"$dir/mesa/src/util" \
+    "$src/test_radv_ps5_memory.c" "$dir/mesa/src/util/simple_mtx.c" "$dir/mesa/src/util/u_call_once.c" \
+    "$dir/mesa/src/c11/impl/threads_posix.c" -o "$dir/test_radv_ps5_memory" -pthread -lm
+"$dir/test_radv_ps5_memory" > "$dir/run.log" 2>&1 || { cat "$dir/run.log"; echo "test_radv_ps5_memory failed" >&2; exit 1; }
+grep -E "^test_radv_ps5_memory|^radv/ps5: .*refused" "$dir/run.log"
+# the winsys's own refusal line names the free memory the test left
+local free
+free=$(sed -n 's/^test_radv_ps5_memory: refused with \([0-9]*\) MiB free in all$/\1/p' "$dir/run.log")
+grep -q "^radv/ps5: 1090535424 bytes of device memory refused .*, free in all $free MiB" "$dir/run.log" ||
+    { echo "test_radv_ps5_memory: a refusal doesn't say in the log how much was free (patches/radv 0020)" >&2; exit 1; }
+}
+
 check_d3d_shared() {
-# patches/dxvk 0012 and patches/vkd3d-proton 0007: a texture a Direct3D 11 device draws reaches
-# a Direct3D 12 device that opens it (#887). tests/test_d3d_shared.c is built for Windows each
-# time, and both patches must lay out the image they hand over alike. It runs under the PC's
-# Wine with PC5's DXVK and VKD3D-Proton on Mesa's lavapipe once tools/build.sh dxvk vkd3d and
-# prospero-win's PC Wine (tools/build.sh hostwine) were built here: lavapipe has external
-# memory, so D3D11 is made to share D3D12's device (d3d11.shareD3D12Device = True) and VKD3D is
-# kept from the extension, as on the PS5. What D3D12 read goes to shots/d3d-shared.ppm.
-local dir=$out/d3d-shared wine=$PW/.deps/wine-host/install/usr/bin/wine icd vkd3d layout
-mkdir -p "$dir"
+# patches/dxvk 0012 and 0013, patches/vkd3d-proton 0007: a texture a Direct3D 11 device draws
+# reaches a Direct3D 12 device that opens it (#887), whichever device was made first.
+# tests/test_d3d_shared.c is built for Windows each time, and both patches must lay out the image
+# they hand over alike. It runs under the PC's Wine with PC5's DXVK and VKD3D-Proton on Mesa's
+# lavapipe once tools/build.sh dxvk vkd3d and prospero-win's PC Wine (tools/build.sh hostwine)
+# were built here: lavapipe has external memory, so D3D11 is made to share D3D12's device
+# (d3d11.shareD3D12Device = True) and VKD3D is kept from the extension, as on the PS5. What D3D12
+# read goes to shots/d3d-shared.ppm (D3D12 first) and shots/d3d-shared-d3d11-first.ppm.
+# patches/vkd3d-proton 0008: the game's 1 GiB shadow texture (D32, 4096x4096x16) is made and
+# holds what was drawn, under tests/vk_layer_ps5_limits.c, a Vulkan layer that gives lavapipe
+# the console's limits (no sparse depth, so it is committed; no allocation over 256 MiB).
+local dir=$out/d3d-shared wine=$PW/.deps/wine-host/install/usr/bin/wine icd vkd3d layout order
+mkdir -p "$dir/layer"
 x86_64-w64-mingw32-gcc -std=c11 -O2 -Wall -Wextra -Werror tests/test_d3d_shared.c -o "$dir/test_d3d_shared.exe" \
     -ld3d12 -ld3d11 -ldxgi -ldxguid
+cc -std=gnu11 -O2 -Wall -Wextra -Werror -shared -fPIC -fvisibility=hidden tests/vk_layer_ps5_limits.c \
+    -o "$dir/layer/libVkLayer_PC5_ps5_limits.so" -pthread
+cat > "$dir/layer/VkLayer_PC5_ps5_limits.json" <<'EOF'
+{ "file_format_version": "1.0.0",
+  "layer": { "name": "VK_LAYER_PC5_ps5_limits", "type": "GLOBAL", "library_path": "./libVkLayer_PC5_ps5_limits.so",
+             "api_version": "1.3.0", "implementation_version": "1", "description": "PC5's tests: the PS5's memory limits" } }
+EOF
 layout() { sed -n "/$2/,/};/p" "$1" | grep -oE '(uint64_t|uint32_t) +[a-z]+;' | sed 's/  */ /g'; }
 layout=$(layout patches/dxvk/0012-*.patch 'struct DxvkLocalShareVulkanImage {')
 [[ -n $layout && $layout == "$(layout patches/vkd3d-proton/0007-*.patch '^+struct dxvk_local_share_vk_image')" ]] ||
     { echo "test_d3d_shared: DXVK's DxvkLocalShareVulkanImage and VKD3D's dxvk_local_share_vk_image differ" >&2; exit 1; }
-vkd3d=$(ls "$B"/vkd3d/vkd3d-proton-*.tar.zst 2>/dev/null | head -1)
-icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)
+vkd3d=$(ls "$B"/vkd3d/vkd3d-proton-*.tar.zst 2>/dev/null | head -1 || true)   # none built: "built, not run"
+icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1 || true)
 if [[ ! -x $wine || ! -f $B/dxvk/x64/d3d11.dll || -z $vkd3d || -z $icd ]]; then
     echo "test_d3d_shared: built, not run (needs tools/build.sh hostwine dxvk vkd3d and Mesa's lavapipe)"
     return 0
@@ -621,14 +667,25 @@ fi
 tar -I zstd -xf "$vkd3d" -C "$dir"
 cp "$B"/dxvk/x64/d3d11.dll "$B"/dxvk/x64/dxgi.dll "$dir"/vkd3d-proton-*/x64/d3d12.dll "$dir"/vkd3d-proton-*/x64/d3d12core.dll "$dir/"
 echo "d3d11.shareD3D12Device = True" > "$dir/dxvk.conf"
-(cd "$dir" && env -u DISPLAY -u WAYLAND_DISPLAY WINEPREFIX="$dir/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="d3d11,dxgi,d3d12,d3d12core=n;mscoree,mshtml=" \
-    DXVK_CONFIG_FILE="$dir/dxvk.conf" DXVK_LOG_PATH=none VKD3D_DISABLE_EXTENSIONS=VK_KHR_external_memory_win32 \
-    VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" timeout 600 "$wine" test_d3d_shared.exe shot.ppm) > "$dir/run.log" 2>&1 ||
-    { grep -E "test_d3d_shared|D3D11: A |err" "$dir/run.log" | tail -20; echo "test_d3d_shared failed (its output: $dir/run.log)" >&2; exit 1; }
-grep -E "^test_d3d_shared|D3D11: A .*device shares" "$dir/run.log"
-grep -q "shares the Direct3D 12 device's Vulkan device" "$dir/run.log" ||
-    { echo "test_d3d_shared: the D3D11 device did not share D3D12's Vulkan device" >&2; exit 1; }
-mkdir -p "$out/shots" && cp "$dir/shot.ppm" "$out/shots/d3d-shared.ppm"
+run() {   # run LOG ARGUMENTS...: the test under Wine on lavapipe, as on the PS5
+    local log=$1; shift
+    (cd "$dir" && env -u DISPLAY -u WAYLAND_DISPLAY WINEPREFIX="$dir/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="d3d11,dxgi,d3d12,d3d12core=n;mscoree,mshtml=" \
+        DXVK_CONFIG_FILE="$dir/dxvk.conf" DXVK_LOG_PATH=none VKD3D_DISABLE_EXTENSIONS=VK_KHR_external_memory_win32 \
+        VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" timeout 600 "$wine" test_d3d_shared.exe "$@") > "$dir/$log" 2>&1 ||
+        { grep -E "test_d3d_shared|D3D11: A |ps5-limits|err" "$dir/$log" | tail -20; echo "test_d3d_shared $* failed (its output: $dir/$log)" >&2; exit 1; }
+}
+for order in d3d12-first d3d11-first; do
+    if [[ $order == d3d12-first ]]; then run run.log shot.ppm; else run run-d3d11-first.log shot-d3d11-first.ppm d3d11-first; fi
+    log=$dir/run.log; [[ $order == d3d11-first ]] && log=$dir/run-d3d11-first.log
+    grep -E "^test_d3d_shared|D3D11: A .*device shares" "$log"
+    grep -q "shares the Direct3D 12 device's Vulkan device" "$log" ||
+        { echo "test_d3d_shared ($order): the D3D11 device did not share D3D12's Vulkan device" >&2; exit 1; }
+done
+mkdir -p "$out/shots" && cp "$dir/shot.ppm" "$out/shots/d3d-shared.ppm" && cp "$dir/shot-d3d11-first.ppm" "$out/shots/d3d-shared-d3d11-first.ppm"
+VK_ADD_LAYER_PATH="$dir/layer" VK_LAYER_PATH="$dir/layer" VK_INSTANCE_LAYERS=VK_LAYER_PC5_ps5_limits run run-shadow.log shadow
+grep -E "^test_d3d_shared|^ps5-limits|bound in [0-9]+ pieces" "$dir/run-shadow.log" | awk '!seen[$0]++'
+grep -q "^ps5-limits: an allocation of" "$dir/run-shadow.log" ||
+    { echo "test_d3d_shared: the PS5 limits layer refused nothing: the 1 GiB texture wasn't tried as one allocation" >&2; exit 1; }
 WINEPREFIX="$dir/prefix" "$PW/.deps/wine-host/install/usr/bin/wineserver" -k 2>/dev/null || true
 rm -rf "$dir/prefix"
 }
@@ -882,6 +939,7 @@ part steam-online after mbedtls pc5-objects -- low check_steam_online
 part wine -- low check_wine
 part videoout -- low check_videoout
 part d3d-shared -- low check_d3d_shared
+part radv-ps5-memory -- low check_radv_ps5_memory
 part clang after web-objects -- low check_clang
 if (( shots )); then part shots after programs covers fonts fribidi mbedtls -- low draw_shots; fi
 part prospero-win -- low check_prospero_win
