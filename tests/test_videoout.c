@@ -143,6 +143,8 @@ int main(void)
      * framebuffers of the size asked for, only where the output has it. */
     CHECK(wsi_videoout_ultrawide_output("3440x1440", 3440, 1440) == 3440, "3440x1440 accepted and applied");
     CHECK(wsi_videoout_ultrawide_output("2560x1080", 2560, 1080) == 2560, "2560x1080 accepted and applied");
+    /* FW 13.40 tells a 3440x1440 output as 3840x1607, and refuses 3440x1440 framebuffers. */
+    CHECK(!wsi_videoout_ultrawide_output("3440x1440", 3840, 1607), "3440x1440 told as 3840x1607: 16:9, stretched");
     CHECK(wsi_videoout_ultrawide_height(2560) == 1080 && wsi_videoout_ultrawide_height(3440) == 1440,
           "2560x1080 and 3440x1440 framebuffers");
     CHECK(!wsi_videoout_ultrawide_output("2560x1080", 3440, 1440), "2560x1080 asked, 3440x1440 sent: 16:9");

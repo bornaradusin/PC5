@@ -219,6 +219,10 @@ check_hdmi() {
     cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DUW_HDMI_PORT=19441 \
         tests/test_hdmi.c title/pc5_hdmi.c -lpthread -o "$out/test_hdmi"
     timeout 60 "$out/test_hdmi"
+    # PC5's own screens on that output: the title's presenter against a pretend VideoOut.
+    cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+        -Wno-misleading-indentation tests/test_screen.c "$PW/native/pw_videoout_ps5.c" "$PW/src/pw_present.c" -o "$out/test_screen"
+    timeout 60 "$out/test_screen"
 }
 
 # PC5's page for a browser and the loading screen's art, in C, made from their files as they are now.

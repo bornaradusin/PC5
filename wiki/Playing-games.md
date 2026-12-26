@@ -237,6 +237,8 @@ For a real ultrawide HDMI signal, run **uw-patcher.elf** (v3 or later) on the co
 
 With 120 Hz output on in Settings, PC5 asks the monitor for the ultrawide size at 120 Hz first (2560x1080 or 3440x1440 at 119.88 Hz). If the monitor or the HDMI link doesn't take it, PC5 uses 60 Hz (59.94 Hz) instead, and 120 Hz output is off for that game. If 60 Hz isn't taken either, the game is shown in 16:9 as before.
 
+While the PS5 sends an ultrawide signal, PC5's own screens use its whole width too: the background reaches both edges and the Library tab shows nine covers in a row. On a 16:9 signal, and without uw-patcher, they are as always.
+
 ## Graphics mode
 
 **△ › Graphics › Graphics mode** (called Graphics API before 2.1.9) chooses how a game's Direct3D or DirectDraw pictures are made on the console. **Auto** (the default) suits almost every game; the others are for a game that doesn't start, or doesn't look right, with it:

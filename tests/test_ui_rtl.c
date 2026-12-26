@@ -13,7 +13,7 @@ int main(int argc,char **argv)
  if(argc!=2)return 2;
  Pc5Fonts fonts={0};
  if(pc5_fonts_load(&fonts,argv[1]))return 2;
- Pc5Canvas a={pc5_alloc(800u*180u*4u),800,180,800,0,0},b={pc5_alloc(800u*180u*4u),800,180,800,0,0};
+ Pc5Canvas a={pc5_alloc(800u*180u*4u),800,180,800,0,0,0},b={pc5_alloc(800u*180u*4u),800,180,800,0,0,0};
  if(!a.px||!b.px)return 2;
  direction=0;pc5_clear(&a,0xff000000u);pc5_round_rect(&a,30,10,80,30,0,0xffff0000u);
  CHECK(a.px[15*800+35]==0xffff0000u&&a.px[15*800+700]==0xff000000u,"LTR positions unchanged");

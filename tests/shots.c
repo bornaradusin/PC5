@@ -51,9 +51,9 @@ static void save(const char *name)
     FILE *f;
     fmt(file, sizeof(file), "%s/%s.ppm", out_dir, name);
     if (!(f = fopen(file, "wb"))) exit(2);
-    fprintf(f, "P6\n%d %d\n255\n", canvas.w, canvas.h);
-    for (int i = 0; i < canvas.w * canvas.h; i++) {
-        uint32_t p = canvas.px[i];
+    fprintf(f, "P6\n%d %d\n255\n", canvas.w + 2 * canvas.side, canvas.h);
+    for (int i = 0; i < (canvas.w + 2 * canvas.side) * canvas.h; i++) {   /* with an ultrawide screen's sides */
+        uint32_t p = canvas.px[i - canvas.side];
         unsigned char rgb[3] = { (unsigned char)(p >> 16), (unsigned char)(p >> 8), (unsigned char)p };
         fwrite(rgb, 1, 3, f);
     }
@@ -493,7 +493,7 @@ int main(int argc, char **argv)
 
     if (argc != 6) { fprintf(stderr, "usage: shots OUT WORK COVERS PROGRAMS FONTS\n"); return 2; }
     out_dir = argv[1]; work = argv[2]; covers = argv[3]; programs = argv[4]; fonts = argv[5];
-    canvas = (Pc5Canvas){ pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    canvas = (Pc5Canvas){ pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     fmt(file, sizeof(file), "%s/titles.txt", covers);
     pc5_read_file(file, &names, 65536);
     for (char *line = (char *)names.data, *next; line && *line && title_count < 64; line = next) {
@@ -564,6 +564,32 @@ int main(int argc, char **argv)
     pc5_ui_destroy(ui);
 
     make_library(root, 40, 1);
+    /* The same on an ultrawide output (uw-patcher): Home, the Library tab, Settings, a game's menu. */
+    {
+        enum { SIDE = PC5_UI_SIDE_ULTRAWIDE, WIDE = 1920 + 2 * SIDE };
+        const Pc5Canvas usual = canvas;
+        uint32_t *wide = pc5_alloc((size_t)WIDE * 1080 * 4);
+        if (!wide) return 1;
+        ui = open_ui(root, 0);
+        canvas = (Pc5Canvas){ wide + SIDE, 1920, 1080, WIDE, 0, 0, SIDE };
+        pc5_ui_side(ui, SIDE);
+        for (int i = 0; i < 20; i++) { step(ui, PC5_KEY_RIGHT, 1); step(ui, 0, 3); }
+        settle(ui);
+        save("uw-home");
+        step(ui, PC5_KEY_TRIANGLE, 1);
+        settle(ui);
+        save("uw-game-menu");
+        step(ui, PC5_KEY_BACK, 1);
+        step(ui, PC5_KEY_R1, 1);
+        settle(ui);
+        save("uw-library-tab");
+        for (int i = 0; i < 3; i++) step(ui, PC5_KEY_R1, 1);
+        settle(ui);
+        save("uw-settings-tab");
+        pc5_ui_destroy(ui);
+        canvas = usual;
+        pc5_free(wide);
+    }
     ui = open_ui(root, 1);   /* online: GitHub has a newer PC5 for the Updates page */
     for (int i = 0; i < 20; i++) { step(ui, PC5_KEY_RIGHT, 1); step(ui, 0, 3); }
     settle(ui);

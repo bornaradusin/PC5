@@ -102,6 +102,21 @@ int pc5_hdmi_set_ultrawide(int width, int height, int hz120, void (*log)(const c
     return 0;
 }
 
+int pc5_hdmi_output(int *width, int *height)
+{
+    const uw_hdmi_reply *reply = uw_hdmi_last();
+    const int result = uw_hdmi_request("STATUS\n", 1000);
+
+    *width = *height = 0;
+    if (result == UW_HDMI_E_UNREACHABLE) return PC5_HDMI_NO_PATCHER;
+    if (result == UW_HDMI_E_TIMEOUT) return PC5_HDMI_TIMEOUT;
+    /* 0x0 is a mode uw-patcher has no name for. */
+    if (result != UW_HDMI_OK || reply->w <= 0 || reply->h <= 0) return PC5_HDMI_NO_ANSWER;
+    *width = reply->w;
+    *height = reply->h;
+    return 0;
+}
+
 void pc5_hdmi_restore(void)
 {
     int result;

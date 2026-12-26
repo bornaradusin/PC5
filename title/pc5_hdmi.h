@@ -18,6 +18,12 @@ int pc5_hdmi_set_ultrawide(int width, int height, int hz120, void (*log)(const c
  * was not answered) for any of the ultrawide modes; else nothing. */
 void pc5_hdmi_restore(void);
 
+/* The size the console sends now, as uw-patcher reads it, for PC5's own screens (the prospero-win
+ * presenter's pw_videoout_ps5_ask): 0 and the size, or one of the errors below, which are
+ * ordinary (uw-patcher isn't running) and not logged. Changes nothing; waits a second and a
+ * half at most, and without uw-patcher not at all, as the console refuses the connection. */
+int pc5_hdmi_output(int *width, int *height);
+
 enum {
     PC5_HDMI_NO_PATCHER = -1,   /* uw-patcher isn't running */
     PC5_HDMI_REFUSED = -2,      /* uw-patcher said no, without an error of the console's */

@@ -4867,7 +4867,7 @@ static void test_background_screen(const char *fonts)
     Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0,
                              NULL, NULL, NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Library library;
     Pc5Image red = { 0 };
     char file[PC5_PATH];
@@ -4899,6 +4899,82 @@ static void test_background_screen(const char *fonts)
     pc5_ui_destroy(ui);
     unlink(file);
     pc5_free(canvas.px);
+}
+
+/* PC5 on an ultrawide output (pc5_ui_side): its sides are drawn, the Library tab has more
+ * covers in a row, and back on 16:9 every pixel is as it was. */
+static void test_ultrawide_screen(const char *fonts)
+{
+    enum { SIDE = PC5_UI_SIDE_ULTRAWIDE, WIDE = 1920 + 2 * SIDE };
+    FakeConsole console = { 0 };
+    FakeNet net = { 0 };
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0,
+                             NULL, NULL, NULL, NULL, NULL, NULL, NULL };
+    const char *roots[] = { usb, NULL };
+    uint32_t *px = pc5_alloc((size_t)WIDE * 1080 * 4), *before = pc5_alloc(1920u * 1080u * 4u);
+    Pc5Canvas canvas = { px, 1920, 1080, 1920, 0, 0, 0 }, wide = { px + SIDE, 1920, 1080, WIDE, 0, 0, SIDE };
+    Pc5UpdateMemory memory;
+
+    memset(&memory, 0, sizeof(memory));
+    memory.checked = 1792700000;   /* no update check now */
+    pc5_update_save(root, &memory);
+    Pc5UiConfig config = { root, template_prefix, fonts, roots, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
+    Pc5Ui *ui = pc5_ui_create(&config, &platform);
+    CHECK(px && before && ui, "memory for an ultrawide screen");
+    if (!px || !before || !ui) return;
+    until_screen(ui, "library", &canvas);
+    for (int i = 0; i < 12; i++) press(ui, PC5_KEY_LEFT, &canvas);
+    frames(ui, 0, 0, 90, &canvas);
+    pc5_ui_draw(ui, &canvas);
+    memcpy(before, px, 1920u * 1080u * 4u);
+
+    pc5_ui_side(ui, SIDE);
+    CHECK(pc5_ui_update(ui, &(Pc5Input){ 0, 0 }, clock_ms += 16), "drawn again as the output changes");
+    frames(ui, 0, 0, 90, &wide);
+    memset(px, 0, (size_t)WIDE * 1080 * 4);
+    pc5_ui_draw(ui, &wide);
+    size_t empty = 0, bright_left = 0, bright_right = 0;
+    for (size_t i = 0; i < (size_t)WIDE * 1080; i++) empty += px[i] >> 24 != 255;
+    CHECK(!empty, "every pixel of the ultrawide screen drawn: %zu not", empty);
+    for (int y = 40; y < 100; y++)
+        for (int x = 0; x < SIDE; x++) {
+            bright_left += (px[(size_t)y * WIDE + (size_t)x] & 255) > 200;
+            bright_right += (px[(size_t)y * WIDE + (size_t)(WIDE - 1 - x)] & 255) > 200;
+        }
+    CHECK(bright_left > 100 && bright_right > 100, "the tabs and the clock at the screen's edges: %zu %zu", bright_left, bright_right);
+    /* Below the covers on the left there is only the background, at its darkest. */
+    size_t specks = 0;
+    for (int y = 960; y < 1070; y++)
+        for (int x = 0; x < 600; x++) {
+            uint32_t p = px[(size_t)y * WIDE + (size_t)x];
+            specks += (p & 255) > 90 || (p >> 8 & 255) > 90 || (p >> 16 & 255) > 90;
+        }
+    CHECK(!specks, "the background is whole on the ultrawide screen's left: %zu specks", specks);
+    save_shot(&(Pc5Canvas){ px, WIDE, 1080, WIDE, 0, 0, 0 }, "ultrawide-home");
+
+    /* A canvas without the sides (a frame before the output is followed) is safe. */
+    pc5_ui_draw(ui, &canvas);
+    pc5_ui_side(ui, SIDE);      /* the same again: nothing */
+    pc5_ui_side(ui, 0);
+    frames(ui, 0, 0, 90, &canvas);
+    pc5_ui_draw(ui, &canvas);
+    CHECK(!memcmp(before, px, 1920u * 1080u * 4u), "on a 16:9 output again, the same picture as before");
+
+    /* The Library tab, a row further down: seven covers on 16:9, nine on an ultrawide screen. */
+    pc5_ui_side(ui, SIDE);
+    press(ui, PC5_KEY_R1, &wide);
+    for (int i = 0; i < 3; i++) { press(ui, PC5_KEY_DOWN, &wide); press(ui, PC5_KEY_RIGHT, &wide); }
+    frames(ui, 0, 0, 60, &wide);
+    pc5_ui_draw(ui, &wide);
+    save_shot(&(Pc5Canvas){ px, WIDE, 1080, WIDE, 0, 0, 0 }, "ultrawide-library");
+    press(ui, PC5_KEY_L1, &wide);
+    press(ui, PC5_KEY_TRIANGLE, &wide);
+    frames(ui, 0, 0, 60, &wide);
+    pc5_ui_draw(ui, &wide);
+    save_shot(&(Pc5Canvas){ px, WIDE, 1080, WIDE, 0, 0, 0 }, "ultrawide-game-menu");
+    pc5_ui_destroy(ui);
+    pc5_free(before);
+    pc5_free(px);
 }
 
 /* The names in a zip's directory, one per line (its central directory, read as unzip does). */
@@ -8759,7 +8835,7 @@ static void test_tile_start(const char *fonts)
     Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
                              NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Library library;
     char file[PC5_PATH], tiles[PC5_PATH], tile_template[PC5_PATH];
 
@@ -8939,7 +9015,7 @@ static void test_parental_screens(const char *fonts)
     Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
                              NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Library library;
     Pc5Parental *parental = pc5_alloc(sizeof(*parental));
     char file[PC5_PATH], tiles[PC5_PATH], tile_template[PC5_PATH];
@@ -9189,7 +9265,7 @@ static void test_screens(const char *fonts)
     path(tiles, sizeof(tiles), "%s/screens-homebrew", work);
     make_tile_template(tile_template, sizeof(tile_template));
     Pc5UiConfig config = { root, template_prefix, fonts, roots, tiles, tile_template, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Ui *ui = pc5_ui_create(&config, &platform);
     Pc5Library library;
 
@@ -10097,7 +10173,7 @@ static void test_report(const char *fonts)
     Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
                              NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Library library;
     char logs[PC5_PATH], file[PC5_PATH], text[1024], kept[PC5_PATH];
     pc5_library_load(root, &library);
@@ -10232,7 +10308,7 @@ static void test_upgrade_screens(const char *fonts)
     const char *roots[] = { usb, NULL };
     char app[PC5_PATH], drive[PC5_PATH], folder[PC5_PATH], file[PC5_PATH], zip[PC5_PATH], digest[65];
     static char json[2048];
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     struct stat st;
 
     memset(&net, 0, sizeof(net));
@@ -10703,7 +10779,7 @@ static void test_files_screens(const char *fonts)
     pc5_mkdirs(ext0);
     const char *drives[] = { usb0, ext0, NULL };
     Pc5UiConfig config = { root, template_prefix, fonts, roots, NULL, NULL, NULL, drives, NULL, NULL, 0, 0, 0, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     {
         /* asked a minute ago: no update question as it opens */
         Pc5UpdateMemory memory;
@@ -10990,7 +11066,7 @@ static void test_install_folder_screens(const char *fonts)
                              NULL, fake_keyboard_open_text, fake_keyboard_state_text, fake_keyboard_close_text, NULL, NULL };
     const char *roots[] = { usb, NULL };
     char app[PC5_PATH], drive[PC5_PATH], folder[PC5_PATH], file[PC5_PATH], install_dir[PC5_PATH];
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Library library;
 
     path(app, sizeof(app), "%s/app0", work);
@@ -12238,7 +12314,7 @@ static void test_launch_extras(const char *fonts)
                              fake_sound, fake_keyboard_open_text, fake_keyboard_state_text, fake_keyboard_close_text, NULL, NULL };
     const char *roots[] = { usb, NULL };
     Pc5UiConfig config = { root, template_prefix, fonts, roots, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     char game[PC5_PATH], file[PC5_PATH], from[PC5_PATH], dll[PC5_PATH], program[PC5_PATH], saved[PC5_PATH];
     Pc5Library library;
 
@@ -12546,7 +12622,7 @@ static void test_language_screens(const char *fonts)
         pc5_update_save(root, &memory);
     }
     Pc5UiConfig config = { root, template_prefix, here, roots, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, "de" };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Ui *ui = pc5_ui_create(&config, &platform);
     CHECK(!strcmp(pc5_i18n_code(), "de") && !strcmp(T("Settings"), "Einstellungen"), "the console's German as PC5 opens");
     until_screen(ui, "library", &canvas);
@@ -14925,6 +15001,7 @@ int main(int argc, char **argv)
     test_report(fonts);
     test_upgrade_screens(fonts);
     test_background_screen(fonts);
+    test_ultrawide_screen(fonts);
     test_textdoc();
     test_files_screens(fonts);
     test_install_folder_screens(fonts);

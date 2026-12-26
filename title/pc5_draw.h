@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* PC5: drawing into the 1920x1080 frame on the CPU: shapes with soft edges,
+/* PC5: drawing into the 1920x1080 frame (wider on an ultrawide output) on the CPU: shapes with soft edges,
  * pictures (covers in perspective, with their reflections) and text from the
  * font atlas tools/make-font.py makes. */
 #ifndef PC5_DRAW_H
@@ -12,6 +12,10 @@ typedef struct Pc5Canvas {
     /* Shapes and pictures are drawn only into columns clip_x0 to clip_x1 - 1 (so threads can
      * draw beside each other); clip_x1 0: every column. Text isn't clipped. */
     int clip_x0, clip_x1;
+    /* Columns there are beside these: px[-side] to px[w + side - 1] of each row are the frame's too.
+     * Coordinates stay those of the w columns in the middle, so what is placed for 1920x1080 is in
+     * the middle of an ultrawide screen, and what reaches its edges goes from -side to w + side. */
+    int side;
 } Pc5Canvas;
 
 /* ---- text ------------------------------------------------------------------------ */

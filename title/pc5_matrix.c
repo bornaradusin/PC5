@@ -207,7 +207,7 @@ static void spaced(Pc5Canvas *c, const Pc5Fonts *fonts, int right, int y, uint32
 const uint32_t *pc5_matrix_step(Pc5Matrix *m)
 {
     const size_t n = (size_t)PC5_MATRIX_WIDTH * PC5_MATRIX_HEIGHT;
-    Pc5Canvas c = { m->px, PC5_MATRIX_WIDTH, PC5_MATRIX_HEIGHT, PC5_MATRIX_WIDTH, 0, 0 };
+    Pc5Canvas c = { m->px, PC5_MATRIX_WIDTH, PC5_MATRIX_HEIGHT, PC5_MATRIX_WIDTH, 0, 0, 0 };
     const float seconds = (float)(m->steps * PC5_MATRIX_STEP_MS) / 1000.0f;
 
     if (m->picture) {

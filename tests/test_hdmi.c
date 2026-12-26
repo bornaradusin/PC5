@@ -110,6 +110,24 @@ int main(void)
     CHECK(pc5_hdmi_set_ultrawide(2560, 1080, 0, log_line) == PC5_HDMI_NO_ANSWER && strstr(logged, "can't be read"));
     stop();
 
+    /* What the console sends now, for PC5's own screens: nothing changes, and nothing is logged. */
+    {
+        int width = 1, height = 1;
+        logged[0] = 0;
+        CHECK(pc5_hdmi_output(&width, &height) == PC5_HDMI_NO_PATCHER && !width && !height);
+        start((const char *const[]){ "OK proto=1 patch=1 ipmi=1 mode=81 prev=47 w=3440 h=1440 hz=59.94 site=eb0c\n",
+                                     "OK proto=1 patch=1 ipmi=1 mode=200 prev=-1 w=0 h=0 hz=0\n",
+                                     "ERR rc=0xffffffff reason=busy\n", "", NULL });
+        CHECK(!pc5_hdmi_output(&width, &height) && width == 3440 && height == 1440);
+        CHECK(pc5_hdmi_output(&width, &height) == PC5_HDMI_NO_ANSWER && !width);
+        CHECK(pc5_hdmi_output(&width, &height) == PC5_HDMI_NO_ANSWER && !width);
+        CHECK(pc5_hdmi_output(&width, &height) == PC5_HDMI_NO_ANSWER && !width);
+        stop();
+        CHECK(!strcmp(asked, "STATUS\nSTATUS\nSTATUS\nSTATUS\n") && !logged[0]);
+        pc5_hdmi_restore();     /* nothing to undo */
+        CHECK(!logged[0]);
+    }
+
     printf("test_hdmi: %d checks, %d failed\n", checks, failed);
     return failed != 0;
 }
