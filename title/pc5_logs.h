@@ -40,7 +40,8 @@ typedef enum Pc5LogCause {
     PC5_CAUSE_NO_SUD,         /* Direct system calls on, but the kstuff running can't handle them (#903) */
     PC5_CAUSE_STEAM_LIBRARY,  /* its Steam library crashed as it loaded (a stand-in of the copy's own, #1003) */
     PC5_CAUSE_DIRECT_CALLS,   /* it made a system call directly with Direct system calls off: the console closed it (#1038) */
-    PC5_CAUSE_GODOT_OPENGL,   /* a Godot 4 game crashed in OpenGL (Mesa): Direct3D 12 by launch options (#1037) */
+    PC5_CAUSE_GODOT_OPENGL,   /* a Godot 4 game crashed in OpenGL (Mesa): PC5 starts it with Direct3D 12 from then on (#1037) */
+    PC5_CAUSE_GODOT_D3D12,    /* ... and didn't start with Direct3D 12 either: PC5 starts it with OpenGL again */
 } Pc5LogCause;
 
 typedef struct Pc5LogIssue {
@@ -58,6 +59,8 @@ typedef struct Pc5LogIssue {
     int files;                /* the game's own files kept with the log */
     Pc5LogCause cause;
     char cause_what[160];     /* the installer's or file's name, or the crash report's message */
+    int godot4;               /* a Godot 4.3 or newer game ("Godot Engine v4.3"): one that can draw with Direct3D 12 */
+    int shown;                /* it showed a picture */
 } Pc5LogIssue;
 
 /* What a session's log says: the problem, if any. */
@@ -68,6 +71,22 @@ Pc5LogProblem pc5_log_classify(const char *text, size_t length, Pc5LogIssue *iss
  * issued a syscall 54"), the process the log's first line names, with Direct system calls off,
  * so the console closed it (#1038). Only when the log itself names no cause. */
 void pc5_log_kernel_cause(const char *text, size_t length, const char *kernel, size_t kernel_length, Pc5LogIssue *issue);
+
+/* How PC5 starts a Godot 4 game (#1037: Mortal Kombat Platinum's OpenGL, Mesa's, crashes), kept
+ * in prefixes/<id>/pc5/godot.txt: as the game chooses (OpenGL, as PC5 gives Godot games), with
+ * Direct3D 12 after it crashed in OpenGL (PC5_GODOT_D3D12_OPTIONS before its arguments, unless
+ * they name a drawing themselves), or with OpenGL again when Direct3D 12 didn't start either
+ * (once: it doesn't go back and forth). launch.txt is the player's: PC5 doesn't write it. */
+typedef enum Pc5GodotDrawing { PC5_GODOT_AS_IT_IS, PC5_GODOT_D3D12, PC5_GODOT_OPENGL_AGAIN } Pc5GodotDrawing;
+#define PC5_GODOT_D3D12_OPTIONS "--rendering-method forward_plus --rendering-driver d3d12"
+Pc5GodotDrawing pc5_godot_drawing(const char *root, const char *id);
+int pc5_godot_drawing_set(const char *root, const char *id, Pc5GodotDrawing drawing);
+/* What a game's session (issue) changes of its drawing (now): Direct3D 12 after an OpenGL crash;
+ * OpenGL again after Direct3D 12 given by PC5 crashed or closed before it showed anything, or in
+ * its first minute, for no other cause. */
+Pc5GodotDrawing pc5_godot_after(const Pc5LogIssue *issue, Pc5GodotDrawing now);
+/* 1 when arguments name Godot's drawing (--rendering-driver, --rendering-method). */
+int pc5_godot_names_drawing(const char *arguments);
 
 /* Where a DLL Wine doesn't have comes from, for a player to look for it: "Microsoft Visual C++
  * 2010's MFC" for mfc100u.dll; "" when PC5 doesn't know. */

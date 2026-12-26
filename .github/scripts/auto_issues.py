@@ -129,6 +129,7 @@ CAUSES = (   # PC5's cause (pc5_log_cause_text): its kind, and what it names
     (re.compile(r"^Steam library crashed: (\S+)", re.I), "steam-library"),
     (re.compile(r"^direct system calls:", re.I), "direct-calls"),
     (re.compile(r"^Godot's OpenGL crashed", re.I), "godot-opengl"),
+    (re.compile(r"^Godot's Direct3D 12 didn't start", re.I), "godot-d3d12"),
 )
 PAGE_FAULT = re.compile(r"Unhandled page fault on (read|write|execute) access to (?:0x)?([0-9A-Fa-f]+) at address (?:0x)?([0-9A-Fa-f]+)")
 EXCEPTION = re.compile(r"Unhandled exception (0x[0-9A-Fa-f]{8}) in thread \S+ at address (?:0x)?([0-9A-Fa-f]+)")
@@ -259,7 +260,8 @@ def signature_words(sig: str) -> str:
                 "out-of-memory": "runs out of memory", "no-sud": "needs kstuff with SUD",
                 "steam-library": f"its Steam library ({what}) crashes",
                 "direct-calls": "makes system calls directly (needs Direct system calls and kstuff with SUD)",
-                "godot-opengl": "crashes in Godot's OpenGL (try --rendering-driver d3d12)"}.get(cause, cause)
+                "godot-opengl": "crashes in Godot's OpenGL (PC5 starts it with Direct3D 12 from then on)",
+                "godot-d3d12": "crashes in Godot's OpenGL and doesn't start with Direct3D 12 either"}.get(cause, cause)
     if kind == "failed":
         return "closes before showing anything" if detail == "no-picture" else "closes within a minute"
     if kind == "report":

@@ -3031,6 +3031,15 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                 say(game, "PC5 Bionic Commando Rearmed: CPU_TOPOLOGY=4");
             }
         }
+        /* A Godot 4 game PC5 starts with Direct3D 12 after it crashed in OpenGL, or with OpenGL
+         * again when that didn't start either (#1037, pc5_profile_refresh gave it the options). */
+        Pc5GodotDrawing godot = pc5_godot_drawing(root, prefix);
+        char launch[512] = "";
+        if (godot == PC5_GODOT_D3D12 &&
+            (pc5_game_launch_options(root, prefix, launch, sizeof(launch)) || !pc5_godot_names_drawing(launch)))
+            say(game, "PC5 Godot: d3d12 after an OpenGL crash");
+        else if (godot == PC5_GODOT_OPENGL_AGAIN)
+            say(game, "PC5 Godot: OpenGL again, as d3d12 didn't start either");
     }
     /* .NET Core / 5+ (CoreCLR) games: disable W^X dual-mapping, tiered JIT hot-patching, and
      * ReadyToRun native stubs that crash CoreCLR under Wine on PS5 (Superfighters Deluxe, #868/#870).

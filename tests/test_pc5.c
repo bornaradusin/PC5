@@ -1531,6 +1531,45 @@ static void test_install(void)
         unlink(info_file);
         write_text(launch, "-fullscreen\n");
     }
+    /* A Godot 4 game that crashed in OpenGL (#1037): Direct3D 12 from its next start, its options
+     * first (Godot gives the game what follows "--"), with VKD3D-Proton; launch.txt as it was. Not
+     * when its launch options name a drawing, nor once Direct3D 12 didn't start either. */
+    {
+        char error[PC5_ERROR], launch[PC5_PATH], godot[PC5_PATH];
+        Pc5Buf kept = { 0 };
+        path(launch, sizeof(launch), "%s/neondrift/drive_c/Games/NeonDrift/launch.txt", prefixes);
+        path(godot, sizeof(godot), "%s/neondrift/pc5/godot.txt", prefixes);
+        CHECK(pc5_godot_drawing(root, "neondrift") == PC5_GODOT_AS_IT_IS, "a game's drawing as it is at first");
+        CHECK(!pc5_godot_drawing_set(root, "neondrift", PC5_GODOT_D3D12) &&
+                  pc5_godot_drawing(root, "neondrift") == PC5_GODOT_D3D12, "Direct3D 12 kept");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh, Direct3D 12 for Godot");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !strcmp(profile->app.arguments, PC5_GODOT_D3D12_OPTIONS " -fullscreen") &&
+                  strstr(profile->app.dll_overrides, "d3d12,d3d12core,dxgi=n"),
+              "Godot's Direct3D 12 options first, VKD3D-Proton: '%s' %s", profile ? profile->app.arguments : "",
+              profile ? profile->app.dll_overrides : "");
+        CHECK(!pc5_read_file(launch, &kept, 4096) && kept.len == 12 && !memcmp(kept.data, "-fullscreen\n", 12),
+              "launch.txt left as it was");
+        pc5_buf_free(&kept);
+        write_text(launch, "--rendering-method gl_compatibility\n");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh, a drawing of the player's");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !strcmp(profile->app.arguments, "--rendering-method gl_compatibility"), "the player's drawing: '%s'",
+              profile ? profile->app.arguments : "");
+        write_text(launch, "-fullscreen\n");
+        CHECK(!pc5_godot_drawing_set(root, "neondrift", PC5_GODOT_OPENGL_AGAIN) &&
+                  pc5_godot_drawing(root, "neondrift") == PC5_GODOT_OPENGL_AGAIN, "OpenGL again kept");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh, OpenGL again");
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && !strcmp(profile->app.arguments, "-fullscreen"), "no Direct3D 12 then: '%s'",
+              profile ? profile->app.arguments : "");
+        CHECK(!pc5_godot_drawing_set(root, "neondrift", PC5_GODOT_AS_IT_IS) && !pc5_exists(godot) &&
+                  pc5_godot_drawing(root, "neondrift") == PC5_GODOT_AS_IT_IS, "as it is: no file");
+        CHECK(!pc5_profile_refresh(root, "neondrift", error, sizeof(error)), "refresh, as it is");
+    }
     /* The game's own Microsoft DLLs go first (native, then builtin), in name order, the
      * others Wine's; a Resolution of 4K or 1440p is the game's desktop. */
     path(file, sizeof(file), "%s/neondrift/drive_c/Games/NeonDrift/MSVCP140.dll", prefixes);
@@ -5526,6 +5565,44 @@ static void test_logs(void)
         snprintf(more_text, sizeof(more_text), "REC seq=1 t=1.0 STDOUT Godot Engine v3.5.stable\n%s", strchr(godot_crash, '\n') + 1);
         CHECK(CLASSIFY("g3", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE,
               "nor for Godot 3: %d", (int)issue.cause);
+        snprintf(more_text, sizeof(more_text), "REC seq=1 t=1.0 STDOUT Godot Engine v4.2.2.stable\n%s", strchr(godot_crash, '\n') + 1);
+        CHECK(CLASSIFY("g42", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE && !issue.godot4,
+              "nor for Godot 4.2, which has no Direct3D 12: %d", (int)issue.cause);
+        snprintf(more_text, sizeof(more_text), "REC seq=20 t=2905.0 PW_WINE64 arguments words=2 line=--rendering-method "
+                 "gl_compatibility\n%s", godot_crash);
+        CHECK(CLASSIFY("mkp", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE,
+              "nor when they name a rendering method: %d", (int)issue.cause);
+        /* What a session changes of how PC5 starts it: Direct3D 12 after the OpenGL crash ... */
+        (void)CLASSIFY("mkp", godot_crash);
+        CHECK(issue.godot4 && pc5_godot_after(&issue, PC5_GODOT_AS_IT_IS) == PC5_GODOT_D3D12, "an OpenGL crash: Direct3D 12");
+        CHECK(pc5_godot_after(&issue, PC5_GODOT_OPENGL_AGAIN) == PC5_GODOT_OPENGL_AGAIN, "not again once it didn't start");
+        /* ... OpenGL again when Direct3D 12 as PC5 gave it crashed before showing anything ... */
+        snprintf(more_text, sizeof(more_text),
+                 "REC seq=20 t=10.0 PW_WINE64 arguments words=4 line=" PC5_GODOT_D3D12_OPTIONS "\n"
+                 "REC seq=21 t=10.1 PC5 Godot: d3d12 after an OpenGL crash\n"
+                 "REC seq=22 t=10.5 STDOUT Godot Engine v4.7.2.stable.official\n"
+                 "REC seq=23 t=14.0 WINE wine: Unhandled page fault on read access to 0000000000000000 at address "
+                 "00000013F46C6967 (thread 007c)\n");
+        CHECK(CLASSIFY("mkp", more_text) == PC5_LOG_GAME_CRASHED && issue.cause == PC5_CAUSE_NONE &&
+                  pc5_godot_after(&issue, PC5_GODOT_D3D12) == PC5_GODOT_OPENGL_AGAIN,
+              "Direct3D 12 that didn't start: OpenGL again (%d %d)", (int)issue.problem, (int)issue.cause);
+        CHECK(pc5_godot_after(&issue, PC5_GODOT_AS_IT_IS) == PC5_GODOT_AS_IT_IS, "only Direct3D 12 PC5 gave it");
+        /* ... but not for a crash after it showed the game for minutes, nor one of the player's options. */
+        snprintf(more_text, sizeof(more_text),
+                 "REC seq=20 t=10.0 PW_WINE64 arguments words=4 line=" PC5_GODOT_D3D12_OPTIONS "\n"
+                 "REC seq=22 t=10.5 STDOUT Godot Engine v4.7.2.stable.official\n"
+                 "REC seq=30 t=20.0 PW_WINE64 alive frames=1 shown=600 vk_shown=600\n"
+                 "REC seq=40 t=400.0 WINE wine: Unhandled page fault on read access to 0000000000000000 at address "
+                 "00000013F46C6967 (thread 007c)\n");
+        CHECK(CLASSIFY("mkp", more_text) == PC5_LOG_GAME_CRASHED && issue.shown &&
+                  pc5_godot_after(&issue, PC5_GODOT_D3D12) == PC5_GODOT_D3D12,
+              "a crash after minutes of Direct3D 12 keeps it");
+        snprintf(more_text, sizeof(more_text),
+                 "REC seq=20 t=10.0 PW_WINE64 arguments words=2 line=--rendering-driver d3d12\n"
+                 "REC seq=23 t=14.0 WINE wine: Unhandled page fault on read access to 0000000000000000 at address "
+                 "00000013F46C6967 (thread 007c)\n");
+        CHECK(CLASSIFY("mkp", more_text) == PC5_LOG_GAME_CRASHED &&
+                  pc5_godot_after(&issue, PC5_GODOT_D3D12) == PC5_GODOT_D3D12, "the player's own Direct3D 12 isn't PC5's");
         /* A direct system call with Direct system calls off: the console's kernel messages say so,
          * for the process the log's first line names (Persona 4 Arena Ultimax, #1038). */
         {
@@ -5726,6 +5803,53 @@ static void test_logs(void)
                   strstr(about, "\nLikely cause: direct system calls: "),
               "in about.txt: %s", about);
     }
+    /* A Godot 4 game whose OpenGL crashed (#1037): PC5 starts it with Direct3D 12 from then on,
+     * and says so; when that doesn't start either, with OpenGL again, once. */
+    path(root_dir, sizeof(root_dir), "%s/logs-root-godot", work);
+    path(logs, sizeof(logs), "%s/logs", root_dir);
+    pc5_mkdirs(logs);
+    path(file, sizeof(file), "%s/prefixes/mkp/pc5", root_dir);
+    pc5_mkdirs(file);
+    path(file, sizeof(file), "%s/next.txt", logs);
+    write_text(file, "4\n");
+    log_file(logs, "session-0.log", "mkp", now - 900,
+             "REC seq=194 t=2906.1 STDOUT Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n"
+             "REC seq=261 t=2912.8 WINE wine: Unhandled page fault on read access to 0000000000000070 at address "
+             "00000013F46C6967 (thread 007c), handed to the program's own crash handler\n"
+             "REC seq=263 t=2912.8 WINE wine: crash report: at L\"libgallium_wgl.dll\"+0x626967\n");
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 1 && issue.cause == PC5_CAUSE_GODOT_OPENGL &&
+              pc5_godot_drawing(root_dir, "mkp") == PC5_GODOT_D3D12,
+          "an OpenGL crash: Direct3D 12 from now on (%d)", (int)issue.cause);
+    {
+        static char about[64 * 1024];
+        CHECK(!pc5_logs_newest(root_dir, "mkp", file, sizeof(file)) && !zip_text(file, "about.txt", about, sizeof(about)) &&
+                  strstr(about, "\nLikely cause: Godot's OpenGL crashed: ") && strstr(about, "Direct3D 12 from now on"),
+              "in about.txt: %s", about);
+    }
+    log_file(logs, "session-1.log", "mkp", now - 600,
+             "REC seq=20 t=10.0 PW_WINE64 arguments words=4 line=" PC5_GODOT_D3D12_OPTIONS "\n"
+             "REC seq=21 t=10.1 PC5 Godot: d3d12 after an OpenGL crash\n"
+             "REC seq=22 t=10.5 STDOUT Godot Engine v4.7.2.stable.official\n"
+             "REC seq=23 t=14.0 WINE wine: Unhandled page fault on read access to 0000000000000000 at address "
+             "00000013F46C6967 (thread 007c)\n");
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 1 && issue.cause == PC5_CAUSE_GODOT_D3D12 &&
+              pc5_godot_drawing(root_dir, "mkp") == PC5_GODOT_OPENGL_AGAIN,
+          "Direct3D 12 didn't start: OpenGL again (%d)", (int)issue.cause);
+    {
+        static char about[64 * 1024];
+        CHECK(!pc5_logs_newest(root_dir, "mkp", file, sizeof(file)) && !zip_text(file, "about.txt", about, sizeof(about)) &&
+                  strstr(about, "\nLikely cause: Godot's Direct3D 12 didn't start: ") &&
+                  strstr(about, "  PC5 Godot: d3d12 after an OpenGL crash.\n"),
+              "in about.txt: %s", about);
+    }
+    log_file(logs, "session-2.log", "mkp", now - 300,
+             "REC seq=21 t=10.1 PC5 Godot: OpenGL again, as d3d12 didn't start either\n"
+             "REC seq=194 t=2906.1 STDOUT Godot Engine v4.7.2.stable.official\n"
+             "REC seq=263 t=2912.8 WINE wine: Unhandled page fault on read access to 0000000000000070 at address "
+             "00000013F46C6967 (thread 007c)\nREC seq=264 t=2912.8 WINE wine: crash report: at L\"libgallium_wgl.dll\"+0x626967\n");
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 1 && issue.cause == PC5_CAUSE_GODOT_D3D12 &&
+              pc5_godot_drawing(root_dir, "mkp") == PC5_GODOT_OPENGL_AGAIN,
+          "OpenGL's crash again: no going back and forth (%d)", (int)issue.cause);
 }
 
 static void test_cover_fill(void)

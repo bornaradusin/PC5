@@ -3787,10 +3787,12 @@ static void issue_message(Pc5Ui *ui)
                  "Direct system calls to On, then start the game again.");
         break;
     case PC5_CAUSE_GODOT_OPENGL:
-        /* TRANSLATORS: the launch options are Godot's own words: keep them as they are. */
-        pc5_tf(why, sizeof(why), "This Godot game crashed in OpenGL. Make it draw with Direct3D 12: in PC5's web page, "
-                 "open the game's Launch options, put --rendering-method forward_plus --rendering-driver d3d12 on one "
-                 "line, save, then start the game again.");
+        pc5_copy(why, sizeof(why), T("This Godot game crashed in OpenGL, so PC5 switched its drawing to Direct3D 12. "
+                                     "Start it again."));
+        break;
+    case PC5_CAUSE_GODOT_D3D12:
+        pc5_copy(why, sizeof(why), T("This Godot game crashed in OpenGL and didn't start with Direct3D 12 either, so PC5 "
+                                     "switched its drawing back to OpenGL."));
         break;
     case PC5_CAUSE_STEAM_LIBRARY:
         /* TRANSLATORS: %s is the game's Steam library (steam_api64.dll). "PC5's" is the Steam

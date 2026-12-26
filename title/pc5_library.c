@@ -5,6 +5,7 @@
 #include "pc5_cover.h"
 #include "pc5_gog.h"
 #include "pc5_image.h"
+#include "pc5_logs.h"
 #include "pc5_play.h"
 
 #include "pw_wine_library.h"
@@ -1215,6 +1216,14 @@ int pc5_profile_refresh(const char *root, const char *id, char *error, size_t si
         pc5_known_arguments(program.exe, desktop_size(&program, &controls), known, sizeof(known));
         size_t n = strlen(arguments);
         if (known[0] && pc5_format(arguments + n, sizeof(arguments) - n, "%s%s", n ? " " : "", known)) arguments[n] = 0;
+    }
+    /* A Godot 4 game that crashed in OpenGL: Direct3D 12 (#1037), unless its arguments name a
+     * drawing (launch.txt is the player's). First: Godot gives the game what follows "--". */
+    if (pc5_godot_drawing(root, id) == PC5_GODOT_D3D12 && !pc5_godot_names_drawing(arguments)) {
+        char rest[sizeof(arguments)];
+        pc5_copy(rest, sizeof(rest), arguments);
+        if (pc5_format(arguments, sizeof(arguments), "%s%s%s", PC5_GODOT_D3D12_OPTIONS, rest[0] ? " " : "", rest))
+            pc5_copy(arguments, sizeof(arguments), rest);
     }
     program_folder(root, id, &program, folder, sizeof(folder));
     pc5_own_dlls(folder, own, sizeof(own));
