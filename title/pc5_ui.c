@@ -3346,7 +3346,7 @@ static void redist_log(void *context, const char *line)
     say(context, "%s", line);
 }
 
-/* A download into a file (physx_legacy_package). */
+/* A download into a file (vendor_package). */
 typedef struct FileSink { FILE *file; int failed; } FileSink;
 static int file_sink_begin(void *context, uint64_t length)
 {
@@ -3360,35 +3360,43 @@ static int file_sink_write(void *context, const void *data, size_t size)
     return sink->failed ? -1 : 0;
 }
 
-/* NVIDIA's legacy PhysX System Software, downloaded from NVIDIA once a console into
- * pc5/physx/ (pc5_msi.h): 0 and its path in out, or -1 with why in the log. */
-static int physx_legacy_package(Pc5Ui *ui, char *out, size_t size)
+/* A vendor's package (url, from whom), downloaded once a console into pc5/<dir>/ by its name in
+ * url: 0 and its path in out, or -1 with why in the log ("PC5 problem <what>: ..."). */
+static int vendor_package(Pc5Ui *ui, const char *url, const char *dir_name, const char *what, const char *from, char *out,
+                          size_t size)
 {
     char dir[PC5_PATH], part[PC5_PATH];
-    const char *name = strrchr(pc5_physx_legacy_url, '/') + 1;
-    if (pc5_format(dir, sizeof(dir), "%s/pc5/physx", ui->root) || pc5_join(out, size, dir, name) ||
+    const char *name = strrchr(url, '/') + 1;
+    if (pc5_format(dir, sizeof(dir), "%s/pc5/%s", ui->root, dir_name) || pc5_join(out, size, dir, name) ||
         pc5_format(part, sizeof(part), "%s.part", out))
         return -1;
     if (pc5_is_file(out)) return 0;   /* its SHA-256 is checked before it is installed */
     if (!ui->platform.http.download || pc5_mkdirs(dir)) {
-        say(ui, "PC5 problem physx legacy: no download here");
+        say(ui, "PC5 problem %s: no download here", what);
         return -1;
     }
     FileSink file = { fopen(part, "wb"), 0 };
     if (!file.file) {
-        say(ui, "PC5 problem physx legacy: %s can't be written", part);
+        say(ui, "PC5 problem %s: %s can't be written", what, part);
         return -1;
     }
     const Pc5Sink sink = { &file, file_sink_begin, file_sink_write, NULL };
-    int status = 0, rc = ui->platform.http.download(ui->platform.http.context, pc5_physx_legacy_url, &sink, &status);
+    int status = 0, rc = ui->platform.http.download(ui->platform.http.context, url, &sink, &status);
     if (fclose(file.file)) file.failed = 1;
     if (rc || status != 200 || file.failed || rename(part, out)) {
         unlink(part);
-        say(ui, "PC5 problem physx legacy: the download from NVIDIA failed (status %d)", status);
+        say(ui, "PC5 problem %s: the download from %s failed (status %d)", what, from, status);
         return -1;
     }
-    say(ui, "PC5 physx legacy downloaded from NVIDIA");
+    say(ui, "PC5 %s downloaded from %s", what, from);
     return 0;
+}
+
+/* NVIDIA's legacy PhysX System Software, downloaded from NVIDIA once a console into
+ * pc5/physx/ (pc5_msi.h): 0 and its path in out, or -1 with why in the log. */
+static int physx_legacy_package(Pc5Ui *ui, char *out, size_t size)
+{
+    return vendor_package(ui, pc5_physx_legacy_url, "physx", "physx legacy", "NVIDIA", out, size);
 }
 
 /* The game compatibility list as PC5 last saved it (Game maintenance shows it), refreshed in
@@ -6934,6 +6942,29 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 say(ui, "PC5 physx legacy %s installed=%d", ui->launch_id, installed);
                 ui->redist_state = 4;
             }
+            /* Then Microsoft's Visual C++ 2005 MFC for a 32-bit program that imports it and has
+             * none (Prince of Persia's launcher, #1094): downloaded from Microsoft once, installed once. */
+            if (ui->redist_state == 4) {
+                ui->redist_state = 6;
+                if (own && !pc5_game_program(ui->root, ui->launch_id, program, sizeof(program)) &&
+                    pc5_mfc80_needed(ui->root, ui->launch_id, program)) {
+                    pc5_copy(ui->redist_name, sizeof(ui->redist_name), "Microsoft Visual C++ 2005 MFC");
+                    ui->redist_state = 5;
+                    ui->drawn = 0;
+                    ui->dirty = 1;
+                    break;
+                }
+            }
+            if (ui->redist_state == 5) {
+                char package[PC5_PATH] = "";
+                int installed = vendor_package(ui, pc5_mfc80_url, "mfc80", "mfc80", "Microsoft", package, sizeof(package))
+                                    ? -1
+                                    : pc5_mfc80_install(ui->root, ui->launch_id, package, pc5_mfc80_sha256, redist_log, ui);
+                /* a package that isn't Microsoft's is fetched again the next time */
+                if (installed < 0 && package[0] && pc5_is_file(package)) unlink(package);
+                say(ui, "PC5 mfc80 %s installed=%d", ui->launch_id, installed);
+                ui->redist_state = 6;
+            }
             if (own) pc5_physx_register(ui->root, ui->launch_id, redist_log, ui);
             /* Steam: a program in Steam's DRM wrapper can't start without it; Steam's library
              * gets the emulator in its place, or back, as the game's menu says. */
@@ -10067,7 +10098,7 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_LAUNCH: {
         int index = pc5_library_find(&ui->library, ui->launch_id);
         pc5_tf(line, sizeof(line), "Starting %s", index >= 0 ? ui->library.games[index].title : T("the game"));
-        if (ui->redist_state == 1 || ui->redist_state == 3) {
+        if (ui->redist_state == 1 || ui->redist_state == 3 || ui->redist_state == 5) {
             char count[PC5_NAME + 64];
             pc5_tf(count, sizeof(count), "Installing %.80s for it, once", ui->redist_name);
             busy_dialog(ui, c, line, count, 0);

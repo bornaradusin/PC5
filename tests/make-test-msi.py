@@ -615,6 +615,45 @@ def main(out):
     os.makedirs(os.path.join(out, 'directx'), exist_ok=True)
     with open(os.path.join(out, 'directx', 'directx_Jun2010_redist.exe'), 'wb') as f:
         f.write(b'MZ' + b'\x90' * 2000 + b'MSCF' + b'\0' * 40 + cabinet(inner, 1) + b'trailer' * 20)
+    # Microsoft's Visual C++ 2005 SP1 MFC redistributable as it is downloaded: a program carrying a
+    # cabinet of vcredist.msi and vcredis1.cab beside it, whose files are side-by-side assemblies
+    # under Windows\winsxs (MFC's, its languages', the C runtime's and a policy).
+    mfc = 'x86_microsoft.vc80.mfc_1fc8b3b9a1e18e3b_8.0.50727.6195_none_cbf5e994470a1a8f'
+    loc = 'x86_microsoft.vc80.mfcloc_1fc8b3b9a1e18e3b_8.0.50727.6195_none_03ce2c72205943d3'
+    crt = 'x86_microsoft.vc80.crt_1fc8b3b9a1e18e3b_8.0.50727.6195_none_d09154e044272b9a'
+    pol = 'x86_policy.8.0.microsoft.vc80.mfc_1fc8b3b9a1e18e3b_8.0.50727.6195_none_49f31fd71413cdc6'
+    vc_files = [('mfcu', 'Mfc', 'mfc80u.dll', b'MZ mfc80u'), ('mfca', 'Mfc', 'mfc80.dll', b'MZ mfc80'),
+                ('mfcm', 'Mfc', 'x86_Microsoft.VC80.MFC_1fc8b3b9a1e18e3b_8.0.50727.6195_x-ww_150c9e8b.manifest',
+                 b'<assembly manifestVersion="1.0"><assemblyIdentity name="Microsoft.VC80.MFC" version="8.0.50727.6195"/></assembly>'),
+                ('enu', 'Loc', 'mfc80ENU.dll', b'MZ mfc80enu'),
+                ('locm', 'Loc', 'x86_Microsoft.VC80.MFCLOC_1fc8b3b9a1e18e3b_8.0.50727.6195_x-ww_6a5bb789.manifest', b'<assembly mfcloc/>'),
+                ('crt', 'Crt', 'msvcr80.dll', b'MZ msvcr80'),
+                ('crtm', 'Crt', 'x86_Microsoft.VC80.CRT_1fc8b3b9a1e18e3b_8.0.50727.6195_x-ww_44262b86.manifest', b'<assembly crt/>'),
+                ('polf', 'Pol', '8.0.50727.6195.policy', b'<assembly policy/>')]
+    vc_tables = {
+        'Property': ([('Property', S | 72 | KEY), ('Value', S)],
+                     [('ProductName', 'Microsoft Visual C++ 2005 Redistributable'), ('ALLUSERS', '1')]),
+        'Directory': ([('Directory', S | 72 | KEY), ('Directory_Parent', SN | 72), ('DefaultDir', S | 255)], [
+            ('TARGETDIR', None, 'SourceDir'), ('WinDir', 'TARGETDIR', 'Windows'), ('SxS', 'WinDir', 'winsxs'),
+            ('MfcDir', 'SxS', 'x86_mi~1|' + mfc), ('LocDir', 'SxS', 'x86_mi~2|' + loc), ('CrtDir', 'SxS', 'x86_mi~3|' + crt),
+            ('PolDir', 'SxS', 'x86_po~1|' + pol)]),
+        'Component': ([('Component', S | 72 | KEY), ('ComponentId', SN | 38), ('Directory_', S | 72),
+                       ('Attributes', I2), ('Condition', SN | 255), ('KeyPath', SN | 72)], [
+            ('Mfc', '{11}', 'MfcDir', 0, None, 'mfcu'), ('Loc', '{12}', 'LocDir', 0, None, 'enu'),
+            ('Crt', '{13}', 'CrtDir', 0, None, 'crt'), ('Pol', '{14}', 'PolDir', 0, None, 'polf')]),
+        'File': ([('File', S | 72 | KEY), ('Component_', S | 72), ('FileName', S | 255), ('FileSize', I4),
+                  ('Version', SN | 72), ('Language', SN | 20), ('Attributes', I2N), ('Sequence', I2)],
+                 [(key, comp, name, len(data), None, None, 0x4000, i + 1) for i, (key, comp, name, data) in enumerate(vc_files)]),
+        'Media': ([('DiskId', I2 | KEY), ('LastSequence', I4), ('DiskPrompt', SN | 64), ('Cabinet', SN | 255),
+                   ('VolumeLabel', SN | 32), ('Source', SN | 72)],
+                  [(1, len(vc_files), None, 'vcredis1.cab', None, None)]),
+    }
+    vc_msi = package(vc_tables, [])
+    vc_cab = cabinet([(key, data) for key, comp, name, data in vc_files], 1)
+    os.makedirs(os.path.join(out, 'mfc80'), exist_ok=True)
+    with open(os.path.join(out, 'mfc80', 'vcredist_x86.EXE'), 'wb') as f:
+        f.write(b'MZ' + b'\x90' * 3000 + b'MSCF' + b'\0' * 40 +
+                cabinet([('vcredist.msi', vc_msi), ('vcredis1.cab', vc_cab)], 0) + b'trailer' * 10)
     files = {
         'Program Files (x86)/NVIDIA Corporation/PhysX/Common/PhysXLoader.dll': common[0][1],
         'Program Files (x86)/NVIDIA Corporation/PhysX/Common/PhysXCooking.dll': common[1][1],

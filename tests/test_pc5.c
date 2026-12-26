@@ -11112,6 +11112,53 @@ static void test_msi(void)
               "NVIDIA's own file, pinned");
     }
 
+    /* Microsoft's Visual C++ 2005 MFC for a 32-bit program that imports mfc80u.dll and carries none
+     * (Prince of Persia's launcher, #1094): needed until it is installed from Microsoft's package
+     * (the test's here); only MFC's assemblies go into the game's Windows, named as Wine looks
+     * them up; never with an mfc80u.dll of the game's own beside it. */
+    {
+        char dir[PC5_PATH], program[PC5_PATH], note[PC5_PATH], package[PC5_PATH];
+        const char *mfc = "x86_microsoft.vc80.mfc_1fc8b3b9a1e18e3b_8.0.50727.6195_none_cbf5e994470a1a8f";
+        path(dir, sizeof(dir), "%s/prefixes/mfc80/drive_c/Games/Prince of Persia/Launcher", game_root);
+        path(program, sizeof(program), "%s/Launcher.exe", dir);
+        path(file, sizeof(file), "%s/mfc32.exe", programs);
+        copy_file(file, program);
+        CHECK(pc5_mfc80_needed(game_root, "mfc80", program) == 1, "a program that imports mfc80u.dll: needed");
+        path(file, sizeof(file), "%s/game32.exe", programs);
+        CHECK(pc5_mfc80_needed(game_root, "mfc80", file) == 0, "one that doesn't: not");
+        path(file, sizeof(file), "%s/MFC80U.DLL", dir);
+        write_text(file, "MZ");
+        CHECK(pc5_mfc80_needed(game_root, "mfc80", program) == 0, "its own beside it, in any case: not");
+        unlink(file);
+        path(package, sizeof(package), "%s/mfc80/vcredist_x86.EXE", out);
+        CHECK(pc5_mfc80_install(game_root, "mfc80", package, "00", NULL, NULL) == -1, "a package that isn't the one pinned: not installed");
+        CHECK(pc5_mfc80_needed(game_root, "mfc80", program) == 0, "and not tried again by this PC5");
+        path(note, sizeof(note), "%s/prefixes/mfc80/pc5/mfc80.txt", game_root);
+        unlink(note);
+        CHECK(pc5_mfc80_install(game_root, "mfc80", package, NULL, NULL, NULL) == 1, "the package installed");
+        CHECK(file_holds_text(note, "installed\n"), "noted");
+        path(file, sizeof(file), "%s/prefixes/mfc80/drive_c/windows/winsxs/%s/mfc80u.dll", game_root, mfc);
+        CHECK(file_is(file, "MZ mfc80u"), "mfc80u.dll in MFC's assembly folder");
+        path(file, sizeof(file), "%s/prefixes/mfc80/drive_c/windows/winsxs/%s/mfc80.dll", game_root, mfc);
+        CHECK(file_is(file, "MZ mfc80"), "and mfc80.dll");
+        path(file, sizeof(file), "%s/prefixes/mfc80/drive_c/windows/winsxs/manifests/%s.manifest", game_root, mfc);
+        CHECK(file_holds_text(file, "name=\"Microsoft.VC80.MFC\" version=\"8.0.50727.6195\""), "its manifest where Wine looks");
+        path(file, sizeof(file),
+             "%s/prefixes/mfc80/drive_c/windows/winsxs/x86_microsoft.vc80.mfcloc_1fc8b3b9a1e18e3b_8.0.50727.6195_none_03ce2c72205943d3/mfc80ENU.dll",
+             game_root);
+        CHECK(file_is(file, "MZ mfc80enu"), "MFC's language DLLs too");
+        path(file, sizeof(file),
+             "%s/prefixes/mfc80/drive_c/windows/winsxs/x86_microsoft.vc80.crt_1fc8b3b9a1e18e3b_8.0.50727.6195_none_d09154e044272b9a", game_root);
+        CHECK(!pc5_exists(file), "not Microsoft's C runtime: Wine's own stays");
+        path(file, sizeof(file), "%s/prefixes/mfc80/drive_c/Windows", game_root);
+        CHECK(!pc5_exists(file), "nothing else of the package left in the game's Windows");
+        path(file, sizeof(file), "%s/prefixes/mfc80/pc5/mfc80-package", game_root);
+        CHECK(!pc5_exists(file), "the package's files gone");
+        CHECK(pc5_mfc80_needed(game_root, "mfc80", program) == 0, "then not needed");
+        CHECK(strlen(pc5_mfc80_sha256) == 64 && !strncmp(pc5_mfc80_url, "https://download.microsoft.com/", 31),
+              "Microsoft's own file, pinned");
+    }
+
     /* PhysX's runtime copied into a game's Windows by hand (as from a PC): registered as its
      * setup program would, once; a prefix without it is left as it is. */
     path(file, sizeof(file), "%s/prefixes/physx-hand/drive_c/Program Files (x86)/NVIDIA Corporation/PhysX/Engine/v2.8.1/PhysXCore.dll",
