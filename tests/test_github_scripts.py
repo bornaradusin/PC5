@@ -551,6 +551,32 @@ def release_notes_drafted() -> None:
     assert "No issues" in rn.draft("2.7.1", "2.7.0", since, [])
 
 
+def same_program_and_menu_since() -> None:
+    # Issues about one program under two names share the oldest one's name; a game closed as not
+    # running that consoles reached the menu of since needs testing (anti-cheat stays).
+    c = compatibility_list
+    assert c.program_key("Elliot-Win64-Shipping.exe") == "elliot-win64-shipping"
+    assert c.program_key("C:\\Games\\Elliot\\Elliot-Win64-Shipping.exe\nmore") == "elliot-win64-shipping"
+    assert c.program_key("Game.exe") == "" and c.program_key("Launcher.exe") == "" and c.program_key("") == ""
+    old = {"game": "The Adventures of Elliot The Millennium Tales", "edition": "", "created": "2026-11-01T00:00:00Z",
+           "program": "elliot-win64-shipping"}
+    new = {"game": "The Adventures", "edition": "v1.1.0", "created": "2026-12-15T00:00:00Z", "program": "elliot-win64-shipping"}
+    other = {"game": "Some Game", "edition": "", "created": "2026-12-15T00:00:00Z", "program": ""}
+    c.same_program([old, new, other])
+    assert new["game"] == old["game"] and new["edition"] == "v1.1.0" and other["game"] == "Some Game"
+    one = {"game": "Remothered: Red Nun's Legacy", "edition": "", "created": "2026-11-01T00:00:00Z", "program": "game-x"}
+    two = {"game": "Beast of Reincarnation", "edition": "", "created": "2026-12-01T00:00:00Z", "program": "game-x"}
+    c.same_program([one, two])
+    assert two["game"] == "Beast of Reincarnation", "names that don't overlap are different games"
+    assert c.program_key("pythonw.exe") == "" and c.program_key("Win-Shipping.exe") == ""
+    row = {"shown": c.UNRESOLVED, "closed_at": "2026-11-16T16:55:39Z"}
+    assert c.menu_since(row, {"menu": 2, "last": 1798003542})
+    assert not c.menu_since(row, {"menu": 0, "last": 1798003542}), "only started"
+    assert not c.menu_since(row, {"menu": 2, "last": 1790000000}), "before it was closed"
+    assert not c.menu_since(row, None)
+    assert not c.menu_since(dict(row, shown=c.ANTI_CHEAT), {"menu": 2, "last": 1798003542})
+
+
 def main() -> int:
     assert callable(compatibility_list.issue_reports) and "keep open" in no_reply.KEEP
     malware_comments_hidden()
@@ -570,13 +596,15 @@ def main() -> int:
     linked_issue_triaged()
     auto_regression_places_and_fix_test()
     release_notes_drafted()
+    same_program_and_menu_since()
     print("GitHub scripts passed: they load; an earlier issue that closed a game keeps its row, the new one is "
           "labelled; a version after a game's name goes to its own column; names are cleaned; a game a console played shows as working; "
           "unresolved only by its label; a fix-ready issue closes once a console played its game; automatic issues: "
           "signatures, thresholds, fix-ready logs and cleaning; the summary's badges; an account is linked as the "
           "results server says, and a server that can't be asked closes nothing; duplicates by game go to the open issue with "
           "their details; an issue without a log is asked once and closed after two days, opened again on its author's "
-          "reply; regressions, crash places, the reporter asked to test a fix; release notes drafted")
+          "reply; regressions, crash places, the reporter asked to test a fix; release notes drafted; one program under two names "
+          "is one game; a game that reached its menu since it was closed as not running needs testing")
     return 0
 
 if __name__ == "__main__":
