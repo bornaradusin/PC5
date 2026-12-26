@@ -7761,6 +7761,36 @@ static void test_game(const char *fonts_path)
         pc5_controls_save(game_root, "liberty", &controls);
         pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
         CHECK(!getenv("CPU_TOPOLOGY"), "and All unsets CPU_TOPOLOGY again");
+        /* Bionic Commando Rearmed (#1078) divides by zero with more than 8 processors: All gives
+         * it 4, and a number the player chose is kept. */
+        {
+            Pc5Info bionic;
+            Pc5Controls mine;
+            char text[2048];
+            memset(&bionic, 0, sizeof(bionic));
+            pc5_copy(bionic.title, sizeof(bionic.title), "Bionic Commando Rearmed");
+            pc5_copy(bionic.folder, sizeof(bionic.folder), "Bionic Commando Rearmed");
+            pc5_copy(bionic.exe, sizeof(bionic.exe), "Bionic Commando - Rearmed/bcr.exe");
+            bionic.bits = 32;
+            bionic.api = PC5_API_D3D9;
+            CHECK(!pc5_info_text(&bionic, text, sizeof(text)), "Bionic Commando Rearmed: its notes");
+            path(file, sizeof(file), "%s/prefixes/bionic/pc5/info.txt", game_root);
+            write_text(file, text);
+            path(file, sizeof(file), "%s/prefixes/bionic/drive_c/Games/Bionic Commando Rearmed/Bionic Commando - Rearmed/bcr.exe",
+                 game_root);
+            write_text(file, "MZ");
+            pc5_game_begin(&game, &ops, game_root, app, "bionic", "Bionic Commando Rearmed");
+            env = getenv("CPU_TOPOLOGY");
+            CHECK(env && !strcmp(env, "4:0,1,2,3"), "Bionic Commando Rearmed sees 4 processors: %s", env ? env : "(none)");
+            pc5_controls_load(game_root, "bionic", &mine);
+            mine.cpu_cores = 8;
+            pc5_controls_save(game_root, "bionic", &mine);
+            pc5_game_begin(&game, &ops, game_root, app, "bionic", "Bionic Commando Rearmed");
+            env = getenv("CPU_TOPOLOGY");
+            CHECK(env && !strcmp(env, "8:0,1,2,3,4,5,6,7"), "and the 8 its player chose: %s", env ? env : "(none)");
+            pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+            CHECK(!getenv("CPU_TOPOLOGY"), "another game sees them all");
+        }
         /* Sound output: the speakers the game is offered, stereo by default. */
         env = getenv("WINE_PS5_SPEAKERS");
         CHECK(env && !strcmp(env, "2"), "stereo by default: %s", env ? env : "(none)");

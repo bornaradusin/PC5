@@ -3023,6 +3023,12 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
                  * "can't create resource" if Tier 1 is reported; FL 12_0 uses the Tier 1 path (#887). */
                 setenv("VKD3D_FEATURE_LEVEL", "12_0", 1);
                 say(game, "PC5 Attack on Titan 3: VKD3D_FEATURE_LEVEL=12_0");
+            } else if (!pc5_casecmp(base, "bcr.exe") && !cpu_cores) {
+                /* Bionic Commando Rearmed divides by zero as it starts when it sees more than 8
+                 * processors, on a PC too (#1078); players there keep it to 4. CPU cores set to
+                 * 6 or 8, or env.txt, still chooses. */
+                setenv("CPU_TOPOLOGY", "4:0,1,2,3", 1);
+                say(game, "PC5 Bionic Commando Rearmed: CPU_TOPOLOGY=4");
             }
         }
     }
