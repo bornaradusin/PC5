@@ -538,6 +538,15 @@ def auto_regression_places_and_fix_test() -> None:
     assert a.release_after(rel, "2026-12-25T19:00:00Z") == "2.7.3-test2", "a test version out after the label"
     assert a.release_after(rel, "2026-12-26T03:00:00Z") == "", "nothing out since the label: wait"
     assert a.release_after(rel, "") == "", "no label time: wait"
+    # The ask names the newest PC5 whose code holds the fix, never one published later from older code.
+    holds = {"2.7.3-test1", "2.7.3-test2"}
+    assert a.fix_release(rel, lambda v: v in holds) == "2.7.3-test2"
+    assert a.fix_release(rel + [("2026-12-27T00:00:00Z", "2.7.2-hotfix")], lambda v: v in holds) == "2.7.3-test2", \
+        "a later release from older code"
+    assert a.fix_release(rel, lambda v: False) == "", "nothing holds it yet: wait"
+    assert a.tag_has("o/r", "", "2.7.2", {}) is False and a.tag_has("o/r", "abc", "", {}) is False
+    seen = {("abc", "2.7.2"): False, ("abc", "2.7.3-test2"): True}
+    assert a.tag_has("o/r", "abc", "2.7.3-test2", seen) and not a.tag_has("o/r", "abc", "2.7.2", seen)
 
 
 def release_notes_drafted() -> None:

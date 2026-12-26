@@ -513,10 +513,44 @@ def reported_on(issue: dict) -> str:
 
 
 def release_after(releases: list, labelled_at: str) -> str:
-    """The newest PC5 published (test versions included) at or after the "fix ready" label went on: the
-    first one that can have the fix. "" when none is out yet. releases: (published at, version)."""
+    """The newest PC5 published (test versions included) at or after the "fix ready" label went on.
+    "" when none is out yet. releases: (published at, version). Only a candidate: fix_release checks
+    that it really holds the fix's code."""
     out = [version for published, version in releases if labelled_at and published >= labelled_at]
     return max(out, key=version_key) if out else ""
+
+
+def fix_release(releases: list, has_fix) -> str:
+    """The newest published PC5 (test versions included) whose code holds the fix: has_fix(version) says
+    whether that release's tag contains main as it was when "fix ready" went on. A release published
+    later from older code (a normal release after test versions) doesn't count, and neither does one
+    built before the fix. "" when none holds it yet."""
+    for version in sorted({v for _, v in releases}, key=version_key, reverse=True):
+        if has_fix(version):
+            return version
+    return ""
+
+
+def main_at(repo: str, when: str) -> str:
+    """main's commit at a time (ISO): the code a "fix ready" label vouches for. "" when unknown."""
+    if not when:
+        return ""
+    commits = gh("GET", f"repos/{repo}/commits?sha=main&until={urllib.parse.quote(when)}&per_page=1")
+    return commits[0]["sha"] if commits else ""
+
+
+def tag_has(repo: str, base: str, version: str, cache: dict) -> bool:
+    """Release v<version>'s tag contains commit base (the tag is base or newer on the same line)."""
+    if not base or not version:
+        return False
+    key = (base, version)
+    if key not in cache:
+        try:
+            status = gh("GET", f"repos/{repo}/compare/{base}...v{urllib.parse.quote(version)}").get("status")
+        except urllib.error.HTTPError:
+            status = ""
+        cache[key] = status in ("ahead", "identical")
+    return cache[key]
 
 
 def fix_to_test(issue: dict, newest_release: str) -> bool:
@@ -958,6 +992,7 @@ def main() -> int:
     # the newest normal release (2.7.2) can be older than the fix
     releases = sorted((r["published_at"], r["tag_name"].lstrip("vV")) for r in gh_pages(f"repos/{repo}/releases")
                       if not r.get("draft") and r.get("published_at"))
+    compared = {}   # (main commit, version): its tag holds that commit
     for issue in issues:
         labels = {label["name"].casefold() for label in issue.get("labels") or []}
         if (issue["state"] != "open" or listing.FIX_LABEL not in labels or issue["title"] == SUMMARY_TITLE
@@ -968,7 +1003,18 @@ def main() -> int:
         game = listing.cell(issue["title"].partition(":")[0], 80)
         labelled = [e.get("created_at") or "" for e in gh_pages(f"repos/{repo}/issues/{issue['number']}/events")
                     if e.get("event") == "labeled" and ((e.get("label") or {}).get("name") or "").casefold() == listing.FIX_LABEL]
-        newest_release = release_after(releases, max(labelled) if labelled else "")
+        base = main_at(repo, max(labelled) if labelled else "")
+        has_fix = lambda version: tag_has(repo, base, version, compared)   # noqa: E731
+        newest_release = fix_release(releases, has_fix)
+        # an ask that named a PC5 without the fix's code (older bot runs went by dates): hidden, and asked again
+        wrong = [c for c in asked if not has_fix(TEST_FIX.search(c["body"]).group(1))] if base else []
+        if wrong:
+            for c in wrong:
+                run.note("wrong fix ask hidden", f"#{issue['number']}", f"{game}: PC5 {TEST_FIX.search(c['body']).group(1)}")
+                if run.live:
+                    listing.graphql("mutation($id: ID!) { minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) "
+                                    "{ minimizedComment { isMinimized } } }", fatal=False, id=c["node_id"])
+            asked = [c for c in asked if c not in wrong]
         if not asked:
             if fix_to_test(issue, newest_release):
                 run.note("test fix", f"#{issue['number']}", f"{game}: PC5 {newest_release}")
