@@ -132,6 +132,7 @@ typedef struct Pc5EpicManifest {
 int pc5_epic_manifest_parse(const uint8_t *data, size_t size, Pc5EpicManifest *out, char *error, size_t error_size);
 void pc5_epic_manifest_free(Pc5EpicManifest *m);
 /* Decodes an Epic .chunk binary (magic 0xB1FE3AA2, stored or zlib-compressed) into out.
+ * Its zlib stream's Adler-32, and the data's SHA-1 when the chunk's header carries one, are checked.
  * Returns uncompressed byte count, or -1 on error. */
 long pc5_epic_chunk_decode(const uint8_t *in, size_t size, uint8_t *out, size_t out_size);
 /* Formats a chunk's CDN relative path: "ChunksV4/GG/HHHHHHHHHHHHHHHH_GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG.chunk". */
@@ -141,5 +142,9 @@ void pc5_epic_sha1(const void *data, size_t size, uint8_t out[20]);
 /* Internal accessors shared with pc5_epic_job.c */
 const Pc5EpicHttp *pc5_epic_http(void);
 const char *pc5_epic_root(void);
+/* The first wait before an Epic chunk is asked for again, in ms (tests shorten it). */
+extern int pc5_epic_retry_ms;
+/* Chunks fetched at once (8 at most). */
+extern int pc5_epic_fetchers;
 
 #endif

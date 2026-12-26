@@ -13220,6 +13220,20 @@ typedef struct MockEpic {
     Pc5Buf manifest;
     Pc5Buf chunk;
     char expected_chunk_url[512];
+    /* Many chunks: chunk i (its GUID's last word) is bodies[i], as Epic's CDN keeps it. */
+    Pc5Buf *bodies;
+    int body_count;
+    int second_cdn;          /* the manifest info lists cdn2.example after cdn.example */
+    int dead_on_first;       /* this chunk is never served by cdn.example (-1: none) */
+    int fail_once;           /* this chunk's first request gets a 503 (-1: none) */
+    int corrupt;             /* this chunk comes with a byte changed corrupt_times times (-1: none) */
+    int corrupt_times;
+    int pace;                /* bytes a second on each connection (0: at once) */
+    int stagger;             /* of each 8 chunks, the later ones answer sooner */
+    pthread_mutex_t lock;
+    int requests[64];
+    int in_flight, max_in_flight;
+    int order[256], finished;   /* the chunks in the order their bodies were sent whole */
 } MockEpic;
 
 static void fill_eg1(char *out, size_t len, const char *tail)
@@ -13258,7 +13272,7 @@ static int mock_epic_post(void *ctx, const char *url, const char *auth, const ch
 
 static int mock_epic_get(void *ctx, const char *url, const char *auth, Pc5Buf *out, size_t max, int *status)
 {
-    (void)ctx; (void)max;
+    (void)max;
     out->len = 0;
     if (!auth || strncmp(auth, "Bearer eg1~", 11) || !strstr(auth, "_ACC_END")) { *status = 401; return 0; }
     if (strstr(url, "/assets/Windows?label=Live")) {
@@ -13279,8 +13293,12 @@ static int mock_epic_get(void *ctx, const char *url, const char *auth, Pc5Buf *o
         return 0;
     }
     if (strstr(url, "/assets/v2/platform/Windows/")) {
-        const char *json = "{\"elements\":[{\"manifests\":[{\"uri\":\"https://cdn.example/builds/game.manifest\"}]}]}";
-        pc5_buf_puts(out, json);
+        const MockEpic *m = ctx;
+        if (m && m->second_cdn)
+            pc5_buf_puts(out, "{\"elements\":[{\"manifests\":[{\"uri\":\"https://cdn.example/builds/game.manifest\"},"
+                              "{\"uri\":\"https://cdn2.example/builds/game.manifest\",\"queryParams\":[{\"name\":\"t\",\"value\":\"1\"}]}]}]}");
+        else
+            pc5_buf_puts(out, "{\"elements\":[{\"manifests\":[{\"uri\":\"https://cdn.example/builds/game.manifest\"}]}]}");
         *status = 200;
         return 0;
     }
@@ -13300,6 +13318,56 @@ static int mock_epic_download(void *ctx, const char *url, const char *auth, cons
     if (!strcmp(url, m->expected_chunk_url)) {
         *status = 200;
         return sink->write(sink->context, m->chunk.data, m->chunk.len);
+    }
+    const char *tail = strstr(url, "/ChunksV4/07/0123456789ABCDEF_111111112222222233333333");
+    if (m->bodies && tail) {
+        int i = (int)strtol(tail + 54, NULL, 16);
+        if (i < 0 || i >= m->body_count || i >= 64) { *status = 404; return 0; }
+        int second = !strncmp(url, "https://cdn2.example/", 21);
+        pthread_mutex_lock(&m->lock);
+        int asked = m->requests[i]++;
+        if (++m->in_flight > m->max_in_flight) m->max_in_flight = m->in_flight;
+        int corrupt = i == m->corrupt && m->corrupt_times > 0 ? (m->corrupt_times--, 1) : 0;
+        pthread_mutex_unlock(&m->lock);
+        int rc = 0;
+        *status = 200;
+        if ((i == m->dead_on_first && !second) || (i == m->fail_once && !asked)) {
+            *status = (i == m->fail_once) ? 503 : 404;
+        } else {
+            const Pc5Buf *b = &m->bodies[i];
+            if (m->stagger) {
+                struct timespec ts = { 0, (long)(7 - i % 8) * 4 * 1000000L };
+                nanosleep(&ts, NULL);
+            }
+            uint8_t *copy = corrupt ? pc5_alloc(b->len) : NULL;
+            if (copy) { memcpy(copy, b->data, b->len); copy[b->len - 1] ^= 0x5a; }
+            const uint8_t *data = copy ? copy : b->data;
+            size_t piece = m->pace ? 64u << 10 : b->len;
+            if (m->pace) {
+                struct timespec rtt = { 0, 30 * 1000000L };   /* the request's round trip */
+                nanosleep(&rtt, NULL);
+            }
+            for (size_t at = 0; at < b->len && !rc; at += piece) {
+                size_t n = b->len - at < piece ? b->len - at : piece;
+                if (sink->stop && sink->stop(sink->context)) { rc = -1; break; }
+                if (m->pace) {
+                    long ns = (long)((double)n / m->pace * 1e9);
+                    struct timespec ts = { ns / 1000000000L, ns % 1000000000L };
+                    nanosleep(&ts, NULL);
+                }
+                rc = sink->write(sink->context, data + at, n);
+            }
+            pc5_free(copy);
+            if (!rc) {
+                pthread_mutex_lock(&m->lock);
+                if (m->finished < 256) m->order[m->finished++] = i;
+                pthread_mutex_unlock(&m->lock);
+            }
+        }
+        pthread_mutex_lock(&m->lock);
+        m->in_flight--;
+        pthread_mutex_unlock(&m->lock);
+        return rc;
     }
     *status = 404;
     return 0;
@@ -13364,6 +13432,126 @@ static void epic_manifest(Pc5Buf *out, uint32_t window, uint64_t chunk_file_size
     put_u32(out, 18);
     pc5_buf_put(out, mbody.data, mbody.len);
     pc5_buf_free(&meta); pc5_buf_free(&cdl); pc5_buf_free(&fml); pc5_buf_free(&mbody);
+}
+
+/* A part of a file in an Epic manifest of many chunks: chunk (its GUID's last word), offset, size. */
+typedef struct EpicPart {
+    uint32_t chunk, offset, size;
+} EpicPart;
+
+static uint8_t epic_byte(uint32_t chunk, uint32_t at) { return (uint8_t)(chunk * 37 + at * 13 + (at >> 9)); }
+
+/* Chunk i of window bytes as Epic's CDN keeps it: a version 3 header carrying its SHA-1, stored. */
+static void epic_chunk_body(Pc5Buf *out, uint32_t i, uint32_t window)
+{
+    uint8_t *data = pc5_alloc(window), sha[20];
+    for (uint32_t k = 0; k < window; k++) data[k] = epic_byte(i, k);
+    pc5_epic_sha1(data, window, sha);
+    out->len = 0;
+    put_u32(out, 0xB1FE3AA2u);
+    put_u32(out, 3);
+    put_u32(out, 66);
+    put_u32(out, window);
+    put_u32(out, 0x11111111u); put_u32(out, 0x22222222u); put_u32(out, 0x33333333u); put_u32(out, i);
+    put_u64(out, 0x0123456789ABCDEFULL);
+    put_u8(out, 0);
+    pc5_buf_put(out, sha, 20);
+    put_u8(out, 2);            /* hash type: SHA-1 */
+    put_u32(out, window);
+    pc5_buf_put(out, data, window);
+    pc5_free(data);
+}
+
+/* A file's bytes made from its parts; its SHA-1 into sha. */
+static uint8_t *epic_file_bytes(const EpicPart *parts, uint32_t count, size_t *size, uint8_t sha[20])
+{
+    size_t n = 0;
+    for (uint32_t p = 0; p < count; p++) n += parts[p].size;
+    uint8_t *data = pc5_alloc(n + 1), *at = data;
+    for (uint32_t p = 0; p < count; p++)
+        for (uint32_t k = 0; k < parts[p].size; k++) *at++ = epic_byte(parts[p].chunk, parts[p].offset + k);
+    pc5_epic_sha1(data, n, sha);
+    *size = n;
+    return data;
+}
+
+/* An Epic manifest of chunks 0..chunks-1 (window bytes, bodies as the CDN keeps them) and count files. */
+static void epic_manifest_multi(Pc5Buf *out, uint32_t chunks, uint32_t window, const Pc5Buf *bodies, int count,
+                                const char *const *names, const EpicPart *const *parts, const uint32_t *part_counts)
+{
+    Pc5Buf mbody = { 0 }, meta = { 0 }, cdl = { 0 }, fml = { 0 };
+    put_u8(&meta, 0); put_u32(&meta, 18); put_u8(&meta, 0); put_u32(&meta, 1);
+    put_fstr(&meta, "SampleApp"); put_fstr(&meta, "1.0"); put_fstr(&meta, names[0]);
+    put_u32(&mbody, (uint32_t)(meta.len + 4)); pc5_buf_put(&mbody, meta.data, meta.len);
+    put_u8(&cdl, 0); put_u32(&cdl, chunks);
+    for (uint32_t i = 0; i < chunks; i++) {
+        put_u32(&cdl, 0x11111111u); put_u32(&cdl, 0x22222222u); put_u32(&cdl, 0x33333333u); put_u32(&cdl, i);
+    }
+    for (uint32_t i = 0; i < chunks; i++) put_u64(&cdl, 0x0123456789ABCDEFULL);
+    for (uint32_t i = 0; i < chunks; i++) pc5_buf_put(&cdl, bodies[i].data + 41, 20);
+    for (uint32_t i = 0; i < chunks; i++) put_u8(&cdl, 7);
+    for (uint32_t i = 0; i < chunks; i++) put_u32(&cdl, window);
+    for (uint32_t i = 0; i < chunks; i++) put_u64(&cdl, bodies[i].len);
+    put_u32(&mbody, (uint32_t)(cdl.len + 4)); pc5_buf_put(&mbody, cdl.data, cdl.len);
+    put_u8(&fml, 0); put_u32(&fml, (uint32_t)count);
+    for (int i = 0; i < count; i++) put_fstr(&fml, names[i]);
+    for (int i = 0; i < count; i++) put_fstr(&fml, "");
+    for (int i = 0; i < count; i++) {
+        size_t n;
+        uint8_t sha[20];
+        pc5_free(epic_file_bytes(parts[i], part_counts[i], &n, sha));
+        pc5_buf_put(&fml, sha, 20);
+    }
+    for (int i = 0; i < count; i++) put_u8(&fml, 0);
+    for (int i = 0; i < count; i++) put_u32(&fml, 0);
+    for (int i = 0; i < count; i++) {
+        put_u32(&fml, part_counts[i]);
+        for (uint32_t k = 0; k < part_counts[i]; k++) {
+            put_u32(&fml, 28);
+            put_u32(&fml, 0x11111111u); put_u32(&fml, 0x22222222u); put_u32(&fml, 0x33333333u); put_u32(&fml, parts[i][k].chunk);
+            put_u32(&fml, parts[i][k].offset); put_u32(&fml, parts[i][k].size);
+        }
+    }
+    put_u32(&mbody, (uint32_t)(fml.len + 4)); pc5_buf_put(&mbody, fml.data, fml.len);
+    uint8_t msha[20];
+    pc5_epic_sha1(mbody.data, mbody.len, msha);
+    out->len = 0;
+    put_u32(out, 0x44BEC00Cu);
+    put_u32(out, 41);
+    put_u32(out, (uint32_t)mbody.len);
+    put_u32(out, (uint32_t)mbody.len);
+    pc5_buf_put(out, msha, 20);
+    put_u8(out, 0);
+    put_u32(out, 18);
+    pc5_buf_put(out, mbody.data, mbody.len);
+    pc5_buf_free(&meta); pc5_buf_free(&cdl); pc5_buf_free(&fml); pc5_buf_free(&mbody);
+}
+
+/* The mock's counters cleared for the next run. */
+static void epic_mock_reset(MockEpic *m)
+{
+    pthread_mutex_lock(&m->lock);
+    memset(m->requests, 0, sizeof(m->requests));
+    m->in_flight = m->max_in_flight = m->finished = 0;
+    m->dead_on_first = m->fail_once = m->corrupt = -1;
+    m->corrupt_times = m->pace = m->stagger = m->second_cdn = 0;
+    pthread_mutex_unlock(&m->lock);
+}
+
+/* path's bytes are data's. */
+static int epic_file_is(const char *file, const uint8_t *data, size_t size)
+{
+    Pc5Buf b = { 0 };
+    int same = !pc5_read_file(file, &b, size + 16) && b.len == size && (!size || !memcmp(b.data, data, size));
+    pc5_buf_free(&b);
+    return same;
+}
+
+static double epic_seconds(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
 }
 
 /* An Epic job run to its end: its last status. */
@@ -13559,6 +13747,182 @@ static void test_epic(void)
               "the big file already there was kept, not written again");
         unlink(big);
         pc5_free(window);
+    }
+
+    /* #1089: Epic's chunks come several at once (1 MB/s on Epic against 12 MB/s on Steam), out of
+     * order, and each file is still written in order with the right SHA-1; a chunk used again
+     * later is fetched again; an empty file is made. Then: a chunk failing once, one that only the
+     * second CDN has, one that comes corrupted, a run again keeping the files there, and Cancel. */
+    {
+        enum { WIN = 64u << 10, NCHUNKS = 20 };
+        Pc5Buf bodies[NCHUNKS];
+        memset(bodies, 0, sizeof(bodies));
+        for (uint32_t i = 0; i < NCHUNKS; i++) epic_chunk_body(&bodies[i], i, WIN);
+        EpicPart one[10], two[1] = { { 10, 0, WIN / 2 } }, three[11];
+        for (uint32_t i = 0; i < 10; i++) one[i] = (EpicPart){ i, 0, WIN };
+        three[0] = (EpicPart){ 10, WIN / 2, WIN / 2 };
+        for (uint32_t i = 0; i < 8; i++) three[1 + i] = (EpicPart){ 11 + i, 0, WIN };
+        three[9] = (EpicPart){ 0, 100, 1000 };
+        three[10] = (EpicPart){ 19, 0, WIN };
+        static const char *const multi_names[4] = { "A/one.bin", "A/empty.txt", "B/two.bin", "B/three.bin" };
+        const EpicPart *const multi_parts[4] = { one, NULL, two, three };
+        const uint32_t multi_counts[4] = { 10, 0, 1, 11 };
+        size_t sizes[4];
+        uint8_t *want[4], shas[4][20];
+        uint64_t all = 0;
+        for (int i = 0; i < 4; i++) {
+            want[i] = epic_file_bytes(multi_parts[i], multi_counts[i], &sizes[i], shas[i]);
+            all += sizes[i];
+        }
+        char files[4][PC5_PATH];
+        for (int i = 0; i < 4; i++) path(files[i], sizeof(files[i]), "%s/Sample Epic Game/%s", inst, multi_names[i]);
+        epic_manifest_multi(&mock.manifest, NCHUNKS, WIN, bodies, 4, multi_names, multi_parts, multi_counts);
+        pthread_mutex_init(&mock.lock, NULL);
+        mock.bodies = bodies;
+        mock.body_count = NCHUNKS;
+        pc5_epic_retry_ms = 1;
+
+        epic_mock_reset(&mock);
+        mock.stagger = 1;
+        Pc5EpicStatus st = epic_run(&lib.games[0], inst);
+        int inversions = 0, requests = 0;
+        for (int i = 1; i < mock.finished; i++) inversions += mock.order[i] < mock.order[i - 1];
+        for (int i = 0; i < NCHUNKS; i++) requests += mock.requests[i];
+        CHECK(st.phase == PC5_EPIC_DONE && st.files_done == 4 && st.done == all,
+              "Epic chunks several at once: phase=%d files=%u done=%llu '%s'", st.phase, st.files_done,
+              (unsigned long long)st.done, st.error);
+        CHECK(mock.max_in_flight > 1 && mock.max_in_flight <= 8 && inversions > 0,
+              "the chunks were fetched at once (%d at most) and came out of order (%d)", mock.max_in_flight, inversions);
+        CHECK(requests == 21 && mock.requests[0] == 2, "each chunk fetched once, the one used again later twice: %d, %d",
+              requests, mock.requests[0]);
+        int same = 1;
+        for (int i = 0; i < 4; i++) same &= epic_file_is(files[i], want[i], sizes[i]);
+        CHECK(same, "the files written from chunks out of order are whole and in order");
+
+        /* a run again: the files there are kept, a missing one fetched */
+        struct stat kept_before, kept_after;
+        stat(files[0], &kept_before);
+        unlink(files[3]);
+        epic_mock_reset(&mock);
+        st = epic_run(&lib.games[0], inst);
+        requests = 0;
+        for (int i = 0; i < NCHUNKS; i++) requests += mock.requests[i];
+        CHECK(st.phase == PC5_EPIC_DONE && st.files_done == 4 && st.done == all && epic_file_is(files[3], want[3], sizes[3]),
+              "run again: done, phase=%d files=%u '%s'", st.phase, st.files_done, st.error);
+        CHECK(requests == 11 && !stat(files[0], &kept_after) && kept_after.st_mtim.tv_nsec == kept_before.st_mtim.tv_nsec &&
+                  kept_after.st_mtim.tv_sec == kept_before.st_mtim.tv_sec,
+              "only the missing file's chunks were fetched (%d), the others kept", requests);
+
+        /* a chunk failing once, then served */
+        for (int i = 0; i < 4; i++) unlink(files[i]);
+        epic_mock_reset(&mock);
+        mock.fail_once = 5;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_DONE && mock.requests[5] == 2 && epic_file_is(files[0], want[0], sizes[0]),
+              "a chunk failing once is asked again: phase=%d asked=%d '%s'", st.phase, mock.requests[5], st.error);
+
+        /* a chunk the first CDN doesn't have comes from the second */
+        for (int i = 0; i < 4; i++) unlink(files[i]);
+        epic_mock_reset(&mock);
+        mock.second_cdn = 1;
+        mock.dead_on_first = 12;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_DONE && epic_file_is(files[3], want[3], sizes[3]),
+              "a chunk missing on one CDN comes from the next: phase=%d '%s'", st.phase, st.error);
+
+        /* a chunk corrupted once is fetched again; always corrupted, the download says so */
+        for (int i = 0; i < 4; i++) unlink(files[i]);
+        epic_mock_reset(&mock);
+        mock.corrupt = 3;
+        mock.corrupt_times = 1;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_DONE && mock.requests[3] == 2 && epic_file_is(files[0], want[0], sizes[0]),
+              "a corrupted chunk (its SHA-1) is fetched again: phase=%d asked=%d '%s'", st.phase, mock.requests[3], st.error);
+        unlink(files[0]);
+        epic_mock_reset(&mock);
+        mock.corrupt = 3;
+        mock.corrupt_times = 100;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_FAILED && !strcmp(st.error, "A downloaded Epic chunk was corrupted.") && mock.requests[3] == 5,
+              "a chunk corrupted every time fails the download: phase=%d asked=%d '%s'", st.phase, mock.requests[3], st.error);
+        epic_mock_reset(&mock);
+        mock.dead_on_first = 3;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_FAILED && !strcmp(st.error, "Couldn't download a game chunk from Epic."),
+              "a chunk no CDN has fails the download: phase=%d '%s'", st.phase, st.error);
+
+        for (int i = 0; i < NCHUNKS; i++) pc5_buf_free(&bodies[i]);
+        for (int i = 0; i < 4; i++) pc5_free(want[i]);
+
+        /* Speed: 8 chunks of 512 KiB from a CDN giving each connection 1 MB/s, one at a time (as
+         * before) and several at once; then Cancel in the middle. */
+        enum { BIG = 512u << 10, NBIG = 8 };
+        Pc5Buf big_bodies[NBIG];
+        memset(big_bodies, 0, sizeof(big_bodies));
+        for (uint32_t i = 0; i < NBIG; i++) epic_chunk_body(&big_bodies[i], i, BIG);
+        EpicPart big_parts[NBIG];
+        for (uint32_t i = 0; i < NBIG; i++) big_parts[i] = (EpicPart){ i, 0, BIG };
+        static const char *const big_names[1] = { "Paks/Big.pak" };
+        const EpicPart *const big_list[1] = { big_parts };
+        const uint32_t big_count[1] = { NBIG };
+        size_t big_size;
+        uint8_t big_sha[20];
+        uint8_t *big_want = epic_file_bytes(big_parts, NBIG, &big_size, big_sha);
+        char big_file[PC5_PATH];
+        path(big_file, sizeof(big_file), "%s/Sample Epic Game/Paks/Big.pak", inst);
+        epic_manifest_multi(&mock.manifest, NBIG, BIG, big_bodies, 1, big_names, big_list, big_count);
+        mock.bodies = big_bodies;
+        mock.body_count = NBIG;
+        double took[2];
+        for (int run = 0; run < 2; run++) {
+            unlink(big_file);
+            epic_mock_reset(&mock);
+            mock.pace = 1000000;
+            pc5_epic_fetchers = run ? 8 : 1;
+            double t0 = epic_seconds();
+            st = epic_run(&lib.games[0], inst);
+            took[run] = epic_seconds() - t0;
+            CHECK(st.phase == PC5_EPIC_DONE && epic_file_is(big_file, big_want, big_size),
+                  "the paced download is whole (%d at once): phase=%d '%s'", run ? 8 : 1, st.phase, st.error);
+        }
+        pc5_epic_fetchers = 8;
+        printf("Epic speed, 4 MiB at 1 MB/s a connection: one chunk at a time %.2f s (%.2f MB/s), 8 at once %.2f s (%.2f MB/s)\n",
+               took[0], big_size / took[0] / 1e6, took[1], big_size / took[1] / 1e6);
+        CHECK(took[1] * 3 < took[0], "8 chunks at once are at least 3 times as fast: %.2f s against %.2f s", took[1], took[0]);
+
+        unlink(big_file);
+        epic_mock_reset(&mock);
+        mock.pace = 1000000;
+        char cerr[PC5_ERROR] = "";
+        Pc5EpicJob *cjob = pc5_epic_install_begin(&lib.games[0], inst, cerr, sizeof(cerr));
+        Pc5EpicStatus cst = { 0 };
+        int fetching = 0;
+        for (int tries = 0; cjob && tries < 300 && !fetching; tries++) {
+            struct timespec ts = { 0, 10 * 1000 * 1000 };
+            nanosleep(&ts, NULL);
+            pthread_mutex_lock(&mock.lock);
+            fetching = mock.in_flight > 0;
+            pthread_mutex_unlock(&mock.lock);
+        }
+        double t0 = epic_seconds();
+        pc5_epic_cancel(cjob);
+        for (int tries = 0; cjob && tries < 500; tries++) {
+            pc5_epic_status(cjob, &cst);
+            if (cst.phase >= PC5_EPIC_DONE) break;
+            struct timespec ts = { 0, 10 * 1000 * 1000 };
+            nanosleep(&ts, NULL);
+        }
+        pc5_epic_end(cjob);
+        double stopped = epic_seconds() - t0;
+        CHECK(fetching && cst.phase == PC5_EPIC_CANCELLED && !strcmp(cst.error, "Cancelled.") && stopped < 1.0,
+              "Cancel in the middle stops the fetchers: phase=%d '%s' in %.2f s", cst.phase, cst.error, stopped);
+        unlink(big_file);
+        for (int i = 0; i < NBIG; i++) pc5_buf_free(&big_bodies[i]);
+        pc5_free(big_want);
+        mock.bodies = NULL;
+        mock.body_count = 0;
+        pc5_epic_retry_ms = 1000;
+        pthread_mutex_destroy(&mock.lock);
     }
 
     pc5_epic_library_free(&lib);
