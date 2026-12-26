@@ -802,6 +802,8 @@ controller's speaker.
 | 521 | 2.7.3-test1: a game with a launcher, installed on extended storage (Ender Lilies) (#1073) | the launcher hands off and the game plays | no `isn't one of the game's` |
 | 522 | 2.7.3-test1: Bionic Commando Rearmed, first start (#1078) | "Installing NVIDIA PhysX for it, once", then the game starts; the second start doesn't install it again | no `PhysXLoader.dll not found` |
 | 523 | 2.7.3-test1: Resident Evil Requiem with Direct system calls on, past voices38.v38 (#971) | the game keeps running | no access violation beside a read-only page |
+| 526 | 2.7.3-test2: Red Dead Redemption 2 from the library, Graphics API Auto (#874) | past the launcher to the main menu, no "No DirectX 12 adapter" | `vkd3d-proton` in the log, no `12on7\D3D12.DLL ... builtin` |
+| 527 | 2.7.3-test2: Sam & Max Season 2 or 3 from GOG (#994) | the season's own episode menu | `PC5 GOG install keys:` names the season's id |
 
 ## Parental control (#1066)
 
