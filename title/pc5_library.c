@@ -1218,7 +1218,9 @@ int pc5_profile_refresh(const char *root, const char *id, char *error, size_t si
         if (known[0] && pc5_format(arguments + n, sizeof(arguments) - n, "%s%s", n ? " " : "", known)) arguments[n] = 0;
     }
     /* A Godot 4 game that crashed in OpenGL: Direct3D 12 (#1037), unless its arguments name a
-     * drawing (launch.txt is the player's). First: Godot gives the game what follows "--". */
+     * drawing (launch.txt is the player's). First: Godot gives the game what follows "--". Also
+     * after a crash an earlier PC5 kept the log of, before it knew to switch. */
+    pc5_godot_earlier(root, id);
     if (pc5_godot_drawing(root, id) == PC5_GODOT_D3D12 && !pc5_godot_names_drawing(arguments)) {
         char rest[sizeof(arguments)];
         pc5_copy(rest, sizeof(rest), arguments);

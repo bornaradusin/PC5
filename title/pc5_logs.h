@@ -87,6 +87,12 @@ int pc5_godot_drawing_set(const char *root, const char *id, Pc5GodotDrawing draw
 Pc5GodotDrawing pc5_godot_after(const Pc5LogIssue *issue, Pc5GodotDrawing now);
 /* 1 when arguments name Godot's drawing (--rendering-driver, --rendering-method). */
 int pc5_godot_names_drawing(const char *arguments);
+/* A Godot 4 game's OpenGL crash from before PC5 knew to switch (an earlier version kept its log,
+ * #1037): when PC5 hasn't decided for the game yet (no godot.txt) and its newest kept log, of the
+ * week PC5 keeps, is a problem's (issue-...) that shows that crash, Direct3D 12 from this start
+ * on, kept in godot.txt as after a session now. A session that went well since is the newer log,
+ * so a game that works now stays as it is. 1 when it switched, else 0. */
+int pc5_godot_earlier(const char *root, const char *id);
 
 /* Where a DLL Wine doesn't have comes from, for a player to look for it: "Microsoft Visual C++
  * 2010's MFC" for mfc100u.dll; "" when PC5 doesn't know. */

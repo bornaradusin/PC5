@@ -5850,6 +5850,69 @@ static void test_logs(void)
     CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 1 && issue.cause == PC5_CAUSE_GODOT_D3D12 &&
               pc5_godot_drawing(root_dir, "mkp") == PC5_GODOT_OPENGL_AGAIN,
           "OpenGL's crash again: no going back and forth (%d)", (int)issue.cause);
+    /* A crash from before the update (#1037): an earlier PC5 kept its log, without godot.txt. PC5
+     * reads it at the game's next start and starts it with Direct3D 12 then: no crash more. */
+    path(root_dir, sizeof(root_dir), "%s/logs-root-godot-before", work);
+    path(logs, sizeof(logs), "%s/logs", root_dir);
+    pc5_mkdirs(logs);
+    static const char *const before_ids[] = { "mkb", "g42", "own", "fine" };
+    for (int i = 0; i < 4; i++) {
+        path(file, sizeof(file), "%s/prefixes/%s/pc5", root_dir, before_ids[i]);
+        pc5_mkdirs(file);
+    }
+    path(file, sizeof(file), "%s/next.txt", logs);
+    write_text(file, "5\n");
+    static const char godot_before[] =
+        "REC seq=194 t=2906.1 STDOUT Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n"
+        "REC seq=261 t=2912.8 WINE wine: Unhandled page fault on read access to 0000000000000070 at address "
+        "00000013F46C6967 (thread 007c), handed to the program's own crash handler\n"
+        "REC seq=263 t=2912.8 WINE wine: crash report: at L\"libgallium_wgl.dll\"+0x626967\n";
+    log_file(logs, "session-0.log", "mkb", now - 1200, godot_before);
+    log_file(logs, "session-1.log", "g42", now - 1100,
+             "REC seq=194 t=2906.1 STDOUT Godot Engine v4.2.2.stable.official\n"
+             "REC seq=261 t=2912.8 WINE wine: Unhandled page fault on read access to 0000000000000070 at address "
+             "00000013F46C6967 (thread 007c)\nREC seq=263 t=2912.8 WINE wine: crash report: at L\"libgallium_wgl.dll\"+0x626967\n");
+    static char own_text[1024];
+    snprintf(own_text, sizeof(own_text), "REC seq=20 t=2905.0 PW_WINE64 arguments words=2 line=--rendering-method "
+             "gl_compatibility\n%s", godot_before);
+    log_file(logs, "session-2.log", "own", now - 1000, own_text);
+    log_file(logs, "session-3.log", "fine", now - 900, godot_before);
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 4, "four crashes kept");
+    /* As an earlier PC5 left them: their logs, and no godot.txt. */
+    for (int i = 0; i < 4; i++) CHECK(!pc5_godot_drawing_set(root_dir, before_ids[i], PC5_GODOT_AS_IT_IS), "no godot.txt");
+    /* "fine" played well since, in OpenGL: that newer log is the one PC5 reads. */
+    log_file(logs, "session-4.log", "fine", now - 300,
+             "REC seq=1 t=100.000 PW_WINE64 args argc=3 mode=game profile=fine\n"
+             "REC seq=2 t=101.000 STDOUT Godot Engine v4.7.2.stable.official\n"
+             "REC seq=3 t=900.000 PW_WINE64 alive tick=46800 sink_calls=1 frames_put=2 shown=0 rejected=0 vk_shown=40000\n"
+             "REC seq=4 t=901.000 PW_WINE64 session_end reason=wine-exit\n");
+    path(file, sizeof(file), "%s/next.txt", logs);
+    write_text(file, "6\n");
+    CHECK(pc5_logs_tidy(root_dir, 0, now, 0, &issue) == 0, "a session that went well");
+    CHECK(pc5_godot_earlier(root_dir, "mkb") == 1 && pc5_godot_drawing(root_dir, "mkb") == PC5_GODOT_D3D12,
+          "a Godot OpenGL crash from before the update: Direct3D 12 at this start");
+    {
+        char godot[PC5_PATH];
+        Pc5Buf kept = { 0 };
+        path(godot, sizeof(godot), "%s/prefixes/mkb/pc5/godot.txt", root_dir);
+        CHECK(!pc5_read_file(godot, &kept, 4096) && pc5_buf_put(&kept, "", 1) == 0 &&
+                  strstr((const char *)kept.data, "its log from before: issue-") && strstr((const char *)kept.data, "\nd3d12\n"),
+              "godot.txt names the log: %s", kept.data ? (const char *)kept.data : "");
+        pc5_buf_free(&kept);
+    }
+    CHECK(pc5_godot_earlier(root_dir, "mkb") == 0 && pc5_godot_drawing(root_dir, "mkb") == PC5_GODOT_D3D12,
+          "once decided, it isn't read again");
+    CHECK(!pc5_godot_drawing_set(root_dir, "mkb", PC5_GODOT_OPENGL_AGAIN) && pc5_godot_earlier(root_dir, "mkb") == 0 &&
+              pc5_godot_drawing(root_dir, "mkb") == PC5_GODOT_OPENGL_AGAIN,
+          "OpenGL again stays: no going back and forth");
+    CHECK(pc5_godot_earlier(root_dir, "g42") == 0 && pc5_godot_drawing(root_dir, "g42") == PC5_GODOT_AS_IT_IS,
+          "not Godot 4.2, which has no Direct3D 12");
+    CHECK(pc5_godot_earlier(root_dir, "own") == 0 && pc5_godot_drawing(root_dir, "own") == PC5_GODOT_AS_IT_IS,
+          "not when the player's options named a drawing");
+    CHECK(pc5_godot_earlier(root_dir, "fine") == 0 && pc5_godot_drawing(root_dir, "fine") == PC5_GODOT_AS_IT_IS,
+          "not a game that crashed in OpenGL before but went well since");
+    CHECK(pc5_godot_earlier(root_dir, "nothing") == 0 && pc5_godot_drawing(root_dir, "nothing") == PC5_GODOT_AS_IT_IS,
+          "not a game without logs");
 }
 
 static void test_cover_fill(void)

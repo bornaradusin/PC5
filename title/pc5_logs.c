@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5: keeping logs for a report (pc5_logs.h). */
 #include "pc5_logs.h"
+#include "pc5_cab.h"
 #include "pc5_zip.h"
 
 #include <dirent.h>
@@ -386,6 +387,97 @@ Pc5GodotDrawing pc5_godot_after(const Pc5LogIssue *issue, Pc5GodotDrawing now)
 int pc5_godot_names_drawing(const char *arguments)
 {
     return arguments && (strstr(arguments, "--rendering-driver") || strstr(arguments, "--rendering-method"));
+}
+
+/* One file of a zip PC5 wrote (pc5_zip.c: stored or deflated), added to out: 0, or -1 when it
+ * isn't there or can't be read. */
+static int zip_member(const Pc5Buf *zip, const char *wanted, Pc5Buf *out)
+{
+    if (zip->len < 22) return -1;
+    const uint8_t *z = zip->data, *end = z + zip->len - 22;
+    while (end > z && !(end[0] == 0x50 && end[1] == 0x4b && end[2] == 5 && end[3] == 6)) end--;
+    if (end == z && !(end[0] == 0x50 && end[1] == 0x4b && end[2] == 5 && end[3] == 6)) return -1;
+    uint32_t count = end[10] | end[11] << 8, at = end[16] | end[17] << 8 | end[18] << 16 | (uint32_t)end[19] << 24;
+    size_t n = strlen(wanted);
+    for (uint32_t i = 0; i < count && (uint64_t)at + 46 <= zip->len; i++) {
+        const uint8_t *c = z + at;
+        uint32_t name = c[28] | c[29] << 8, extra = c[30] | c[31] << 8, comment = c[32] | c[33] << 8;
+        uint32_t method = c[10] | c[11] << 8, packed = c[20] | c[21] << 8 | c[22] << 16 | (uint32_t)c[23] << 24;
+        uint32_t plain = c[24] | c[25] << 8 | c[26] << 16 | (uint32_t)c[27] << 24;
+        uint32_t local = c[42] | c[43] << 8 | c[44] << 16 | (uint32_t)c[45] << 24;
+        if (c[0] != 0x50 || c[1] != 0x4b || c[2] != 1 || c[3] != 2 || (uint64_t)at + 46 + name > zip->len) return -1;
+        if (name == n && !memcmp(c + 46, wanted, n)) {
+            if ((uint64_t)local + 30 > zip->len || plain > (64u << 20)) return -1;
+            const uint8_t *l = z + local;
+            uint64_t data = (uint64_t)local + 30 + (uint32_t)(l[26] | l[27] << 8) + (uint32_t)(l[28] | l[29] << 8);
+            if (data + packed > zip->len) return -1;
+            if (method == 0) return plain == packed ? pc5_buf_put(out, z + data, plain) : -1;
+            if (method != 8) return -1;
+            uint8_t *bytes = pc5_alloc(plain ? plain : 1);
+            int failed = !bytes || pc5_inflate(z + data, packed, NULL, 0, bytes, plain) != (long)plain ||
+                         pc5_buf_put(out, bytes, plain);
+            pc5_free(bytes);
+            return failed ? -1 : 0;
+        }
+        at += 46 + name + extra + comment;
+    }
+    return -1;
+}
+
+int pc5_godot_earlier(const char *root, const char *id)
+{
+    char path[PC5_PATH], newest[PC5_PATH], base[PC5_PATH], logs[PC5_PATH];
+    Pc5Buf text = { 0 };
+    Pc5LogIssue issue;
+    int zipped, switched = 0;
+
+    /* Only a game PC5 hasn't decided for yet (no godot.txt: nothing after an OpenGL crash, nor
+     * OpenGL again after Direct3D 12), whose newest kept log is a problem's. A session that went
+     * well since is the newest (log-...), and a week's logs are all PC5 keeps. */
+    if (!id || !id[0] || !strcmp(id, "launcher") ||
+        pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/godot.txt", root, id) || pc5_exists(path) ||
+        pc5_format(logs, sizeof(logs), "%s/logs", root) || pc5_logs_newest(root, id, newest, sizeof(newest)))
+        return 0;
+    const char *name = strrchr(newest, '/');
+    name = name ? name + 1 : newest;
+    zipped = pc5_ends_with_ci(name, ".zip");
+    if (strncmp(name, "issue-", 6) || strlen(name) >= sizeof(base)) return 0;
+    pc5_copy(base, sizeof(base), name);
+    base[strlen(base) - 4] = 0;   /* .zip or .log */
+    /* Its parts in the order a session's are read (read_session), from the zip or as plain files. */
+    if (zipped) {
+        Pc5Buf zip = { 0 };
+        if (!pc5_read_file(newest, &zip, 128u << 20))
+            for (int i = 0; i < PART_COUNT; i++) {
+                char member[PC5_PATH + 16];
+                if (!pc5_format(member, sizeof(member), "%s%s.log", base, PARTS[i][1])) zip_member(&zip, member, &text);
+            }
+        pc5_buf_free(&zip);
+    } else {
+        for (int i = 0; i < PART_COUNT; i++) {
+            Pc5Buf part = { 0 };
+            if (!pc5_format(path, sizeof(path), "%s/%s%s.log", logs, base, PARTS[i][1]) && pc5_is_file(path) &&
+                !pc5_read_file(path, &part, 64u << 20))
+                pc5_buf_put(&text, part.data, part.len);
+            pc5_buf_free(&part);
+        }
+    }
+    if (text.len) {
+        pc5_log_classify((const char *)text.data, text.len, &issue);
+        /* The same rule as after a session now: a Godot 4.3 or newer game that crashed in OpenGL
+         * (Mesa's), with no drawing named in its arguments. */
+        if (!strcmp(issue.profile, id) && pc5_godot_after(&issue, PC5_GODOT_AS_IT_IS) == PC5_GODOT_D3D12) {
+            char note[PC5_PATH + 400];
+            snprintf(note, sizeof(note),
+                     "# PC5: this Godot game crashed in OpenGL (its log from before: %s), so PC5 starts it with\n"
+                     "# Direct3D 12 (" PC5_GODOT_D3D12_OPTIONS ")\nd3d12\n",
+                     name);
+            switched = !pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/godot.txt", root, id) &&
+                       !pc5_write_file(path, note, strlen(note));
+        }
+    }
+    pc5_buf_free(&text);
+    return switched;
 }
 
 void pc5_log_kernel_cause(const char *text, size_t length, const char *kernel, size_t kernel_length, Pc5LogIssue *issue)
