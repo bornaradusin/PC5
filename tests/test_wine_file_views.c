@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* PC5's host check of Wine patch 1128: with Read data files on, a view of a file is read in
- * pieces as it is used, and dropped when memory runs short. A page not read yet waits with
+ * pieces as it is used, and dropped when memory runs short. And of Wine patch 1129: a large
+ * shared section's memory is taken a chunk at a time as it is used, the same for every view
+ * of it (Top Spin 4 Recomp froze the console, #1079). A page not read yet waits with
  * VPROT_DEMAND, as a game's own memory committed on demand does (Wine patch 1107), and the two
  * can be neighbours: views start every 64 KiB, and memory is put in place 256 KiB at a time.
  * Path of Exile 2 stopped loading its hideout because its own memory's fault took the end of a
@@ -30,9 +32,12 @@ typedef unsigned int DWORD, UINT, ULONG;
 typedef unsigned char BYTE;
 typedef uintptr_t ULONG_PTR, UINT_PTR, SIZE_T;
 typedef unsigned long long ULONGLONG, ULONG64;
+typedef long long LONGLONG;
 #define TRUE 1
 #define FALSE 0
 #define STATUS_SUCCESS 0
+#define STATUS_INVALID_PARAMETER ((NTSTATUS)0xc000000d)
+#define STATUS_NO_MEMORY ((NTSTATUS)0xc0000017)
 #define STATUS_ACCESS_VIOLATION ((NTSTATUS)0xc0000005)
 #define STATUS_GUARD_PAGE_VIOLATION ((NTSTATUS)0x80000001)
 #define STATUS_IN_PAGE_ERROR ((NTSTATUS)0xc0000006)
@@ -72,7 +77,8 @@ struct thread_data
     void *subpage_report, *subpage_report_pc;
 };
 struct file_copy;
-struct file_view { void *base; size_t size; unsigned int protect; struct file_copy *copy; };
+struct shared_backing;
+struct file_view { void *base; size_t size; unsigned int protect; struct file_copy *copy; struct shared_backing *shared; };
 
 enum { PAGE = 0x1000, HOST = 0x4000, SPACE = 64 << 20 };
 static const size_t page_size = PAGE, page_mask = PAGE - 1, host_page_size = HOST, host_page_mask = HOST - 1;
@@ -191,9 +197,38 @@ static void *anon_mmap_fixed(void *start, size_t size, int prot, int flags)
     {
         if (backed[(p - space) / HOST]) backed_bytes -= HOST;
         backed[(p - space) / HOST] = 0;
+        /* the page's own again, if a shared section's chunk was there */
+        if (mmap(p, HOST, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) != p) abort();
         memset(p, 0xdd, HOST);                  /* nobody may read this */
     }
     return start;
+}
+
+/* direct memory for large shared sections' chunks (Wine patch 1129): a memfd, given out
+ * a chunk at a time; mapped over the space, those pages are backed */
+enum { PHYS = 8 << 20 };
+static int phys_fd = -1;
+static size_t phys_next, phys_taken, phys_released;
+extern int __wine_ps5_shared_alloc(size_t bytes, LONGLONG *offset);
+int __wine_ps5_shared_alloc(size_t bytes, LONGLONG *offset)
+{
+    if (phys_next + bytes > PHYS) { errno = ENOMEM; return -1; }
+    *offset = (LONGLONG)phys_next;
+    phys_next += bytes;
+    phys_taken++;
+    return 0;
+}
+extern void __wine_ps5_shared_release(LONGLONG offset, size_t bytes);
+void __wine_ps5_shared_release(LONGLONG offset, size_t bytes) { (void)offset; (void)bytes; phys_released++; }
+extern int __wine_ps5_map_shared(void *address, size_t bytes, LONGLONG offset);
+int __wine_ps5_map_shared(void *address, size_t bytes, LONGLONG offset)
+{
+    char *p = address;
+    if (((uintptr_t)p | bytes | (size_t)offset) & (HOST - 1) || offset + bytes > PHYS) { errno = EINVAL; return -1; }
+    if (mmap(p, bytes, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, phys_fd, offset) != p) return -1;
+    for (; p < (char *)address + bytes; p += HOST)
+        if (!backed[(p - space) / HOST]) { backed[(p - space) / HOST] = 1; backed_bytes += HOST; }
+    return 0;
 }
 static void *anon_mmap_alloc(size_t size, int prot) { return mmap(NULL, size, prot, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); }
 static ssize_t test_pread(int fd, void *buffer, size_t size, off_t offset)
@@ -282,6 +317,7 @@ static void reset(size_t limit)
         struct file_view *view = &views[--view_count];
         anon_mmap_fixed(view->base, ROUND_SIZE(0, view->size, host_page_mask), PROT_NONE, 0);
         file_view_forget(view);
+        shared_view_forget(view);
     }
     memset(vprots, 0, sizeof(vprots));
     limit_bytes = limit;
@@ -377,6 +413,88 @@ int main(void)
     dup2(fd, 2);
     close(fd);
     CHECK(!wrong_bytes(file), "a file isn't read after a read that failed");
+
+    /* Wine patch 1129 (#1079): a large shared section's memory is taken as it is used, a
+     * chunk at a time, and every view of it shows the same memory. Top Spin 4 Recomp maps
+     * views of one 8 GB section over each other; all of a 1 GB view taken at once from the
+     * console's system pool froze the console. Here: a 2 MB section of 256 KiB chunks, a
+     * committed view of all of it, a view of its first 1 MB at another address, and a
+     * reserved view (SEC_RESERVE, nothing committed) of its second 1 MB. */
+    {
+        enum { CHUNK = 256 * K, SECTION = 8 * CHUNK };
+        struct { ULONGLONG magic, chunk, size, count; } header = { 0x505335444D454D4CULL, CHUNK, SECTION, 8 };
+        char table[] = "/tmp/pc5-shared-section-XXXXXX";
+        struct shared_backing *shared;
+        struct file_view *all, *alias, *reserved, *game;
+        volatile char *a, *b;
+        int tfd = mkstemp(table);
+
+        phys_fd = memfd_create("pc5-direct-memory", 0);
+        if (tfd == -1 || phys_fd == -1 || ftruncate(phys_fd, PHYS) || ftruncate(tfd, sizeof(header) + 8 * 8) ||
+            pwrite(tfd, &header, sizeof(header), 0) != sizeof(header)) { perror(table); return 1; }
+        unlink(table);
+        reset(SPACE);
+        CHECK(!shared_prepare(tfd, 0, SECTION, &shared) && shared, "a shared section's table isn't known");
+        all = add_view(32 << 20, SECTION, VPROT_READ | VPROT_WRITE | VPROT_COMMITTED | VPROT_DEMAND);
+        all->shared = shared;
+        CHECK(!shared_prepare(tfd, 0, SECTION / 2, &shared) && shared, "a view of half of it isn't taken");
+        game = add_game_memory((40 << 20) - 512 * K, 512 * K);
+        alias = add_view(40 << 20, SECTION / 2, VPROT_READ | VPROT_WRITE | VPROT_COMMITTED | VPROT_DEMAND);
+        alias->shared = shared;
+        CHECK(!shared_prepare(tfd, SECTION / 2, SECTION / 2, &shared) && shared, "a reserved view isn't taken");
+        reserved = add_view(48 << 20, SECTION / 2, VPROT_READ | VPROT_WRITE | VPROT_DEMAND);
+        reserved->shared = shared;
+        CHECK(shared_prepare(tfd, SECTION, CHUNK, &shared) == STATUS_INVALID_PARAMETER,
+              "a view past the section's end is taken");
+        CHECK(!backed_bytes && !phys_taken, "mapping the views took memory");
+        a = all->base;
+        b = alias->base;
+
+        /* a write in one view is in the other, from the same chunk; nothing else is taken */
+        CHECK(!touch((char *)a + 300 * K, EXCEPTION_WRITE_FAULT), "a committed page of a shared view isn't opened");
+        a[300 * K] = 0x5a;
+        CHECK(phys_taken == 1 && backed_bytes == CHUNK, "a fault took %zu chunks, %zu bytes", phys_taken, backed_bytes);
+        CHECK(!touch((char *)b + 300 * K, EXCEPTION_READ_FAULT) && b[300 * K] == 0x5a && phys_taken == 1,
+              "the other view doesn't show the same memory");
+        b[301 * K] = 0x6b;
+        CHECK(a[301 * K] == 0x6b && !a[299 * K], "a write in the other view isn't in the first, or it isn't zeros");
+
+        /* a page not committed is the program's error, and takes nothing */
+        CHECK(touch(reserved->base, EXCEPTION_READ_FAULT) == STATUS_ACCESS_VIOLATION &&
+              waits(reserved->base) && phys_taken == 1, "a page not committed in a reserved view is opened");
+        /* the same pages committed through the reserved view: the first view's memory */
+        set_page_vprot_bits(reserved->base, CHUNK, VPROT_COMMITTED, 0);
+        CHECK(!touch((char *)a + SECTION / 2, EXCEPTION_WRITE_FAULT), "the first view's second half isn't opened");
+        a[SECTION / 2 + 5] = 0x7c;
+        CHECK(!touch((char *)reserved->base + 5, EXCEPTION_READ_FAULT) &&
+              ((volatile char *)reserved->base)[5] == 0x7c && phys_taken == 2, "a reserved view's committed page isn't the section's");
+
+        /* the kernel can't fault: put in place first, the section's memory, not the view's */
+        CHECK(!touch((char *)a, EXCEPTION_WRITE_FAULT) && phys_taken == 3, "the first chunk isn't opened");
+        a[3] = 0x11;
+        CHECK(!demand_commit_range((char *)game->base + 256 * K, 512 * K), "a buffer across a shared view isn't put in place");
+        CHECK(backed[((char *)game->base + 256 * K - space) / HOST] && b[3] == 0x11 && phys_taken == 3,
+              "a buffer from a game's memory into a shared view gave the view memory of its own");
+        CHECK(!demand_commit_range((char *)reserved->base + CHUNK, CHUNK) && waits((char *)reserved->base + CHUNK) &&
+              phys_taken == 3, "a buffer in pages not committed took memory");
+
+        /* direct memory runs out: the fault fails, the page waits, the chunk isn't marked */
+        {
+            size_t next = phys_next;
+            phys_next = PHYS;
+            fd = dup(2);
+            if (!freopen("/dev/null", "w", stderr)) return 1;   /* the log line this makes */
+            CHECK(touch((char *)a + 7 * CHUNK, EXCEPTION_WRITE_FAULT) == STATUS_ACCESS_VIOLATION &&
+                  waits((char *)a + 7 * CHUNK), "a fault without memory opened the page");
+            dup2(fd, 2);
+            close(fd);
+            phys_next = next;
+            CHECK(!touch((char *)a + 7 * CHUNK, EXCEPTION_WRITE_FAULT) && phys_taken == 4 && !a[7 * CHUNK],
+                  "the page isn't opened once there is memory");
+        }
+        reset(SPACE);
+        close(tfd);
+    }
 
     reset(SPACE);
     unlink(path);

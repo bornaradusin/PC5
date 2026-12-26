@@ -510,7 +510,9 @@ fi
 # Wine patch 1128: a file's view that is read in pieces, or dropped, never shows anything but the
 # file, whatever memory is beside it (Path of Exile 2 found zeros at the end of a file), taken
 # from Wine's virtual.c with prospero-win's patches applied, as the console compiles it; and the
-# free memory it goes by, from prospero-win's own source.
+# free memory it goes by, from prospero-win's own source. Wine patch 1129 in the same test: a
+# large shared section's memory is taken a chunk at a time as its views use it, the same chunk
+# for every view (Top Spin 4 Recomp froze the console, #1079).
 if [[ -f $wine/dlls/ntdll/unix/virtual.c ]]; then
     fv=$out/wine-file-views
     mkdir -p "$fv/dlls/ntdll/unix"
@@ -534,6 +536,29 @@ if [[ -f $wine/dlls/ntdll/unix/virtual.c ]]; then
     "$out/test_wine_file_views"
 else
     echo "test_wine_file_views: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
+fi
+# Wine patch 1129: an anonymous section wineserver doesn't keep in direct memory from the start
+# (over 2 GB, or reserved and over 512 MB) is kept there as its views use it, not in a shared
+# memory object, whose pages a view took all at once from the console's system pool (#1079);
+# the section gives its chunks back; wineserver and ntdll know the same table.
+if [[ -f $wine/server/mapping.c ]]; then
+    sm=$out/wine-mapping
+    mkdir -p "$sm/server"
+    cp "$wine/server/mapping.c" "$sm/server/mapping.c"
+    for patch in "$PW"/wine/patches/*.patch; do
+        grep -q '^+++ b/server/mapping\.c' "$patch" || continue
+        GIT_CEILING_DIRECTORIES=$out git -C "$sm" apply --include=server/mapping.c "$patch"
+    done
+    grep -q 'mapping->dmem = create_ps5_dmem_lazy_mapping( mapping->size, &unix_fd );' "$sm/server/mapping.c" ||
+        { echo "test_wine_shared_sections: a large anonymous section is still a shared memory object (Wine patch 1129, #1079)" >&2; exit 1; }
+    awk '/^static void ps5_dmem_backing_destroy[(]/,/^}/' "$sm/server/mapping.c" | grep -q 'entries\[j\] & ~(int64_t)1, dmem->chunk' ||
+        { echo "test_wine_shared_sections: a section doesn't give its chunks back (Wine patch 1129)" >&2; exit 1; }
+    grep -q 'PS5_DMEM_LAZY_MAGIC 0x505335444D454D4CULL' "$sm/server/mapping.c" &&
+        grep -q 'PS5_SHARED_MAGIC 0x505335444D454D4CULL' "$fv/dlls/ntdll/unix/virtual.c" ||
+        { echo "test_wine_shared_sections: wineserver and ntdll don't know the same table (Wine patch 1129)" >&2; exit 1; }
+    echo "test_wine_shared_sections: a large anonymous section is direct memory taken as it is used: passed"
+else
+    echo "test_wine_shared_sections: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
 fi
 cc -std=gnu11 -Wall -Wextra -Werror -Wno-unused-function -pthread -I"$PW/wine/ps5" tests/test_ps5_free_memory.c \
     "$PW/wine/ps5/pw_wine_dmem.c" "$PW/wine/ps5/pw_wine_heap.c" -o "$out/test_ps5_free_memory"
@@ -603,6 +628,10 @@ for t in test_pw_pad_ps5 test_pw_players_ps5; do
     "$PW/build/host/$t"
 done
 echo "controller tests passed"
+# The console glue of ntdll's direct memory (Wine patch 1129: a large shared section's chunks,
+# the same memory at two addresses, #1079), with libkernel replaced by a host model.
+make -s -C "$PW" build/host/test_pw_wine_dmem_ps5 >/dev/null
+"$PW/build/host/test_pw_wine_dmem_ps5" 2>&1 | grep -v '^wine-ps5: '   # without the log lines it makes
 # The title id read from the app's own param.json (patch 0056: a copy of the app under
 # another id, a home screen tile, finds its own sandbox).
 make -s -C "$PW" build/host/test_pw_title_id >/dev/null
