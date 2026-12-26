@@ -812,6 +812,11 @@ controller's speaker.
 | 533 | The same mark posted by another account, or with a key not allowed (`steam_online=on`) | no **△ Try the suggested settings** | `PC5 my report try mark refused` for the bad key only |
 | 534 | Report a problem with a game you already have an open report about (another day) | "… has an open issue", Add mine: the report goes on your open issue, no new one | `PC5 report way=1 issue=N` |
 | 535 | A report with "fix ready" and `pc5-test-fix: 2.7.3-test3`, on 2.7.3-test3; open PC5 twice | the first time "This PC5 has the fix for … : play it, then answer in … My reports"; not the second time | `PC5 my report reminders=1`, then no line |
+| 536 | 2.7.3-test3: Top Spin 4 Recomp, a match (#1079) | the game plays; the PS button and the menus keep working | `wine-ps5: a large shared section's memory is taken as it is used` |
+| 537 | 2.7.3-test3: Attack on Titan 3, the opening movie and a story scene (#887) | the pictures show, not black | `shares the Direct3D 12 device's Vulkan device` |
+| 538 | 2.7.3-test3: an Epic game over 1 GB downloaded (Rocket League) (#1089) | faster than on 2.7.3-test2, and it finishes; no "failed Epic's SHA-1 check" | `PC5 Epic download app=` and no `PC5 problem epic download` |
+| 539 | 2.7.3-test3: the Steam library of an account with Counter-Strike 2 or Unturned added, not played (#1089) | the game is in the list | |
+| 540 | 2.7.3-test3: Prince of Persia (2008) from Steam, first start (#1094) | "Installing Microsoft Visual C++ 2005 MFC for it, once", then the launcher opens; the second start doesn't install it again | `PC5 mfc80 installed (Microsoft Visual C++ 2005 Redistributable) assemblies=2`; no `MFC80U.DLL ... not found` |
 
 ## Parental control (#1066)
 
