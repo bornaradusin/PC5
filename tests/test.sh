@@ -507,6 +507,38 @@ else
     echo "test_wine_subpage_unclaimed: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
 fi
 
+# Wine patch 1128: a file's view that is read in pieces, or dropped, never shows anything but the
+# file, whatever memory is beside it (Path of Exile 2 found zeros at the end of a file), taken
+# from Wine's virtual.c with prospero-win's patches applied, as the console compiles it; and the
+# free memory it goes by, from prospero-win's own source.
+if [[ -f $wine/dlls/ntdll/unix/virtual.c ]]; then
+    fv=$out/wine-file-views
+    mkdir -p "$fv/dlls/ntdll/unix"
+    cp "$wine/dlls/ntdll/unix/virtual.c" "$fv/dlls/ntdll/unix/virtual.c"
+    for patch in "$PW"/wine/patches/*.patch; do
+        grep -q '^+++ b/dlls/ntdll/unix/virtual\.c' "$patch" || continue
+        GIT_CEILING_DIRECTORIES=$out git -C "$fv" apply --include=dlls/ntdll/unix/virtual.c "$patch"
+    done
+    {
+        echo '#define __PROSPERO__ 1'
+        awk '/^struct file_copy$/ {p=1} /^\/\* before virtual_mutex is taken: what a view/ {exit} p' "$fv/dlls/ntdll/unix/virtual.c"
+        for func in "static int demand_commit_range" "NTSTATUS virtual_handle_fault"; do
+            awk -v head="^$func[(]" '$0 ~ head {p=1} p{print} p&&/^}/{exit}' "$fv/dlls/ntdll/unix/virtual.c"
+        done
+        echo '#undef __PROSPERO__'
+    } > "$fv/file_views_funcs.c"
+    grep -q '^static BOOL file_view_load(' "$fv/file_views_funcs.c" ||
+        { echo "test_wine_file_views: Wine patch 1128 isn't applied" >&2; exit 1; }
+    cc -std=gnu11 -Wall -Wextra -Werror -Wno-sign-compare -Wno-unused-function -I"$fv" -I"$wine/include" \
+        tests/test_wine_file_views.c -o "$out/test_wine_file_views"
+    "$out/test_wine_file_views"
+else
+    echo "test_wine_file_views: left out, no Wine source at $wine (tools/build.sh sources fetches it)"
+fi
+cc -std=gnu11 -Wall -Wextra -Werror -Wno-unused-function -pthread -I"$PW/wine/ps5" tests/test_ps5_free_memory.c \
+    "$PW/wine/ps5/pw_wine_dmem.c" "$PW/wine/ps5/pw_wine_heap.c" -o "$out/test_ps5_free_memory"
+"$out/test_ps5_free_memory"
+
 # Wine patches 0911 and 0979: the windows that take the controller's dialog keys (a dialog box,
 # and Spider-Man's launch window), taken from Wine's ps5drv.c with prospero-win's patches applied
 # (the driver is prospero-win's own, so no Wine source is needed).

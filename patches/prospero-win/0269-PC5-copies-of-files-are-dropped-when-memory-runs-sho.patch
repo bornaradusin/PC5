@@ -1,0 +1,1105 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Fri, 25 Dec 2026 20:56:46 -0300
+Subject: [PATCH] PC5: copies of files are dropped when memory runs short (Wine
+ patch 1128)
+
+Path of Exile 2 ran out of memory loading its hideout: the copies Read data
+files makes took 5 of the 12 GB. They are now read in pieces and dropped when
+little is free, and read again as they are used.
+---
+ tests/test_pw_wine_dmem_ps5.c                 |  60 ++
+ ...pies-of-files-when-memory-runs-short.patch | 846 ++++++++++++++++++
+ wine/ps5/pw_wine_dmem_ps5.c                   | 118 +++
+ 3 files changed, 1024 insertions(+)
+ create mode 100644 wine/patches/1128-ntdll-ps5-drop-copies-of-files-when-memory-runs-short.patch
+
+diff --git a/tests/test_pw_wine_dmem_ps5.c b/tests/test_pw_wine_dmem_ps5.c
+index 04ccf1b..b52ec3f 100644
+--- a/tests/test_pw_wine_dmem_ps5.c
++++ b/tests/test_pw_wine_dmem_ps5.c
+@@ -26,6 +26,9 @@ void *__wine_ps5_mmap(void *address, size_t bytes, int protection, int flags, in
+ int __wine_ps5_munmap(void *address, size_t bytes);
+ int __wine_ps5_mprotect(void *address, size_t bytes, int protection);
+ unsigned int __wine_ps5_memory_stats(uint64_t *out, unsigned int count);
++size_t __wine_ps5_fill(const void *address, size_t bytes, const void *source);
++int __wine_ps5_owns(const void *address, size_t bytes);
++size_t __wine_ps5_free_direct_memory(unsigned *count_us);
+ 
+ enum { PAGE = 0x4000, PHYS_PAGES = 1024, COUNTERS = 13 };
+ static int phys_fd, refuse_map, cpu_only_refused;
+@@ -181,6 +184,62 @@ static void heap_counters(uint64_t *direct, uint64_t *spilled)
+     *spilled = counters[12];
+ }
+ 
++/* A file's bytes put behind a reserved range as it is opened (ntdll's copies
++ * of files): there from the first moment, in several blocks too, never zeros
++ * when there is no memory, and again after the range was given back. */
++static void test_fill(uint8_t *base)
++{
++    static uint8_t source[4 * PAGE];
++    unsigned char saved[PHYS_PAGES];
++    const unsigned before = used();
++    unsigned hole = 0;
++
++    for (size_t i = 0; i < sizeof(source); i++) source[i] = (uint8_t)(i * 7 + i / PAGE + 1);
++    assert(__wine_ps5_owns(base, 8 * PAGE) && !__wine_ps5_owns(base + 8 * PAGE, PAGE));
++    for (int round = 0; round < 3; round++) {
++        assert(__wine_ps5_mmap(base + PAGE, 4 * PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) ==
++               base + PAGE && used() == before);
++        memcpy(saved, allocated, sizeof(saved));
++        if (round == 1) {  /* every other page only: four blocks */
++            for (unsigned p = 0; p < PHYS_PAGES; p++) if (!allocated[p] && (hole++ & 1 || hole > 8)) allocated[p] = 1;
++            budget_pool = (size_t)PHYS_PAGES * PAGE;
++            budget_from_pages = 1;
++            budget_status = 0;
++        }
++        (void)__wine_ps5_fill(base + PAGE, 4 * PAGE, source);
++        assert(!__wine_ps5_mprotect(base + PAGE, 4 * PAGE, PROT_READ));
++        assert(__wine_ps5_fill(NULL, 0, NULL) == 4 * PAGE && !memcmp(base + PAGE, source, sizeof(source)));
++        if (round == 1) {
++            for (unsigned p = 0; p < PHYS_PAGES; p++) if (!saved[p] && allocated[p]) allocated[p] = 1;
++            assert(__wine_ps5_mmap(base + PAGE, 4 * PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) ==
++                   base + PAGE);
++            memcpy(allocated, saved, sizeof(saved));
++            budget_pool = 0;
++            budget_from_pages = 0;
++        }
++    }
++    /* what isn't in the range is zeroed as ever */
++    (void)__wine_ps5_fill(base + PAGE, 4 * PAGE, source);
++    assert(!__wine_ps5_mprotect(base + 6 * PAGE, PAGE, PROT_READ | PROT_WRITE) && base[6 * PAGE] == 0);
++    /* already backed: nothing is taken, and the caller is told */
++    assert(!__wine_ps5_mprotect(base + PAGE, PAGE, PROT_READ) && !__wine_ps5_fill(NULL, 0, NULL));
++    assert(__wine_ps5_mmap(base + PAGE, 6 * PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) ==
++           base + PAGE && used() == before);
++    /* no memory: refused, not other memory with zeros in it */
++    memcpy(saved, allocated, sizeof(saved));
++    memset(allocated, 1, sizeof(allocated));
++    (void)__wine_ps5_fill(base + PAGE, 4 * PAGE, source);
++    errno = 0;
++    assert(__wine_ps5_mprotect(base + PAGE, 4 * PAGE, PROT_READ) == -1 && errno == ENOMEM);
++    assert(!__wine_ps5_fill(NULL, 0, NULL));
++    memcpy(allocated, saved, sizeof(saved));
++    (void)__wine_ps5_fill(base + PAGE, 4 * PAGE, source);
++    assert(!__wine_ps5_mprotect(base + PAGE, 4 * PAGE, PROT_READ));
++    assert(__wine_ps5_fill(NULL, 0, NULL) == 4 * PAGE && !memcmp(base + PAGE, source, sizeof(source)));
++    assert(__wine_ps5_mmap(base + PAGE, 4 * PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) ==
++           base + PAGE && used() == before);
++}
++
+ /* With the heap's direct memory installed, headroom 4 MiB and spill cap
+  * 3 MiB (set in main), out of a 16 MiB pool. */
+ static void test_heap(void)
+@@ -393,6 +452,7 @@ int main(void)
+     assert(!sceKernelReserveVirtualRange((void **)&base, 8 * PAGE, 0x90, PAGE));
+     __wine_ps5_dmem_region(base, 8 * PAGE);
+     assert(!__wine_ps5_mprotect(base, PAGE, PROT_READ | PROT_WRITE) && used() == 1 && base[0] == 0);
++    test_fill(base);
+     /* Out of direct memory: the call fails with ENOMEM and the range stays
+      * reserved. */
+     {
+diff --git a/wine/patches/1128-ntdll-ps5-drop-copies-of-files-when-memory-runs-short.patch b/wine/patches/1128-ntdll-ps5-drop-copies-of-files-when-memory-runs-short.patch
+new file mode 100644
+index 0000000..b092419
+--- /dev/null
++++ b/wine/patches/1128-ntdll-ps5-drop-copies-of-files-when-memory-runs-short.patch
+@@ -0,0 +1,846 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: PC5 <pc5@invalid>
++Date: Fri, 25 Dec 2026 12:00:00 +0000
++Subject: [PATCH] ntdll: PS5: drop copies of files when memory runs short.
++
++With WINE_PS5_READ_VIEWS=1 a read-only view of a data file is a copy in direct
++memory (patch 1100), kept until the program unmapped it. Path of Exile 2 had
++937 of them, 5 GB, when the console's 12 GB ran out loading its hideout, and
++crashed on the next one it couldn't map.
++
++Windows drops such pages and reads them again. Do the same: below
++WINE_PS5_FILE_LAZY_MB (3072) of free direct memory a new view is read in
++pieces as it is used, and below WINE_PS5_FILE_KEEP_FREE_MB (1280) the views
++used longest ago are dropped, to be read again if they are used. A piece is
++put in place with its bytes already in it. WINE_PS5_FILE_DROP=0 turns it off.
++---
++diff --git a/dlls/ntdll/unix/file.c b/dlls/ntdll/unix/file.c
++--- a/dlls/ntdll/unix/file.c
+++++ b/dlls/ntdll/unix/file.c
++@@ -6304,6 +6304,16 @@
++             status = get_nt_and_unix_names( &attr, &nt_name, &unix_name, FILE_OPEN_IF, TRUE );
++             if (status == STATUS_SUCCESS || status == STATUS_NO_SUCH_FILE)
++             {
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++                int rename_fd, rename_close;
+++
+++                if (!server_get_unix_fd( handle, 0, &rename_fd, &rename_close, NULL, NULL ))
+++                {
+++                    virtual_keep_file_views( rename_fd, NULL );
+++                    if (rename_close) server_put_unix_fd( rename_fd );
+++                }
+++                if (status == STATUS_SUCCESS) virtual_keep_file_views( -1, unix_name );  /* replaced */
+++#endif
++                 SERVER_START_REQ( set_fd_name_info )
++                 {
++                     req->handle   = wine_server_obj_handle( handle );
++diff --git a/dlls/ntdll/unix/unix_private.h b/dlls/ntdll/unix/unix_private.h
++--- a/dlls/ntdll/unix/unix_private.h
+++++ b/dlls/ntdll/unix/unix_private.h
++@@ -352,6 +352,9 @@
++ extern BOOL virtual_is_valid_code_address( const void *addr, SIZE_T size );
++ extern void *virtual_setup_exception( struct thread_data *data, void *stack_ptr, size_t size, EXCEPTION_RECORD *rec );
++ extern BOOL virtual_check_buffer_for_read( const void *ptr, SIZE_T size );
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++extern void virtual_keep_file_views( int fd, const char *name );
+++#endif
++ extern BOOL virtual_check_buffer_for_write( void *ptr, SIZE_T size );
++ extern SIZE_T virtual_uninterrupted_read_memory( const void *addr, void *buffer, SIZE_T size );
++ extern NTSTATUS virtual_uninterrupted_write_memory( void *addr, const void *buffer, SIZE_T size );
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -368,6 +368,7 @@
++     void         *base;          /* base address */
++     size_t        size;          /* size in bytes */
++     unsigned int  protect;       /* protection for all pages at allocation time and SEC_* flags */
+++    struct file_copy *copy;      /* PS5: how to read it again, for a view that may be dropped */
++ };
++ 
++ /* per-page protection flags */
++@@ -379,7 +380,7 @@
++ #define VPROT_COMMITTED  0x20
++ #define VPROT_WRITEWATCH 0x40
++ #define VPROT_DEMAND     0x80  /* PS5: committed lazily in direct memory on first fault */
++-#ifdef __PROSPERO__
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++ static char *demand_range_lo, *demand_range_hi;
++ /* Demand-commit is for 64-bit programs, which pre-commit pools of gigabytes. A 32-bit
++  * program's pools are small, and DiRT 3 (32-bit, DirectX 11) loses what it has drawn
++@@ -2304,6 +2305,10 @@
++ }
++ 
++ 
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++static void file_view_forget( struct file_view *view );
+++#endif
+++
++ /***********************************************************************
++  *           delete_view
++  *
++@@ -2311,6 +2316,9 @@
++  */
++ static void delete_view( struct file_view *view ) /* [in] View */
++ {
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    file_view_forget( view );
+++#endif
++     if (!(view->protect & VPROT_SYSTEM)) unmap_area( view->base, view->size );
++     set_page_vprot( view->base, view->size, 0 );
++     if (view->protect & VPROT_ARM64EC) clear_arm64ec_range( view->base, view->size );
++@@ -2368,6 +2376,7 @@
++ 
++     view->base    = base;
++     view->size    = size;
+++    view->copy = NULL;
++     view->protect = vprot & ~VPROT_DEMAND;
++     if (use_kernel_writewatch) vprot &= ~VPROT_WRITEWATCH;
++     set_page_vprot( base, size, vprot );
++@@ -2524,6 +2533,459 @@
++ }
++ 
++ 
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++/***********************************************************************
+++ * Copies of files that can be dropped (PS5)
+++ *
+++ * A game started with WINE_PS5_READ_VIEWS=1 gets its read-only views of data files as
+++ * copies in direct memory (map_file_into_view). Windows drops such pages when memory
+++ * is short and reads them again; the copies stayed until the game unmapped them, and
+++ * Path of Exile 2 had 5 GB of them when the console's 12 GB ran out. So:
+++ *  - with less than WINE_PS5_FILE_LAZY_MB free, a new view is read piece by piece, as it is used;
+++ *  - with less than WINE_PS5_FILE_KEEP_FREE_MB free, the views used longest ago are dropped.
+++ * A page not read (again) yet has VPROT_DEMAND, as memory committed on demand has, and is
+++ * put in place already filled: no thread can see it half read. The file is opened again by
+++ * its name, since a game maps more files than the console lets a title keep open.
+++ * WINE_PS5_FILE_DROP=0 turns it off. virtual_mutex must be held for all of this.
+++ */
+++struct file_copy
+++{
+++    struct list       entry;     /* in file_copies, the one used longest ago first */
+++    struct file_view *view;
+++    char             *path;
+++    off_t             offset;    /* of the view in the file */
+++    dev_t             dev;       /* to know the file again */
+++    ino_t             ino;
+++    off_t             file_size;
+++    time_t            file_time;
+++    size_t            resident;  /* bytes in memory now */
+++    size_t            next;      /* where the last piece read ended, to read ahead */
+++    size_t            piece;
+++    BOOL              kept;      /* its name leads elsewhere now: never dropped */
+++    ULONGLONG         used;      /* ms */
+++};
+++
+++enum { FILE_PIECE = 256 << 10, FILE_PIECE_MAX = 2 << 20, FILE_HANDLES = 8 };
+++static struct list file_copies = LIST_INIT( file_copies );
+++static struct { struct file_copy *copy; int fd; } file_open[FILE_HANDLES];
+++static unsigned int file_open_next;
+++static size_t file_resident;
+++static char *file_buffer;
+++static unsigned int file_count_us;
+++static ULONGLONG file_dropped_bytes, file_again_bytes, file_failures;
+++
+++#ifdef __PROSPERO__
+++extern size_t __wine_ps5_free_direct_memory( unsigned int *count_us );
+++extern int __wine_ps5_owns( const void *address, size_t bytes );
+++extern size_t __wine_ps5_fill( const void *address, size_t bytes, const void *source );
+++#else
+++static size_t __wine_ps5_free_direct_memory( unsigned int *count_us )
+++{
+++    const char *env = getenv( "PS5_TEST_POOL_MB" );
+++    size_t pool = (env ? atoi( env ) : 64) * (size_t)(1 << 20);
+++    return pool > file_resident ? pool - file_resident : 0;
+++}
+++static int __wine_ps5_owns( const void *address, size_t bytes ) { return 1; }
+++#endif
+++
+++static size_t file_setting( const char *name, size_t megabytes )
+++{
+++    const char *env = getenv( name );
+++    return (env && *env ? strtoul( env, NULL, 10 ) : megabytes) << 20;
+++}
+++
+++static size_t file_keep_free(void)
+++{
+++    static size_t value = ~(size_t)0;
+++    if (value == ~(size_t)0) value = file_setting( "WINE_PS5_FILE_KEEP_FREE_MB", 1280 );
+++    return value;
+++}
+++
+++static size_t file_lazy_below(void)
+++{
+++    static size_t value = ~(size_t)0;
+++    if (value == ~(size_t)0) value = file_setting( "WINE_PS5_FILE_LAZY_MB", 3072 );
+++    return value;
+++}
+++
+++/* with room for the largest piece from the start: there may be none when a fault needs it */
+++static BOOL file_buffer_ready(void)
+++{
+++    if (!file_buffer)
+++    {
+++        void *ptr = anon_mmap_alloc( FILE_PIECE_MAX, PROT_READ | PROT_WRITE );
+++        if (ptr != MAP_FAILED) file_buffer = ptr;
+++    }
+++    return file_buffer != NULL;
+++}
+++
+++static BOOL file_drop_enabled(void)
+++{
+++    static int on = -1;
+++    if (on == -1)
+++    {
+++        const char *views = getenv( "WINE_PS5_READ_VIEWS" ), *drop = getenv( "WINE_PS5_FILE_DROP" );
+++        on = views && atoi( views ) > 0 && !(drop && *drop == '0');
+++    }
+++    return on;
+++}
+++
+++static ULONGLONG file_now(void)
+++{
+++    struct timespec ts;
+++    clock_gettime( CLOCK_MONOTONIC, &ts );
+++    return (ULONGLONG)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+++}
+++
+++/* the free memory, asked of the kernel at most every 20 ms */
+++static size_t file_free_memory( BOOL fresh )
+++{
+++    static ULONGLONG when;
+++    static size_t value;
+++    ULONGLONG now = file_now();
+++
+++    if (fresh || !when || now - when >= 20)
+++    {
+++        value = __wine_ps5_free_direct_memory( &file_count_us );
+++        when = now;
+++    }
+++    return value;
+++}
+++
+++static void file_count( struct file_copy *copy, ssize_t bytes )
+++{
+++    copy->resident += bytes;
+++    file_resident += bytes;
+++}
+++
+++static void file_close( struct file_copy *copy )
+++{
+++    unsigned int i;
+++
+++    for (i = 0; i < FILE_HANDLES; i++)
+++    {
+++        if (file_open[i].copy != copy) continue;
+++        close( file_open[i].fd );
+++        file_open[i].copy = NULL;
+++    }
+++}
+++
+++/* The same file: by its number, or, where the console gave it another one since, by its
+++ * size and time. One written to since is still the file, and Windows shows a view what
+++ * was written. */
+++static BOOL file_same( const struct file_copy *copy, const struct stat *st )
+++{
+++    return S_ISREG( st->st_mode ) &&
+++           ((st->st_dev == copy->dev && st->st_ino == copy->ino) ||
+++            (st->st_size == copy->file_size && st->st_mtime == copy->file_time));
+++}
+++
+++/* bits of a range that ends with a host page, which may be past the view's last page */
+++static void file_bits( struct file_view *view, char *start, size_t size, BYTE set, BYTE clear )
+++{
+++    char *end = min( start + size, (char *)view->base + view->size );
+++    set_page_vprot_bits( start, end - start, set, clear );
+++}
+++
+++static int file_descriptor( struct file_copy *copy )
+++{
+++    struct stat st;
+++    unsigned int i;
+++    int fd;
+++
+++    for (i = 0; i < FILE_HANDLES; i++) if (file_open[i].copy == copy) return file_open[i].fd;
+++    fd = open( copy->path, O_RDONLY | O_CLOEXEC );
+++    for (i = 0; fd == -1 && errno == EMFILE && i < FILE_HANDLES; i++)
+++    {
+++        if (!file_open[i].copy) continue;
+++        close( file_open[i].fd );
+++        file_open[i].copy = NULL;
+++        fd = open( copy->path, O_RDONLY | O_CLOEXEC );
+++    }
+++    if (fd == -1) return -1;
+++    if (fstat( fd, &st ) || !file_same( copy, &st ))
+++    {
+++        close( fd );
+++        errno = ESTALE;
+++        return -1;
+++    }
+++    i = file_open_next++ % FILE_HANDLES;
+++    if (file_open[i].copy) close( file_open[i].fd );
+++    file_open[i].copy = copy;
+++    file_open[i].fd = fd;
+++    return fd;
+++}
+++
+++/* the whole view is plain read-only memory, as it was mapped: a program that changed the
+++ * protection of a part keeps all of it */
+++static BOOL file_view_plain( struct file_view *view )
+++{
+++    char *base = view->base, *end = base + view->size;
+++    SIZE_T size;
+++    BYTE vprot;
+++
+++    for ( ; base < end; base += size)
+++    {
+++        size = get_vprot_range_size( base, end - base, (BYTE)~VPROT_DEMAND, &vprot );
+++        if ((vprot & ~VPROT_DEMAND) != (VPROT_COMMITTED | VPROT_READ)) return FALSE;
+++    }
+++    return TRUE;
+++}
+++
+++static size_t file_view_drop( struct file_copy *copy )
+++{
+++    struct file_view *view = copy->view;
+++    size_t bytes = copy->resident;
+++    struct stat st;
+++
+++    /* kept when it couldn't be read again: its name is gone, or is another file's */
+++    if (!bytes || copy->kept || !file_view_plain( view ) || stat( copy->path, &st ) || !file_same( copy, &st )) return 0;
+++    set_page_vprot_bits( view->base, view->size, VPROT_DEMAND, 0 );
+++    /* when this fails what was there may be gone all the same: it is read again either way */
+++    anon_mmap_fixed( view->base, ROUND_SIZE( 0, view->size, host_page_mask ), PROT_NONE, 0 );
+++    file_count( copy, -(ssize_t)bytes );
+++    file_dropped_bytes += bytes;
+++    return bytes;
+++}
+++
+++/* Drop views until enough memory is free. force: an allocation failed, so whatever the
+++ * count says, free some. Returns the bytes given back. */
+++static size_t file_views_trim( BOOL force, const struct file_copy *keep )
+++{
+++    const size_t wanted = file_keep_free();
+++    static const unsigned int ages[] = { 500, 50, 0 };  /* ms */
+++    struct file_copy *copy;
+++    size_t free_bytes, target, done = 0;
+++    unsigned int i;
+++    ULONGLONG now;
+++
+++    if (!file_resident) return 0;
+++    free_bytes = file_free_memory( force );
+++    if (!force && free_bytes >= wanted) return 0;
+++    /* some more than asked for, not to be back at the next allocation */
+++    target = wanted + wanted / 4;
+++    target = target > free_bytes ? target - free_bytes : 0;
+++    if (force && target < (64 << 20)) target = 64 << 20;
+++    now = file_now();
+++    /* first those not used just now, and only for an allocation that failed any */
+++    for (i = 0; i < (force ? 3 : 2) && done < target; i++)
+++    {
+++        LIST_FOR_EACH_ENTRY( copy, &file_copies, struct file_copy, entry )
+++        {
+++            if (done >= target) break;
+++            if (copy != keep && now - copy->used >= ages[i]) done += file_view_drop( copy );
+++        }
+++    }
+++    file_free_memory( TRUE );
+++    return done;
+++}
+++
+++/* bytes of a view's range, already at source, in place and readable at once */
+++static int file_place( struct file_view *view, char *start, size_t size, const void *source )
+++{
+++    int ret;
+++#ifdef __PROSPERO__
+++    __wine_ps5_fill( start, size, source );
+++    file_bits( view, start, size, 0, VPROT_DEMAND );
+++    ret = mprotect_range( start, size, 0, 0 );
+++    if (__wine_ps5_fill( NULL, 0, NULL ) != size && !ret &&
+++        !(ret = mprotect( start, size, PROT_READ | PROT_WRITE )))
+++    {
+++        /* something was mapped there already (a drop that failed) */
+++        memcpy( start, source, size );
+++        ret = mprotect_range( start, size, 0, 0 );
+++    }
+++#else
+++    void *tmp = mmap( NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0 );
+++    if (tmp == MAP_FAILED) return -1;
+++    memcpy( tmp, source, size );
+++    if (mremap( tmp, size, size, MREMAP_MAYMOVE | MREMAP_FIXED, start ) == MAP_FAILED)
+++    {
+++        munmap( tmp, size );
+++        return -1;
+++    }
+++    file_bits( view, start, size, 0, VPROT_DEMAND );
+++    ret = mprotect_range( start, size, 0, 0 );
+++#endif
+++    return ret;
+++}
+++
+++/* Read the piece of a view that page is in. Called for a fault too: no allocation. */
+++static BOOL file_view_load( struct file_view *view, char *page )
+++{
+++    struct file_copy *copy = view->copy;
+++    char *base = view->base, *end = base + ROUND_SIZE( 0, view->size, host_page_mask ), *start, *stop;
+++    size_t size, done = 0, at;
+++    BOOL ok;
+++    int fd, saved_errno = errno;  /* this runs in the middle of any code */
+++
+++    at = (page - base) & ~(size_t)(FILE_PIECE - 1);
+++    copy->piece = at && at == copy->next ? min( copy->piece * 2, FILE_PIECE_MAX ) : FILE_PIECE;
+++    stop = min( base + at + copy->piece, end );
+++    for (start = page; start > base + at && (get_host_page_vprot( start - host_page_size ) & VPROT_DEMAND); )
+++        start -= host_page_size;
+++    for (page += host_page_size; page < stop && (get_host_page_vprot( page ) & VPROT_DEMAND); )
+++        page += host_page_size;
+++    size = page - start;
+++
+++    if ((fd = file_descriptor( copy )) == -1) goto failed;
+++    while (done < size)
+++    {
+++        ssize_t got = pread( fd, file_buffer + done, size - done, copy->offset + (start - base) + done );
+++        if (got == -1 && errno == EINTR) continue;
+++        if (got == -1) goto failed;
+++        if (!got)
+++        {
+++            /* past the end of the file are zeros, before it is an error */
+++            struct stat st;
+++            if (!fstat( fd, &st ) && copy->offset + (start - base) + (off_t)done < st.st_size)
+++            {
+++                errno = EIO;
+++                goto failed;
+++            }
+++            break;
+++        }
+++        done += got;
+++    }
+++    if (done < size) memset( file_buffer + done, 0, size - done );
+++
+++    copy->used = file_now();
+++    list_remove( &copy->entry );
+++    list_add_tail( &file_copies, &copy->entry );
+++    file_views_trim( FALSE, copy );
+++    if (!(ok = !file_place( view, start, size, file_buffer )))
+++    {
+++        file_bits( view, start, size, VPROT_DEMAND, 0 );
+++        if (file_views_trim( TRUE, copy ) && !(ok = !file_place( view, start, size, file_buffer )))
+++            file_bits( view, start, size, VPROT_DEMAND, 0 );
+++    }
+++    if (!ok) goto failed;
+++    file_count( copy, size );
+++    file_again_bytes += size;
+++    copy->next = page - base;
+++    errno = saved_errno;
+++    return TRUE;
+++
+++failed:
+++    if (file_failures++ < 16)
+++    {
+++        char line[256];
+++        int len = snprintf( line, sizeof(line), "wine-ps5: a piece of a file view can't be read: %s, %.150s\n",
+++                            strerror( errno ), copy->path );
+++        if (len > 0) (void)!write( 2, line, min( len, (int)sizeof(line) - 1 ));
+++    }
+++    errno = saved_errno;
+++    return FALSE;
+++}
+++
+++/* what isn't in memory of a part of a view */
+++static BOOL file_view_load_range( struct file_view *view, void *base, size_t size )
+++{
+++    char *page = ROUND_ADDR( base, host_page_mask ), *end = (char *)base + size;
+++
+++    for ( ; page < end; page += host_page_size)
+++        if ((get_host_page_vprot( page ) & VPROT_DEMAND) && !file_view_load( view, page )) return FALSE;
+++    return TRUE;
+++}
+++
+++/***********************************************************************
+++ *           virtual_keep_file_views
+++ *
+++ * A file is about to be renamed, or replaced by one that is: its views can't be read again
+++ * by the name they have, so read what is missing now and keep them. By descriptor or name.
+++ */
+++void virtual_keep_file_views( int fd, const char *name )
+++{
+++    struct file_copy *copy;
+++    struct stat st;
+++    sigset_t sigset;
+++    BOOL again = TRUE;
+++
+++    if (!file_drop_enabled() || (name ? stat( name, &st ) : fstat( fd, &st )) || !S_ISREG( st.st_mode )) return;
+++    server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+++    while (again)
+++    {
+++        again = FALSE;
+++        LIST_FOR_EACH_ENTRY( copy, &file_copies, struct file_copy, entry )
+++        {
+++            if (copy->kept || !file_same( copy, &st )) continue;
+++            copy->kept = again = TRUE;
+++            file_view_load_range( copy->view, copy->view->base, copy->view->size );
+++            break;  /* reading moves it in the list */
+++        }
+++    }
+++    server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+++}
+++
+++/* a line about what was dropped, at most every 5 s; not from a fault */
+++static void file_views_report(void)
+++{
+++    static ULONGLONG when, told_dropped, told_again;
+++    ULONGLONG now = file_now();
+++
+++    if (now - when < 5000 || (told_dropped == file_dropped_bytes && told_again == file_again_bytes)) return;
+++    when = now;
+++    told_dropped = file_dropped_bytes;
+++    told_again = file_again_bytes;
+++    fprintf( stderr, "wine-ps5: file views: %u MB in memory, %llu MB dropped and %llu MB read in pieces so far, %u MB free (counted in %u us)\n",
+++             (unsigned int)(file_resident >> 20), (unsigned long long)(file_dropped_bytes >> 20),
+++             (unsigned long long)(file_again_bytes >> 20), (unsigned int)(file_free_memory( FALSE ) >> 20), file_count_us );
+++}
+++
+++static void file_view_forget( struct file_view *view )
+++{
+++    struct file_copy *copy = view->copy;
+++
+++    if (!copy) return;
+++    file_close( copy );
+++    list_remove( &copy->entry );
+++    file_resident -= copy->resident;
+++    view->copy = NULL;
+++    free( copy->path );
+++    free( copy );
+++}
+++
+++/* before virtual_mutex is taken: what a view of this section needs to be dropped, or NULL */
+++static struct file_copy *file_copy_prepare( HANDLE handle, int fd, unsigned int vprot, unsigned int sec_flags,
+++                                            size_t size, off_t offset, ULONG alloc_type )
+++{
+++    struct file_copy *copy;
+++    struct stat st, named;
+++    char name[1024];
+++    data_size_t len = 0;
+++    unsigned int status;
+++
+++    /* Not before the program's side of ntdll runs: Wine maps files of its own while it
+++     * starts, before a fault can be handled. */
+++    if (!file_drop_enabled() || !peb->LdrData || !(sec_flags & SEC_FILE) || (sec_flags & (SEC_IMAGE | SEC_RESERVE)) ||
+++        (vprot & (VPROT_READ | VPROT_WRITE | VPROT_WRITECOPY | VPROT_EXEC | VPROT_GUARD)) != VPROT_READ ||
+++        size > ((size_t)128 << 20) || (alloc_type & (MEM_REPLACE_PLACEHOLDER | MEM_RESERVE_PLACEHOLDER)) ||
+++        fstat( fd, &st ) || !S_ISREG( st.st_mode ))
+++        return NULL;
+++    SERVER_START_REQ( get_handle_unix_name )
+++    {
+++        req->handle = wine_server_obj_handle( handle );
+++        wine_server_set_reply( req, name, sizeof(name) - 1 );
+++        if (!(status = wine_server_call( req ))) len = wine_server_reply_size( reply );
+++    }
+++    SERVER_END_REQ;
+++    if (status || !len || name[0] != '/') return NULL;
+++    name[len] = 0;
+++    if (stat( name, &named ) || !(copy = calloc( 1, sizeof(*copy) ))) return NULL;
+++    copy->dev = st.st_dev;
+++    copy->ino = st.st_ino;
+++    copy->file_size = st.st_size;
+++    copy->file_time = st.st_mtime;
+++    if (!file_same( copy, &named ) || !(copy->path = strdup( name )))
+++    {
+++        free( copy );
+++        return NULL;
+++    }
+++    copy->offset = offset;
+++    return copy;
+++}
+++#endif
+++
++ /***********************************************************************
++  *           set_vprot
++  *
++@@ -2567,6 +3029,10 @@
++         if ((view->protect & access) != access) return STATUS_INVALID_PAGE_PROTECTION;
++     }
++ 
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    /* the new protection has no VPROT_DEMAND: read what isn't there first */
+++    if (view->copy && !file_view_load_range( view, base, size )) return STATUS_NO_MEMORY;
+++#endif
++     if (!set_vprot( view, base, size, vprot | VPROT_COMMITTED )) return STATUS_ACCESS_DENIED;
++     return STATUS_SUCCESS;
++ }
++@@ -3313,7 +3779,7 @@
++     }
++ 
++     errno = 0;
++-#ifdef __PROSPERO__
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++     if (ps5_demand_commit() && is_view_valloc( view ) && size >= (1 << 20) && protect == PAGE_READWRITE &&
++         !(view->protect & (VPROT_WRITEWATCH | VPROT_SYSTEM | SEC_RESERVE)))
++     {
++@@ -3453,6 +3919,7 @@
++         }
++         new_view->base    = base + size;
++         new_view->size    = (char *)view->base + view->size - (char *)new_view->base;
+++        new_view->copy = NULL;    /* only a placeholder is split, and those are never dropped */
++         new_view->protect = view->protect;
++ 
++         unregister_view( view );
++@@ -4499,6 +4966,10 @@
++     struct file_view *view;
++     LARGE_INTEGER offset;
++     sigset_t sigset;
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    struct file_copy *copy;
+++    BOOL lazy = FALSE;
+++#endif
++ 
++     switch(protect)
++     {
++@@ -4575,13 +5046,70 @@
++ 
++     if ((res = server_get_unix_fd( handle, 0, &unix_handle, &needs_close, NULL, NULL ))) return res;
++ 
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    copy = file_copy_prepare( handle, unix_handle, vprot, sec_flags, size, offset.QuadPart, alloc_type );
+++#endif
++     server_enter_uninterrupted_section( &virtual_mutex, &sigset );
++ 
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    file_views_trim( FALSE, NULL );
+++    if (copy)
+++    {
+++        file_views_report();
+++        lazy = file_free_memory( FALSE ) < file_lazy_below();
+++    }
+++    res = map_view( &view, base, size, alloc_type, vprot | (lazy ? VPROT_DEMAND : 0), limit_low, limit_high, 0 );
+++    if (res == STATUS_NO_MEMORY && file_views_trim( TRUE, NULL ))
+++        res = map_view( &view, base, size, alloc_type, vprot | (lazy ? VPROT_DEMAND : 0), limit_low, limit_high, 0 );
+++    if (res)
+++    {
+++        if (copy)
+++        {
+++            free( copy->path );
+++            free( copy );
+++        }
+++        goto done;
+++    }
+++    if (copy && (!__wine_ps5_owns( view->base, size ) || !file_buffer_ready()))
+++    {
+++        /* not in direct memory: a copy for good, as before */
+++        free( copy->path );
+++        free( copy );
+++        copy = NULL;
+++        if (lazy)
+++        {
+++            lazy = FALSE;
+++            set_page_vprot_bits( view->base, view->size, 0, VPROT_DEMAND );
+++            mprotect_range( view->base, view->size, 0, 0 );
+++        }
+++    }
+++    if (copy)
+++    {
+++        copy->view = view;
+++        copy->used = file_now();
+++        view->copy = copy;
+++        list_add_tail( &file_copies, &copy->entry );
+++    }
+++#else
++     res = map_view( &view, base, size, alloc_type, vprot, limit_low, limit_high, 0 );
++     if (res) goto done;
+++#endif
++ 
++     TRACE( "handle=%p size=%lx offset=%s\n", handle, size, wine_dbgstr_longlong(offset.QuadPart) );
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    if (lazy) res = STATUS_SUCCESS;  /* read as it is used */
+++    else
+++    {
+++        res = map_file_into_view( view, unix_handle, 0, size, offset.QuadPart, vprot, needs_close );
+++        if (!res && copy)
+++        {
+++            copy->resident = ROUND_SIZE( 0, size, host_page_mask );
+++            file_resident += copy->resident;
+++        }
+++    }
+++#else
++     res = map_file_into_view( view, unix_handle, 0, size, offset.QuadPart, vprot, needs_close );
+++#endif
++     if (res == STATUS_SUCCESS)
++     {
++         /* file mappings must always be accessible */
++@@ -5965,7 +6493,10 @@
++     struct thread_stack_info stack_info;
++     char *reported = NULL;
++     BYTE vprot;
++-#ifdef __PROSPERO__
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    struct file_view *file_view = NULL;
+++#endif
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++     static char *demand_recent[16];
++     static unsigned int demand_recent_idx;
++ #endif
++@@ -5983,20 +6514,47 @@
++     }
++ #endif
++ 
++-#ifdef __PROSPERO__
++-    if (vprot & VPROT_DEMAND)
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    if (err == EXCEPTION_READ_FAULT && (vprot & VPROT_COMMITTED) && (file_view = find_view( page, 0 )) && file_view->copy)
+++    {
+++        if (vprot & VPROT_DEMAND)
+++        {
+++            if (file_view_load( file_view, page )) ret = STATUS_SUCCESS;
+++        }
+++        /* another thread read it, or it was there, while this one waited */
+++        else if (get_unix_prot( get_page_vprot( addr )) & PROT_READ) ret = STATUS_SUCCESS;
+++        if (ret == STATUS_SUCCESS)
+++        {
+++            mutex_unlock( &virtual_mutex );
+++            rec->ExceptionCode = ret;
+++            return ret;
+++        }
+++    }
+++    else
+++#endif
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    if ((vprot & VPROT_DEMAND) && (!file_view || !file_view->copy) && !((file_view = find_view( page, 0 )) && file_view->copy))
++     {
++         /* Materialize up to 256 KiB of contiguous demand-committed pages around page. */
++         const SIZE_T chunk = 256 << 10;
++         char *cstart = (char *)((ULONG_PTR)page & ~(chunk - 1));
++         char *cend = cstart + chunk;
++         char *p;
+++        if (file_view)
+++        {
+++            /* only this view's pages: a view of a file may be next to it, whose pages wait
+++             * for the file's bytes (Path of Exile 2 found zeros at the end of one) */
+++            cstart = max( cstart, (char *)file_view->base );
+++            cend = min( cend, (char *)file_view->base + ROUND_SIZE( 0, file_view->size, host_page_mask ));
+++        }
++         for (p = page; p > cstart && (get_host_page_vprot( p - host_page_size ) & VPROT_DEMAND); p -= host_page_size) ;
++         cstart = p;
++         for (p = page + host_page_size; p < cend && (get_host_page_vprot( p ) & VPROT_DEMAND); p += host_page_size) ;
++         cend = p;
++         set_page_vprot_bits( cstart, cend - cstart, 0, VPROT_DEMAND );
++-        if (!mprotect_range( cstart, cend - cstart, 0, 0 ))
+++        file_views_trim( FALSE, NULL );
+++        if (!mprotect_range( cstart, cend - cstart, 0, 0 ) ||
+++            (file_views_trim( TRUE, NULL ) && !mprotect_range( cstart, cend - cstart, 0, 0 )))
++         {
++             demand_recent[demand_recent_idx++ & 15] = (char *)((ULONG_PTR)page & ~(chunk - 1));
++             ret = STATUS_SUCCESS;
++@@ -6278,13 +6836,14 @@
++ }
++ 
++ 
++-#ifdef __PROSPERO__
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++ /* Materialize any VPROT_DEMAND pages in [base, base + size) before a host
++  * kernel syscall (read/pread/write/pwrite/recvmsg/server_call) touches them,
++  * since the kernel returns EFAULT instead of raising SIGSEGV.
++  * virtual_mutex must be held by caller. */
++ static int demand_commit_range( const void *base, size_t size )
++ {
+++    struct file_view *view;
++     char *addr;
++     size_t len, i = 0;
++ 
++@@ -6293,6 +6852,9 @@
++     len = ROUND_SIZE( base, size, host_page_mask );
++     if ((ULONG_PTR)addr + len < (ULONG_PTR)addr) return -1;
++ 
+++    /* what the kernel is about to read isn't the next to be dropped */
+++    if (file_resident && (view = find_view( addr, 0 )) && view->copy) view->copy->used = file_now();
+++
++     while (i < len)
++     {
++         size_t run_start;
++@@ -6301,6 +6863,11 @@
++             i += host_page_size;
++             continue;
++         }
+++        if ((view = find_view( addr + i, 0 )) && view->copy)
+++        {
+++            if (!file_view_load( view, addr + i )) return -1;
+++            continue;
+++        }
++         run_start = i;
++         do i += host_page_size;
++         while (i < len && (get_host_page_vprot( addr + i ) & VPROT_DEMAND));
++@@ -6328,7 +6895,7 @@
++     size_t i;
++     char *addr = ROUND_ADDR( base, host_page_mask );
++ 
++-#ifdef __PROSPERO__
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++     if (demand_commit_range( base, size )) return STATUS_INVALID_USER_BUFFER;
++ #endif
++     size = ROUND_SIZE( base, size, host_page_mask );
++@@ -6478,7 +7045,7 @@
++ {
++     if (!size) return TRUE;
++     if (!ptr) return FALSE;
++-#ifdef __PROSPERO__
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++     {
++         sigset_t sigset;
++         int rc;
++@@ -6522,7 +7089,7 @@
++ {
++     if (!size) return TRUE;
++     if (!ptr) return FALSE;
++-#ifdef __PROSPERO__
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++     {
++         sigset_t sigset;
++         int rc;
++@@ -6576,7 +7143,7 @@
++     {
++         if (!(view->protect & VPROT_SYSTEM))
++         {
++-#ifdef __PROSPERO__
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++             if (!demand_commit_range( addr, size ))
++ #endif
++             while (bytes_read < size && (get_unix_prot( get_page_vprot( addr )) & PROT_READ))
++@@ -6950,6 +7517,9 @@
++     /* Reserve the memory */
++ 
++     server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++    if (type & MEM_COMMIT) file_views_trim( FALSE, NULL );
+++#endif
++ 
++     if ((type & MEM_RESERVE) || !base)
++     {
++@@ -6959,7 +7529,7 @@
++             if (type & MEM_WRITE_WATCH) vprot |= VPROT_WRITEWATCH;
++             if (type & MEM_RESERVE_PLACEHOLDER) vprot |= VPROT_PLACEHOLDER | VPROT_FREE_PLACEHOLDER;
++             if (protect & PAGE_NOCACHE) vprot |= SEC_NOCACHE;
++-#ifdef __PROSPERO__
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
++             if ((type & MEM_COMMIT) && size >= (1 << 20) && ps5_demand_commit() &&
++                 vprot == (VPROT_READ | VPROT_WRITE | VPROT_COMMITTED) &&
++                 !(type & (MEM_WRITE_WATCH | MEM_PHYSICAL | MEM_RESERVE_PLACEHOLDER)) &&
++@@ -6969,8 +7539,16 @@
++ 
++             if (vprot & VPROT_WRITECOPY) status = STATUS_INVALID_PAGE_PROTECTION;
++             else if (is_dos_memory) status = allocate_dos_memory( &view, vprot );
++-            else status = map_view( &view, base, size, type, vprot, limit_low, limit_high,
++-                                    align ? align - 1 : granularity_mask );
+++            else
+++            {
+++                status = map_view( &view, base, size, type, vprot, limit_low, limit_high,
+++                                   align ? align - 1 : granularity_mask );
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++                if (status == STATUS_NO_MEMORY && file_views_trim( TRUE, NULL ))
+++                    status = map_view( &view, base, size, type, vprot, limit_low, limit_high,
+++                                       align ? align - 1 : granularity_mask );
+++#endif
+++            }
++ 
++             if (status == STATUS_SUCCESS)
++             {
++-- 
++2.43.0
++
+diff --git a/wine/ps5/pw_wine_dmem_ps5.c b/wine/ps5/pw_wine_dmem_ps5.c
+index 900450a..adcdc48 100644
+--- a/wine/ps5/pw_wine_dmem_ps5.c
++++ b/wine/ps5/pw_wine_dmem_ps5.c
+@@ -177,12 +177,29 @@ static int allocate(void *context, size_t bytes, int64_t *offset)
+     (void)sceKernelMunmap(tmp, bytes);
+     return 0;
+ }
++static const char *fill_source;
++static uintptr_t fill_low, fill_high;
++static size_t filled;
++
+ static int map(void *context, uintptr_t address, size_t bytes, int64_t offset)
+ {
+     void *at = (void *)address;
+     uint64_t t0 = slow_start();
+     int rc, protection = map_protection;
+     (void)context;
++    if (fill_source && address >= fill_low && address + bytes <= fill_high) {
++        /* A file's bytes go in before the pages are where the program reads them. */
++        void *tmp = NULL;
++
++        rc = sceKernelMapDirectMemory(&tmp, bytes, protection, 0, offset, PAGE);
++        if (rc || !tmp) {
++            log_refusal("fill_map", address, bytes, (unsigned)protection, rc ? rc : -1);
++            return 1;
++        }
++        memcpy(tmp, fill_source + (address - fill_low), bytes);
++        (void)sceKernelMunmap(tmp, bytes);
++        filled += bytes;
++    }
+     rc = sceKernelMapDirectMemory(&at, bytes, protection, KERNEL_FIXED, offset, PAGE);
+     slow_end(t0, "map", bytes);
+     if (rc && protection == CPU_READ_WRITE) {
+@@ -623,6 +640,11 @@ int __wine_ps5_mprotect(void *address, size_t bytes, int protection)
+     for (; at < end; at += piece)
+         if (pw_wine_dmem_split(&dmem, at, end - at, &piece)) {
+             if (pw_wine_dmem_protect(&dmem, at, piece, (unsigned)protection & 7)) {
++                /* not empty flexible memory where a file's bytes belong */
++                if (fill_source && at >= fill_low && at < fill_high) {
++                    errno = ENOMEM;
++                    return -1;
++                }
+                 if (mmap((void *)at, piece, protection, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0) == MAP_FAILED)
+                     status = -1;
+                 else
+@@ -634,6 +656,102 @@ int __wine_ps5_mprotect(void *address, size_t bytes, int protection)
+     return status ? -1 : 0;
+ }
+ 
++/* For ntdll's copies of files (virtual.c). Until it is called with NULL, direct memory
++ * put behind [address, +bytes) holds source's bytes from the start; the call with NULL
++ * says how many it took. One range at a time, under ntdll's virtual_mutex. */
++size_t __wine_ps5_fill(const void *address, size_t bytes, const void *source)
++{
++    const size_t taken = filled;
++
++    fill_source = NULL;
++    filled = 0;
++    fill_low = (uintptr_t)address;
++    fill_high = fill_low + bytes;
++    fill_source = source;
++    return taken;
++}
++
++int __wine_ps5_owns(const void *address, size_t bytes)
++{
++    return state > 0 && pw_wine_dmem_owns(&dmem, page_down(address), page_span(address, bytes));
++}
++
++/* Every free block added up. total_free_bytes() asks 512 questions, for the log:
++ * memory cut up in thousands of pieces has more, and 3 GB free counted as 0.1. Stops
++ * after 5 ms, with what it has: *complete says which. */
++static uint64_t now_us(void)
++{
++    struct timespec ts;
++
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    return (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;
++}
++static size_t count_free_bytes(size_t pool, int *complete)
++{
++    static struct { int64_t low, high; } waiting[4096];
++    const uint64_t end = now_us() + 5000;
++    int64_t low = 0, high = (int64_t)pool;
++    unsigned count = 0, questions = 0;
++    size_t free_bytes = 0;
++
++    *complete = 1;
++    for (;;) {
++        int64_t start = 0;
++        size_t size = 0;
++
++        if (high - low >= PAGE && !sceKernelAvailableDirectMemorySize(low, high, PAGE, &start, &size) && size &&
++            start >= low && size <= (uint64_t)(high - start)) {
++            free_bytes += size;
++            if (high - (start + (int64_t)size) >= PAGE) {
++                if (count < sizeof(waiting) / sizeof(waiting[0])) {
++                    waiting[count].low = start + (int64_t)size;
++                    waiting[count++].high = high;
++                } else *complete = 0;
++            }
++            high = start;
++            if (!(++questions & 15) && now_us() > end) {
++                *complete = 0;
++                break;
++            }
++            continue;
++        }
++        if (!count) break;
++        low = waiting[--count].low;
++        high = waiting[count].high;
++    }
++    return free_bytes;
++}
++
++/* Free direct memory. Counted at most every 250 ms, and in between, or when counting
++ * took too long, the last count less what this module took since. For ntdll, under its
++ * virtual_mutex. count_us: how long the last count took. */
++size_t __wine_ps5_free_direct_memory(unsigned *count_us)
++{
++    static uint64_t next;
++    static int64_t base_free = -1, base_backed;
++    static unsigned took;
++    PwWineDmemStats stats = { 0 };
++    int64_t backed, estimate;
++    uint64_t start = now_us();
++
++    if (state > 0) pw_wine_dmem_stats(&dmem, &stats);
++    backed = (int64_t)stats.backed_bytes;
++    estimate = base_free < 0 ? 0 : base_free + base_backed - backed;
++    if (estimate < 0) estimate = 0;
++    if (start >= next) {
++        int complete;
++        int64_t counted = (int64_t)count_free_bytes(sceKernelGetDirectMemorySize(), &complete);
++
++        took = (unsigned)(now_us() - start);
++        if (complete || counted > estimate) estimate = counted;
++        base_free = estimate;
++        base_backed = backed;
++        next = now_us() + 250000;
++    }
++    if (count_us) *count_us = took;
++    return (size_t)estimate;
++}
++
+ /* For the title's log, as __wine_virtual_stats: direct memory backed now and
+  * at most, its runs and refused calls, the heap's mapped and peak mapped
+  * bytes, then the direct memory backed below 4 GiB now and at most, then
+-- 
+2.43.0
+
