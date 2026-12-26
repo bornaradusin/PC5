@@ -818,8 +818,10 @@ controller's speaker.
 | 539 | 2.7.3-test3: the Steam library of an account with Counter-Strike 2 or Unturned added, not played (#1089) | the game is in the list | |
 | 540 | 2.7.3-test3: Prince of Persia (2008) from Steam, first start (#1094) | "Installing Microsoft Visual C++ 2005 MFC for it, once", then the launcher opens; the second start doesn't install it again | `PC5 mfc80 installed (Microsoft Visual C++ 2005 Redistributable) assemblies=2`; no `MFC80U.DLL ... not found` |
 | 541 | 2.7.3-test4: Bionic Commando Rearmed, CPU cores All (#1078) | it reaches the menu, no divide-by-zero crash at start; a CPU cores number you set is kept | `PC5 Bionic Commando Rearmed: CPU_TOPOLOGY=4` |
-| 542 | Next test: a game that makes direct system calls (Persona 4 Arena Ultimax's P4U2.exe, #1038), Direct system calls Off | the console closes PC5; opened again, the problem says the game asked the system directly, to load kstuff-ng with SUD and set Direct system calls On | about.txt `Likely cause: direct system calls:` |
-| 543 | Next test: a Godot 4 game whose OpenGL crashes (Mortal Kombat Platinum, #1037), no launch.txt | the problem says to put `--rendering-method forward_plus --rendering-driver d3d12` in its Launch options; with them it isn't said | about.txt `Likely cause: Godot's OpenGL crashed:` |
+| 542 | 2.7.3-test5: a game that makes direct system calls (Persona 4 Arena Ultimax's P4U2.exe, #1038), Direct system calls Off | the console closes PC5; opened again, the problem says the game asked the system directly, to load kstuff-ng with SUD and set Direct system calls On | about.txt `Likely cause: direct system calls:` |
+| 543 | 2.7.3-test5: a Godot 4 game whose OpenGL crashes (Mortal Kombat Platinum, #1037), launch options that name no drawing | the problem says PC5 switched its drawing to Direct3D 12; started again it draws with Direct3D 12, launch.txt untouched | about.txt `Likely cause: Godot's OpenGL crashed:`; next log `PC5 Godot: d3d12 after an OpenGL crash` and arguments `--rendering-method forward_plus --rendering-driver d3d12` |
+| 544 | 2.7.3-test5: that Godot game, if it doesn't start with Direct3D 12 either (#1037) | the problem says PC5 switched it back to OpenGL; the next start is OpenGL and it doesn't switch again | about.txt `Likely cause: Godot's Direct3D 12 didn't start:`; next log `PC5 Godot: OpenGL again` |
+| 545 | 2.7.3-test5: Sam & Max Season 2 and Season 3 from GOG, started from the library (#994) | each opens its own season's episode menu | arguments `-S2` / `-S3` |
 
 ## Parental control (#1066)
 
