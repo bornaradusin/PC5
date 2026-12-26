@@ -457,6 +457,7 @@ typedef struct GogUi {
     char signin_error[PC5_ERROR];
     Pc5GogJob *job;
     int job_update, job_handed;
+    int job_failure_said;      /* its failure is in PC5's log */
     uint64_t job_product;
     char job_prefix[PC5_ID];
     int update_state;          /* 0 not asked, 1 newest, 2 newer one, -1 couldn't tell */
@@ -479,6 +480,7 @@ typedef struct EpicUi {
     char signin_error[PC5_ERROR];
     Pc5EpicJob *job;
     int job_handed;
+    int job_failure_said;      /* its failure is in PC5's log */
     char job_app[128];
     StoreSpeed speed;
 } EpicUi;
@@ -501,6 +503,7 @@ typedef struct SteamUi {
     char account[128], password[256];
     Pc5SteamJob *job;
     int job_update, job_handed;
+    int job_failure_said;      /* its failure is in PC5's log */
     int job_menu;              /* shown from the game's menu, which it goes back to */
     uint32_t job_app;
     int update_state;          /* 0 not asked, 1 newest, 2 newer one, -1 couldn't tell */
@@ -5388,6 +5391,9 @@ static void gog_destroy(Pc5Ui *ui);
 static void epic_destroy(Pc5Ui *ui);
 static void steam_open(Pc5Ui *ui);
 static void steam_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
+static void gog_job_watch(Pc5Ui *ui);
+static void epic_job_watch(Pc5Ui *ui);
+static void steam_job_watch(Pc5Ui *ui);
 static void steam_draw(Pc5Ui *ui, Pc5Canvas *c);
 static void unpack_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back);
 static void unpack_draw(Pc5Ui *ui, Pc5Canvas *c);
@@ -5423,6 +5429,11 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
     if (ui->config.boot && !ui->boot_at) ui->boot_at = now_ms ? now_ms : 1;
     if (ui->config.boot && now_ms - ui->boot_at < BOOT_SHOW_MS + BOOT_FADE_MS) k = 0;
     reports_tick(ui);
+    /* A store's download that failed is a problem in PC5's log, on whatever screen the player is:
+     * without it PC5's session counts as fine and its log is gone when PC5 next opens (#1089). */
+    gog_job_watch(ui);
+    epic_job_watch(ui);
+    steam_job_watch(ui);
 
     switch (ui->screen) {
     case S_START:

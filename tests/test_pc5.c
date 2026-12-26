@@ -39,6 +39,7 @@ void pc5_web_host_init(void);   /* the same */
 #include "pc5_epic.h"
 #include "pc5_steam_base.h"
 #include "mbedtls/aes.h"
+#include "mbedtls/sha1.h"
 #include "pc5_tile.h"
 #include "pc5_dds.h"
 #include "pc5_update.h"
@@ -5322,6 +5323,13 @@ static void test_logs(void)
                             "leaving the game\n") == PC5_LOG_FINE, "closed by the player, ended when it didn't close");
     CHECK(CLASSIFY("launcher", pc5_problem) == PC5_LOG_PC5_PROBLEM && !strcmp(issue.detail, "install Blur: Not enough space"),
           "PC5's problem: %s", issue.detail);
+    /* #1089: a store's download that failed is a problem of PC5's session, kept as an issue zip */
+    CHECK(CLASSIFY("launcher", "REC seq=1 t=10.000 PC5 start version=1.0.0\n"
+                               "REC seq=2 t=90.000 PC5 Epic download app=Sugar\n"
+                               "REC seq=3 t=95.000 PC5 problem epic download Sugar: Big/Pack.pak failed Epic's SHA-1 check.\n"
+                               "REC seq=4 t=99.000 PW_WINE64 session_end reason=pc5\n") == PC5_LOG_PC5_PROBLEM &&
+              !strcmp(issue.detail, "epic download Sugar: Big/Pack.pak failed Epic's SHA-1 check."),
+          "a failed Epic download: %s", issue.detail);
     CHECK(!strcmp(pc5_log_problem_text(PC5_LOG_GAME_CRASHED), "stopped with an error"), "a problem in words");
     /* Causes a player can act on: an installer it tried to start (RV There Yet's starter), files of a
      * copy that aren't the game's, OpenGL that never started. */
@@ -13312,6 +13320,69 @@ static void put_fstr(Pc5Buf *b, const char *s)
     pc5_buf_put(b, s, n);
 }
 
+/* An Epic manifest of one chunk (the test's GUID and hash, window bytes) and files made of parts of it:
+ * file i is parts[i] times the chunk's first part_size bytes, its SHA-1 sha[i]. */
+static void epic_manifest(Pc5Buf *out, uint32_t window, uint64_t chunk_file_size, const uint8_t chunk_sha[20], int count,
+                          const char *const *names, const uint8_t (*sha)[20], const uint32_t *parts, uint32_t part_size)
+{
+    Pc5Buf mbody = { 0 }, meta = { 0 }, cdl = { 0 }, fml = { 0 };
+    put_u8(&meta, 0); put_u32(&meta, 18); put_u8(&meta, 0); put_u32(&meta, 1);
+    put_fstr(&meta, "SampleApp"); put_fstr(&meta, "1.0"); put_fstr(&meta, names[0]);
+    put_u32(&mbody, (uint32_t)(meta.len + 4)); pc5_buf_put(&mbody, meta.data, meta.len);
+    put_u8(&cdl, 0); put_u32(&cdl, 1);
+    put_u32(&cdl, 0x11111111u); put_u32(&cdl, 0x22222222u); put_u32(&cdl, 0x33333333u); put_u32(&cdl, 0x44444444u);
+    put_u64(&cdl, 0x0123456789ABCDEFULL);
+    pc5_buf_put(&cdl, chunk_sha, 20);
+    put_u8(&cdl, 7);
+    put_u32(&cdl, window);
+    put_u64(&cdl, chunk_file_size);
+    put_u32(&mbody, (uint32_t)(cdl.len + 4)); pc5_buf_put(&mbody, cdl.data, cdl.len);
+    put_u8(&fml, 0); put_u32(&fml, (uint32_t)count);
+    for (int i = 0; i < count; i++) put_fstr(&fml, names[i]);
+    for (int i = 0; i < count; i++) put_fstr(&fml, "");
+    for (int i = 0; i < count; i++) pc5_buf_put(&fml, sha[i], 20);
+    for (int i = 0; i < count; i++) put_u8(&fml, 0);
+    for (int i = 0; i < count; i++) put_u32(&fml, 0);
+    for (int i = 0; i < count; i++) {
+        put_u32(&fml, parts[i]);
+        for (uint32_t k = 0; k < parts[i]; k++) {
+            put_u32(&fml, 28);
+            put_u32(&fml, 0x11111111u); put_u32(&fml, 0x22222222u); put_u32(&fml, 0x33333333u); put_u32(&fml, 0x44444444u);
+            put_u32(&fml, 0); put_u32(&fml, part_size);
+        }
+    }
+    put_u32(&mbody, (uint32_t)(fml.len + 4)); pc5_buf_put(&mbody, fml.data, fml.len);
+    uint8_t msha[20];
+    pc5_epic_sha1(mbody.data, mbody.len, msha);
+    out->len = 0;
+    put_u32(out, 0x44BEC00Cu);
+    put_u32(out, 41);
+    put_u32(out, (uint32_t)mbody.len);
+    put_u32(out, (uint32_t)mbody.len);
+    pc5_buf_put(out, msha, 20);
+    put_u8(out, 0);
+    put_u32(out, 18);
+    pc5_buf_put(out, mbody.data, mbody.len);
+    pc5_buf_free(&meta); pc5_buf_free(&cdl); pc5_buf_free(&fml); pc5_buf_free(&mbody);
+}
+
+/* An Epic job run to its end: its last status. */
+static Pc5EpicStatus epic_run(const Pc5EpicGame *game, const char *inst)
+{
+    char err[PC5_ERROR] = "";
+    Pc5EpicStatus st = { 0 };
+    Pc5EpicJob *job = pc5_epic_install_begin(game, inst, err, sizeof(err));
+    if (!job) { st.phase = PC5_EPIC_FAILED; pc5_copy(st.error, sizeof(st.error), err); return st; }
+    for (int tries = 0; tries < 12000; tries++) {
+        pc5_epic_status(job, &st);
+        if (st.phase >= PC5_EPIC_DONE) break;
+        struct timespec ts = { 0, 10 * 1000 * 1000 };
+        nanosleep(&ts, NULL);
+    }
+    pc5_epic_end(job);
+    return st;
+}
+
 static void test_epic(void)
 {
     char code[128], err[PC5_ERROR] = "", name[PC5_NAME] = "", root[PC5_PATH], inst[PC5_PATH];
@@ -13429,6 +13500,65 @@ static void test_epic(void)
         char out_file[PC5_PATH];
         path(out_file, sizeof(out_file), "%s/Sample Epic Game/Bin/Game.exe", inst);
         CHECK(file_holds_text(out_file, "Hello Epic PS5!"), "Epic downloaded file matches payload");
+    }
+
+    /* #1089: a file over 256 MB (Rocket League's and Trackmania's big files) passes Epic's SHA-1
+     * check; it "failed" every time when the check read the whole file into memory with a 256 MB
+     * cap. A file that doesn't match is named; run again, the big file already there is checked
+     * a piece at a time and kept, not downloaded again. */
+    {
+        enum { MIB = 1u << 20, BIG_PARTS = 257 };
+        uint8_t *window = pc5_alloc(MIB);
+        for (uint32_t i = 0; i < MIB; i++) window[i] = (uint8_t)(i * 7 + (i >> 11));
+        uint8_t chunk_sha[20], sha[2][20];
+        pc5_epic_sha1(window, MIB, chunk_sha);
+        mbedtls_sha1_context ctx;
+        mbedtls_sha1_init(&ctx);
+        mbedtls_sha1_starts(&ctx);
+        for (int i = 0; i < BIG_PARTS; i++) mbedtls_sha1_update(&ctx, window, MIB);
+        mbedtls_sha1_finish(&ctx, sha[0]);
+        mbedtls_sha1_free(&ctx);
+        pc5_epic_sha1(window, MIB, sha[1]);   /* each part is the chunk's whole MiB */
+        uint8_t wrong[2][20];
+        memcpy(wrong[0], sha[0], 20);
+        memcpy(wrong[1], sha[1], 20);
+        wrong[1][0] ^= 0xff;
+
+        mock.chunk.len = 0;
+        put_u32(&mock.chunk, 0xB1FE3AA2u);
+        put_u32(&mock.chunk, 2);
+        put_u32(&mock.chunk, 41);
+        put_u32(&mock.chunk, MIB);
+        put_u32(&mock.chunk, 0x11111111u); put_u32(&mock.chunk, 0x22222222u);
+        put_u32(&mock.chunk, 0x33333333u); put_u32(&mock.chunk, 0x44444444u);
+        put_u64(&mock.chunk, 0x0123456789ABCDEFULL);
+        put_u8(&mock.chunk, 0);
+        pc5_buf_put(&mock.chunk, window, MIB);
+
+        static const char *const names[2] = { "Big/Pack.pak", "Bin/Small.dll" };
+        const uint32_t parts_big[2] = { BIG_PARTS, 1 };
+        /* the big file whole, then a small one whose SHA-1 doesn't match */
+        epic_manifest(&mock.manifest, MIB, mock.chunk.len, chunk_sha, 2, names, (const uint8_t (*)[20])wrong, parts_big, MIB);
+        Pc5EpicStatus st = epic_run(&lib.games[0], inst);
+        char big[PC5_PATH];
+        path(big, sizeof(big), "%s/Sample Epic Game/Big/Pack.pak", inst);
+        struct stat bst;
+        CHECK(st.phase == PC5_EPIC_FAILED && !strcmp(st.error, "Bin/Small.dll failed Epic's SHA-1 check.") &&
+                  st.files_done == 1,
+              "a 257 MB file passes Epic's SHA-1 check, a wrong one is named: phase=%d files=%u '%s'", st.phase, st.files_done,
+              st.error);
+        CHECK(!stat(big, &bst) && (uint64_t)bst.st_size == (uint64_t)BIG_PARTS * MIB, "the big file is whole: %lld",
+              (long long)bst.st_size);
+        /* the small file's SHA-1 right: the big one is checked on the disk and kept */
+        epic_manifest(&mock.manifest, MIB, mock.chunk.len, chunk_sha, 2, names, (const uint8_t (*)[20])sha, parts_big, MIB);
+        struct timespec before = bst.st_mtim;
+        st = epic_run(&lib.games[0], inst);
+        CHECK(st.phase == PC5_EPIC_DONE && st.files_done == 2 && st.done == (uint64_t)(BIG_PARTS + 1) * MIB,
+              "run again: done, phase=%d files=%u done=%llu '%s'", st.phase, st.files_done, (unsigned long long)st.done, st.error);
+        CHECK(!stat(big, &bst) && bst.st_mtim.tv_sec == before.tv_sec && bst.st_mtim.tv_nsec == before.tv_nsec,
+              "the big file already there was kept, not written again");
+        unlink(big);
+        pc5_free(window);
     }
 
     pc5_epic_library_free(&lib);

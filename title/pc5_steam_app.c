@@ -53,6 +53,7 @@ typedef struct Info {
     Pc5Buf *lines;
     const SteamLicense *const *asked;
     int asked_count;
+    int skip_free;            /* package 0 (Steam's free sub, every account's) left out of apps */
 } Info;
 
 /* A package's line as kept: "package<tab>change<tab>apps<tab>depots", the ids with commas. */
@@ -117,6 +118,7 @@ static int info_answer(void *context, const uint8_t *body, size_t size)
                 n = bkv_ids(buffer + 4, buffer_size - 4, "depotids", in->depots + in->depot_count, in->max - in->depot_count);
                 if (n > 0) in->depot_count += n;
                 package_line(in, package, app_from, depot_from);
+                if (in->skip_free && !package) in->app_count = app_from, in->depot_count = depot_from;
             }
         }
     }
@@ -222,8 +224,10 @@ static void packages_kept(Info *in, const SteamLicense *licenses, int count, uin
         for (int i = 0; i < count; i++) {
             if (have[i] || licenses[i].package != package || !number || licenses[i].change != number) continue;
             have[i] = 1;
-            ids_add(apps + 1, in->apps, &in->app_count, in->max);
-            ids_add(depots + 1, in->depots, &in->depot_count, in->max);
+            if (!in->skip_free || package) {
+                ids_add(apps + 1, in->apps, &in->app_count, in->max);
+                ids_add(depots + 1, in->depots, &in->depot_count, in->max);
+            }
             pc5_buf_printf(in->lines, "%s\n", line);
             break;
         }
@@ -233,7 +237,8 @@ out:
 }
 
 /* The account's apps and depots: its licenses' packages, 50 to a request. */
-static int owned(Cm *cm, uint32_t **apps, int *app_count, uint32_t **depots, int *depot_count, char *error, size_t size)
+static int owned(Cm *cm, int skip_free, uint32_t **apps, int *app_count, uint32_t **depots, int *depot_count, char *error,
+                 size_t size)
 {
     int count = 0, asked = 0, result = -1;
     const SteamLicense *licenses = cm_licenses(cm, &count);
@@ -243,6 +248,7 @@ static int owned(Cm *cm, uint32_t **apps, int *app_count, uint32_t **depots, int
     Info info;
     memset(&info, 0, sizeof(info));
     info.max = 200000;
+    info.skip_free = skip_free;
     info.lines = &lines;
     info.apps = pc5_alloc(sizeof(uint32_t) * (size_t)info.max);
     info.depots = pc5_alloc(sizeof(uint32_t) * (size_t)info.max);
@@ -251,6 +257,8 @@ static int owned(Cm *cm, uint32_t **apps, int *app_count, uint32_t **depots, int
         snprintf(error, size, "%s", "Out of memory.");
         goto out;
     }
+    /* the library's list: only what the account itself holds, not a family member's games */
+    for (int i = 0; skip_free && i < count; i++) have[i] = (uint8_t)licenses[i].borrowed;
     packages_kept(&info, licenses, count, have, &since);
     for (int at = 0; at < count;) {
         const SteamLicense *batch[50];
@@ -293,6 +301,17 @@ out:
     pc5_buf_free(&lines);
     pc5_buf_free(&file);
     return result;
+}
+
+int steam_licensed_apps(Cm *cm, uint32_t **apps, int *count, char *error, size_t size)
+{
+    uint32_t *depots = NULL;
+    int depot_count = 0;
+    *apps = NULL;
+    *count = 0;
+    if (owned(cm, 1, apps, count, &depots, &depot_count, error, size)) return -1;
+    pc5_free(depots);
+    return 0;
 }
 
 static int in_list(const uint32_t *list, int count, uint32_t id)
@@ -472,7 +491,7 @@ int steam_app_plan(Cm *cm, uint32_t appid, const char *language, SteamApp *app, 
         snprintf(error, size, "%s", "Out of memory.");
         return -1;
     }
-    if (owned(cm, &apps, &app_count, &depots, &depot_count, error, size)) goto out;
+    if (owned(cm, 0, &apps, &app_count, &depots, &depot_count, error, size)) goto out;
     /* old packages list depots among their apps */
     if (!in_list(apps, app_count, appid)) {
         snprintf(error, size, "%s", "Steam says this account doesn't own the game.");

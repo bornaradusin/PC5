@@ -159,6 +159,7 @@ static void epic_job_begin(Pc5Ui *ui)
     }
     pc5_copy(ui->epic.job_app, sizeof(ui->epic.job_app), g->app_name);
     ui->epic.job_handed = 0;
+    ui->epic.job_failure_said = 0;
     store_speed_reset(&ui->epic.speed);
     say(ui, "PC5 Epic download app=%s", g->app_name);
     go(ui, S_EPIC_WORK);
@@ -184,6 +185,17 @@ static void epic_hand_to_install(Pc5Ui *ui, const char *folder)
         }
     ui->menu = 0;
     go(ui, S_SOURCES);
+}
+
+/* A failed download's error in PC5's log, once. */
+static void epic_job_watch(Pc5Ui *ui)
+{
+    Pc5EpicStatus st;
+    if (!ui->epic.job || ui->epic.job_failure_said) return;
+    pc5_epic_status(ui->epic.job, &st);
+    if (st.phase != PC5_EPIC_FAILED) return;
+    ui->epic.job_failure_said = 1;
+    say(ui, "PC5 problem epic download %s: %s", ui->epic.job_app, st.error);
 }
 
 /* ---- per-frame update ---- */

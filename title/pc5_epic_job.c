@@ -4,6 +4,9 @@
 #include "pc5_gog.h"
 #include "pc5_json.h"
 
+#include "mbedtls/sha1.h"
+
+#include <errno.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -120,14 +123,28 @@ static int fetch_manifest_urls(const Pc5EpicGame *g, const char *bearer, char *m
     return ok ? 0 : -1;
 }
 
-static int file_matches_sha1(const char *path, const uint8_t expected[20])
+/* A file's SHA-1 against Epic's, read a piece at a time: 1 when it matches, 0 when it doesn't, -1
+ * when it can't be read. The whole file was read into memory once, and any file over 256 MB
+ * failed "Epic's SHA-1 check" without being looked at (#1089: Rocket League and Trackmania). */
+static int file_sha1_matches(const char *path, const uint8_t expected[20])
 {
-    Pc5Buf buf = { 0 };
-    if (pc5_read_file(path, &buf, 256u << 20)) { pc5_buf_free(&buf); return 0; }
+    enum { PIECE = 1u << 20 };
+    FILE *fp = fopen(path, "rb");
+    uint8_t *piece = fp ? pc5_alloc(PIECE) : NULL;
     uint8_t got[20];
-    pc5_epic_sha1(buf.data ? buf.data : (const uint8_t *)"", buf.len, got);
-    pc5_buf_free(&buf);
-    return memcmp(got, expected, 20) == 0;
+    int result = -1;
+    if (piece) {
+        mbedtls_sha1_context sha;
+        size_t n;
+        mbedtls_sha1_init(&sha);
+        int failed = mbedtls_sha1_starts(&sha);
+        while (!failed && (n = fread(piece, 1, PIECE, fp)) > 0) failed = mbedtls_sha1_update(&sha, piece, n);
+        if (!failed && !ferror(fp) && !mbedtls_sha1_finish(&sha, got)) result = memcmp(got, expected, 20) == 0;
+        mbedtls_sha1_free(&sha);
+    }
+    pc5_free(piece);
+    if (fp) fclose(fp);
+    return result;
 }
 
 static void *epic_job_main(void *arg)
@@ -222,7 +239,7 @@ static void *epic_job_main(void *arg)
         if (sl) { *sl = 0; pc5_mkdirs(parent); }
 
         /* Resume: skip files already on disk with matching SHA-1 */
-        if (pc5_is_file(dst) && file_matches_sha1(dst, f->sha1)) {
+        if (pc5_is_file(dst) && file_sha1_matches(dst, f->sha1) == 1) {
             pthread_mutex_lock(&job->lock);
             job->status.done += f->size;
             job->status.files_done = fi + 1;
@@ -232,11 +249,16 @@ static void *epic_job_main(void *arg)
 
         FILE *fp = fopen(dst, "wb");
         if (!fp) {
+            snprintf(error, sizeof(error), "Couldn't write %.160s: %s.", f->path, strerror(errno));
             pc5_free(chunk_plain);
             pc5_epic_manifest_free(&m);
-            set_error(job, "Couldn't write a game file.", 0);
+            set_error(job, error, 0);
             return NULL;
         }
+        /* The file's SHA-1 as it is written: not read back from the disk (a USB drive) afterwards. */
+        mbedtls_sha1_context sha;
+        mbedtls_sha1_init(&sha);
+        mbedtls_sha1_starts(&sha);
 
         for (uint32_t pi = 0; pi < f->part_count; pi++) {
             const Pc5EpicChunkPart *pt = &m.parts[f->first_part + pi];
@@ -290,27 +312,49 @@ static void *epic_job_main(void *arg)
                 chunk_plain_len = (size_t)dec;
                 cached_idx = pt->chunk_index;
             }
-            if ((size_t)pt->offset + pt->size > chunk_plain_len ||
-                fwrite(chunk_plain + pt->offset, 1, pt->size, fp) != pt->size) {
+            if ((size_t)pt->offset + pt->size > chunk_plain_len) {
+                snprintf(error, sizeof(error), "Epic's chunk for %.160s is shorter than its manifest says.", f->path);
                 fclose(fp);
+                mbedtls_sha1_free(&sha);
                 pc5_free(chunk_plain);
                 pc5_epic_manifest_free(&m);
-                set_error(job, "Couldn't write chunk data to disk.", 0);
+                set_error(job, error, 0);
                 return NULL;
             }
+            if (fwrite(chunk_plain + pt->offset, 1, pt->size, fp) != pt->size) {
+                int why = errno;
+                snprintf(error, sizeof(error), "Couldn't write %.160s: %s.", f->path, strerror(why));
+                fclose(fp);
+                mbedtls_sha1_free(&sha);
+                pc5_free(chunk_plain);
+                pc5_epic_manifest_free(&m);
+                set_error(job, error, 0);
+                return NULL;
+            }
+            mbedtls_sha1_update(&sha, chunk_plain + pt->offset, pt->size);
             pthread_mutex_lock(&job->lock);
             job->status.done += pt->size;
             pthread_mutex_unlock(&job->lock);
         }
-        fclose(fp);
-
+        int closed = fclose(fp), why = errno;
+        uint8_t got[20];
+        mbedtls_sha1_finish(&sha, got);
+        mbedtls_sha1_free(&sha);
+        if (closed) {
+            snprintf(error, sizeof(error), "Couldn't write %.160s: %s.", f->path, strerror(why));
+            pc5_free(chunk_plain);
+            pc5_epic_manifest_free(&m);
+            set_error(job, error, 0);
+            return NULL;
+        }
         pthread_mutex_lock(&job->lock);
         job->status.phase = PC5_EPIC_CHECKING;
         pthread_mutex_unlock(&job->lock);
-        if (!file_matches_sha1(dst, f->sha1)) {
+        if (memcmp(got, f->sha1, 20)) {
+            snprintf(error, sizeof(error), "%.200s failed Epic's SHA-1 check.", f->path);
             pc5_free(chunk_plain);
             pc5_epic_manifest_free(&m);
-            set_error(job, "A downloaded file failed Epic's SHA-1 check.", 0);
+            set_error(job, error, 0);
             return NULL;
         }
         pthread_mutex_lock(&job->lock);
