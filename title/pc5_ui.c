@@ -657,6 +657,7 @@ struct Pc5Ui {
     UpdateJob update_job;
     Pc5LogIssue issue;             /* what went wrong last time, told once the library shows */
     int issue_pending;
+    int no_rights, no_rights_told; /* the jailbreak's helper didn't give PC5 its rights (pc5_ui_no_rights); told */
     atomic_int share_busy;         /* the results' sender is running */
     /* Settings › Network › GitHub account: the link being made (the device flow, on a thread of
      * its own): LINK_* in state, GitHub's code to enter, the account once linked. */
@@ -892,6 +893,20 @@ static void game_menu_at(Pc5Ui *ui, GameRow row)
 const char *pc5_ui_screen(const Pc5Ui *ui)
 {
     return screen_names[ui->screen];
+}
+
+void pc5_ui_no_rights(Pc5Ui *ui)
+{
+    if (ui) ui->no_rights = 1;
+}
+
+/* Why a download or the FTP server has no INSTALL folder (N_: translated where shown): without
+ * its rights PC5 can't read its own folders, so the folder looked missing (#1089). */
+static const char *install_folder_problem(const Pc5Ui *ui)
+{
+    return ui->no_rights ? N_("PC5 doesn't have the rights it needs, so it can't reach its INSTALL folder. Restart the "
+                              "console, run the jailbreak again, then open PC5.")
+                         : N_("PC5's INSTALL folder isn't there.");
 }
 
 /* Start and stop must use the same provider: an extended-only host need not
@@ -3110,7 +3125,7 @@ static void ftp_apply(Pc5Ui *ui)
     ui->ftp_error[0] = 0;
     if (!ui->settings.ftp_server || !ui->install_dir[0]) {
         pc5_ftp_stop();
-        if (ui->settings.ftp_server) pc5_copy(ui->ftp_error, sizeof(ui->ftp_error), N_("PC5's INSTALL folder isn't there."));
+        if (ui->settings.ftp_server) pc5_copy(ui->ftp_error, sizeof(ui->ftp_error), install_folder_problem(ui));
         return;
     }
     Pc5FtpStatus status;
@@ -3953,7 +3968,16 @@ static void to_library(Pc5Ui *ui)
     reports_start(ui);
     /* the heartbeat: PC5 is open (pc5_play.h) */
     pc5_ping_start(ui->root, pc5_net_random, share_post);
-    if (ui->issue_pending) {
+    if (ui->no_rights && !ui->no_rights_told) {
+        /* Without its rights nothing PC5 shows is right (no games, no INSTALL folder): said
+         * first, once. */
+        ui->no_rights_told = 1;
+        say(ui, "PC5 rights missing: told");
+        message(ui, 0, T("PC5 doesn't have the rights it needs"),
+                T("Your jailbreak didn't give PC5 access to the console's files, so PC5 can't see its games or its "
+                  "INSTALL folder. Restart the console, run the jailbreak again, then open PC5. If it keeps happening, "
+                  "update PC5: a newer firmware can need a newer PC5."), S_LIBRARY);
+    } else if (ui->issue_pending) {
         issue_message(ui);
     } else if (ui->install_waiting) {
         /* Games put in PC5's INSTALL folder: asked about once each time PC5 opens. */

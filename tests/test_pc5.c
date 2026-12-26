@@ -8384,6 +8384,23 @@ static void test_tile_start(const char *fonts)
         CHECK(!strcmp(pc5_ui_screen(ui), "library"), "then the library: %s", pc5_ui_screen(ui));
         pc5_ui_destroy(ui);
     }
+    /* PC5 without its rights (the jailbreak's helper didn't elevate it, #1089: helper_errno=54 on
+     * 14.40): said as the library shows, once, not "PC5's INSTALL folder isn't there". */
+    {
+        Pc5UiConfig config = { root, template_prefix, fonts, roots, tiles, tile_template, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
+        Pc5Ui *ui = pc5_ui_create(&config, &platform);
+        pc5_ui_no_rights(ui);
+        until_screen(ui, "message", &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "message"), "no rights: said as PC5 opens: %s", pc5_ui_screen(ui));
+        press(ui, PC5_KEY_ACCEPT, &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "library"), "no rights: then the library: %s", pc5_ui_screen(ui));
+        press(ui, PC5_KEY_OPTIONS, &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "settings"), "no rights: settings: %s", pc5_ui_screen(ui));
+        press(ui, PC5_KEY_BACK, &canvas);
+        frames(ui, 0, 0, 30, &canvas);
+        CHECK(!strcmp(pc5_ui_screen(ui), "library"), "no rights: said only once: %s", pc5_ui_screen(ui));
+        pc5_ui_destroy(ui);
+    }
     /* An installed game's cover from the covers folder, by the game's name. */
     {
         Pc5Image cover = { 0 };

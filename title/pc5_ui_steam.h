@@ -210,7 +210,7 @@ static void steam_job_begin(Pc5Ui *ui, int update)
         if (!g->installed || pc5_game_folder(ui->root, g->installed_id, dir, sizeof(dir))) return;
         ui->steam.job = pc5_steam_update_begin(dir, error, sizeof(error));
     } else if (!ui->install_dir[0]) {
-        pc5_copy(error, sizeof(error), T("PC5's INSTALL folder isn't there."));
+        pc5_copy(error, sizeof(error), T(install_folder_problem(ui)));
     } else {
         ui->steam.job = pc5_steam_install_begin(g->appid, g->name, ui->install_dir, gog_language(), error, sizeof(error));
     }

@@ -463,6 +463,28 @@ static void early_shots(const char *root)
     pc5_ui_destroy(ui);
 }
 
+/* PC5 opening without its rights: the jailbreak's helper didn't elevate it (#1089). */
+static void no_rights_shots(const char *root)
+{
+    static const char *roots[2];
+    static char usb[PC5_PATH], template_prefix[PC5_PATH];
+    Pc5Platform platform = { NULL, { NULL, offline, NULL, NULL, NULL }, fake_clock, fake_play, NULL, NULL, shot_time, 0, NULL, NULL,
+                             NULL, NULL, NULL, NULL, NULL };
+
+    make_library(root, 3, 1);
+    fmt(usb, sizeof(usb), "%s/usb0", work);
+    roots[0] = usb;
+    fmt(template_prefix, sizeof(template_prefix), "%s/app0/pc5/prefix", work);
+    Pc5UiConfig config = { root, template_prefix, fonts, roots, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0,
+                           getenv("PC5_SHOTS_LANG") };
+    Pc5Ui *ui = pc5_ui_create(&config, &platform);
+    pc5_ui_no_rights(ui);
+    until(ui, "message");
+    settle(ui);
+    save("17d-no-rights");
+    pc5_ui_destroy(ui);
+}
+
 int main(int argc, char **argv)
 {
     char root[PC5_PATH], file[PC5_PATH], from[PC5_PATH];
@@ -904,6 +926,7 @@ int main(int argc, char **argv)
     }
     crash_shots(root);
     early_shots(root);
+    no_rights_shots(root);
     known_shots(root);
     windows_only_shots(root);
     parental_shots(root);

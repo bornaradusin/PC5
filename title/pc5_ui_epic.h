@@ -149,7 +149,7 @@ static void epic_job_begin(Pc5Ui *ui)
         ui->epic.job = NULL;
     }
     if (!ui->install_dir[0]) {
-        pc5_copy(error, sizeof(error), T("PC5's INSTALL folder isn't there."));
+        pc5_copy(error, sizeof(error), T(install_folder_problem(ui)));
     } else {
         ui->epic.job = pc5_epic_install_begin(g, ui->install_dir, error, sizeof(error));
     }

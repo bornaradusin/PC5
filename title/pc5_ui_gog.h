@@ -202,7 +202,7 @@ static void gog_job_begin(Pc5Ui *ui, int update)
         if (!g->installed || pc5_game_folder(ui->root, g->installed_id, dir, sizeof(dir))) return;
         ui->gog.job = pc5_gog_update_begin(&ui->gog.library, dir, error, sizeof(error));
     } else if (!gog_install_dir(ui)) {
-        pc5_copy(error, sizeof(error), T("PC5's INSTALL folder isn't there."));
+        pc5_copy(error, sizeof(error), T(install_folder_problem(ui)));
     } else {
         ui->gog.job = pc5_gog_install_begin(&ui->gog.library, g->id, g->title, gog_install_dir(ui), gog_language(), error,
                                             sizeof(error));
