@@ -13640,6 +13640,151 @@ static void test_github_side(void)
         CHECK(merged == 3 && kept[0].number == 700 && kept[1].number == 812 && kept[1].fix_ready && kept[2].number == 950 &&
                   !strcmp(kept[0].title, "Older one"), "merged: %d", merged);
         CHECK(pc5_my_issues_merge(kept, 3, 2, found, 0) == 2 && kept[0].number == 812 && kept[1].number == 950, "the newest kept");
+        /* the game and the player's last answer, kept with the list (2.7.3-test3) */
+        {
+            Pc5MyIssue game = one;
+            Pc5MyIssue back[PC5_MY_ISSUES];
+            pc5_copy(game.profile, sizeof(game.profile), "half-life-2");
+            game.tested = 1798000000;
+            CHECK(!pc5_my_issues_save(root_dir, &game, 1) && pc5_my_issues_load(root_dir, back, PC5_MY_ISSUES) == 1 &&
+                      !strcmp(back[0].profile, "half-life-2") && back[0].tested == 1798000000 &&
+                      !strcmp(back[0].key, "steam-220|abc"), "the game kept: %s", back[0].profile);
+            game.profile[0] = 0, game.tested = 0;
+            CHECK(!pc5_my_issues_save(root_dir, &game, 1) && pc5_my_issues_load(root_dir, back, PC5_MY_ISSUES) == 1 &&
+                      !back[0].profile[0] && !back[0].tested, "none: %s", back[0].profile);
+        }
+        /* a log asked for: the owner's words, or the needs-log bot's mark */
+        CHECK(pc5_comment_asks_log("Thanks, please send the log of that session.", 1), "the owner asks");
+        CHECK(!pc5_comment_asks_log("Thanks, please send the log of that session.", 0), "someone else's words");
+        CHECK(pc5_comment_asks_log("It needs one.\n<!-- pc5-needs-log -->", 0), "the bot's mark");
+        CHECK(!pc5_comment_asks_log("Fixed in 2.7.3, please test.", 1), "no log in it");
+        /* GitHub's time */
+        CHECK(pc5_github_time("1970-01-01T00:00:00Z") == 0 && pc5_github_time("2026-12-26T01:02:03Z") == 1798246923LL &&
+                  pc5_github_time("2024-02-29T12:00:00Z") == 1709208000LL && !pc5_github_time("yesterday") &&
+                  !pc5_github_time("2026-12-26 01:02:03"), "times");
+        /* a reply's Markdown as plain text */
+        {
+            static const char md[] =
+                "## Thanks!\r\n\r\n"
+                "Please try **these** steps:\n"
+                "1. Set *Graphics mode* to `Compatibility`.\n"
+                "- Turn on __Direct system calls__ (see [the wiki](https://github.com/bornaradusin/PC5/wiki/Settings)).\n"
+                "  - keep direct_syscalls and 2 * 3 as they are\n"
+                "> quoted &amp; kept\n\n\n\n"
+                "<!-- pc5-try: cpu_cores=6 -->\n"
+                "```\nwine: crash <here>\n```\n"
+                "| Key | Value |\n| --- | --- |\n| a | b |\n"
+                "---\n"
+                "<details><summary>More</summary>\n\n![a picture](https://x/y.png) <https://example.com/a>\n</details>\n\n";
+            Pc5Buf plain;
+            CHECK(!pc5_markdown_plain(md, strlen(md), &plain) && plain.data, "made");
+            const char *p = plain.data ? (const char *)plain.data : "";
+            CHECK(!strncmp(p, "Thanks!\n\nPlease try these steps:\n1. Set Graphics mode to Compatibility.\n"
+                              "\xe2\x80\xa2 Turn on Direct system calls (see the wiki (https://github.com/bornaradusin/PC5/wiki/Settings)).\n"
+                              "  \xe2\x80\xa2 keep direct_syscalls and 2 * 3 as they are\n| quoted & kept\n\n    wine: crash <here>\n"
+                              "Key \xc2\xb7 Value\na \xc2\xb7 b\n\nMore\n\na picture https://example.com/a", 400),
+                  "plain: [%s]", p);
+            CHECK(!strstr(p, "pc5-try") && !strstr(p, "**") && !strstr(p, "<details") && p[strlen(p) - 1] != '\n', "nothing left over");
+            pc5_buf_free(&plain);
+        }
+        /* the replies on an issue, from GitHub's comments: the owner's and the bot's after the
+         * player's own newest; the suggested settings only from the owner (association OWNER) */
+        {
+            static const char json[] =
+                "[{\"user\":{\"login\":\"bornaradusin\"},\"author_association\":\"OWNER\",\"created_at\":\"2026-12-20T10:00:00Z\","
+                "\"body\":\"First answer <!-- pc5-try: cpu_cores=4 -->\"},"
+                "{\"user\":{\"login\":\"Player1\"},\"author_association\":\"NONE\",\"created_at\":\"2026-12-21T10:00:00Z\","
+                "\"body\":\"Still fails on PC5 2.7.2. (Said from PC5.)\"},"
+                "{\"user\":{\"login\":\"bornaradusin\"},\"author_association\":\"OWNER\",\"created_at\":\"2026-12-22T10:00:00Z\","
+                "\"body\":\"Please **send the log** of it.\\n<!-- pc5-try: graphics_api=wine; cpu_cores=6 -->\"},"
+                "{\"user\":{\"login\":\"someone\"},\"author_association\":\"NONE\",\"created_at\":\"2026-12-23T10:00:00Z\","
+                "\"body\":\"<!-- pc5-try: steam_emulator=off -->\"},"
+                "{\"user\":{\"login\":\"BornaRadusin\"},\"author_association\":\"NONE\",\"created_at\":\"2026-12-23T11:00:00Z\","
+                "\"body\":\"<!-- pc5-try: memory=4gb -->\"},"
+                "{\"user\":{\"login\":\"github-actions[bot]\"},\"author_association\":\"NONE\",\"created_at\":\"2026-12-24T10:00:00Z\","
+                "\"body\":\"A fix is out. <!-- pc5-test-fix: 2.7.3 -->\"}]";
+            Pc5Replies r;
+            Pc5Buf text;
+            CHECK(!pc5_github_replies(json, strlen(json), "player1", &r, &text) && text.data, "read");
+            const char *t = text.data ? (const char *)text.data : "";
+            CHECK(r.count == 2 && !r.earlier && r.log_asked && r.newest == pc5_github_time("2026-12-24T10:00:00Z") &&
+                      !strcmp(r.try_text, " graphics_api=wine; cpu_cores=6 ") && !strcmp(r.fix_version, "2.7.3"),
+                  "replies: %d %d %d [%s] %s", r.count, r.earlier, r.log_asked, r.try_text, r.fix_version);
+            CHECK(!strcmp(t, "PC5's issue bot \xc2\xb7 2026-12-24\nA fix is out.\n\nPC5's developer \xc2\xb7 2026-12-22\nPlease send the log of it.\n") &&
+                      !strstr(t, "First answer") && !strstr(t, "steam_emulator"), "newest first: [%s]", t);
+            pc5_buf_free(&text);
+            /* the player answered last: the owner's newest, said to be earlier */
+            static const char answered[] =
+                "[{\"user\":{\"login\":\"bornaradusin\"},\"author_association\":\"OWNER\",\"created_at\":\"2026-12-20T10:00:00Z\","
+                "\"body\":\"Try it again\"},{\"user\":{\"login\":\"player1\"},\"author_association\":\"NONE\","
+                "\"created_at\":\"2026-12-21T10:00:00Z\",\"body\":\"ok\"}]";
+            CHECK(!pc5_github_replies(answered, strlen(answered), "Player1", &r, &text) && r.count == 1 && r.earlier &&
+                      !r.log_asked && text.data && strstr((const char *)text.data, "Try it again"), "the newest earlier one");
+            /* kept, and read back as they were */
+            Pc5Replies back;
+            Pc5Buf again;
+            int64_t comments = 0;
+            pc5_copy(r.try_text, sizeof(r.try_text), "cpu_cores=6");
+            CHECK(!pc5_replies_save(root_dir, 812, 7, &r, (const char *)text.data) &&
+                      !pc5_replies_load(root_dir, 812, &comments, &back, &again) && comments == 7 && back.count == 1 &&
+                      back.earlier && !strcmp(back.try_text, "cpu_cores=6") && again.data &&
+                      !strcmp((const char *)again.data, (const char *)text.data), "kept: %lld", (long long)comments);
+            pc5_buf_free(&again);
+            CHECK(pc5_replies_load(root_dir, 813, &comments, &back, &again) == -1 && comments == -1, "none kept");
+            pc5_buf_free(&text);
+            CHECK(pc5_github_replies("{}", 2, "p", &r, &text) == -1 && pc5_github_replies("[]", 2, "p", &r, &text) == 0 &&
+                      r.count == 0, "not a list, an empty one");
+            pc5_buf_free(&text);
+        }
+        /* the suggested settings: only the keys and values PC5 allows, all or nothing */
+        {
+            char lines[PC5_TRY_TEXT];
+            CHECK(pc5_controls_try(" graphics_api=wine; direct_system_calls=on; cpu_cores=6 ", lines, sizeof(lines)) == 3 &&
+                      !strcmp(lines, "graphics_api = wine\ndirect_system_calls = on\ncpu_cores = 6\n"), "three: [%s]", lines);
+            CHECK(pc5_controls_try("Graphics_Mode = AUTO, direct_syscalls=1, read_files=no, cpu_cores=4, cpu_cores=8", lines,
+                                   sizeof(lines)) == 4 &&
+                      !strcmp(lines, "graphics_api = auto\ndirect_system_calls = on\nread_data_files = off\ncpu_cores = 8\n"),
+                  "names, 1/0, the last one counts: [%s]", lines);
+            CHECK(pc5_controls_try("cpu_cores=6; steam_online=on", lines, sizeof(lines)) == -1 && !lines[0], "a key not allowed");
+            CHECK(pc5_controls_try("cpu_cores=5", lines, sizeof(lines)) == -1, "a value not allowed");
+            CHECK(pc5_controls_try("graphics_api=wine\nlaunch=-x", lines, sizeof(lines)) == -1, "anything else in it");
+            CHECK(pc5_controls_try("a_btn = mouse_left", lines, sizeof(lines)) == -1, "no button mapping");
+            CHECK(pc5_controls_try("cpu_cores", lines, sizeof(lines)) == -1 && pc5_controls_try(" ; ", lines, sizeof(lines)) == 0,
+                  "no value; nothing");
+            CHECK(pc5_controls_try("video_memory=3gb; frame_rate_cap=40; resolution=1440p; aspect_ratio=stretch; speakers=6; "
+                                   "steam_emulator=pc5; memory=4gb; frame_generation=mihawkgen; cpu_sharing=off; mode=dualsense",
+                                   lines, sizeof(lines)) == 10, "every other key: [%s]", lines);
+            Pc5Controls k;
+            pc5_controls_default(&k);
+            pc5_controls_try("graphics_api=wine; direct_system_calls=on; cpu_cores=6; read_data_files=on", lines, sizeof(lines));
+            pc5_controls_apply_text(lines, &k);
+            CHECK(k.graphics == PC5_GRAPHICS_WINE && k.direct_syscalls && k.cpu_cores == 6 && k.read_files, "applied");
+        }
+        /* the player's answer: version, firmware, settings, the log when there is one, and its mark */
+        {
+            Pc5Buf body;
+            Pc5Answer a = { PC5_ANSWER_FAILS, "Half-Life 2", "2.7.3", "12.40", "64-bit; Graphics mode Auto", "line one\nline two", 17 };
+            CHECK(!pc5_report_answer(&a, &body) && body.data, "fails");
+            const char *b = body.data ? (const char *)body.data : "";
+            CHECK(strstr(b, "Still fails on PC5 2.7.3, firmware 12.40. (Said from PC5.)\n\nPC5's settings for it: 64-bit; Graphics mode Auto") == b &&
+                      strstr(b, "line two") && strstr(b, "<!-- pc5-answer: fails log=1 -->"), "fails: %s", b);
+            pc5_buf_free(&body);
+            a.kind = PC5_ANSWER_WORKS;
+            CHECK(!pc5_report_answer(&a, &body) && strstr((const char *)body.data, "Works now on PC5 2.7.3") &&
+                      !strstr((const char *)body.data, "line two") && strstr((const char *)body.data, "<!-- pc5-answer: works log=0 -->"),
+                  "works: %s", (const char *)body.data);
+            pc5_buf_free(&body);
+            a.kind = PC5_ANSWER_FAILS, a.log = NULL, a.log_length = 0, a.firmware = NULL;
+            CHECK(!pc5_report_answer(&a, &body) && strstr((const char *)body.data, "firmware -") &&
+                      strstr((const char *)body.data, "No log with it") && strstr((const char *)body.data, "log=0 -->"),
+                  "fails, no log: %s", (const char *)body.data);
+            pc5_buf_free(&body);
+            a.kind = PC5_ANSWER_LOG, a.log = "x", a.log_length = 1, a.settings = "<b>";
+            CHECK(!pc5_report_answer(&a, &body) && !strncmp((const char *)body.data, "The log asked for, of Half-Life 2 on PC5", 40) &&
+                      strstr((const char *)body.data, "(b)") && strstr((const char *)body.data, "<!-- pc5-answer: log log=1 -->"),
+                  "the log: %s", (const char *)body.data);
+            pc5_buf_free(&body);
+        }
     }
     /* one Report a game a day */
     CHECK(pc5_report_day_ok(root_dir, "dirt3", 20000) && !pc5_report_day_mark(root_dir, "dirt3", 20000) &&

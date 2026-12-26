@@ -554,6 +554,107 @@ int pc5_controls_from_report(const char *text, int api, Pc5Controls *controls)
     return read;
 }
 
+/* ---- the settings an owner's reply suggests (pc5_controls_try) ---- */
+
+static const char *const try_on_off[] = { "on", "off", NULL };
+static const char *const try_cores[] = { "all", "4", "6", "8", NULL };
+static const char *const try_memory[] = { "auto", "4gb", NULL };
+static const char *const try_video[] = { "auto", "full", "512mb", "1gb", "2gb", "3gb", "5gb", "6gb", NULL };
+static const char *const try_framegen[] = { "off", "on", "mihawkgen", NULL };
+static const char *const try_cap[] = { "off", "30", "40", "60", NULL };
+static const char *const try_resolution[] = { "1080p", "1440p", "2160p", NULL };
+static const char *const try_aspect[] = { "keep", "stretch", NULL };
+static const char *const try_steam[] = { "auto", "pc5", "off", NULL };
+static const char *const try_speakers[] = { "2", "6", "8", NULL };
+
+static const struct {
+    const char *key, *alias;
+    const char *const *values;    /* NULL: graphics_keys, or for mode mode_keys */
+} try_keys[] = {
+    { "graphics_api", "graphics_mode", NULL },
+    { "direct_system_calls", "direct_syscalls", try_on_off },
+    { "read_data_files", "read_files", try_on_off },
+    { "cpu_cores", NULL, try_cores },
+    { "cpu_sharing", NULL, try_on_off },
+    { "memory", NULL, try_memory },
+    { "video_memory", NULL, try_video },
+    { "frame_generation", NULL, try_framegen },
+    { "frame_rate_cap", NULL, try_cap },
+    { "resolution", NULL, try_resolution },
+    { "aspect_ratio", NULL, try_aspect },
+    { "steam_emulator", NULL, try_steam },
+    { "speakers", NULL, try_speakers },
+    { "mode", NULL, NULL },
+};
+enum { TRY_KEYS = (int)(sizeof(try_keys) / sizeof(try_keys[0])) };
+
+static int try_value_ok(int key, const char *value)
+{
+    if (try_keys[key].values) {
+        for (int i = 0; try_keys[key].values[i]; i++)
+            if (!strcmp(value, try_keys[key].values[i])) return 1;
+        return 0;
+    }
+    if (!strcmp(try_keys[key].key, "mode")) {
+        for (int i = 0; i < PC5_PAD_MODES; i++)
+            if (!strcmp(value, mode_keys[i])) return 1;
+        return 0;
+    }
+    for (int i = 0; i < PC5_GRAPHICS_COUNT; i++)
+        if (!strcmp(value, graphics_keys[i])) return 1;
+    return 0;
+}
+
+int pc5_controls_try(const char *text, char *lines, size_t size)
+{
+    char value_of[TRY_KEYS][16];
+    int order[TRY_KEYS], count = 0;
+    if (size) lines[0] = 0;
+    if (!text || !size) return 0;
+    for (const char *p = text; *p;) {
+        char pair[64], key[32], value[16];
+        size_t n = strcspn(p, ";,"), a = 0, b = 0;
+        int which = -1;
+        if (n >= sizeof(pair)) return -1;
+        memcpy(pair, p, n);
+        pair[n] = 0;
+        p += n + (p[n] != 0);
+        /* "key = value", spaces anywhere around them, lower case; nothing else in a pair */
+        const char *q = pair, *eq = strchr(pair, '=');
+        while (*q == ' ' || *q == '\t' || *q == '\n' || *q == '\r') q++;
+        if (!*q) continue;   /* an empty pair (a ";" at the end) */
+        if (!eq) return -1;
+        for (; q < eq && a + 1 < sizeof(key); q++)
+            if (*q != ' ' && *q != '\t') key[a++] = (char)pc5_lower((unsigned char)*q);
+        key[a] = 0;
+        for (q = eq + 1; *q && b + 1 < sizeof(value); q++)
+            if (*q != ' ' && *q != '\t' && *q != '\n' && *q != '\r') value[b++] = (char)pc5_lower((unsigned char)*q);
+        value[b] = 0;
+        if (*q || !a || !b) return -1;
+        for (int i = 0; i < TRY_KEYS && which < 0; i++)
+            if (!strcmp(key, try_keys[i].key) || (try_keys[i].alias && !strcmp(key, try_keys[i].alias))) which = i;
+        if (which < 0) return -1;
+        if (try_keys[which].values == try_on_off) {
+            if (!strcmp(value, "1") || !strcmp(value, "true") || !strcmp(value, "yes")) strcpy(value, "on");
+            else if (!strcmp(value, "0") || !strcmp(value, "false") || !strcmp(value, "no")) strcpy(value, "off");
+        }
+        if (!try_value_ok(which, value)) return -1;
+        int seen = 0;
+        for (int i = 0; i < count; i++) seen |= order[i] == which;
+        if (!seen) order[count++] = which;
+        pc5_copy(value_of[which], sizeof(value_of[which]), value);
+    }
+    for (int i = 0; i < count; i++) {
+        size_t used = strlen(lines);
+        int w = snprintf(lines + used, size - used, "%s = %s\n", try_keys[order[i]].key, value_of[order[i]]);
+        if (w < 0 || (size_t)w >= size - used) {
+            lines[0] = 0;
+            return -1;
+        }
+    }
+    return count;
+}
+
 int pc5_report_launch_options(const char *text, char *out, size_t size)
 {
     const char *at = text ? strstr(text, "Graphics mode ") : NULL;

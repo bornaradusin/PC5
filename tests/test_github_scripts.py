@@ -435,6 +435,13 @@ def logs_asked_for() -> None:
     assert no_reply.log_answered(labelled, {"login": "player", "type": "User"})
     assert not no_reply.log_answered(labelled, {"login": "bornaradusin", "type": "User"})
     assert not no_reply.log_answered(bare, {"login": "player", "type": "User"})
+    # PC5's My reports answer without a log isn't the log asked for; with one it is
+    assert not no_reply.log_answered(labelled, {"login": "player", "type": "User"},
+                                     "Still fails on PC5 2.7.3. (Said from PC5.)\n\n<!-- pc5-answer: fails log=0 -->")
+    assert no_reply.log_answered(labelled, {"login": "player", "type": "User"},
+                                 "Still fails on PC5 2.7.3.\n\n```\nlog\n```\n\n<!-- pc5-answer: fails log=1 -->")
+    assert no_reply.log_overdue(bare, [asked, dict(reply, body="Works now. <!-- pc5-answer: works log=0 -->")], now), \
+        "an answer without its log doesn't stop the wait"
     calls = []
     real_api, real_dry = no_reply.api, no_reply.DRY_RUN
     no_reply.api, no_reply.DRY_RUN = (lambda method, path, body=None: calls.append((method, path, body))), False

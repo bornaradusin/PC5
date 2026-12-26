@@ -27,7 +27,7 @@ msgstr "قابلة للعب مع مشاكل"
 msgid "Fix out, needs testing"
 msgstr "صدر إصلاح، يحتاج اختبارا"
 
-#: title/pc5_compat.c:12 title/pc5_play.c:1463
+#: title/pc5_compat.c:12 title/pc5_play.c:1469
 msgid "Being looked at"
 msgstr "قيد الفحص"
 
@@ -91,7 +91,7 @@ msgstr "سهم لليسار"
 msgid "Right arrow"
 msgstr "سهم لليمين"
 
-#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8438
+#: title/pc5_controls.c:30 title/pc5_controls.c:65 title/pc5_ui.c:8459
 msgid "Nothing"
 msgstr "بلا إجراء"
 
@@ -139,7 +139,7 @@ msgstr "زر الاتجاهات لليمين"
 msgid "Create"
 msgstr "إنشاء"
 
-#: title/pc5_controls.c:44 title/pc5_ui.c:8413
+#: title/pc5_controls.c:44 title/pc5_ui.c:8434
 msgid "Touchpad"
 msgstr "لوحة اللمس"
 
@@ -232,14 +232,15 @@ msgid "Keys"
 msgstr "مفاتيح"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_controls.c:65 title/pc5_ui.c:7853
+#: title/pc5_controls.c:65 title/pc5_ui.c:7874
 msgid "Mouse pointer"
 msgstr "مؤشر الفأرة"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_controls.c:101 title/pc5_ui.c:2827 title/pc5_ui.c:3430
-#: title/pc5_ui.c:3433 title/pc5_ui.c:7938 title/pc5_ui.c:7959
-#: title/pc5_ui.c:8085
+#: title/pc5_controls.c:101 title/pc5_ui.c:2848 title/pc5_ui.c:3451
+#: title/pc5_ui.c:3454 title/pc5_ui.c:7959 title/pc5_ui.c:7980
+#: title/pc5_ui.c:8106 title/pc5_ui_reports.h:1415 title/pc5_ui_reports.h:1419
+#: title/pc5_ui_reports.h:1432
 msgid "Auto"
 msgstr "تلقائي"
 
@@ -379,7 +380,7 @@ msgstr "نفدت ذاكرة PC5 أثناء حذف ⁨%s⁩."
 msgid "There's no network here."
 msgstr "لا يوجد اتصال بالشبكة."
 
-#: title/pc5_ftp.c:643 title/pc5_ui.c:3092 title/pc5_ui_gog.h:205
+#: title/pc5_ftp.c:643 title/pc5_ui.c:3113 title/pc5_ui_gog.h:205
 #: title/pc5_ui_steam.h:213 title/pc5_ui_unpack.h:211
 msgid "PC5's INSTALL folder isn't there."
 msgstr "مجلد INSTALL الخاص بـ PC5 غير موجود."
@@ -448,7 +449,7 @@ msgstr ""
 #: title/pc5_inno.c:1671 title/pc5_inno.c:2279 title/pc5_inno.c:2294
 #: title/pc5_inno.c:2335 title/pc5_inno.c:2337 title/pc5_inno.c:2440
 #: title/pc5_inno.c:2455 title/pc5_inno.c:2481 title/pc5_inno.c:2570
-#: title/pc5_inno.c:2635 title/pc5_ui.c:5883 title/pc5_ui.c:6014
+#: title/pc5_inno.c:2635 title/pc5_ui.c:5904 title/pc5_ui.c:6035
 msgid "Out of memory"
 msgstr "نفدت الذاكرة"
 
@@ -756,7 +757,7 @@ msgstr "تعذر الاحتفاظ بـ ⁨%s⁩: ⁨%s⁩."
 #: title/pc5_library.c:2484 title/pc5_library.c:2534 title/pc5_library.c:2542
 #: title/pc5_library.c:2573 title/pc5_library.c:2593 title/pc5_library.c:3190
 #: title/pc5_library.c:3280 title/pc5_library.c:3316 title/pc5_library.c:3593
-#: title/pc5_library.c:3861 title/pc5_library.c:3915 title/pc5_ui.c:3543
+#: title/pc5_library.c:3861 title/pc5_library.c:3915 title/pc5_ui.c:3564
 msgid "Out of memory."
 msgstr "نفدت الذاكرة."
 
@@ -1047,59 +1048,67 @@ msgstr "تعذر إنشاء مجلد اللعبة على وحدة USB: ⁨%s⁩.
 msgid "Launching game"
 msgstr "تشغيل اللعبة"
 
-#: title/pc5_play.c:1457
+#: title/pc5_play.c:1463
 msgid "Fixed"
 msgstr ""
 
-#: title/pc5_play.c:1457
+#: title/pc5_play.c:1463
 msgid "Closed"
 msgstr ""
 
-#: title/pc5_play.c:1459
+#: title/pc5_play.c:1465
 #, c-format
 msgid "Fix out in %s — please test"
 msgstr ""
 
-#: title/pc5_play.c:1461
+#: title/pc5_play.c:1467
 msgid "Fix out — please test"
 msgstr ""
 
-#: title/pc5_play.c:1487
+#: title/pc5_play.c:1493
 #, c-format
 msgid "Your report on %s (#%d) was closed%s."
 msgstr ""
 
-#: title/pc5_play.c:1489
+#: title/pc5_play.c:1495
 #, c-format
 msgid "Your report on %s (#%d) was opened again."
 msgstr ""
 
-#: title/pc5_play.c:1491
+#: title/pc5_play.c:1497
 #, c-format
 msgid ""
 "The fix for %s (#%d) doesn't seem to be enough yet: it's being looked at "
 "again."
 msgstr ""
 
-#: title/pc5_play.c:1493
+#: title/pc5_play.c:1499
 #, c-format
 msgid "A fix for %s (#%d) is out in PC5 %s: please update and test it."
 msgstr ""
 
-#: title/pc5_play.c:1496
+#: title/pc5_play.c:1502
 #, c-format
 msgid "A fix for %s (#%d) is ready: update PC5 and try it again."
 msgstr ""
 
-#: title/pc5_play.c:1498
+#: title/pc5_play.c:1504
 #, c-format
 msgid ""
 "A log of %s (#%d) was asked for: play it until the problem happens again."
 msgstr ""
 
-#: title/pc5_play.c:1500
+#: title/pc5_play.c:1506
 #, c-format
 msgid "There's a reply on your report on %s (#%d): see My reports."
+msgstr ""
+
+#: title/pc5_play.c:2037
+msgid "PC5's developer"
+msgstr ""
+
+#: title/pc5_play.c:2037
+msgid "PC5's issue bot"
 msgstr ""
 
 #: title/pc5_settings.c:14
@@ -1131,7 +1140,7 @@ msgid "Console's colour"
 msgstr "لون الجهاز"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_settings.c:18 title/pc5_ui.c:7855
+#: title/pc5_settings.c:18 title/pc5_ui.c:7876
 msgid "Normal"
 msgstr "عادي"
 
@@ -1145,16 +1154,17 @@ msgstr "كبير جدا"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
 #: title/pc5_settings.c:20 title/pc5_settings.c:22 title/pc5_ui.c:389
-#: title/pc5_ui.c:2814 title/pc5_ui.c:2821 title/pc5_ui.c:2844
-#: title/pc5_ui.c:2887 title/pc5_ui.c:2900 title/pc5_ui.c:2926
-#: title/pc5_ui.c:2940 title/pc5_ui.c:2945 title/pc5_ui.c:2950
-#: title/pc5_ui.c:2955 title/pc5_ui.c:2960 title/pc5_ui.c:2965
-#: title/pc5_ui.c:2970 title/pc5_ui.c:3021 title/pc5_ui.c:3034
-#: title/pc5_ui.c:3073 title/pc5_ui.c:3429 title/pc5_ui.c:3431
-#: title/pc5_ui.c:3433 title/pc5_ui.c:7902 title/pc5_ui.c:7913
-#: title/pc5_ui.c:7920 title/pc5_ui.c:7975 title/pc5_ui.c:8070
-#: title/pc5_ui.c:8085 title/pc5_ui.c:8091 title/pc5_ui.c:8102
-#: title/pc5_ui.c:8108
+#: title/pc5_ui.c:2835 title/pc5_ui.c:2842 title/pc5_ui.c:2865
+#: title/pc5_ui.c:2908 title/pc5_ui.c:2921 title/pc5_ui.c:2947
+#: title/pc5_ui.c:2961 title/pc5_ui.c:2966 title/pc5_ui.c:2971
+#: title/pc5_ui.c:2976 title/pc5_ui.c:2981 title/pc5_ui.c:2986
+#: title/pc5_ui.c:2991 title/pc5_ui.c:3042 title/pc5_ui.c:3055
+#: title/pc5_ui.c:3094 title/pc5_ui.c:3450 title/pc5_ui.c:3452
+#: title/pc5_ui.c:3454 title/pc5_ui.c:7923 title/pc5_ui.c:7934
+#: title/pc5_ui.c:7941 title/pc5_ui.c:7996 title/pc5_ui.c:8091
+#: title/pc5_ui.c:8106 title/pc5_ui.c:8112 title/pc5_ui.c:8123
+#: title/pc5_ui.c:8129 title/pc5_ui_reports.h:1403 title/pc5_ui_reports.h:1426
+#: title/pc5_ui_reports.h:1432
 msgid "Off"
 msgstr "إيقاف"
 
@@ -1349,7 +1359,7 @@ msgstr "تعذر استبدال الاختصار: ⁨%s⁩."
 msgid "PC5 can't put the tile in place: %s."
 msgstr "تعذر وضع الاختصار في مكانه: ⁨%s⁩."
 
-#: title/pc5_tile.c:639 title/pc5_ui.c:5466
+#: title/pc5_tile.c:639 title/pc5_ui.c:5487
 msgid ""
 "It isn't in PC5 any more. Take the tile off the home screen, or install "
 "the game again."
@@ -1357,7 +1367,7 @@ msgstr ""
 "لم تعد اللعبة موجودة في PC5. احذف الاختصار من الشاشة الرئيسية أو ثبت "
 "اللعبة مجددا."
 
-#: title/pc5_tile.c:702 title/pc5_ui.c:6912
+#: title/pc5_tile.c:702 title/pc5_ui.c:6933
 msgid ""
 "Its program is wrapped in Steam's DRM (SteamStub), which starts only with "
 "Steam running, and Steam doesn't run on the console. A copy of the game "
@@ -1388,20 +1398,21 @@ msgstr "التوافق"
 #. One of the tabs along the top of the screen: one short word.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:75 title/pc5_ui.c:8808 title/pc5_ui.c:9999
+#: title/pc5_ui.c:75 title/pc5_ui.c:8829 title/pc5_ui.c:10020
 msgid "Install"
 msgstr "التثبيت"
 
 #. One of the tabs along the top of the screen: one short word.
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:75 title/pc5_ui.c:151 title/pc5_ui.c:7701 title/pc5_ui.c:7715
+#: title/pc5_ui.c:75 title/pc5_ui.c:151 title/pc5_ui.c:7722 title/pc5_ui.c:7736
 msgid "Settings"
 msgstr "الإعدادات"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:78 title/pc5_ui.c:7981 title/pc5_ui_enhancements_draw.h:57
+#: title/pc5_ui.c:78 title/pc5_ui.c:8002 title/pc5_ui_enhancements_draw.h:57
+#: title/pc5_ui_reports.h:1412
 msgid "All"
 msgstr "الكل"
 
@@ -1416,7 +1427,7 @@ msgid "Favourites"
 msgstr "المفضلة"
 
 #. A filter on the Library tab, drawn as a small pill: keep it short.
-#: title/pc5_ui.c:78 title/pc5_ui.c:7573 title/pc5_ui.c:9792
+#: title/pc5_ui.c:78 title/pc5_ui.c:7594 title/pc5_ui.c:9813
 msgid "USB drive"
 msgstr "وحدة USB"
 
@@ -1427,112 +1438,112 @@ msgstr "تحتاج مراجعة"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:151 title/pc5_ui.c:2787
+#: title/pc5_ui.c:151 title/pc5_ui.c:2808
 msgid "In games"
 msgstr "داخل الألعاب"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:151 title/pc5_ui.c:2797
+#: title/pc5_ui.c:151 title/pc5_ui.c:2818
 msgid "System"
 msgstr "النظام"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:151 title/pc5_ui.c:2792
+#: title/pc5_ui.c:151 title/pc5_ui.c:2813
 msgid "Overlay"
 msgstr "معلومات الأداء"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:151 title/pc5_ui.c:2805
+#: title/pc5_ui.c:151 title/pc5_ui.c:2826
 msgid "Picture sources"
 msgstr "مصادر الصور"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:152 title/pc5_ui.c:2782
+#: title/pc5_ui.c:152 title/pc5_ui.c:2803
 msgid "Game maintenance"
 msgstr "إدارة الألعاب"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:152 title/pc5_ui.c:2904
+#: title/pc5_ui.c:152 title/pc5_ui.c:2925
 msgid "Network"
 msgstr "الشبكة"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:239 title/pc5_ui.c:7858
+#: title/pc5_ui.c:239 title/pc5_ui.c:7879
 msgid "Graphics"
 msgstr "الرسوميات"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:239 title/pc5_ui.c:7863
+#: title/pc5_ui.c:239 title/pc5_ui.c:7884
 msgid "Appearance"
 msgstr "المظهر"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:239 title/pc5_ui.c:7868
+#: title/pc5_ui.c:239 title/pc5_ui.c:7889
 msgid "Manage"
 msgstr "إدارة"
 
 #. A page's title, at the top of the Settings or game menu drawer.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:239 title/pc5_ui.c:7989
+#: title/pc5_ui.c:239 title/pc5_ui.c:8010
 msgid "Background"
 msgstr "الخلفية"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:240 title/pc5_ui.c:8015 title/pc5_ui.c:9098
+#: title/pc5_ui.c:240 title/pc5_ui.c:8036 title/pc5_ui.c:9119
 msgid "Library music"
 msgstr "موسيقى المكتبة"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:240 title/pc5_ui.c:8000 title/pc5_ui.c:9098
+#: title/pc5_ui.c:240 title/pc5_ui.c:8021 title/pc5_ui.c:9119
 msgid "Background video"
 msgstr "فيديو الخلفية"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:241 title/pc5_ui.c:8025
+#: title/pc5_ui.c:241 title/pc5_ui.c:8046
 msgid "Media settings and backup"
 msgstr "إعدادات الوسائط والنسخ الاحتياطي"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:241 title/pc5_ui.c:4484 title/pc5_ui.c:8036
-#: title/pc5_ui.c:9099
+#: title/pc5_ui.c:241 title/pc5_ui.c:4505 title/pc5_ui.c:8057
+#: title/pc5_ui.c:9120
 msgid "Loading screen"
 msgstr "شاشة التحميل"
 
 #. a percentage (Vibration 50%); put a space before % where your language does.
-#: title/pc5_ui.c:391 title/pc5_ui.c:8400
+#: title/pc5_ui.c:391 title/pc5_ui.c:8421
 #, c-format
 msgid "%d%%"
 msgstr "%d%%"
 
-#: title/pc5_ui.c:1205
+#: title/pc5_ui.c:1222
 #, c-format
 msgid ""
 "You have %s, the version before: PC5 downloads only what changed (%s)"
 msgstr "إصدارك ⁨%s⁩ هو الإصدار السابق: ينزل PC5 الملفات المتغيرة فقط (⁨%s⁩)"
 
-#: title/pc5_ui.c:1210
+#: title/pc5_ui.c:1227
 #, c-format
 msgid ""
 "You have %s, more than one version behind: PC5 downloads the whole app (%s)"
 msgstr "إصدارك ⁨%s⁩ أقدم بأكثر من إصدار: ينزل PC5 التطبيق كاملا (⁨%s⁩)"
 
-#: title/pc5_ui.c:1213
+#: title/pc5_ui.c:1230
 #, c-format
 msgid "You have %s: PC5 downloads the whole app (%s)"
 msgstr "إصدارك ⁨%s⁩: ينزل PC5 التطبيق كاملا (⁨%s⁩)"
 
-#: title/pc5_ui.c:1891 title/pc5_ui.c:4514 title/pc5_ui.c:6263
-#: title/pc5_ui.c:6272
+#: title/pc5_ui.c:1912 title/pc5_ui.c:4535 title/pc5_ui.c:6284
+#: title/pc5_ui.c:6293
 msgid "PC5 didn't install this game"
 msgstr "لم يثبت PC5 هذه اللعبة"
 
-#: title/pc5_ui.c:1892
+#: title/pc5_ui.c:1913
 msgid ""
 "Its cover can only be changed as in Covers on the wiki: a picture of your "
 "own."
@@ -1540,11 +1551,11 @@ msgstr ""
 "يمكن تغيير غلافها بصورة من ملفاتك فقط، كما هو موضح في صفحة Covers على "
 "الويكي."
 
-#: title/pc5_ui.c:1893
+#: title/pc5_ui.c:1914
 msgid "Only a game PC5 installed has a tile picture."
 msgstr "صورة الاختصار متاحة فقط للألعاب التي ثبتها PC5."
 
-#: title/pc5_ui.c:1894
+#: title/pc5_ui.c:1915
 msgid ""
 "Its background can only be changed as in Covers on the wiki: a picture of "
 "your own."
@@ -1552,123 +1563,123 @@ msgstr ""
 "يمكن تغيير خلفيتها بصورة من ملفاتك فقط، كما هو موضح في صفحة Covers على "
 "الويكي."
 
-#: title/pc5_ui.c:1900
+#: title/pc5_ui.c:1921
 msgid "PC5 ran out of memory"
 msgstr "نفدت ذاكرة PC5"
 
-#: title/pc5_ui.c:1900
+#: title/pc5_ui.c:1921
 msgid "Close PC5 and open it again."
 msgstr "أغلق PC5 وافتحه مجددا."
 
-#: title/pc5_ui.c:2074
+#: title/pc5_ui.c:2095
 msgid "The cover wasn't changed"
 msgstr "لم يتغير الغلاف"
 
-#: title/pc5_ui.c:2075
+#: title/pc5_ui.c:2096
 msgid "The tile picture wasn't changed"
 msgstr "لم تتغير صورة الاختصار"
 
-#: title/pc5_ui.c:2075
+#: title/pc5_ui.c:2096
 msgid "The background wasn't changed"
 msgstr "لم تتغير الخلفية"
 
-#: title/pc5_ui.c:2077
+#: title/pc5_ui.c:2098
 msgid "PC5 can't write to the game's folder in /data/prospero-win/prefixes."
 msgstr "تعذرت الكتابة إلى مجلد اللعبة في /data/prospero-win/prefixes."
 
-#: title/pc5_ui.c:2078
+#: title/pc5_ui.c:2099
 msgid "PC5 couldn't make the card from the game's icon and name."
 msgstr "تعذر إنشاء بطاقة من أيقونة اللعبة واسمها."
 
-#: title/pc5_ui.c:2151 title/pc5_ui.c:8642
+#: title/pc5_ui.c:2172 title/pc5_ui.c:8663
 #, c-format
 msgid "USB drive %d"
 msgstr "وحدة USB ‏%d"
 
-#: title/pc5_ui.c:2153
+#: title/pc5_ui.c:2174
 #, c-format
 msgid "Extended storage %d"
 msgstr "التخزين الموسع %d"
 
-#: title/pc5_ui.c:2155
+#: title/pc5_ui.c:2176
 msgid "Console storage"
 msgstr "تخزين الجهاز"
 
-#: title/pc5_ui.c:2180
+#: title/pc5_ui.c:2201
 #, c-format
 msgid "%s can't be installed"
 msgstr "تعذر تثبيت ⁨%s⁩"
 
-#: title/pc5_ui.c:2230
+#: title/pc5_ui.c:2251
 #, c-format
 msgid "%s can't be updated"
 msgstr "تعذر تحديث ⁨%s⁩"
 
-#: title/pc5_ui.c:2230 title/pc5_ui.c:3672 title/pc5_ui.c:5327
-#: title/pc5_ui.c:6072 title/pc5_ui.c:6831 title/pc5_ui.c:9053
-#: title/pc5_ui_reports.h:961 title/pc5_ui_reports.h:1099
+#: title/pc5_ui.c:2251 title/pc5_ui.c:3693 title/pc5_ui.c:5348
+#: title/pc5_ui.c:6093 title/pc5_ui.c:6852 title/pc5_ui.c:9074
+#: title/pc5_ui_reports.h:973 title/pc5_ui_reports.h:1111
 msgid "The game"
 msgstr "اللعبة"
 
-#: title/pc5_ui.c:2258 title/pc5_ui.c:2458
+#: title/pc5_ui.c:2279 title/pc5_ui.c:2479
 #, c-format
 msgid "The Windows of %s wasn't reset"
 msgstr ""
 
-#: title/pc5_ui.c:2259 title/pc5_ui.c:2459 title/pc5_ui.c:6563
+#: title/pc5_ui.c:2280 title/pc5_ui.c:2480 title/pc5_ui.c:6584
 #, c-format
 msgid "%s Nothing was changed."
 msgstr "⁨%s⁩ لم يتغير شيء."
 
-#: title/pc5_ui.c:2329
+#: title/pc5_ui.c:2350
 #, c-format
 msgid "Its Windows needs %s and the console has %s free."
 msgstr "يحتاج Windows الخاص بها إلى ⁨%s⁩ والمتاح على الجهاز ⁨%s⁩."
 
-#: title/pc5_ui.c:2329
+#: title/pc5_ui.c:2350
 #, c-format
 msgid "The game needs %s and the console has %s free."
 msgstr "تحتاج اللعبة إلى ⁨%s⁩ والمتاح على الجهاز ⁨%s⁩."
 
-#: title/pc5_ui.c:2331 title/pc5_ui.c:6043 title/pc5_ui_unpack.h:235
+#: title/pc5_ui.c:2352 title/pc5_ui.c:6064 title/pc5_ui_unpack.h:235
 msgid "Not enough space"
 msgstr "المساحة غير كافية"
 
-#: title/pc5_ui.c:2351
+#: title/pc5_ui.c:2372
 msgid "It has no program to start."
 msgstr "لا يوجد برنامج لتشغيلها."
 
-#: title/pc5_ui.c:2449
+#: title/pc5_ui.c:2470
 #, c-format
 msgid "The Windows of %s is reset"
 msgstr ""
 
-#: title/pc5_ui.c:2450
+#: title/pc5_ui.c:2471
 msgid ""
 "It is a new Windows, as a fresh install has. The game's files, its saves "
 "and PC5's settings for it are as they were; its old registry is kept in "
 "its pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:2454
+#: title/pc5_ui.c:2475
 msgid "Reset stopped"
 msgstr ""
 
-#: title/pc5_ui.c:2455
+#: title/pc5_ui.c:2476
 msgid "The new Windows made so far was deleted: the game is as it was."
 msgstr ""
 
-#: title/pc5_ui.c:2459 title/pc5_ui.c:6638
+#: title/pc5_ui.c:2480 title/pc5_ui.c:6659
 #, c-format
 msgid "%s PC5 finishes it the next time it starts."
 msgstr "⁨%s⁩ يكمل PC5 العملية عند تشغيله لاحقا."
 
-#: title/pc5_ui.c:2476
+#: title/pc5_ui.c:2497
 #, c-format
 msgid "%s is partly updated"
 msgstr "تم تحديث ⁨%s⁩ جزئيا"
 
-#: title/pc5_ui.c:2477
+#: title/pc5_ui.c:2498
 #, c-format
 msgid ""
 "%u of its files couldn't be put in place. %s Update it again; its saves, "
@@ -1677,134 +1688,134 @@ msgstr ""
 "تعذر وضع %u من ملفاتها في مكانها. ⁨%s⁩ حدثها مجددا؛ بيانات الحفظ "
 "والإعدادات والخيارات كما كانت."
 
-#: title/pc5_ui.c:2481
+#: title/pc5_ui.c:2502
 #, c-format
 msgid "%s is updated"
 msgstr "تم تحديث ⁨%s⁩"
 
-#: title/pc5_ui.c:2482
+#: title/pc5_ui.c:2503
 msgid "Its saves, settings and options are as they were."
 msgstr "بيانات الحفظ والإعدادات والخيارات كما كانت."
 
-#: title/pc5_ui.c:2485
+#: title/pc5_ui.c:2506
 msgid "Update stopped"
 msgstr "توقف التحديث"
 
-#: title/pc5_ui.c:2486
+#: title/pc5_ui.c:2507
 msgid ""
 "The copy made so far was deleted: the game is as it was. The USB drive "
 "wasn't changed."
 msgstr "حذفت الملفات المنسوخة: بقيت اللعبة كما كانت. لم تتغير وحدة USB."
 
-#: title/pc5_ui.c:2489
+#: title/pc5_ui.c:2510
 #, c-format
 msgid "%s wasn't updated"
 msgstr "لم يتم تحديث ⁨%s⁩"
 
-#: title/pc5_ui.c:2490
+#: title/pc5_ui.c:2511
 #, c-format
 msgid "%s PC5 finishes the update the next time it starts."
 msgstr "⁨%s⁩ يكمل PC5 التحديث عند تشغيله مجددا."
 
-#: title/pc5_ui.c:2490
+#: title/pc5_ui.c:2511
 #, c-format
 msgid "%s The game is as it was."
 msgstr "⁨%s⁩ بقيت اللعبة كما كانت."
 
-#: title/pc5_ui.c:2506
+#: title/pc5_ui.c:2527
 #, c-format
 msgid "%s is installed"
 msgstr "تم تثبيت ⁨%s⁩"
 
-#: title/pc5_ui.c:2511
+#: title/pc5_ui.c:2532
 msgid "It's in your library, with the saves and settings it had before."
 msgstr "أصبحت في مكتبتك، مع بيانات الحفظ والإعدادات السابقة."
 
-#: title/pc5_ui.c:2512
+#: title/pc5_ui.c:2533
 msgid "It's in your library. Press the button to play it from there."
 msgstr "أصبحت في مكتبتك. اضغط الزر لتشغيلها من هناك."
 
-#: title/pc5_ui.c:2516
+#: title/pc5_ui.c:2537
 msgid "Install stopped"
 msgstr "توقف التثبيت"
 
-#: title/pc5_ui.c:2516
+#: title/pc5_ui.c:2537
 #, c-format
 msgid "%s wasn't installed"
 msgstr "لم يتم تثبيت ⁨%s⁩"
 
-#: title/pc5_ui.c:2517
+#: title/pc5_ui.c:2538
 msgid "Everything copied so far was deleted. The USB drive wasn't changed."
 msgstr "حذف كل ما نسخ حتى الآن. لم تتغير وحدة USB."
 
-#: title/pc5_ui.c:2519
+#: title/pc5_ui.c:2540
 #, c-format
 msgid "%s Nothing was kept."
 msgstr "⁨%s⁩ لم يتم الاحتفاظ بشيء."
 
-#: title/pc5_ui.c:2520
+#: title/pc5_ui.c:2541
 #, c-format
 msgid "%s PC5 tries again the next time it starts."
 msgstr "⁨%s⁩ يحاول PC5 مجددا عند تشغيله لاحقا."
 
-#: title/pc5_ui.c:2574
+#: title/pc5_ui.c:2595
 msgid "PC5 can't read this folder."
 msgstr "تعذرت قراءة هذا المجلد."
 
-#: title/pc5_ui.c:2658
+#: title/pc5_ui.c:2679
 msgid "stopped, nothing kept."
 msgstr "توقفت العملية، ولم يحتفظ بشيء."
 
-#: title/pc5_ui.c:2658
+#: title/pc5_ui.c:2679
 msgid "not installed."
 msgstr "لم يتم التثبيت."
 
-#: title/pc5_ui.c:2664
+#: title/pc5_ui.c:2685
 msgid "1 game is installed"
 msgstr "تم تثبيت لعبة واحدة"
 
-#: title/pc5_ui.c:2664
+#: title/pc5_ui.c:2685
 #, c-format
 msgid "%d games are installed"
 msgstr "الألعاب المثبتة: %d"
 
-#: title/pc5_ui.c:2666
+#: title/pc5_ui.c:2687
 #, c-format
 msgid "%d of %d games are installed"
 msgstr "المثبت من الألعاب: %d من %d"
 
-#: title/pc5_ui.c:2668
+#: title/pc5_ui.c:2689
 msgid "No game was installed"
 msgstr "لم يتم تثبيت أي لعبة"
 
-#: title/pc5_ui.c:2669
+#: title/pc5_ui.c:2690
 msgid "They're in your library. The USB drive wasn't changed."
 msgstr "أصبحت في مكتبتك. لم تتغير وحدة USB."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2737 title/pc5_ui.c:8838
+#: title/pc5_ui.c:2758 title/pc5_ui.c:8859
 msgid "Install games from USB"
 msgstr "تثبيت ألعاب من USB"
 
-#: title/pc5_ui.c:2738
+#: title/pc5_ui.c:2759
 msgid "Copies one game, or several in a row, to the console"
 msgstr "نسخ لعبة واحدة أو عدة ألعاب بالتتابع إلى الجهاز"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2741 title/pc5_ui.c:9861 title/pc5_ui.c:9868
+#: title/pc5_ui.c:2762 title/pc5_ui.c:9882 title/pc5_ui.c:9889
 msgid "Uninstall game"
 msgstr "إزالة تثبيت لعبة"
 
-#: title/pc5_ui.c:2742
+#: title/pc5_ui.c:2763
 msgid "Deletes a game (its saves can be kept), or saves kept from before"
 msgstr "حذف لعبة مع إمكانية إبقاء بيانات الحفظ، أو حذف بيانات حفظ سابقة"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2745 title/pc5_ui.c:9099 title/pc5_ui.c:9106
+#: title/pc5_ui.c:2766 title/pc5_ui.c:9120 title/pc5_ui.c:9127
 msgid "Library appearance from phone"
 msgstr "مظهر المكتبة من الهاتف"
 
-#: title/pc5_ui.c:2746
+#: title/pc5_ui.c:2767
 msgid ""
 "One QR code to choose any installed game and send its pictures, music or "
 "video"
@@ -1813,546 +1824,547 @@ msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:2747 title/pc5_ui.c:9336 title/pc5_ui.c:9338
+#: title/pc5_ui.c:2768 title/pc5_ui.c:9357 title/pc5_ui.c:9359
 msgid "Open"
 msgstr "فتح"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2751 title/pc5_ui_gog.h:410 title/pc5_ui_gog.h:434
+#: title/pc5_ui.c:2772 title/pc5_ui_gog.h:410 title/pc5_ui_gog.h:434
 msgid "GOG games"
 msgstr ""
 
-#: title/pc5_ui.c:2752 title/pc5_ui.c:2760
+#: title/pc5_ui.c:2773 title/pc5_ui.c:2781
 #, c-format
 msgid "Signed in as %s: install and update the games you own"
 msgstr ""
 
-#: title/pc5_ui.c:2753
+#: title/pc5_ui.c:2774
 msgid "Sign in with your GOG account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2759 title/pc5_ui_steam.h:454 title/pc5_ui_steam.h:481
+#: title/pc5_ui.c:2780 title/pc5_ui_steam.h:454 title/pc5_ui_steam.h:481
 msgid "Steam games"
 msgstr ""
 
-#: title/pc5_ui.c:2761
+#: title/pc5_ui.c:2782
 msgid "Sign in with your Steam account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2767
+#: title/pc5_ui.c:2788
 msgid "Epic Games"
 msgstr ""
 
-#: title/pc5_ui.c:2768
+#: title/pc5_ui.c:2789
 #, c-format
 msgid "Signed in as %s: install the Windows games you own"
 msgstr ""
 
-#: title/pc5_ui.c:2769
+#: title/pc5_ui.c:2790
 msgid "Sign in with your Epic Games account, then install the games you own"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:2774 title/pc5_ui.c:9934
+#: title/pc5_ui.c:2795 title/pc5_ui.c:9955
 msgid "Clean up"
 msgstr ""
 
-#: title/pc5_ui.c:2775
+#: title/pc5_ui.c:2796
 msgid ""
 "Empties the games' Temp folders and deletes your own pictures of games no "
 "longer installed"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2778
+#: title/pc5_ui.c:2799
 msgid "Game compatibility list"
 msgstr "قائمة توافق الألعاب"
 
-#: title/pc5_ui.c:2779
+#: title/pc5_ui.c:2800
 msgid "Browse community reports, settings and saved offline results"
 msgstr "تصفح تجارب المجتمع والإعدادات والنتائج المحفوظة دون اتصال"
 
-#: title/pc5_ui.c:2783
+#: title/pc5_ui.c:2804
 msgid "Installing, uninstalling and the compatibility list"
 msgstr "التثبيت وإزالة التثبيت وقائمة التوافق"
 
-#: title/pc5_ui.c:2788
+#: title/pc5_ui.c:2809
 msgid "Vibration, light bar, triggers and 120 Hz output"
 msgstr "الاهتزاز وشريط الإضاءة والمحفزات وإخراج 120 Hz"
 
-#: title/pc5_ui.c:2793
+#: title/pc5_ui.c:2814
 msgid "FPS, frame time, CPU and GPU use, temperatures and memory"
 msgstr "الإطارات وزمن الإطار واستخدام المعالج والرسوميات والحرارة والذاكرة"
 
-#: title/pc5_ui.c:2799
+#: title/pc5_ui.c:2820
 msgid "Startup sound, logs, picture sources, updates and language"
 msgstr "صوت بدء التشغيل والسجلات ومصادر الصور والتحديثات واللغة"
 
-#: title/pc5_ui.c:2806
+#: title/pc5_ui.c:2827
 msgid "Where covers and backgrounds are looked for"
 msgstr "أماكن البحث عن الأغلفة والخلفيات"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2807
+#: title/pc5_ui.c:2828
 #, c-format
 msgid "%d of %d ›"
 msgstr "%d من %d ›"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2811
+#: title/pc5_ui.c:2832
 msgid "120 Hz output"
 msgstr "إخراج 120 Hz"
 
-#: title/pc5_ui.c:2812
+#: title/pc5_ui.c:2833
 msgid ""
 "Up to 120 fps on a TV that takes it; turn on the PS5's 120 Hz output and "
 "turn VRR off"
 msgstr "حتى 120 إطارا/ث على شاشة تدعمه؛ فعل إخراج 120 Hz في PS5 وأوقف VRR"
 
-#: title/pc5_ui.c:2813
+#: title/pc5_ui.c:2834
 msgid "Off: games show up to 60 fps"
 msgstr "متوقف: تعرض الألعاب حتى 60 إطارا/ث"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2814 title/pc5_ui.c:2844 title/pc5_ui.c:2887
-#: title/pc5_ui.c:2900 title/pc5_ui.c:2926 title/pc5_ui.c:2940
-#: title/pc5_ui.c:2945 title/pc5_ui.c:2950 title/pc5_ui.c:2955
-#: title/pc5_ui.c:2960 title/pc5_ui.c:2965 title/pc5_ui.c:2970
-#: title/pc5_ui.c:3021 title/pc5_ui.c:3073 title/pc5_ui.c:3429
-#: title/pc5_ui.c:3431 title/pc5_ui.c:7975 title/pc5_ui.c:8070
-#: title/pc5_ui.c:8091 title/pc5_ui.c:8102 title/pc5_ui.c:8108
+#: title/pc5_ui.c:2835 title/pc5_ui.c:2865 title/pc5_ui.c:2908
+#: title/pc5_ui.c:2921 title/pc5_ui.c:2947 title/pc5_ui.c:2961
+#: title/pc5_ui.c:2966 title/pc5_ui.c:2971 title/pc5_ui.c:2976
+#: title/pc5_ui.c:2981 title/pc5_ui.c:2986 title/pc5_ui.c:2991
+#: title/pc5_ui.c:3042 title/pc5_ui.c:3094 title/pc5_ui.c:3450
+#: title/pc5_ui.c:3452 title/pc5_ui.c:7996 title/pc5_ui.c:8091
+#: title/pc5_ui.c:8112 title/pc5_ui.c:8123 title/pc5_ui.c:8129
+#: title/pc5_ui_reports.h:1403
 msgid "On"
 msgstr "تشغيل"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2817
+#: title/pc5_ui.c:2838
 msgid "Programs a game starts"
 msgstr ""
 
-#: title/pc5_ui.c:2819
+#: title/pc5_ui.c:2840
 msgid ""
 "New: a game's setups and built-in browser run hidden. If a game waits for "
 "one forever, turn it off"
 msgstr ""
 
-#: title/pc5_ui.c:2820
+#: title/pc5_ui.c:2841
 msgid "Off: a game can't start its setups or other programs, as before"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2821
+#: title/pc5_ui.c:2842
 msgid "On (new)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2824
+#: title/pc5_ui.c:2845
 msgid "Keyboard layout"
 msgstr "تخطيط لوحة المفاتيح"
 
-#: title/pc5_ui.c:2825
+#: title/pc5_ui.c:2846
 msgid "A USB keyboard types as a US one in games"
 msgstr "تستخدم لوحة مفاتيح USB التخطيط الأمريكي داخل الألعاب"
 
-#: title/pc5_ui.c:2826
+#: title/pc5_ui.c:2847
 msgid "A USB keyboard types as your language's in games"
 msgstr "تستخدم لوحة مفاتيح USB تخطيط لغتك داخل الألعاب"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2827
+#: title/pc5_ui.c:2848
 msgid "US"
 msgstr "أمريكي"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2830
+#: title/pc5_ui.c:2851
 msgid "Check copied games"
 msgstr ""
 
-#: title/pc5_ui.c:2832
+#: title/pc5_ui.c:2853
 msgid ""
 "Every install is read back and compared with the USB drive: it takes about "
 "twice as long"
 msgstr ""
 
-#: title/pc5_ui.c:2834
+#: title/pc5_ui.c:2855
 #, c-format
 msgid ""
 "Installs over %d GB are read back and compared with the USB drive, "
 "catching a bad drive or cable"
 msgstr ""
 
-#: title/pc5_ui.c:2837
+#: title/pc5_ui.c:2858
 msgid ""
 "Installs aren't read back: fastest. Turn on for a drive or cable you don't "
 "trust"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2841
+#: title/pc5_ui.c:2862
 msgid "Keep all logs"
 msgstr "الاحتفاظ بكل السجلات"
 
-#: title/pc5_ui.c:2842
+#: title/pc5_ui.c:2863
 msgid "Every session's log is kept for 7 days"
 msgstr "يحفظ سجل كل جلسة لمدة 7 أيام"
 
-#: title/pc5_ui.c:2843
+#: title/pc5_ui.c:2864
 msgid "Problem sessions and each game's newest; turn on when testing a game"
 msgstr "جلسات المشاكل وأحدث سجل لكل لعبة؛ فعله عند اختبار لعبة"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2847
+#: title/pc5_ui.c:2868
 #, fuzzy
 msgid "Compatibility tab"
 msgstr "التوافق"
 
-#: title/pc5_ui.c:2849
+#: title/pc5_ui.c:2870
 msgid "Shown at the top beside Library"
 msgstr ""
 
-#: title/pc5_ui.c:2850
+#: title/pc5_ui.c:2871
 msgid "Hidden: the list stays in Settings › Game maintenance"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2851
+#: title/pc5_ui.c:2872
 msgid "Shown"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2851
+#: title/pc5_ui.c:2872
 msgid "Hidden"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2856 title/pc5_ui_reports.h:718
+#: title/pc5_ui.c:2877 title/pc5_ui_reports.h:718
 msgid "GitHub account"
 msgstr ""
 
-#: title/pc5_ui.c:2858
+#: title/pc5_ui.c:2879
 #, c-format
 msgid "Linked as @%s: your reports' updates come here. Press to unlink"
 msgstr ""
 
-#: title/pc5_ui.c:2861
+#: title/pc5_ui.c:2882
 msgid "Needed to report a problem. It stays on this console"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2862
+#: title/pc5_ui.c:2883
 msgid "Link"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2870 title/pc5_ui_reports.h:1226
+#: title/pc5_ui.c:2891 title/pc5_ui_reports.h:1630
 msgid "My reports"
 msgstr ""
 
-#: title/pc5_ui.c:2871
+#: title/pc5_ui.c:2892
 msgid "The problems you reported, and what happened to them"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2872
+#: title/pc5_ui.c:2893
 #, c-format
 msgid "%d new"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2879
+#: title/pc5_ui.c:2900
 msgid "FTP server"
 msgstr "خادم FTP"
 
-#: title/pc5_ui.c:2881
+#: title/pc5_ui.c:2902
 #, c-format
 msgid ""
 "ftp://%s from a PC (FileZilla): the INSTALL folder, while PC5 is open"
 msgstr "⁨ftp://%s⁩ من الحاسوب (FileZilla): مجلد INSTALL أثناء فتح PC5"
 
-#: title/pc5_ui.c:2884 title/pc5_ui.c:2897
+#: title/pc5_ui.c:2905 title/pc5_ui.c:2918
 #, c-format
 msgid "Not started: %.150s"
 msgstr "لم يبدأ: ⁨%.150s⁩"
 
-#: title/pc5_ui.c:2886
+#: title/pc5_ui.c:2907
 msgid "Send games from a PC to PC5's INSTALL folder, then install them here"
 msgstr "أرسل الألعاب من الحاسوب إلى مجلد INSTALL الخاص بـ PC5، ثم ثبتها هنا"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2893
+#: title/pc5_ui.c:2914
 msgid "Web page"
 msgstr "صفحة الويب"
 
-#: title/pc5_ui.c:2895
+#: title/pc5_ui.c:2916
 #, c-format
 msgid ""
 "http://%s in a browser on a phone or a PC; Triangle: a QR code for it"
 msgstr "⁨http://%s⁩ في متصفح الهاتف أو الحاسوب؛ المثلث: رمز QR لها"
 
-#: title/pc5_ui.c:2899
+#: title/pc5_ui.c:2920
 msgid "PC5 from a browser: send games, launch options, logs"
 msgstr "PC5 من المتصفح: إرسال الألعاب وخيارات التشغيل والسجلات"
 
-#: title/pc5_ui.c:2905
+#: title/pc5_ui.c:2926
 msgid ""
 "From a PC or a phone: the FTP server, the web page, a username and password"
 msgstr ""
 "من الحاسوب أو الهاتف: خادم FTP وصفحة الويب واسم المستخدم وكلمة المرور"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2909
+#: title/pc5_ui.c:2930
 msgid "Username"
 msgstr "اسم المستخدم"
 
-#: title/pc5_ui.c:2910
+#: title/pc5_ui.c:2931
 msgid "The username the FTP server and the web page ask for"
 msgstr "اسم المستخدم المطلوب في خادم FTP وصفحة الويب"
 
-#: title/pc5_ui.c:2911
+#: title/pc5_ui.c:2932
 msgid "None set: any username will do"
 msgstr "غير محدد: يقبل أي اسم مستخدم"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2912
+#: title/pc5_ui.c:2933
 msgid "Any"
 msgstr "أي اسم"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2915
+#: title/pc5_ui.c:2936
 msgid "Password"
 msgstr "كلمة المرور"
 
-#: title/pc5_ui.c:2916
+#: title/pc5_ui.c:2937
 msgid "The password the FTP server and the web page ask for"
 msgstr "كلمة المرور المطلوبة في خادم FTP وصفحة الويب"
 
-#: title/pc5_ui.c:2917
+#: title/pc5_ui.c:2938
 msgid "Optional: none set, no password is asked for"
 msgstr "اختيارية: غير محددة، لن تطلب كلمة مرور"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:2918 title/pc5_ui.c:8396
+#: title/pc5_ui.c:2939 title/pc5_ui.c:8417
 msgid "None"
 msgstr "بلا"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2921 title/pc5_ui_parental.h:299
+#: title/pc5_ui.c:2942 title/pc5_ui_parental.h:299
 msgid "Parental control"
 msgstr ""
 
-#: title/pc5_ui.c:2923
+#: title/pc5_ui.c:2944
 #, c-format
 msgid "Games locked: %d. The PIN is asked to play them and to open this"
 msgstr ""
 
-#: title/pc5_ui.c:2925
+#: title/pc5_ui.c:2946
 msgid "Lock games with a PIN, so younger players can't start them"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2929 title/pc5_ui.c:9320
+#: title/pc5_ui.c:2950 title/pc5_ui.c:9341
 msgid "File manager"
 msgstr "مدير الملفات"
 
-#: title/pc5_ui.c:2930
+#: title/pc5_ui.c:2951
 msgid "Copy, move, rename and delete files on the console and its drives"
 msgstr "نسخ الملفات ونقلها وتسميتها وحذفها على الجهاز ووحدات التخزين"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2934
+#: title/pc5_ui.c:2955
 msgid "About PC5"
 msgstr "حول PC5"
 
-#: title/pc5_ui.c:2935
+#: title/pc5_ui.c:2956
 msgid "Version, free space and credits"
 msgstr "الإصدار والمساحة المتاحة والمساهمون"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2938
+#: title/pc5_ui.c:2959
 msgid "Show FPS"
 msgstr "عرض معدل الإطارات"
 
-#: title/pc5_ui.c:2939
+#: title/pc5_ui.c:2960
 msgid "Frames shown each second"
 msgstr "عدد الإطارات المعروضة كل ثانية"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2943
+#: title/pc5_ui.c:2964
 msgid "Frame time"
 msgstr "زمن الإطار"
 
-#: title/pc5_ui.c:2944
+#: title/pc5_ui.c:2965
 msgid "How long a frame takes, on average, in milliseconds"
 msgstr "متوسط الوقت اللازم للإطار بالميلي ثانية"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2948
+#: title/pc5_ui.c:2969
 msgid "CPU usage"
 msgstr "استخدام المعالج"
 
-#: title/pc5_ui.c:2949
+#: title/pc5_ui.c:2970
 msgid "How busy the console's CPU is, with everything it runs"
 msgstr "انشغال معالج الجهاز بكل ما يشغله"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2953
+#: title/pc5_ui.c:2974
 msgid "GPU usage"
 msgstr "استخدام المعالج الرسومي"
 
-#: title/pc5_ui.c:2954
+#: title/pc5_ui.c:2975
 msgid "How busy the console's GPU is"
 msgstr "مدى انشغال المعالج الرسومي للجهاز"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2958
+#: title/pc5_ui.c:2979
 msgid "CPU temperature"
 msgstr "حرارة المعالج"
 
-#: title/pc5_ui.c:2959
+#: title/pc5_ui.c:2980
 msgid "In degrees Celsius"
 msgstr "بالدرجات المئوية"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2963
+#: title/pc5_ui.c:2984
 msgid "Chip temperature"
 msgstr "حرارة الشريحة"
 
-#: title/pc5_ui.c:2964
+#: title/pc5_ui.c:2985
 msgid "The console chip's, in degrees Celsius"
 msgstr "حرارة شريحة الجهاز بالدرجات المئوية"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2968
+#: title/pc5_ui.c:2989
 msgid "Memory"
 msgstr "الذاكرة"
 
-#: title/pc5_ui.c:2969
+#: title/pc5_ui.c:2990
 msgid "What the game uses, of what it has, in GB"
 msgstr "ما تستخدمه اللعبة من الذاكرة المتاحة لها بالغيغابايت"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2973
+#: title/pc5_ui.c:2994
 msgid "Corner"
 msgstr "الزاوية"
 
-#: title/pc5_ui.c:2974
+#: title/pc5_ui.c:2995
 msgid "Where the overlay sits on the screen"
 msgstr "موضع معلومات الأداء على الشاشة"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2978 title/pc5_ui.c:8773
+#: title/pc5_ui.c:2999 title/pc5_ui.c:8794
 msgid "Size"
 msgstr "الحجم"
 
-#: title/pc5_ui.c:2980
+#: title/pc5_ui.c:3001
 msgid "Every line at once, twice the size, by the console"
 msgstr "كل السطور معا بحجم مضاعف، يعرضها الجهاز"
 
-#: title/pc5_ui.c:2981
+#: title/pc5_ui.c:3002
 msgid "Twice the size, two lines at a time, taking turns"
 msgstr "بحجم مضاعف، سطران بالتناوب"
 
-#: title/pc5_ui.c:2982
+#: title/pc5_ui.c:3003
 msgid "Every line at once, in small text"
 msgstr "كل السطور معا بنص صغير"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2986
+#: title/pc5_ui.c:3007
 msgid "Vibration"
 msgstr "الاهتزاز"
 
-#: title/pc5_ui.c:2987
+#: title/pc5_ui.c:3008
 msgid "How strongly the controller rumbles with the game"
 msgstr "شدة اهتزاز يد التحكم مع اللعبة"
 
-#: title/pc5_ui.c:2988
+#: title/pc5_ui.c:3009
 msgid "The game's rumble on the controller"
 msgstr "اهتزاز اللعبة على يد التحكم"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2992
+#: title/pc5_ui.c:3013
 msgid "Light bar"
 msgstr "شريط الإضاءة"
 
-#: title/pc5_ui.c:2993
+#: title/pc5_ui.c:3014
 msgid "The colour of what is on screen"
 msgstr "لون محتوى الشاشة"
 
-#: title/pc5_ui.c:2994
+#: title/pc5_ui.c:3015
 msgid "The main colour of the game's cover"
 msgstr "اللون الرئيسي لغلاف اللعبة"
 
-#: title/pc5_ui.c:2995
+#: title/pc5_ui.c:3016
 msgid "PC5 leaves the console's colour"
 msgstr "يترك PC5 لون الجهاز كما هو"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:2999
+#: title/pc5_ui.c:3020
 msgid "Adaptive triggers"
 msgstr "المحفزات التكيفية"
 
-#: title/pc5_ui.c:3000
+#: title/pc5_ui.c:3021
 msgid "L2 and R2 vibrate with the game's rumble"
 msgstr "يهتز L2 وR2 مع اهتزاز اللعبة"
 
-#: title/pc5_ui.c:3001
+#: title/pc5_ui.c:3022
 msgid "L2 and R2 push back as you press them"
 msgstr "يقاوم L2 وR2 عند ضغطهما"
 
-#: title/pc5_ui.c:3002
+#: title/pc5_ui.c:3023
 msgid "L2 and R2 push back, and buzz with the rumble"
 msgstr "يقاوم L2 وR2 مع الاهتزاز"
 
-#: title/pc5_ui.c:3003
+#: title/pc5_ui.c:3024
 msgid "Rumble, resistance or both on L2 and R2"
 msgstr "اهتزاز أو مقاومة أو كلاهما على L2 وR2"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3007
+#: title/pc5_ui.c:3028
 msgid "Trigger rumble"
 msgstr "اهتزاز المحفزات"
 
-#: title/pc5_ui.c:3008
+#: title/pc5_ui.c:3029
 msgid "How strongly L2 and R2 vibrate"
 msgstr "شدة اهتزاز L2 وR2"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3012
+#: title/pc5_ui.c:3033
 msgid "Trigger resistance"
 msgstr "مقاومة المحفزات"
 
-#: title/pc5_ui.c:3013
+#: title/pc5_ui.c:3034
 msgid "How firmly L2 and R2 push back"
 msgstr "شدة مقاومة L2 وR2"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3017
+#: title/pc5_ui.c:3038
 msgid "Check when PC5 opens"
 msgstr "التحقق عند فتح PC5"
 
-#: title/pc5_ui.c:3019
+#: title/pc5_ui.c:3040
 msgid ""
 "Test versions too: fixes to try before everyone gets them, which may have "
 "new problems"
 msgstr ""
 
-#: title/pc5_ui.c:3020
+#: title/pc5_ui.c:3041
 msgid "Asks GitHub for a newer PC5 each time you open PC5, and offers it"
 msgstr "يتحقق من إصدار PC5 أحدث على GitHub عند كل تشغيل ويعرضه عليك"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3021
+#: title/pc5_ui.c:3042
 msgid "Test versions too"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3024
+#: title/pc5_ui.c:3045
 msgid "Check now"
 msgstr "تحقق الآن"
 
-#: title/pc5_ui.c:3026
+#: title/pc5_ui.c:3047
 #, c-format
 msgid ""
 "PC5 %s is out: copy it over this one from github.com/bornaradusin/PC5"
@@ -2360,181 +2372,185 @@ msgstr ""
 "يتوفر PC5 ‏⁨%s⁩: انسخه فوق النسخة الحالية من github.com/bornaradusin/PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3032
+#: title/pc5_ui.c:3053
 msgid "Startup sound"
 msgstr "صوت بدء التشغيل"
 
-#: title/pc5_ui.c:3033
+#: title/pc5_ui.c:3054
 msgid "On the controller's speaker when PC5 opens"
 msgstr "عبر سماعة يد التحكم عند فتح PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3037
+#: title/pc5_ui.c:3058
 msgid "Startup sound volume"
 msgstr "مستوى صوت بدء التشغيل"
 
-#: title/pc5_ui.c:3038
+#: title/pc5_ui.c:3059
 msgid "How loud the startup sound plays"
 msgstr "شدة صوت بدء التشغيل"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3044
+#: title/pc5_ui.c:3065
 msgid "Language"
 msgstr "اللغة"
 
-#: title/pc5_ui.c:3046
+#: title/pc5_ui.c:3067
 msgid "PC5's screens and web page; System default follows the console"
 msgstr "شاشات PC5 وصفحة الويب؛ الإعداد الافتراضي يتبع لغة الجهاز"
 
-#: title/pc5_ui.c:3049
+#: title/pc5_ui.c:3070
 #, c-format
 msgid "As the console: %s"
 msgstr "حسب الجهاز: ⁨%s⁩"
 
 #. the Language setting's value when PC5 follows the console's language.
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3051
+#: title/pc5_ui.c:3072
 msgid "System default"
 msgstr "لغة الجهاز"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:3056 title/pc5_ui.c:9671
+#: title/pc5_ui.c:3077 title/pc5_ui.c:9692
 msgid "Update now"
 msgstr "تحديث الآن"
 
-#: title/pc5_ui.c:3060
+#: title/pc5_ui.c:3081
 #, c-format
 msgid "%.160s, installs it and restarts PC5"
 msgstr "⁨%.160s⁩، يثبته ويعيد تشغيل PC5"
 
-#: title/pc5_ui.c:3066
+#: title/pc5_ui.c:3087
 msgid "Its store's covers and backgrounds"
 msgstr "أغلفة متجره وخلفياته"
 
-#: title/pc5_ui.c:3066
+#: title/pc5_ui.c:3087
 msgid "Covers and backgrounds its members made, with your key"
 msgstr "أغلفة وخلفيات صنعها الأعضاء، باستخدام مفتاحك"
 
-#: title/pc5_ui.c:3067
+#: title/pc5_ui.c:3088
 msgid "Its catalogue's covers and backgrounds"
 msgstr "أغلفة فهرسه وخلفياته"
 
-#: title/pc5_ui.c:3067
+#: title/pc5_ui.c:3088
 msgid "The cover on the game's page, and its Steam background"
 msgstr "الغلاف من صفحة اللعبة والخلفية من Steam"
 
-#: title/pc5_ui.c:3068
+#: title/pc5_ui.c:3089
 msgid "Steam's pictures for a game Steam's search misses"
 msgstr "صور Steam للعبة لا يجدها بحث Steam"
 
-#: title/pc5_ui.c:3076
+#: title/pc5_ui.c:3097
 #, c-format
 msgid "Needs your key, in %s"
 msgstr "يتطلب مفتاحك في ⁨%s⁩"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3077
+#: title/pc5_ui.c:3098
 msgid "No key"
 msgstr "بلا مفتاح"
 
-#: title/pc5_ui.c:3079
+#: title/pc5_ui.c:3100
 #, c-format
 msgid "It refused the key in %s: check it there"
 msgstr "رفض المفتاح الموجود في ⁨%s⁩: راجعه هناك"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3426 title/pc5_ui.c:7883 title/pc5_ui.c:8506
+#: title/pc5_ui.c:3447 title/pc5_ui.c:7904 title/pc5_ui.c:8527
+#: title/pc5_ui_reports.h:1405
 msgid "Graphics mode"
 msgstr "وضع الرسوميات"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3427 title/pc5_ui.c:7833 title/pc5_ui_enhancements_draw.h:110
+#: title/pc5_ui.c:3448 title/pc5_ui.c:7854 title/pc5_ui_enhancements_draw.h:110
+#: title/pc5_ui_reports.h:1406
 msgid "Controller"
 msgstr "التحكم"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3429 title/pc5_ui.c:7889
+#: title/pc5_ui.c:3450 title/pc5_ui.c:7910 title/pc5_ui_reports.h:1422
 msgid "Frame generation"
 msgstr "توليد الإطارات"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3429 title/pc5_ui.c:7894
+#: title/pc5_ui.c:3450 title/pc5_ui.c:7915 title/pc5_ui_reports.h:1422
 msgid "40 → 120 fps"
 msgstr "40 → 120 إطارا/ث"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3430 title/pc5_ui.c:7935
+#: title/pc5_ui.c:3451 title/pc5_ui.c:7956 title/pc5_ui_reports.h:1415
 msgid "Game memory"
 msgstr "ذاكرة اللعبة"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3430 title/pc5_ui.c:7938 title/pc5_ui.c:7959
+#: title/pc5_ui.c:3451 title/pc5_ui.c:7959 title/pc5_ui.c:7980
+#: title/pc5_ui_reports.h:1415
 msgid "4 GB"
 msgstr "4 GB"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3431 title/pc5_ui.c:7973
+#: title/pc5_ui.c:3452 title/pc5_ui.c:7994 title/pc5_ui_reports.h:1414
 msgid "Stutter fix"
 msgstr "معالجة التقطيع"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3433 title/pc5_ui.c:8081
+#: title/pc5_ui.c:3454 title/pc5_ui.c:8102 title/pc5_ui_reports.h:1432
 msgid "Steam emulator"
 msgstr "محاكي Steam"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3433 title/pc5_ui.c:8038 title/pc5_ui.c:8085
+#: title/pc5_ui.c:3454 title/pc5_ui.c:8059 title/pc5_ui.c:8106
+#: title/pc5_ui_reports.h:1432
 msgid "PC5's"
 msgstr "صورة PC5"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:3434 title/pc5_ui.c:7967
+#: title/pc5_ui.c:3455 title/pc5_ui.c:7988 title/pc5_ui_reports.h:1433
 msgid "Sound output"
 msgstr "إخراج الصوت"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:3434 title/pc5_ui.c:7970
+#: title/pc5_ui.c:3455 title/pc5_ui.c:7991 title/pc5_ui_reports.h:1433
 msgid "Stereo"
 msgstr "استريو"
 
-#: title/pc5_ui.c:3435
+#: title/pc5_ui.c:3456
 msgid "Launch options"
 msgstr ""
 
-#: title/pc5_ui.c:3473
+#: title/pc5_ui.c:3494
 msgid "Home screen tiles aren't available"
 msgstr "اختصارات الشاشة الرئيسية غير متاحة"
 
-#: title/pc5_ui.c:3473
+#: title/pc5_ui.c:3494
 msgid "This copy of PC5 has no tile program."
 msgstr "لا تتضمن هذه النسخة من PC5 برنامج الاختصارات."
 
-#: title/pc5_ui.c:3480
+#: title/pc5_ui.c:3501
 #, c-format
 msgid "PC5 can't delete its folder, %s/%s."
 msgstr "تعذر حذف مجلدها، ⁨%s/%s⁩."
 
-#: title/pc5_ui.c:3481
+#: title/pc5_ui.c:3502
 msgid "The tile wasn't taken away"
 msgstr "لم يحذف الاختصار"
 
-#: title/pc5_ui.c:3485
+#: title/pc5_ui.c:3506
 msgid "Taken off the home screen"
 msgstr "أزيل من الشاشة الرئيسية"
 
-#: title/pc5_ui.c:3486
+#: title/pc5_ui.c:3507
 msgid ""
 "The tile's folder is deleted. If the tile is still on the home screen, "
 "delete it there."
 msgstr ""
 "حذف مجلد الاختصار. إذا بقي الاختصار في الشاشة الرئيسية فاحذفه من هناك."
 
-#: title/pc5_ui.c:3503 title/pc5_ui.c:3519
+#: title/pc5_ui.c:3524 title/pc5_ui.c:3540
 msgid "The tile wasn't made"
 msgstr "لم ينشأ الاختصار"
 
-#: title/pc5_ui.c:3506
+#: title/pc5_ui.c:3527
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once you close PC5 and "
@@ -2546,11 +2562,11 @@ msgstr ""
 "عليه في ⁨%s⁩. إنه تطبيق خاص باللعبة: يشغلها مباشرة، والخروج منها يعيدك إلى "
 "الشاشة الرئيسية. يعمل من مجلد PC5، ‏⁨%s⁩: أبق PC5 هناك."
 
-#: title/pc5_ui.c:3511 title/pc5_ui.c:3526
+#: title/pc5_ui.c:3532 title/pc5_ui.c:3547
 msgid "Added to the home screen"
 msgstr "أضيف إلى الشاشة الرئيسية"
 
-#: title/pc5_ui.c:3523
+#: title/pc5_ui.c:3544
 #, c-format
 msgid ""
 "Its tile, %s, appears on the home screen once ShadowMountPlus finds it in "
@@ -2560,47 +2576,47 @@ msgstr ""
 "يظهر اختصارها ⁨%s⁩ على الشاشة الرئيسية عند عثور ShadowMountPlus عليه في "
 "⁨%s⁩. يشغل اللعبة مباشرة، والخروج منها يعيدك إلى الشاشة الرئيسية."
 
-#: title/pc5_ui.c:3543
+#: title/pc5_ui.c:3564
 msgid "Nothing was cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:3550
+#: title/pc5_ui.c:3571
 msgid "Nothing to clean up"
 msgstr ""
 
-#: title/pc5_ui.c:3551
+#: title/pc5_ui.c:3572
 msgid ""
 "The games' Temp folders are empty, and each of your own pictures belongs "
 "to a game that is installed."
 msgstr ""
 
-#: title/pc5_ui.c:3645
+#: title/pc5_ui.c:3666
 #, c-format
 msgid "PC5 %s is available on GitHub (you have %s)."
 msgstr "يتوفر PC5 ‏⁨%s⁩ على GitHub (إصدارك ⁨%s⁩)."
 
-#: title/pc5_ui.c:3681
+#: title/pc5_ui.c:3702
 #, c-format
 msgid "It tried to start %s, an installer, which can't run on the console."
 msgstr ""
 
-#: title/pc5_ui.c:3684
+#: title/pc5_ui.c:3705
 #, c-format
 msgid ""
 "Its copy has %s, which isn't one of the game's files as its store ships "
 "it: it is likely what closed it."
 msgstr ""
 
-#: title/pc5_ui.c:3688
+#: title/pc5_ui.c:3709
 msgid "Its OpenGL drawing never started."
 msgstr ""
 
-#: title/pc5_ui.c:3691
+#: title/pc5_ui.c:3712
 #, c-format
 msgid "Its own crash report says: %.200s"
 msgstr ""
 
-#: title/pc5_ui.c:3703
+#: title/pc5_ui.c:3724
 #, c-format
 msgid ""
 "It needs %s, part of %s, which the console doesn't have. Copy it from %s "
@@ -2608,7 +2624,7 @@ msgid ""
 "program."
 msgstr ""
 
-#: title/pc5_ui.c:3707
+#: title/pc5_ui.c:3728
 #, c-format
 msgid ""
 "It needs %s, which isn't in its folder or the console's Windows. If the "
@@ -2616,7 +2632,7 @@ msgid ""
 "the game it is in %s."
 msgstr ""
 
-#: title/pc5_ui.c:3713
+#: title/pc5_ui.c:3734
 #, c-format
 msgid ""
 "%s beside the game is of the other kind: a 64-bit game needs the 64-bit "
@@ -2625,7 +2641,7 @@ msgid ""
 msgstr ""
 
 #. %s is the anti-cheat's name (Easy Anti-Cheat, BattlEye).
-#: title/pc5_ui.c:3719
+#: title/pc5_ui.c:3740
 #, c-format
 msgid ""
 "It runs %s, an anti-cheat that needs Windows' own kernel, which the "
@@ -2633,20 +2649,20 @@ msgid ""
 msgstr ""
 
 #. %s is the store's app (Ubisoft Connect, the EA app).
-#: title/pc5_ui.c:3724
+#: title/pc5_ui.c:3745
 #, c-format
 msgid ""
 "It needs %s running beside it, which can't run on the console. A copy of "
 "the game from a store that doesn't need its app may run."
 msgstr ""
 
-#: title/pc5_ui.c:3728
+#: title/pc5_ui.c:3749
 msgid ""
 "The console ran out of memory. Close other games and apps first, and try "
 "lower graphics settings in the game (textures, resolution, shadows)."
 msgstr ""
 
-#: title/pc5_ui.c:3732
+#: title/pc5_ui.c:3753
 msgid ""
 "Direct system calls is on for this game, but the kstuff running on the "
 "console can't handle them, so the console may close the game. Load "
@@ -2655,7 +2671,7 @@ msgid ""
 msgstr ""
 
 #. %s is the game's Steam library (steam_api64.dll). "PC5's" is the Steam emulator setting's value, as the menu shows it.
-#: title/pc5_ui.c:3739
+#: title/pc5_ui.c:3760
 #, c-format
 msgid ""
 "Its Steam library (%s) crashed as it loaded, before the game started. If "
@@ -2664,22 +2680,22 @@ msgid ""
 "then start the game again."
 msgstr ""
 
-#: title/pc5_ui.c:3748
+#: title/pc5_ui.c:3769
 #, c-format
 msgid "%s stopped with an error"
 msgstr "توقفت ⁨%s⁩ بسبب خطأ"
 
-#: title/pc5_ui.c:3749
+#: title/pc5_ui.c:3770
 #, c-format
 msgid "Wine reported a crash. Its log is kept as %.120s in %.120s."
 msgstr "أبلغ Wine عن تعطل. حفظ سجلها باسم ⁨%.120s⁩ في ⁨%.120s⁩."
 
-#: title/pc5_ui.c:3752
+#: title/pc5_ui.c:3773
 #, c-format
 msgid "%s closed before showing anything"
 msgstr "أغلقت ⁨%s⁩ قبل عرض أي شيء"
 
-#: title/pc5_ui.c:3753
+#: title/pc5_ui.c:3774
 #, c-format
 msgid ""
 "If PC5 started the wrong program, choose Change program in the game's menu "
@@ -2688,12 +2704,12 @@ msgstr ""
 "إذا شغل PC5 البرنامج الخطأ، اختر تغيير البرنامج من قائمة اللعبة (المثلث). "
 "حفظ سجلها باسم ⁨%.120s⁩ في ⁨%.120s⁩."
 
-#: title/pc5_ui.c:3757
+#: title/pc5_ui.c:3778
 #, c-format
 msgid "%s had to be closed"
 msgstr "اضطر PC5 إلى إغلاق ⁨%s⁩"
 
-#: title/pc5_ui.c:3758
+#: title/pc5_ui.c:3779
 #, c-format
 msgid ""
 "It didn't close when asked, so PC5 ended it. Its log is kept as %.120s in "
@@ -2701,88 +2717,88 @@ msgid ""
 msgstr ""
 "لم تغلق عند طلب ذلك، فأنهاها PC5. حفظ سجلها باسم ⁨%.120s⁩ في ⁨%.120s⁩."
 
-#: title/pc5_ui.c:3762
+#: title/pc5_ui.c:3783
 #, c-format
 msgid "%s closed soon after starting"
 msgstr ""
 
-#: title/pc5_ui.c:3763 title/pc5_ui.c:3768
+#: title/pc5_ui.c:3784 title/pc5_ui.c:3789
 #, c-format
 msgid "Its log is kept as %.120s in %.120s."
 msgstr "حفظ سجلها باسم ⁨%.120s⁩ في ⁨%.120s⁩."
 
-#: title/pc5_ui.c:3766
+#: title/pc5_ui.c:3787
 #, c-format
 msgid "%s ended unexpectedly"
 msgstr "انتهت ⁨%s⁩ بشكل غير متوقع"
 
-#: title/pc5_ui.c:3767
+#: title/pc5_ui.c:3788
 msgid "PC5 ended unexpectedly last time"
 msgstr "انتهى PC5 بشكل غير متوقع في المرة السابقة"
 
-#: title/pc5_ui.c:4144
+#: title/pc5_ui.c:4165
 msgid "Internal storage"
 msgstr "التخزين الداخلي"
 
-#: title/pc5_ui.c:4157
+#: title/pc5_ui.c:4178
 msgid "PC5's INSTALL folder"
 msgstr "مجلد INSTALL الخاص بـ PC5"
 
-#: title/pc5_ui.c:4163
+#: title/pc5_ui.c:4184
 msgid "PC5's app"
 msgstr "تطبيق PC5"
 
-#: title/pc5_ui.c:4168
+#: title/pc5_ui.c:4189
 msgid "Whole console"
 msgstr "الجهاز بالكامل"
 
-#: title/pc5_ui.c:4246 title/pc5_ui.c:4253 title/pc5_ui.c:6687
-#: title/pc5_ui.c:6691 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4267 title/pc5_ui.c:4274 title/pc5_ui.c:6708
+#: title/pc5_ui.c:6712 title/pc5_ui_enhancements_input.h:19
 msgid "Music wasn't saved"
 msgstr "لم تحفظ الموسيقى"
 
-#: title/pc5_ui.c:4246
+#: title/pc5_ui.c:4267
 msgid "PC5 couldn't create the game's music folder. Check free space."
 msgstr "تعذر إنشاء مجلد موسيقى اللعبة. تحقق من المساحة المتاحة."
 
-#: title/pc5_ui.c:4253
+#: title/pc5_ui.c:4274
 msgid "PC5 couldn't start importing the music. Try again."
 msgstr "تعذر بدء استيراد الموسيقى. حاول مجددا."
 
-#: title/pc5_ui.c:4290 title/pc5_ui.c:4297 title/pc5_ui.c:6714
-#: title/pc5_ui.c:6718 title/pc5_ui_enhancements_input.h:19
+#: title/pc5_ui.c:4311 title/pc5_ui.c:4318 title/pc5_ui.c:6735
+#: title/pc5_ui.c:6739 title/pc5_ui_enhancements_input.h:19
 msgid "Video wasn't saved"
 msgstr "لم يحفظ الفيديو"
 
-#: title/pc5_ui.c:4290
+#: title/pc5_ui.c:4311
 msgid "PC5 couldn't create the game's video folder. Check free space."
 msgstr "تعذر إنشاء مجلد فيديو اللعبة. تحقق من المساحة المتاحة."
 
-#: title/pc5_ui.c:4297
+#: title/pc5_ui.c:4318
 msgid "This build couldn't start the video importer."
 msgstr "تعذر بدء استيراد الفيديو في هذا البناء."
 
-#: title/pc5_ui.c:4405
+#: title/pc5_ui.c:4426
 msgid "Plug in the game's USB drive"
 msgstr "صل وحدة USB الخاصة باللعبة"
 
-#: title/pc5_ui.c:4405
+#: title/pc5_ui.c:4426
 msgid "Its files are on the USB drive it plays from."
 msgstr "ملفاتها موجودة على وحدة USB التي تعمل منها."
 
-#: title/pc5_ui.c:4407
+#: title/pc5_ui.c:4428
 msgid "PC5 can't find the game's folder"
 msgstr "لم يعثر PC5 على مجلد اللعبة"
 
-#: title/pc5_ui.c:4407 title/pc5_ui.c:6462
+#: title/pc5_ui.c:4428 title/pc5_ui.c:6483
 msgid "Its files may be missing: uninstall it and install it again."
 msgstr "قد تكون ملفاتها مفقودة: أزل تثبيتها وثبتها مجددا."
 
-#: title/pc5_ui.c:4452 title/pc5_ui.c:4473 title/pc5_ui.c:4557
+#: title/pc5_ui.c:4473 title/pc5_ui.c:4494 title/pc5_ui.c:4578
 msgid "Picture wasn't saved"
 msgstr "لم تحفظ الصورة"
 
-#: title/pc5_ui.c:4452 title/pc5_ui.c:4557
+#: title/pc5_ui.c:4473 title/pc5_ui.c:4578
 msgid ""
 "Choose a readable JPEG or PNG image, at most 20 MB. Your previous picture "
 "was kept."
@@ -2790,36 +2806,36 @@ msgstr ""
 "اختر صورة JPEG أو PNG قابلة للقراءة، بحجم لا يتجاوز 20 MB. احتفظ بصورتك "
 "السابقة."
 
-#: title/pc5_ui.c:4458 title/pc5_ui.c:4474
+#: title/pc5_ui.c:4479 title/pc5_ui.c:4495
 msgid "Loading screen saved"
 msgstr "حفظت شاشة التحميل"
 
-#: title/pc5_ui.c:4458
+#: title/pc5_ui.c:4479
 msgid "It shows the next time the game starts."
 msgstr "تظهر عند تشغيل اللعبة في المرة القادمة."
 
-#: title/pc5_ui.c:4473
+#: title/pc5_ui.c:4494
 msgid "It has no background picture yet: choose one in Background first."
 msgstr "لا توجد صورة خلفية لها بعد: اختر صورة من الخلفية أولا."
 
-#: title/pc5_ui.c:4474
+#: title/pc5_ui.c:4495
 msgid "Its background shows the next time the game starts."
 msgstr "تظهر خلفيتها عند تشغيل اللعبة في المرة القادمة."
 
-#: title/pc5_ui.c:4484
+#: title/pc5_ui.c:4505
 msgid "It shows PC5's own loading screen again."
 msgstr "ستظهر شاشة التحميل الأصلية لـ PC5 مجددا."
 
-#: title/pc5_ui.c:4514
+#: title/pc5_ui.c:4535
 msgid "Phone uploads need a game with its own PC5 folder."
 msgstr "الإرسال من الهاتف يتطلب لعبة لها مجلد خاص في PC5."
 
-#: title/pc5_ui.c:4524 title/pc5_ui.c:4533 title/pc5_ui_gog.h:164
+#: title/pc5_ui.c:4545 title/pc5_ui.c:4554 title/pc5_ui_gog.h:164
 #: title/pc5_ui_gog.h:170
 msgid "Phone connection unavailable"
 msgstr "الاتصال بالهاتف غير متاح"
 
-#: title/pc5_ui.c:4533 title/pc5_ui_gog.h:171
+#: title/pc5_ui.c:4554 title/pc5_ui_gog.h:171
 msgid ""
 "Check the network, then try again. The phone and PS5 must share a network "
 "or phone hotspot."
@@ -2827,156 +2843,156 @@ msgstr ""
 "تحقق من الشبكة وحاول مجددا. يجب توصيل الهاتف وPS5 بالشبكة نفسها أو بنقطة "
 "اتصال الهاتف."
 
-#: title/pc5_ui.c:4694 title/pc5_ui.c:9344
+#: title/pc5_ui.c:4715 title/pc5_ui.c:9365
 msgid "Choose an appearance backup"
 msgstr "اختر نسخة احتياطية للمظهر"
 
-#: title/pc5_ui.c:4694
+#: title/pc5_ui.c:4715
 msgid "Choose a .pc5look backup made by PC5."
 msgstr "اختر نسخة .pc5look أنشأها PC5."
 
-#: title/pc5_ui.c:4703
+#: title/pc5_ui.c:4724
 msgid "Choose a picture"
 msgstr "اختر صورة"
 
-#: title/pc5_ui.c:4703
+#: title/pc5_ui.c:4724
 msgid "Choose a JPEG or PNG picture."
 msgstr "اختر صورة JPEG أو PNG."
 
-#: title/pc5_ui.c:4712 title/pc5_ui.c:9346
+#: title/pc5_ui.c:4733 title/pc5_ui.c:9367
 msgid "Choose a music file"
 msgstr "اختر ملف موسيقى"
 
-#: title/pc5_ui.c:4712 title/pc5_ui.c:9347
+#: title/pc5_ui.c:4733 title/pc5_ui.c:9368
 msgid "Choose an MP3 or a 16-bit PCM WAV file."
 msgstr "اختر ملف MP3 أو PCM WAV بعمق 16 بت."
 
-#: title/pc5_ui.c:4722 title/pc5_ui.c:9356
+#: title/pc5_ui.c:4743 title/pc5_ui.c:9377
 msgid "PC5 can't open this folder"
 msgstr "تعذر فتح هذا المجلد في PC5"
 
-#: title/pc5_ui.c:4722
+#: title/pc5_ui.c:4743
 msgid "Its path is too long."
 msgstr "مساره طويل جدا."
 
-#: title/pc5_ui.c:4778
+#: title/pc5_ui.c:4799
 msgid "Nothing was deleted"
 msgstr "لم يحذف شيء"
 
-#: title/pc5_ui.c:4778
+#: title/pc5_ui.c:4799
 msgid "Nothing was moved"
 msgstr "لم ينقل شيء"
 
-#: title/pc5_ui.c:4778
+#: title/pc5_ui.c:4799
 msgid "Nothing was copied"
 msgstr "لم ينسخ شيء"
 
-#: title/pc5_ui.c:4824
+#: title/pc5_ui.c:4845
 msgid "Nothing was pasted"
 msgstr "لم يلصق شيء"
 
-#: title/pc5_ui.c:4824
+#: title/pc5_ui.c:4845
 msgid "Those items are here already, and were left as they were."
 msgstr "هذه العناصر موجودة هنا بالفعل، وأبقيت كما هي."
 
-#: title/pc5_ui.c:4827
+#: title/pc5_ui.c:4848
 msgid "Stopped"
 msgstr "متوقف"
 
-#: title/pc5_ui.c:4828
+#: title/pc5_ui.c:4849
 msgid "What was deleted so far is gone; the rest is still here."
 msgstr "ما حذف حتى الآن أزيل؛ والباقي لا يزال هنا."
 
-#: title/pc5_ui.c:4829
+#: title/pc5_ui.c:4850
 msgid ""
 "What was moved so far is here. Nothing was deleted from where it came from."
 msgstr "ما نقل حتى الآن موجود هنا. لم يحذف شيء من المصدر."
 
-#: title/pc5_ui.c:4830
+#: title/pc5_ui.c:4851
 msgid ""
 "What was copied so far is here; the file being copied when it stopped was "
 "deleted."
 msgstr "ما نسخ حتى الآن موجود هنا؛ حذف الملف الذي كان ينسخ عند التوقف."
 
-#: title/pc5_ui.c:4833
+#: title/pc5_ui.c:4854
 msgid "Not everything was deleted"
 msgstr "لم تحذف كل العناصر"
 
-#: title/pc5_ui.c:4833
+#: title/pc5_ui.c:4854
 msgid "Not everything was moved"
 msgstr "لم تنقل كل العناصر"
 
-#: title/pc5_ui.c:4833
+#: title/pc5_ui.c:4854
 msgid "Not everything was copied"
 msgstr "لم تنسخ كل العناصر"
 
-#: title/pc5_ui.c:4845 title/pc5_ui.c:4849
+#: title/pc5_ui.c:4866 title/pc5_ui.c:4870
 msgid "That name can't be used"
 msgstr "لا يمكن استخدام هذا الاسم"
 
-#: title/pc5_ui.c:4849
+#: title/pc5_ui.c:4870
 msgid "The path would be too long."
 msgstr "سيصبح المسار طويلا جدا."
 
-#: title/pc5_ui.c:4858 title/pc5_ui.c:4871
+#: title/pc5_ui.c:4879 title/pc5_ui.c:4892
 #, c-format
 msgid "This folder has %.200s already."
 msgstr "يحتوي هذا المجلد على ⁨%.200s⁩ بالفعل."
 
-#: title/pc5_ui.c:4859 title/pc5_ui.c:4872
+#: title/pc5_ui.c:4880 title/pc5_ui.c:4893
 msgid "That name is taken"
 msgstr "الاسم مستخدم"
 
-#: title/pc5_ui.c:4863 title/pc5_ui.c:4876
+#: title/pc5_ui.c:4884 title/pc5_ui.c:4897
 #, c-format
 msgid "%s."
 msgstr "⁨%s⁩."
 
-#: title/pc5_ui.c:4865
+#: title/pc5_ui.c:4886
 msgid "PC5 can't rename it"
 msgstr "تعذرت إعادة التسمية"
 
-#: title/pc5_ui.c:4878
+#: title/pc5_ui.c:4899
 msgid "PC5 can't make the folder"
 msgstr "تعذر إنشاء المجلد"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4912 title/pc5_ui.c:9379
+#: title/pc5_ui.c:4933 title/pc5_ui.c:9400
 msgid "Rename"
 msgstr "إعادة تسمية"
 
 #. The title of the console's on-screen keyboard.
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:4912 title/pc5_ui.c:4914 title/pc5_ui.c:9380
+#: title/pc5_ui.c:4933 title/pc5_ui.c:4935 title/pc5_ui.c:9401
 msgid "New folder"
 msgstr "مجلد جديد"
 
-#: title/pc5_ui.c:4917 title/pc5_ui.c:5018 title/pc5_ui.c:5694
-#: title/pc5_ui.c:6333 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4938 title/pc5_ui.c:5039 title/pc5_ui.c:5715
+#: title/pc5_ui.c:6354 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The keyboard didn't open"
 msgstr "لم تفتح لوحة المفاتيح"
 
-#: title/pc5_ui.c:4917 title/pc5_ui.c:5018 title/pc5_ui.c:5694
-#: title/pc5_ui.c:6333 title/pc5_ui_enhancements_input.h:56
+#: title/pc5_ui.c:4938 title/pc5_ui.c:5039 title/pc5_ui.c:5715
+#: title/pc5_ui.c:6354 title/pc5_ui_enhancements_input.h:56
 #: title/pc5_ui_steam.h:119
 msgid "The console's on-screen keyboard can't be used just now."
 msgstr "لوحة مفاتيح الجهاز على الشاشة غير متاحة حاليا."
 
-#: title/pc5_ui.c:4957
+#: title/pc5_ui.c:4978
 msgid "PC5 can't open it as text"
 msgstr "تعذر فتحه كنص"
 
-#: title/pc5_ui.c:4987
+#: title/pc5_ui.c:5008
 msgid "PC5 couldn't save it"
 msgstr "تعذر حفظه في PC5"
 
-#: title/pc5_ui.c:5004
+#: title/pc5_ui.c:5025
 msgid "This line is too long to change here"
 msgstr "هذا السطر طويل جدا لتعديله هنا"
 
-#: title/pc5_ui.c:5005
+#: title/pc5_ui.c:5026
 msgid ""
 "The console's keyboard holds about 1000 characters. Change it from PC5's "
 "web page, or a computer over FTP."
@@ -2984,227 +3000,227 @@ msgstr ""
 "تستوعب لوحة مفاتيح الجهاز نحو 1000 حرف. عدله من صفحة PC5 على الويب أو من "
 "حاسوب عبر FTP."
 
-#: title/pc5_ui.c:5010 title/pc5_ui.c:9486
+#: title/pc5_ui.c:5031 title/pc5_ui.c:9507
 #, c-format
 msgid "Line %d"
 msgstr "السطر %d"
 
-#: title/pc5_ui.c:5012
+#: title/pc5_ui.c:5033
 msgid "New line"
 msgstr "سطر جديد"
 
-#: title/pc5_ui.c:5126
+#: title/pc5_ui.c:5147
 msgid "Choose a writable folder"
 msgstr "اختر مجلدا قابلا للكتابة"
 
-#: title/pc5_ui.c:5126
+#: title/pc5_ui.c:5147
 msgid ""
 "Open a folder on internal storage or a USB drive, then choose Save here."
 msgstr "افتح مجلدا على التخزين الداخلي أو وحدة USB، ثم اختر حفظ هنا."
 
-#: title/pc5_ui.c:5136
+#: title/pc5_ui.c:5157
 msgid "Backup wasn't saved"
 msgstr "لم تحفظ النسخة الاحتياطية"
 
-#: title/pc5_ui.c:5136
+#: title/pc5_ui.c:5157
 msgid ""
 "Choose another folder. The backup name is unavailable or its path is too "
 "long."
 msgstr "اختر مجلدا آخر. اسم النسخة غير متاح أو مسارها طويل جدا."
 
-#: title/pc5_ui.c:5261
+#: title/pc5_ui.c:5282
 msgid "This game is updating"
 msgstr ""
 
-#: title/pc5_ui.c:5261
+#: title/pc5_ui.c:5282
 msgid "Play it once its Steam update is done, or stop the update."
 msgstr ""
 
-#: title/pc5_ui.c:5327
+#: title/pc5_ui.c:5348
 #, c-format
 msgid "%s didn't start"
 msgstr "لم تبدأ ⁨%s⁩"
 
-#: title/pc5_ui.c:5329
+#: title/pc5_ui.c:5350
 msgid "The console refused to start it. Try again, or restart PC5."
 msgstr "رفض الجهاز تشغيلها. حاول مجددا أو أعد تشغيل PC5."
 
-#: title/pc5_ui.c:5465
+#: title/pc5_ui.c:5486
 msgid "This tile's game can't start"
 msgstr "تعذر تشغيل لعبة هذا الاختصار"
 
-#: title/pc5_ui.c:5521
+#: title/pc5_ui.c:5542
 msgid "PC5 couldn't restart"
 msgstr "تعذرت إعادة تشغيل PC5"
 
-#: title/pc5_ui.c:5522
+#: title/pc5_ui.c:5543
 msgid ""
 "The new version is installed. Close PC5 from the PS button and open it "
 "again."
 msgstr "ثبت الإصدار الجديد. أغلق PC5 من زر PS وافتحه مجددا."
 
-#: title/pc5_ui.c:5532
+#: title/pc5_ui.c:5553
 msgid "The update was stopped"
 msgstr "أوقف التحديث"
 
-#: title/pc5_ui.c:5532
+#: title/pc5_ui.c:5553
 msgid "PC5 is as it was, and what was downloaded is deleted."
 msgstr "بقي PC5 كما كان وحذفت الملفات المنزلة."
 
-#: title/pc5_ui.c:5535
+#: title/pc5_ui.c:5556
 msgid "PC5's update isn't finished"
 msgstr "لم يكتمل تحديث PC5"
 
-#: title/pc5_ui.c:5535
+#: title/pc5_ui.c:5556
 msgid "PC5 wasn't updated"
 msgstr "لم يتم تحديث PC5"
 
-#: title/pc5_ui.c:5621 title/pc5_ui.c:6814 title/pc5_ui.c:6831
-#: title/pc5_ui.c:6933
+#: title/pc5_ui.c:5642 title/pc5_ui.c:6835 title/pc5_ui.c:6852
+#: title/pc5_ui.c:6954
 #, c-format
 msgid "%s can't start"
 msgstr "تعذر تشغيل ⁨%s⁩"
 
-#: title/pc5_ui.c:5622
+#: title/pc5_ui.c:5643
 #, c-format
 msgid ""
 "%s You can uninstall it from its menu (Triangle) and install it again."
 msgstr "⁨%s⁩ يمكنك إزالة تثبيتها من قائمتها (المثلث) ثم تثبيتها مجددا."
 
-#: title/pc5_ui.c:5623 title/pc5_ui.c:6239
+#: title/pc5_ui.c:5644 title/pc5_ui.c:6260
 msgid "Something it needs is missing."
 msgstr "أحد متطلباتها مفقود."
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5689
+#: title/pc5_ui.c:5710
 msgid "Username (empty: any)"
 msgstr "اسم المستخدم (فارغ: أي اسم)"
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui.c:5689
+#: title/pc5_ui.c:5710
 msgid "Password (empty: none)"
 msgstr "كلمة المرور (فارغة: بلا)"
 
-#: title/pc5_ui.c:5805
+#: title/pc5_ui.c:5826
 msgid "Appearance wasn't changed"
 msgstr "لم يتغير المظهر"
 
-#: title/pc5_ui.c:5805
+#: title/pc5_ui.c:5826
 msgid "Appearance backup complete"
 msgstr "اكتملت عملية النسخ الاحتياطي للمظهر"
 
-#: title/pc5_ui.c:5806
+#: title/pc5_ui.c:5827
 msgid "The saved appearance was restored. Game files and saves were kept."
 msgstr "استعيد المظهر المحفوظ. احتفظ بملفات اللعبة وبيانات الحفظ."
 
-#: title/pc5_ui.c:5866
+#: title/pc5_ui.c:5887
 msgid "Zips are unpacked one at a time"
 msgstr ""
 
-#: title/pc5_ui.c:5867
+#: title/pc5_ui.c:5888
 msgid "Choose it on its own: PC5 unpacks the zip, then installs the game."
 msgstr ""
 
-#: title/pc5_ui.c:5869
+#: title/pc5_ui.c:5890
 msgid "Installers are unpacked one at a time"
 msgstr ""
 
-#: title/pc5_ui.c:5870
+#: title/pc5_ui.c:5891
 msgid ""
 "Choose it on its own: PC5 unpacks the installer, then installs the game."
 msgstr ""
 
-#: title/pc5_ui.c:5883 title/pc5_ui.c:6014
+#: title/pc5_ui.c:5904 title/pc5_ui.c:6035
 msgid "PC5 couldn't make room to read the folders."
 msgstr "تعذر توفير ذاكرة لقراءة المجلدات."
 
-#: title/pc5_ui.c:5895
+#: title/pc5_ui.c:5916
 msgid "PC5 can't read that folder"
 msgstr "تعذرت قراءة هذا المجلد"
 
-#: title/pc5_ui.c:5895 title/pc5_ui_unpack.h:184
+#: title/pc5_ui.c:5916 title/pc5_ui_unpack.h:184
 msgid "Check that the USB drive is still plugged in."
 msgstr "تحقق من أن وحدة USB لا تزال متصلة."
 
-#: title/pc5_ui.c:5946
+#: title/pc5_ui.c:5967
 msgid "Nothing to install"
 msgstr "لا توجد ألعاب للتثبيت"
 
-#: title/pc5_ui.c:5946
+#: title/pc5_ui.c:5967
 msgid "None of these folders has a game PC5 can install."
 msgstr "لا يحتوي أي من هذه المجلدات على لعبة يستطيع PC5 تثبيتها."
 
-#: title/pc5_ui.c:5951
+#: title/pc5_ui.c:5972
 #, c-format
 msgid ""
 "Together they need %s and the console has %s free. Go back and untick some."
 msgstr "تحتاج معا إلى ⁨%s⁩ والمتاح على الجهاز ⁨%s⁩. عد وألغ تحديد بعضها."
 
-#: title/pc5_ui.c:5953
+#: title/pc5_ui.c:5974
 msgid "Not enough space for all of them"
 msgstr "المساحة لا تكفي لها جميعا"
 
-#: title/pc5_ui.c:5987
+#: title/pc5_ui.c:6008
 msgid "This folder can't be installed"
 msgstr "لا يمكن تثبيت هذا المجلد"
 
-#: title/pc5_ui.c:6042
+#: title/pc5_ui.c:6063
 #, c-format
 msgid "The update needs %s and the console has %s free."
 msgstr "يحتاج التحديث إلى ⁨%s⁩ والمتاح على الجهاز ⁨%s⁩."
 
-#: title/pc5_ui.c:6075
+#: title/pc5_ui.c:6096
 #, c-format
 msgid "%s's program wasn't changed"
 msgstr "لم يتغير برنامج ⁨%s⁩"
 
-#: title/pc5_ui.c:6079
+#: title/pc5_ui.c:6100
 #, c-format
 msgid "%s starts %s now"
 msgstr "تشغل ⁨%s⁩ الآن ⁨%s⁩"
 
-#: title/pc5_ui.c:6080
+#: title/pc5_ui.c:6101
 #, c-format
 msgid "It runs as %d-bit %s."
 msgstr "تعمل بنمط %d-bit و⁨%s⁩."
 
-#: title/pc5_ui.c:6099 title/pc5_ui.c:6239
+#: title/pc5_ui.c:6120 title/pc5_ui.c:6260
 msgid "This game can't start"
 msgstr "لا يمكن تشغيل هذه اللعبة"
 
-#: title/pc5_ui.c:6263
+#: title/pc5_ui.c:6284
 msgid "Media settings need a game with its own PC5 folder."
 msgstr "إعدادات الوسائط تتطلب لعبة لها مجلد خاص في PC5."
 
-#: title/pc5_ui.c:6273
+#: title/pc5_ui.c:6294
 msgid "PC5 didn't install it, so its program can't be changed here."
 msgstr "لم يثبتها PC5، لذلك لا يمكن تغيير برنامجها هنا."
 
-#: title/pc5_ui.c:6327
+#: title/pc5_ui.c:6348
 msgid "Search for covers by name"
 msgstr "البحث عن أغلفة بالاسم"
 
-#: title/pc5_ui.c:6328
+#: title/pc5_ui.c:6349
 msgid "Search for tile pictures by name"
 msgstr "البحث عن صور اختصار بالاسم"
 
-#: title/pc5_ui.c:6329
+#: title/pc5_ui.c:6350
 msgid "Search for backgrounds by name"
 msgstr "البحث عن خلفيات بالاسم"
 
-#: title/pc5_ui.c:6387
+#: title/pc5_ui.c:6408
 msgid "Your mapping wasn't saved"
 msgstr "لم يحفظ تخصيص أزرارك"
 
-#: title/pc5_ui.c:6387
+#: title/pc5_ui.c:6408
 msgid "PC5 couldn't write it to the console's storage."
 msgstr "تعذرت كتابته إلى تخزين الجهاز."
 
-#: title/pc5_ui.c:6390
+#: title/pc5_ui.c:6411
 msgid "Saved as your mapping"
 msgstr "حفظ كتخصيص أزرارك"
 
-#: title/pc5_ui.c:6391
+#: title/pc5_ui.c:6412
 msgid ""
 "Games set up from now on start with it, and Use my mapping puts it on any "
 "game."
@@ -3212,39 +3228,39 @@ msgstr ""
 "تستخدمه الألعاب التي تضبطها لاحقا، ويمكن تطبيقه على أي لعبة بخيار استخدام "
 "تخصيصي."
 
-#: title/pc5_ui.c:6462
+#: title/pc5_ui.c:6483
 msgid "PC5 can't read the game's folder"
 msgstr "تعذرت قراءة مجلد اللعبة"
 
-#: title/pc5_ui.c:6467
+#: title/pc5_ui.c:6488
 msgid "This game has one program"
 msgstr "لهذه اللعبة برنامج واحد"
 
-#: title/pc5_ui.c:6467
+#: title/pc5_ui.c:6488
 msgid "There is no other program in its folder to start."
 msgstr "لا يوجد برنامج آخر في مجلدها لتشغيله."
 
-#: title/pc5_ui.c:6562
+#: title/pc5_ui.c:6583
 #, c-format
 msgid "%s wasn't uninstalled"
 msgstr "لم تتم إزالة تثبيت ⁨%s⁩"
 
-#: title/pc5_ui.c:6617
+#: title/pc5_ui.c:6638
 #, fuzzy
 msgid "Not everything was cleaned up"
 msgstr "لم تحذف كل العناصر"
 
-#: title/pc5_ui.c:6617
+#: title/pc5_ui.c:6638
 msgid "Cleaned up"
 msgstr ""
 
-#: title/pc5_ui.c:6618
+#: title/pc5_ui.c:6639
 #, c-format
 msgid ""
 "About %s is free now. Some files couldn't be deleted: try again later."
 msgstr ""
 
-#: title/pc5_ui.c:6619
+#: title/pc5_ui.c:6640
 #, c-format
 msgid ""
 "About %s is free now. Your games, their saves and settings are as they "
@@ -3253,43 +3269,43 @@ msgstr ""
 
 #. added after the sentence before it, hence the space at its start.
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:6629
+#: title/pc5_ui.c:6650
 msgid ""
 " Its home screen tile's folder was deleted: if the tile is still on the "
 "home screen, delete it there."
 msgstr ""
 " حذف مجلد اختصارها من الشاشة الرئيسية: إذا بقي الاختصار فاحذفه من هناك."
 
-#: title/pc5_ui.c:6632
+#: title/pc5_ui.c:6653
 #, c-format
 msgid "The saves of %s weren't fully deleted"
 msgstr "لم تحذف بيانات حفظ ⁨%s⁩ بالكامل"
 
-#: title/pc5_ui.c:6632
+#: title/pc5_ui.c:6653
 #, c-format
 msgid "The saves of %s are deleted"
 msgstr "حذفت بيانات حفظ ⁨%s⁩"
 
-#: title/pc5_ui.c:6634
+#: title/pc5_ui.c:6655
 #, c-format
 msgid "%s PC5 finishes deleting them the next time it starts."
 msgstr "⁨%s⁩ يكمل PC5 حذفها عند تشغيله لاحقا."
 
-#: title/pc5_ui.c:6635
+#: title/pc5_ui.c:6656
 msgid "Its saves and settings, kept when it was uninstalled, are gone."
 msgstr "حذفت بيانات الحفظ والإعدادات المحتفظ بها عند إزالة تثبيتها."
 
-#: title/pc5_ui.c:6637
+#: title/pc5_ui.c:6658
 #, c-format
 msgid "%s wasn't fully uninstalled"
 msgstr "لم تتم إزالة تثبيت ⁨%s⁩ بالكامل"
 
-#: title/pc5_ui.c:6637
+#: title/pc5_ui.c:6658
 #, c-format
 msgid "%s is uninstalled"
 msgstr "تمت إزالة تثبيت ⁨%s⁩"
 
-#: title/pc5_ui.c:6640
+#: title/pc5_ui.c:6661
 #, c-format
 msgid ""
 "Its saves and settings are kept: installing it again puts them back. "
@@ -3298,12 +3314,12 @@ msgstr ""
 "احتفظ ببيانات الحفظ والإعدادات: تعاد عند تثبيت اللعبة مجددا. لحذفها: "
 "الإعدادات › إدارة الألعاب › إزالة تثبيت لعبة.⁨%s⁩"
 
-#: title/pc5_ui.c:6642
+#: title/pc5_ui.c:6663
 #, c-format
 msgid "The game, its saves and its settings were deleted.%s"
 msgstr "حذفت اللعبة وبيانات حفظها وإعداداتها.⁨%s⁩"
 
-#: title/pc5_ui.c:6683
+#: title/pc5_ui.c:6704
 msgid ""
 "Choose a readable MP3 or 16-bit PCM WAV file. Protected or damaged files "
 "may not work."
@@ -3311,11 +3327,11 @@ msgstr ""
 "اختر ملف MP3 أو PCM WAV بعمق 16 بت قابلا للقراءة. قد لا تعمل الملفات "
 "المحمية أو التالفة."
 
-#: title/pc5_ui.c:6685
+#: title/pc5_ui.c:6706
 msgid "The prepared music exceeds the 2 GB limit. Choose a shorter track."
 msgstr "تتجاوز الموسيقى المجهزة حد 2 GB. اختر مقطعا أقصر."
 
-#: title/pc5_ui.c:6686
+#: title/pc5_ui.c:6707
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous music was kept."
@@ -3323,11 +3339,11 @@ msgstr ""
 "تحقق من المساحة المتاحة وأبق وحدة المصدر متصلة حتى ينتهي الاستيراد. احتفظ "
 "بالموسيقى السابقة."
 
-#: title/pc5_ui.c:6691 title/pc5_ui_enhancements_input.h:21
+#: title/pc5_ui.c:6712 title/pc5_ui_enhancements_input.h:21
 msgid "PC5 couldn't save the music selection. Try again."
 msgstr "تعذر حفظ اختيار الموسيقى. حاول مجددا."
 
-#: title/pc5_ui.c:6711
+#: title/pc5_ui.c:6732
 msgid ""
 "Choose an H.264 video up to 1920x1080, 60 fps and 1 GB. MP4 is "
 "recommended. Audio is ignored."
@@ -3335,7 +3351,7 @@ msgstr ""
 "اختر فيديو H.264 حتى 1920x1080 و60 إطارا/ث و1 GB. يوصى بـ MP4. يتجاهل "
 "الصوت."
 
-#: title/pc5_ui.c:6712
+#: title/pc5_ui.c:6733
 msgid ""
 "Check free space and keep the source drive connected until importing "
 "finishes. Your previous video was kept."
@@ -3343,86 +3359,86 @@ msgstr ""
 "تحقق من المساحة المتاحة وأبق وحدة المصدر متصلة حتى ينتهي الاستيراد. احتفظ "
 "بالفيديو السابق."
 
-#: title/pc5_ui.c:6718
+#: title/pc5_ui.c:6739
 msgid "PC5 couldn't save the video selection. Try again."
 msgstr "تعذر حفظ اختيار الفيديو. حاول مجددا."
 
-#: title/pc5_ui.c:6909
+#: title/pc5_ui.c:6930
 #, c-format
 msgid "%s needs Steam"
 msgstr "تتطلب ⁨%s⁩ برنامج Steam"
 
-#: title/pc5_ui.c:7544 title/pc5_ui.c:7554
+#: title/pc5_ui.c:7565 title/pc5_ui.c:7575
 msgid "Play Game"
 msgstr "تشغيل اللعبة"
 
 #. a chip under the game's name: 64-bit or 32-bit. Keep it short.
-#: title/pc5_ui.c:7565
+#: title/pc5_ui.c:7586
 #, c-format
 msgid "%d-bit"
 msgstr "%d-bit"
 
-#: title/pc5_ui.c:7569
+#: title/pc5_ui.c:7590
 msgid "Frame gen"
 msgstr "توليد إطارات"
 
-#: title/pc5_ui.c:7570
+#: title/pc5_ui.c:7591
 #, c-format
 msgid "Controller: %s"
 msgstr "التحكم: ⁨%s⁩"
 
-#: title/pc5_ui.c:7659
+#: title/pc5_ui.c:7680
 msgid "No games yet."
 msgstr "لا توجد ألعاب بعد."
 
-#: title/pc5_ui.c:7659
+#: title/pc5_ui.c:7680
 msgid "Nothing played yet: games show here once you play them."
 msgstr "لم تلعب بعد: تظهر الألعاب هنا بعد تشغيلها."
 
-#: title/pc5_ui.c:7660
+#: title/pc5_ui.c:7681
 msgid "No favourites yet: press Square on a game to add it."
 msgstr "لا توجد مفضلة بعد: اضغط المربع على لعبة لإضافتها."
 
-#: title/pc5_ui.c:7661
+#: title/pc5_ui.c:7682
 msgid "No game is played from a USB drive."
 msgstr "لا توجد لعبة تعمل من وحدة USB."
 
-#: title/pc5_ui.c:7661
+#: title/pc5_ui.c:7682
 msgid "Every game can start."
 msgstr "يمكن تشغيل كل الألعاب."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7685 title/pc5_ui.c:7730 title/pc5_ui.c:7814
-#: title/pc5_ui.c:8306 title/pc5_ui.c:8337 title/pc5_ui.c:8438
-#: title/pc5_ui.c:8467 title/pc5_ui.c:8524 title/pc5_ui.c:8571
-#: title/pc5_ui.c:8811 title/pc5_ui.c:8820 title/pc5_ui.c:8837
-#: title/pc5_ui.c:9067 title/pc5_ui.c:9277 title/pc5_ui.c:9336
-#: title/pc5_ui.c:9338 title/pc5_ui.c:9339 title/pc5_ui.c:9355
-#: title/pc5_ui.c:9420 title/pc5_ui.c:9452 title/pc5_ui.c:9454
-#: title/pc5_ui.c:9497 title/pc5_ui.c:9703 title/pc5_ui.c:9822
-#: title/pc5_ui.c:9833 title/pc5_ui.c:9860 title/pc5_ui.c:9866
+#: title/pc5_ui.c:7706 title/pc5_ui.c:7751 title/pc5_ui.c:7835
+#: title/pc5_ui.c:8327 title/pc5_ui.c:8358 title/pc5_ui.c:8459
+#: title/pc5_ui.c:8488 title/pc5_ui.c:8545 title/pc5_ui.c:8592
+#: title/pc5_ui.c:8832 title/pc5_ui.c:8841 title/pc5_ui.c:8858
+#: title/pc5_ui.c:9088 title/pc5_ui.c:9298 title/pc5_ui.c:9357
+#: title/pc5_ui.c:9359 title/pc5_ui.c:9360 title/pc5_ui.c:9376
+#: title/pc5_ui.c:9441 title/pc5_ui.c:9473 title/pc5_ui.c:9475
+#: title/pc5_ui.c:9518 title/pc5_ui.c:9724 title/pc5_ui.c:9843
+#: title/pc5_ui.c:9854 title/pc5_ui.c:9881 title/pc5_ui.c:9887
 #: title/pc5_ui_enhancements_draw.h:120 title/pc5_ui_enhancements_draw.h:132
 #: title/pc5_ui_enhancements_draw.h:158 title/pc5_ui_gog.h:415
 #: title/pc5_ui_gog.h:425 title/pc5_ui_gog.h:494 title/pc5_ui_gog.h:557
 #: title/pc5_ui_steam.h:466 title/pc5_ui_steam.h:476 title/pc5_ui_steam.h:567
-#: title/pc5_ui_steam.h:634 title/pc5_ui_reports.h:1107
-#: title/pc5_ui_reports.h:1129 title/pc5_ui_reports.h:1224
-#: title/pc5_ui_parental.h:298
+#: title/pc5_ui_steam.h:634 title/pc5_ui_reports.h:1119
+#: title/pc5_ui_reports.h:1141 title/pc5_ui_reports.h:1628
+#: title/pc5_ui_reports.h:1684 title/pc5_ui_parental.h:298
 msgid "Back"
 msgstr "رجوع"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7685 title/pc5_ui.c:7709 title/pc5_ui.c:7715
-#: title/pc5_ui.c:7828 title/pc5_ui.c:9833
+#: title/pc5_ui.c:7706 title/pc5_ui.c:7730 title/pc5_ui.c:7736
+#: title/pc5_ui.c:7849 title/pc5_ui.c:9854
 msgid "Play"
 msgstr "تشغيل"
 
-#: title/pc5_ui.c:7695 title/pc5_ui_steam.h:484
+#: title/pc5_ui.c:7716 title/pc5_ui_steam.h:484
 msgid "No games yet"
 msgstr "لا توجد ألعاب بعد"
 
-#: title/pc5_ui.c:7697
+#: title/pc5_ui.c:7718
 msgid ""
 "Put a game's folder in PC5/INSTALL on a USB drive, then open Install › "
 "Install games from USB."
@@ -3430,7 +3446,7 @@ msgstr ""
 "ضع مجلد اللعبة في PC5/INSTALL على وحدة USB، ثم افتح التثبيت › تثبيت ألعاب "
 "من USB."
 
-#: title/pc5_ui.c:7700
+#: title/pc5_ui.c:7721
 msgid ""
 "Or send it from a phone or PC: Settings › Network › Web page or FTP server."
 msgstr ""
@@ -3438,208 +3454,208 @@ msgstr ""
 "FTP."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7701
+#: title/pc5_ui.c:7722
 msgid "Tabs"
 msgstr "التبويبات"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7709 title/pc5_ui_enhancements_draw.h:56
+#: title/pc5_ui.c:7730 title/pc5_ui_enhancements_draw.h:56
 #: title/pc5_ui_enhancements_draw.h:101
 msgid "Filter"
 msgstr "تصفية"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7709 title/pc5_ui.c:7715
+#: title/pc5_ui.c:7730 title/pc5_ui.c:7736
 msgid "Game options"
 msgstr "خيارات اللعبة"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7709 title/pc5_ui.c:7715
+#: title/pc5_ui.c:7730 title/pc5_ui.c:7736
 msgid "Favourite"
 msgstr "المفضلة"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7814 title/pc5_ui.c:8337 title/pc5_ui.c:8437
-#: title/pc5_ui.c:9453
+#: title/pc5_ui.c:7835 title/pc5_ui.c:8358 title/pc5_ui.c:8458
+#: title/pc5_ui.c:9474
 msgid "Change"
 msgstr "تغيير"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7814 title/pc5_ui.c:8337 title/pc5_ui.c:8467
-#: title/pc5_ui.c:8524 title/pc5_ui.c:8820 title/pc5_ui.c:9339
-#: title/pc5_ui.c:9420 title/pc5_ui.c:9497 title/pc5_ui.c:9822
+#: title/pc5_ui.c:7835 title/pc5_ui.c:8358 title/pc5_ui.c:8488
+#: title/pc5_ui.c:8545 title/pc5_ui.c:8841 title/pc5_ui.c:9360
+#: title/pc5_ui.c:9441 title/pc5_ui.c:9518 title/pc5_ui.c:9843
 #: title/pc5_ui_gog.h:421 title/pc5_ui_gog.h:557 title/pc5_ui_steam.h:472
-#: title/pc5_ui_steam.h:634 title/pc5_ui_reports.h:1129
+#: title/pc5_ui_steam.h:634 title/pc5_ui_reports.h:1141
 #: title/pc5_ui_parental.h:296
 msgid "Choose"
 msgstr "اختيار"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:7814
+#: title/pc5_ui.c:7835
 msgid "QR code"
 msgstr "رمز QR"
 
-#: title/pc5_ui.c:7829
+#: title/pc5_ui.c:7850
 msgid "To leave it, hold the touchpad and OPTIONS for 2 s"
 msgstr "للخروج، اضغط مطولا على لوحة اللمس وOPTIONS لمدة ثانيتين"
 
-#: title/pc5_ui.c:7834
+#: title/pc5_ui.c:7855
 msgid "The game sees a DualSense, as one plugged into a PC"
 msgstr "ترى اللعبة يد DualSense كأنها متصلة بحاسوب"
 
-#: title/pc5_ui.c:7835
+#: title/pc5_ui.c:7856
 msgid "The game sees an Xbox controller, and a mod can use the DualSense"
 msgstr ""
 
-#: title/pc5_ui.c:7836
+#: title/pc5_ui.c:7857
 msgid "The buttons press keys, the sticks move the mouse"
 msgstr "ترسل الأزرار مفاتيح، وتحرك العصوان الفأرة"
 
-#: title/pc5_ui.c:7837
+#: title/pc5_ui.c:7858
 msgid "Games with controller support see an Xbox controller"
 msgstr "ترى الألعاب الداعمة ليد التحكم يد Xbox"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7841 title/pc5_ui.c:8358
+#: title/pc5_ui.c:7862 title/pc5_ui.c:8379
 msgid "Button mapping"
 msgstr "تخصيص الأزرار"
 
-#: title/pc5_ui.c:7842
+#: title/pc5_ui.c:7863
 msgid "The key or mouse button each one sends"
 msgstr "المفتاح أو زر الفأرة الذي يرسله كل زر"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7846
+#: title/pc5_ui.c:7867
 msgid "Create button"
 msgstr ""
 
-#: title/pc5_ui.c:7847
+#: title/pc5_ui.c:7868
 msgid "Kept from the game: safe for the PS5's screenshots"
 msgstr ""
 
-#: title/pc5_ui.c:7848
+#: title/pc5_ui.c:7869
 msgid "The game sees it, as a DualSense's Create"
 msgstr ""
 
-#: title/pc5_ui.c:7849
+#: title/pc5_ui.c:7870
 msgid "The game sees it as Back (Select)"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7850
+#: title/pc5_ui.c:7871
 msgid "Not sent"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7850
+#: title/pc5_ui.c:7871
 msgid "Sent"
 msgstr ""
 
-#: title/pc5_ui.c:7854
+#: title/pc5_ui.c:7875
 msgid "Hides when not moved or clicked for 5 s"
 msgstr "يختفي بعد 5 ثوان دون حركة أو نقر"
 
-#: title/pc5_ui.c:7854
+#: title/pc5_ui.c:7875
 msgid "Stays as the game shows it"
 msgstr "يبقى كما تعرضه اللعبة"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7855
+#: title/pc5_ui.c:7876
 msgid "Auto-hide"
 msgstr "إخفاء تلقائي"
 
-#: title/pc5_ui.c:7859
+#: title/pc5_ui.c:7880
 msgid "Frames, resolution, aspect ratio, memory and CPU"
 msgstr "الإطارات والدقة ونسبة العرض والذاكرة والمعالج"
 
-#: title/pc5_ui.c:7859
+#: title/pc5_ui.c:7880
 msgid "Frame generation, resolution, aspect ratio and CPU"
 msgstr "توليد الإطارات والدقة ونسبة العرض والمعالج"
 
-#: title/pc5_ui.c:7859
+#: title/pc5_ui.c:7880
 msgid "Frame generation, aspect ratio, memory and CPU"
 msgstr "توليد الإطارات ونسبة العرض والذاكرة والمعالج"
 
-#: title/pc5_ui.c:7859
+#: title/pc5_ui.c:7880
 msgid "Frame generation, aspect ratio and CPU"
 msgstr "توليد الإطارات ونسبة العرض والمعالج"
 
-#: title/pc5_ui.c:7864
+#: title/pc5_ui.c:7885
 msgid "Its cover, its background and a home screen tile"
 msgstr "غلافها وخلفيتها واختصار الشاشة الرئيسية"
 
-#: title/pc5_ui.c:7869
+#: title/pc5_ui.c:7890
 msgid "Its program, updating it and uninstalling it"
 msgstr "برنامجها وتحديثها وإزالة تثبيتها"
 
-#: title/pc5_ui.c:7869
+#: title/pc5_ui.c:7890
 msgid "Its program and uninstalling it"
 msgstr "برنامجها وإزالة تثبيتها"
 
-#: title/pc5_ui.c:7876
+#: title/pc5_ui.c:7897
 msgid ""
 "The usual way for older games like this; change it only if the picture is "
 "wrong"
 msgstr ""
 "الوضع المعتاد للألعاب القديمة المشابهة؛ غيره فقط عند وجود خلل في الصورة"
 
-#: title/pc5_ui.c:7877
+#: title/pc5_ui.c:7898
 msgid ""
 "Best for most games; change it only if the picture is wrong or it won't "
 "start"
 msgstr "الأنسب لمعظم الألعاب؛ غيره فقط عند خلل الصورة أو تعذر التشغيل"
 
-#: title/pc5_ui.c:7878
+#: title/pc5_ui.c:7899
 msgid "Without OpenGL; set it back to Auto if it doesn't help"
 msgstr ""
 
-#: title/pc5_ui.c:7879
+#: title/pc5_ui.c:7900
 msgid "A slower way to draw it; set it back to Auto if it doesn't help"
 msgstr "طريقة عرض أبطأ؛ أعده إلى تلقائي إن لم يفد"
 
-#: title/pc5_ui.c:7880
+#: title/pc5_ui.c:7901
 msgid "Drawn in 2D only; set it back to Auto if it doesn't help"
 msgstr "عرض ثنائي الأبعاد فقط؛ أعده إلى تلقائي إن لم يفد"
 
-#: title/pc5_ui.c:7881
+#: title/pc5_ui.c:7902
 msgid "Another way to draw it; set it back to Auto if it doesn't help"
 msgstr "طريقة عرض أخرى؛ أعده إلى تلقائي إن لم يفد"
 
-#: title/pc5_ui.c:7882
+#: title/pc5_ui.c:7903
 msgid ""
 "The slowest way, but it starts the most games; Auto if it doesn't help"
 msgstr "الأبطأ لكنه يشغل أكبر عدد من الألعاب؛ استخدم تلقائي إن لم يفد"
 
-#: title/pc5_ui.c:7893
+#: title/pc5_ui.c:7914
 msgid ""
 "Held at 40 fps, two frames made between each two: for a game that can't "
 "hold 60"
 msgstr "يثبت عند 40 إطارا/ث ويولد إطارين بين كل إطارين: للعبة لا تثبت عند 60"
 
-#: title/pc5_ui.c:7896
+#: title/pc5_ui.c:7917
 msgid ""
 "Held at 60 fps, a frame made between each two: smoother on a 120 Hz TV"
 msgstr "يثبت عند 60 إطارا/ث ويولد إطارا بين كل إطارين: أنعم على شاشة 120 Hz"
 
-#: title/pc5_ui.c:7897
+#: title/pc5_ui.c:7918
 msgid "Held at 30 fps and shown at 60: smoother where it runs below 60"
 msgstr "يثبت عند 30 ويعرض عند 60 إطارا/ث: أنعم للألعاب التي تقل عن 60"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7919
 msgid "60 → 120 fps"
 msgstr "60 → 120 إطارا/ث"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7898
+#: title/pc5_ui.c:7919
 msgid "30 → 60 fps"
 msgstr "30 → 60 إطارا/ث"
 
-#: title/pc5_ui.c:7900
+#: title/pc5_ui.c:7921
 msgid "Off. Left and right: 60 → 120 or 40 → 120 fps"
 msgstr "متوقف. يسار ويمين: 60 → 120 أو 40 → 120 إطارا/ث"
 
-#: title/pc5_ui.c:7901
+#: title/pc5_ui.c:7922
 msgid ""
 "Off. Left and right: 30 → 60 fps (with 120 Hz output on, 60 → 120 or 40 → "
 "120)"
@@ -3647,489 +3663,490 @@ msgstr ""
 "متوقف. يسار ويمين: 30 → 60 إطارا/ث (مع إخراج 120 Hz: ‏60 → 120 أو 40 → 120)"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7910
+#: title/pc5_ui.c:7931 title/pc5_ui_reports.h:1426
 msgid "Frame rate cap"
 msgstr ""
 
-#: title/pc5_ui.c:7912
+#: title/pc5_ui.c:7933
 msgid "Off while Frame generation is on, which sets the rate itself"
 msgstr ""
 
-#: title/pc5_ui.c:7915
+#: title/pc5_ui.c:7936
 msgid ""
 "Shown at most at this rate, evenly: steadier for a game that can't hold "
 "its full speed"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7916
+#: title/pc5_ui.c:7937
 msgid "30 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7916
+#: title/pc5_ui.c:7937
 msgid "40 fps"
 msgstr ""
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7916
+#: title/pc5_ui.c:7937
 msgid "60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7918
+#: title/pc5_ui.c:7939
 msgid "Off: as fast as the game draws. Left and right: 30, 40 or 60 fps"
 msgstr ""
 
-#: title/pc5_ui.c:7919
+#: title/pc5_ui.c:7940
 msgid ""
 "Off: as fast as the game draws. Left and right: 30 fps (with 120 Hz output "
 "on, 40 or 60 too)"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7925
+#: title/pc5_ui.c:7946 title/pc5_ui_reports.h:1429
 msgid "Resolution"
 msgstr "الدقة"
 
-#: title/pc5_ui.c:7926
+#: title/pc5_ui.c:7947
 msgid "Drawn at 4K, as the console shows it; four times the work of 1080p"
 msgstr "يرسم بدقة 4K كما يعرضه الجهاز؛ أربعة أضعاف عبء 1080p"
 
-#: title/pc5_ui.c:7926
+#: title/pc5_ui.c:7947
 msgid "Drawn at 1440p and shown at 4K; sharper than 1080p, slower"
 msgstr "يرسم بدقة 1440p ويعرض بدقة 4K؛ أوضح من 1080p وأبطأ"
 
-#: title/pc5_ui.c:7926
+#: title/pc5_ui.c:7947
 msgid "Drawn at 1080p and shown at 4K by the console"
 msgstr "يرسم بدقة 1080p ويعرضه الجهاز بدقة 4K"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7927
+#: title/pc5_ui.c:7948
 msgid "4K"
 msgstr "4K"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7930
+#: title/pc5_ui.c:7951 title/pc5_ui_reports.h:1430
 msgid "Aspect ratio"
 msgstr "نسبة العرض"
 
-#: title/pc5_ui.c:7931
+#: title/pc5_ui.c:7952
 msgid "Stretched to fill the screen: a 4:3 picture gets wider"
 msgstr "يمدد لملء الشاشة: تصبح صورة 4:3 أعرض"
 
-#: title/pc5_ui.c:7931
+#: title/pc5_ui.c:7952
 msgid "The picture's own shape, with bars beside a 4:3 one"
 msgstr "يحافظ على أبعاد الصورة، مع حواف بجانب صورة 4:3"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7932 title/pc5_ui_enhancements_draw.h:145
+#: title/pc5_ui.c:7953 title/pc5_ui_enhancements_draw.h:145
+#: title/pc5_ui_reports.h:1430
 msgid "Stretch"
 msgstr "تمديد"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7932
+#: title/pc5_ui.c:7953 title/pc5_ui_reports.h:1430
 msgid "Keep"
 msgstr "حفظ الأبعاد"
 
-#: title/pc5_ui.c:7936
+#: title/pc5_ui.c:7957
 msgid ""
 "4 GB even for a game not made for it: room for mods; Auto if it misbehaves"
 msgstr ""
 "4 GB حتى للألعاب غير المصممة لها: مساحة للتعديلات؛ تلقائي عند المشاكل"
 
-#: title/pc5_ui.c:7937
+#: title/pc5_ui.c:7958
 msgid "2 GB, or 4 GB for a game made for it, as on Windows"
 msgstr "2 GB، أو 4 GB للعبة المصممة لها، كما في Windows"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7945
+#: title/pc5_ui.c:7966 title/pc5_ui_reports.h:1419
 msgid "Graphics memory"
 msgstr "ذاكرة الرسوميات"
 
-#: title/pc5_ui.c:7947
+#: title/pc5_ui.c:7968
 msgid "All the console's; Auto if the game says there is too little"
 msgstr "كامل ذاكرة الجهاز؛ تلقائي إذا قالت اللعبة إنها غير كافية"
 
-#: title/pc5_ui.c:7948
+#: title/pc5_ui.c:7969
 msgid "All 8 GB: the game may take memory the rest of it needs"
 msgstr "كامل 8 GB: قد تستهلك اللعبة ذاكرة يحتاجها باقي التشغيل"
 
-#: title/pc5_ui.c:7950
+#: title/pc5_ui.c:7971
 msgid "2 GB at most, so older games don't get confused"
 msgstr "2 GB كحد أقصى لتجنب إرباك الألعاب القديمة"
 
-#: title/pc5_ui.c:7951
+#: title/pc5_ui.c:7972
 msgid ""
 "4 GB, so the game leaves room for the rest: the console's memory is shared"
 msgstr "4 GB لترك مساحة للباقي: ذاكرة الجهاز مشتركة"
 
-#: title/pc5_ui.c:7953
+#: title/pc5_ui.c:7974
 msgid ""
 "Less for textures, more for the game: for one that runs out of memory"
 msgstr "ذاكرة أقل للخامات وأكثر للعبة: للألعاب التي تنفد ذاكرتها"
 
-#: title/pc5_ui.c:7955
+#: title/pc5_ui.c:7976
 msgid "More for a game that says there is too little; Auto if it misbehaves"
 msgstr "ذاكرة أكثر للعبة التي تبلغ عن نقصها؛ اختر تلقائي عند حدوث مشاكل"
 
-#: title/pc5_ui.c:7956
+#: title/pc5_ui.c:7977
 msgid ""
 "More for the game's textures, less for the rest; Auto if it runs out of "
 "memory"
 msgstr "أكثر لخامات اللعبة وأقل للباقي؛ تلقائي عند نفاد الذاكرة"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7957
+#: title/pc5_ui.c:7978 title/pc5_ui_reports.h:1419
 msgid "Maximum"
 msgstr "الحد الأقصى"
 
-#: title/pc5_ui.c:7959
+#: title/pc5_ui.c:7980
 #, c-format
 msgid "%s (%s)"
 msgstr "⁨%s⁩ (⁨%s⁩)"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7959 title/pc5_ui.c:7962
+#: title/pc5_ui.c:7980 title/pc5_ui.c:7983
 msgid "2 GB"
 msgstr "2 GB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7962
+#: title/pc5_ui.c:7983
 msgid "512 MB"
 msgstr "512 MB"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:7962
+#: title/pc5_ui.c:7983
 msgid "1 GB"
 msgstr "1 GB"
 
-#: title/pc5_ui.c:7963
+#: title/pc5_ui.c:7984
 msgid "3 GB"
 msgstr "3 GB"
 
-#: title/pc5_ui.c:7963
+#: title/pc5_ui.c:7984
 msgid "5 GB"
 msgstr "5 GB"
 
-#: title/pc5_ui.c:7963
+#: title/pc5_ui.c:7984
 msgid "6 GB"
 msgstr "6 GB"
 
-#: title/pc5_ui.c:7968
+#: title/pc5_ui.c:7989
 msgid ""
 "Each sound on its own speaker of a surround system; Stereo if it is silent"
 msgstr "كل صوت عبر سماعته في نظام محيطي؛ استريو عند غياب الصوت"
 
-#: title/pc5_ui.c:7969
+#: title/pc5_ui.c:7990
 msgid ""
 "Two speakers, for a TV or headphones; 5.1 or 7.1 for a surround system"
 msgstr "سماعتان للتلفاز أو سماعات الرأس؛ 5.1 أو 7.1 للنظام المحيطي"
 
-#: title/pc5_ui.c:7974
+#: title/pc5_ui.c:7995
 msgid "The game's work takes turns, as on a PC: steadier for some games"
 msgstr "تتناوب مهام اللعبة كما على الحاسوب: أثبت لبعض الألعاب"
 
-#: title/pc5_ui.c:7974
+#: title/pc5_ui.c:7995
 msgid "Fastest for most games; turn on if it freezes or stutters"
 msgstr "الأسرع لمعظم الألعاب؛ فعله عند التجمد أو التقطيع"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7978
+#: title/pc5_ui.c:7999 title/pc5_ui_reports.h:1412
 msgid "CPU cores"
 msgstr ""
 
-#: title/pc5_ui.c:7979
+#: title/pc5_ui.c:8000
 msgid "Limits how many processor cores the game sees; All for most games"
 msgstr ""
 
-#: title/pc5_ui.c:7980
+#: title/pc5_ui.c:8001
 msgid "All of the console's cores; try 4 if a game hangs or won't start"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7984 title/pc5_ui.c:9098
+#: title/pc5_ui.c:8005 title/pc5_ui.c:9119
 msgid "Cover"
 msgstr "الغلاف"
 
-#: title/pc5_ui.c:7985
+#: title/pc5_ui.c:8006
 msgid "Another of those found, or search by another name"
 msgstr "صورة أخرى من النتائج، أو البحث باسم آخر"
 
-#: title/pc5_ui.c:7990
+#: title/pc5_ui.c:8011
 msgid "Choose a background image or a silent video"
 msgstr "اختر صورة خلفية أو فيديو صامتا"
 
-#: title/pc5_ui.c:7991
+#: title/pc5_ui.c:8012
 msgid "Another of those found, search by another name, or none"
 msgstr "صورة أخرى من النتائج، أو البحث باسم آخر، أو بلا خلفية"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:7995 title/pc5_ui.c:9098
+#: title/pc5_ui.c:8016 title/pc5_ui.c:9119
 msgid "Background image"
 msgstr "صورة الخلفية"
 
-#: title/pc5_ui.c:7996
+#: title/pc5_ui.c:8017
 msgid ""
 "Choose a still image; it also appears when video playback is unavailable"
 msgstr "اختر صورة ثابتة؛ تظهر أيضا عند تعذر تشغيل الفيديو"
 
-#: title/pc5_ui.c:8001
+#: title/pc5_ui.c:8022
 msgid "Choose or remove this game's silent background video"
 msgstr "اختيار فيديو الخلفية الصامت لهذه اللعبة أو حذفه"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8005
+#: title/pc5_ui.c:8026
 msgid "Choose video file"
 msgstr "اختيار ملف فيديو"
 
-#: title/pc5_ui.c:8006
+#: title/pc5_ui.c:8027
 msgid ""
 "Import H.264 video to console storage; experimental 1080p/60, without audio"
 msgstr "استيراد H.264 إلى تخزين الجهاز؛ دعم تجريبي لـ 1080p/60 دون صوت"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8010
+#: title/pc5_ui.c:8031
 msgid "Remove background video"
 msgstr "حذف فيديو الخلفية"
 
-#: title/pc5_ui.c:8011
+#: title/pc5_ui.c:8032
 msgid ""
 "Delete the imported video and return to the background image; keep the "
 "source file"
 msgstr "حذف الفيديو المستورد والعودة لصورة الخلفية؛ يبقى ملف المصدر"
 
-#: title/pc5_ui.c:8016
+#: title/pc5_ui.c:8037
 msgid "Choose or remove the music that plays on this game's cover"
 msgstr "اختيار الموسيقى التي تعمل عند تحديد غلاف اللعبة أو حذفها"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8020
+#: title/pc5_ui.c:8041
 msgid "Choose music file"
 msgstr "اختيار ملف موسيقى"
 
-#: title/pc5_ui.c:8021
+#: title/pc5_ui.c:8042
 msgid ""
 "Import MP3 or WAV to console storage: plays on this cover, even without USB"
 msgstr "استيراد MP3 أو WAV إلى الجهاز: تعمل مع هذا الغلاف حتى دون USB"
 
-#: title/pc5_ui.c:8026
+#: title/pc5_ui.c:8047
 msgid ""
 "Its cover, background and loading screen, and its music and video settings"
 msgstr "الغلاف والخلفية وشاشة التحميل وإعدادات الموسيقى والفيديو"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8030
+#: title/pc5_ui.c:8051
 msgid "Music, video and backup"
 msgstr "الموسيقى والفيديو والنسخ الاحتياطي"
 
-#: title/pc5_ui.c:8031
+#: title/pc5_ui.c:8052
 msgid ""
 "Music volume and start, video loop, framing, darkness and appearance backup"
 msgstr "مستوى الموسيقى وبدايتها وتكرار الفيديو وتأطيره وتعتيمه ونسخ المظهر"
 
-#: title/pc5_ui.c:8037
+#: title/pc5_ui.c:8058
 msgid "The picture shown while it starts: PC5's own, or one of yours"
 msgstr "الصورة أثناء التشغيل: صورة PC5 أو صورة من ملفاتك"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8038
+#: title/pc5_ui.c:8059
 msgid "Own"
 msgstr "مخصصة"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8042
+#: title/pc5_ui.c:8063
 msgid "Choose image file"
 msgstr "اختيار ملف صورة"
 
-#: title/pc5_ui.c:8043
+#: title/pc5_ui.c:8064
 msgid ""
 "A JPEG or PNG from a USB drive or the console; Square: from your phone"
 msgstr "JPEG أو PNG من USB أو الجهاز؛ المربع: من الهاتف"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8047
+#: title/pc5_ui.c:8068
 msgid "Use its background"
 msgstr "استخدام خلفيتها"
 
-#: title/pc5_ui.c:8048
+#: title/pc5_ui.c:8069
 msgid "Its background picture, as its loading screen"
 msgstr "صورة خلفيتها كشاشة تحميل"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8052
+#: title/pc5_ui.c:8073
 msgid "Use PC5's"
 msgstr "استخدام صورة PC5"
 
-#: title/pc5_ui.c:8053
+#: title/pc5_ui.c:8074
 msgid "Back to PC5's own loading screen for it"
 msgstr "العودة لشاشة التحميل الأصلية لـ PC5 لهذه اللعبة"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8057
+#: title/pc5_ui.c:8078
 msgid "Remove library music"
 msgstr "حذف موسيقى المكتبة"
 
-#: title/pc5_ui.c:8058
+#: title/pc5_ui.c:8079
 msgid "Delete this game's imported music; the original source file is kept"
 msgstr "حذف موسيقى اللعبة المستوردة؛ يبقى ملف المصدر الأصلي"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8062 title/pc5_ui.c:9098
+#: title/pc5_ui.c:8083 title/pc5_ui.c:9119
 msgid "Tile picture"
 msgstr "صورة الاختصار"
 
-#: title/pc5_ui.c:8063
+#: title/pc5_ui.c:8084
 msgid ""
 "Its home screen tile's picture: a square one found online, or one made "
 "from its cover"
 msgstr "صورة اختصار الشاشة الرئيسية: صورة مربعة من الإنترنت أو من غلافها"
 
-#: title/pc5_ui.c:8067
+#: title/pc5_ui.c:8088
 #, c-format
 msgid "Its tile, %.40s, starts the game"
 msgstr "يشغل اختصارها، ⁨%.40s⁩، اللعبة"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8068
+#: title/pc5_ui.c:8089
 msgid "Home screen tile"
 msgstr "اختصار الشاشة الرئيسية"
 
-#: title/pc5_ui.c:8069
+#: title/pc5_ui.c:8090
 msgid "A tile on the PS5's home screen that starts it"
 msgstr "اختصار على شاشة PS5 الرئيسية يشغل اللعبة"
 
-#: title/pc5_ui.c:8074
+#: title/pc5_ui.c:8095
 #, c-format
 msgid "Now: %.150s"
 msgstr "حاليا: ⁨%.150s⁩"
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8075 title/pc5_ui.c:8810
+#: title/pc5_ui.c:8096 title/pc5_ui.c:8831
 msgid "Change program"
 msgstr "تغيير البرنامج"
 
-#: title/pc5_ui.c:8082
+#: title/pc5_ui.c:8103
 msgid "Steam's own library: the game won't find Steam on the console"
 msgstr "مكتبة Steam الأصلية: لن تجد اللعبة Steam على الجهاز"
 
-#: title/pc5_ui.c:8083
+#: title/pc5_ui.c:8104
 msgid ""
 "PC5's in place of the game's own Steam files too, which are kept; Auto "
 "puts them back"
 msgstr ""
 
-#: title/pc5_ui.c:8084
+#: title/pc5_ui.c:8105
 msgid "Stands in for Steam, which the game asks for; Off if it misbehaves"
 msgstr "بديل يستجيب لطلبات اللعبة إلى Steam؛ أوقفه عند المشاكل"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8088
+#: title/pc5_ui.c:8109
 msgid "Steam Online"
 msgstr "Steam أونلاين"
 
-#: title/pc5_ui.c:8089
+#: title/pc5_ui.c:8110
 msgid "Uses your signed-in Steam account for real Valve multiplayer tickets"
 msgstr ""
 "يستخدم حسابك المسجّل في Steam لإصدار تذاكر Valve الحقيقية للعب أونلاين"
 
-#: title/pc5_ui.c:8090
+#: title/pc5_ui.c:8111
 msgid "Offline Steam emulator only; turn On for online Steam multiplayer"
 msgstr "محاكي Steam أوفلاين فقط؛ فعّله للعب أونلاين عبر Steam"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8094
+#: title/pc5_ui.c:8115
 msgid "Steam update"
 msgstr ""
 
-#: title/pc5_ui.c:8095
+#: title/pc5_ui.c:8116
 msgid ""
 "Downloads what changed in Steam's newest build; saves and settings stay"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8099
+#: title/pc5_ui.c:8120 title/pc5_ui_reports.h:1407
 msgid "Direct system calls"
 msgstr ""
 
-#: title/pc5_ui.c:8100
+#: title/pc5_ui.c:8121
 msgid "Calls the game makes to the system reach Wine; the rest go slower"
 msgstr ""
 
-#: title/pc5_ui.c:8101
+#: title/pc5_ui.c:8122
 msgid "Off for most games; On for one that calls the system directly"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8105
+#: title/pc5_ui.c:8126 title/pc5_ui_reports.h:1408
 msgid "Read data files"
 msgstr ""
 
-#: title/pc5_ui.c:8106
+#: title/pc5_ui.c:8127
 msgid "Its data files are copied into memory, not mapped"
 msgstr ""
 
-#: title/pc5_ui.c:8107
+#: title/pc5_ui.c:8128
 msgid "Off for most games; On for one that hangs while loading"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8111 title/pc5_ui.c:9314
+#: title/pc5_ui.c:8132 title/pc5_ui.c:9335
 msgid "Game files"
 msgstr "ملفات اللعبة"
 
-#: title/pc5_ui.c:8112
+#: title/pc5_ui.c:8133
 msgid "Its folder: copy, move, rename and delete its files"
 msgstr "مجلدها: نسخ الملفات ونقلها وتسميتها وحذفها"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8116 title/pc5_ui.c:9760 title/pc5_ui_gog.h:492
+#: title/pc5_ui.c:8137 title/pc5_ui.c:9781 title/pc5_ui_gog.h:492
 #: title/pc5_ui_steam.h:565
 msgid "Update"
 msgstr "تحديث"
 
-#: title/pc5_ui.c:8117
+#: title/pc5_ui.c:8138
 msgid "A newer copy from USB; its saves and settings stay"
 msgstr "نسخة أحدث من USB؛ تبقى بيانات الحفظ والإعدادات"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8121
+#: title/pc5_ui.c:8142
 msgid "Report a problem"
 msgstr "الإبلاغ عن مشكلة"
 
-#: title/pc5_ui.c:8122
+#: title/pc5_ui.c:8143
 msgid "A QR code for GitHub's form, filled in from the game's newest log"
 msgstr "رمز QR لنموذج GitHub مع بيانات أحدث سجل للعبة"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8126 title/pc5_ui.c:9049
+#: title/pc5_ui.c:8147 title/pc5_ui.c:9070
 msgid "Report it works"
 msgstr ""
 
-#: title/pc5_ui.c:8127
+#: title/pc5_ui.c:8148
 msgid ""
 "A QR code for the game compatibility form, filled in: adds the game to the "
 "list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8131
+#: title/pc5_ui.c:8152
 #, fuzzy
 msgid "Settings that worked"
 msgstr "إعدادات ساعدت"
 
-#: title/pc5_ui.c:8132
+#: title/pc5_ui.c:8153
 msgid "A player's settings for it, from the game compatibility list"
 msgstr ""
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:8136
+#: title/pc5_ui.c:8157
 msgid "Reset Windows"
 msgstr ""
 
-#: title/pc5_ui.c:8137
+#: title/pc5_ui.c:8158
 msgid ""
 "Makes its Windows new, as a fresh install's; its files, saves and settings "
 "stay"
@@ -4137,30 +4154,30 @@ msgstr ""
 
 #. A menu row's name (about 30 characters fit).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8141 title/pc5_ui.c:9860 title/pc5_ui.c:9888
+#: title/pc5_ui.c:8162 title/pc5_ui.c:9881 title/pc5_ui.c:9909
 msgid "Uninstall"
 msgstr "إزالة التثبيت"
 
-#: title/pc5_ui.c:8142
+#: title/pc5_ui.c:8163
 msgid "Deletes the game, or keeps its saves for later"
 msgstr "حذف اللعبة أو الاحتفاظ ببيانات حفظها لاحقا"
 
-#: title/pc5_ui.c:8155
+#: title/pc5_ui.c:8176
 msgid "What the game sees when you play with the controller."
 msgstr "ما تراه اللعبة عند استخدام يد التحكم."
 
-#: title/pc5_ui.c:8156
+#: title/pc5_ui.c:8177
 msgid "Xbox controller: what most PC games expect. Try this first."
 msgstr "يد Xbox: ما تتوقعه معظم ألعاب الحاسوب. جرب هذا أولا."
 
-#: title/pc5_ui.c:8157
+#: title/pc5_ui.c:8178
 msgid ""
 "DualSense: a PS5 controller plugged into a PC, with PlayStation buttons in "
 "games that support it."
 msgstr ""
 "DualSense: يد PS5 متصلة بحاسوب، مع رموز PlayStation في الألعاب التي تدعمها."
 
-#: title/pc5_ui.c:8158
+#: title/pc5_ui.c:8179
 msgid ""
 "Keyboard & mouse: for games with no controller support. The buttons press "
 "keys and the sticks move the mouse; Button mapping changes which key each "
@@ -4169,13 +4186,13 @@ msgstr ""
 "لوحة مفاتيح وفأرة: للألعاب التي لا تدعم يد التحكم. ترسل الأزرار مفاتيح "
 "وتحرك العصوان الفأرة؛ يمكن تغيير المفتاح المرسل من تخصيص الأزرار."
 
-#: title/pc5_ui.c:8161
+#: title/pc5_ui.c:8182
 msgid ""
 "What each button, stick and the touchpad sends to the game with Keyboard & "
 "mouse."
 msgstr "ما يرسله كل زر وعصا ولوحة اللمس إلى اللعبة في وضع لوحة مفاتيح وفأرة."
 
-#: title/pc5_ui.c:8162
+#: title/pc5_ui.c:8183
 msgid ""
 "Touchpad: One button (a click sends one key), Halves and swipes (a key for "
 "each half's click and each quick swipe up, down, left or right), or Mouse "
@@ -4185,46 +4202,46 @@ msgstr ""
 "نصف ولكل سحب سريع في الاتجاهات الأربعة)، أو فأرة (يحرك الإصبع المؤشر كما "
 "في الحاسوب المحمول)."
 
-#: title/pc5_ui.c:8163
+#: title/pc5_ui.c:8184
 msgid "Two-finger click: PC5's on-screen keyboard, or a key of its own."
 msgstr "نقرة بإصبعين: لوحة مفاتيح PC5 على الشاشة أو مفتاح خاص بها."
 
-#: title/pc5_ui.c:8164
+#: title/pc5_ui.c:8185
 msgid "Save as my mapping keeps your layout for every game set up after it."
 msgstr "حفظ كتخصيصي يحتفظ بتخطيطك لكل لعبة تضبطها لاحقا."
 
-#: title/pc5_ui.c:8167
+#: title/pc5_ui.c:8188
 msgid "Whether the game sees the Create button."
 msgstr ""
 
-#: title/pc5_ui.c:8168
+#: title/pc5_ui.c:8189
 msgid ""
 "Sent: the game sees it, as Back (Select) on an Xbox controller or as "
 "Create on a DualSense."
 msgstr ""
 
-#: title/pc5_ui.c:8169
+#: title/pc5_ui.c:8190
 msgid ""
 "Not sent: the game never sees it, so taking a screenshot with the PS5's "
 "Create button doesn't press anything in the game."
 msgstr ""
 
-#: title/pc5_ui.c:8172
+#: title/pc5_ui.c:8193
 msgid "Whether the mouse pointer shows over the game."
 msgstr "ظهور مؤشر الفأرة فوق اللعبة."
 
-#: title/pc5_ui.c:8173
+#: title/pc5_ui.c:8194
 msgid "Normal: the game decides, as on a PC."
 msgstr "عادي: تقرر اللعبة كما على الحاسوب."
 
-#: title/pc5_ui.c:8174
+#: title/pc5_ui.c:8195
 msgid ""
 "Auto-hide: hidden after 5 seconds without moving or clicking, for a game "
 "that leaves it on the screen."
 msgstr ""
 "إخفاء تلقائي: يختفي بعد 5 ثوان دون حركة أو نقر، للألعاب التي تتركه ظاهرا."
 
-#: title/pc5_ui.c:8177
+#: title/pc5_ui.c:8198
 msgid ""
 "How the game's pictures are made on the console. Auto is right for almost "
 "every game; the others are for a game that won't start or shows a wrong "
@@ -4233,35 +4250,35 @@ msgstr ""
 "كيفية رسم اللعبة على الجهاز. تلقائي مناسب لمعظم الألعاب؛ الخيارات الأخرى "
 "للعبة لا تبدأ أو تعرض صورة خاطئة."
 
-#: title/pc5_ui.c:8179
+#: title/pc5_ui.c:8200
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto."
 msgstr "بديل: طريقة أخرى للرسم. جربها عند خلل الصورة مع تلقائي."
 
-#: title/pc5_ui.c:8180
+#: title/pc5_ui.c:8201
 msgid ""
 "2D only: for a 2D game that flickers or shows only part of its screen."
 msgstr "ثنائي الأبعاد فقط: للعبة ثنائية الأبعاد تومض أو تعرض جزءا من شاشتها."
 
-#: title/pc5_ui.c:8182
+#: title/pc5_ui.c:8203
 msgid ""
 "Alternative: slower than Auto. Try it if the game won't start or its "
 "picture is wrong."
 msgstr "بديل: أبطأ من تلقائي. جربه عند تعذر التشغيل أو خلل الصورة."
 
-#: title/pc5_ui.c:8184
+#: title/pc5_ui.c:8205
 msgid ""
 "Auto: OpenGL is ready for the game in case it asks for it while it runs."
 msgstr ""
 
-#: title/pc5_ui.c:8185
+#: title/pc5_ui.c:8206
 msgid ""
 "Windows only: without OpenGL. Try it if the game starts or draws worse "
 "with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8187
+#: title/pc5_ui.c:8208
 msgid ""
 "Alternative: another way to draw the game. Try it if the picture is wrong "
 "with Auto. Some mods need it."
@@ -4269,15 +4286,15 @@ msgstr ""
 "بديل: طريقة أخرى للرسم. جربه عند خلل الصورة مع تلقائي. تتطلبه بعض "
 "التعديلات."
 
-#: title/pc5_ui.c:8188
+#: title/pc5_ui.c:8209
 msgid "Compatibility (slow): the slowest, but it starts the most games."
 msgstr "التوافق (بطيء): الأبطأ، لكنه يشغل أكبر عدد من الألعاب."
 
-#: title/pc5_ui.c:8190
+#: title/pc5_ui.c:8211
 msgid "Choose the row to see each one with what it does."
 msgstr "اختر السطر لعرض كل وضع ووظيفته."
 
-#: title/pc5_ui.c:8193
+#: title/pc5_ui.c:8214
 msgid ""
 "Makes extra frames between the game's own, so movement looks smoother. It "
 "can add a little delay to the controls."
@@ -4285,11 +4302,11 @@ msgstr ""
 "يولد إطارات إضافية بين إطارات اللعبة لتبدو الحركة أنعم. قد يضيف تأخيرا "
 "بسيطا للاستجابة."
 
-#: title/pc5_ui.c:8194
+#: title/pc5_ui.c:8215
 msgid "30 → 60 fps: the game is held at 30 fps and shown at 60."
 msgstr "30 → 60 إطارا/ث: تثبت اللعبة عند 30 وتعرض عند 60."
 
-#: title/pc5_ui.c:8195
+#: title/pc5_ui.c:8216
 msgid ""
 "60 → 120 fps: held at 60 and shown at 120, on a 120 Hz TV with 120 Hz "
 "output on in Settings."
@@ -4297,7 +4314,7 @@ msgstr ""
 "60 → 120 إطارا/ث: تثبت عند 60 وتعرض عند 120 على شاشة 120 Hz مع تفعيل إخراج "
 "120 Hz في الإعدادات."
 
-#: title/pc5_ui.c:8196
+#: title/pc5_ui.c:8217
 msgid ""
 "40 → 120 fps: held at 40, two frames made between each two, for a game "
 "that can't hold 60."
@@ -4305,29 +4322,29 @@ msgstr ""
 "40 → 120 إطارا/ث: تثبت عند 40 ويولد إطاران بين كل إطارين، للعبة لا تثبت "
 "عند 60."
 
-#: title/pc5_ui.c:8199
+#: title/pc5_ui.c:8220
 msgid ""
 "Holds the game to a steady frame rate. A game that jumps between fast and "
 "slow feels smoother kept at a rate it can always reach."
 msgstr ""
 
-#: title/pc5_ui.c:8200
+#: title/pc5_ui.c:8221
 msgid "30 fps: for a demanding game that can't hold 60."
 msgstr ""
 
-#: title/pc5_ui.c:8201
+#: title/pc5_ui.c:8222
 msgid ""
 "40 or 60 fps: with 120 Hz output on in Settings and a TV that takes it, "
 "where 40 is shown evenly."
 msgstr ""
 
-#: title/pc5_ui.c:8202
+#: title/pc5_ui.c:8223
 msgid ""
 "It works on games drawn with DirectX, OpenGL or Vulkan. It is off while "
 "Frame generation is on."
 msgstr ""
 
-#: title/pc5_ui.c:8205
+#: title/pc5_ui.c:8226
 msgid ""
 "The size the game is drawn at. The console always shows 4K, so a smaller "
 "picture is scaled up."
@@ -4335,24 +4352,24 @@ msgstr ""
 "الدقة التي ترسم بها اللعبة. يعرض الجهاز دائما بدقة 4K، لذلك تكبر الصورة "
 "الأصغر."
 
-#: title/pc5_ui.c:8206
+#: title/pc5_ui.c:8227
 msgid "1080p: the fastest, and right for most games."
 msgstr "1080p: الأسرع والأنسب لمعظم الألعاب."
 
-#: title/pc5_ui.c:8207
+#: title/pc5_ui.c:8228
 msgid "1440p: sharper, but slower."
 msgstr "1440p: أوضح لكنه أبطأ."
 
-#: title/pc5_ui.c:8208
+#: title/pc5_ui.c:8229
 msgid ""
 "4K: the sharpest, four times the work of 1080p: only for light games."
 msgstr "4K: الأوضح، وبأربعة أضعاف عبء 1080p؛ للألعاب الخفيفة فقط."
 
-#: title/pc5_ui.c:8211
+#: title/pc5_ui.c:8232
 msgid "The shape of the picture on the TV."
 msgstr "شكل الصورة على التلفاز."
 
-#: title/pc5_ui.c:8212
+#: title/pc5_ui.c:8233
 msgid ""
 "Keep: the picture's own shape. An older 4:3 game gets black bars at the "
 "sides."
@@ -4360,19 +4377,19 @@ msgstr ""
 "حفظ الأبعاد: الشكل الأصلي للصورة. تظهر حواف سوداء بجانب الألعاب القديمة "
 "بنسبة 4:3."
 
-#: title/pc5_ui.c:8213
+#: title/pc5_ui.c:8234
 msgid "Stretch: fills the whole screen, so a 4:3 picture gets wider."
 msgstr "تمديد: يملأ الشاشة، فتصبح صورة 4:3 أعرض."
 
-#: title/pc5_ui.c:8216
+#: title/pc5_ui.c:8237
 msgid "How much memory an older 32-bit game may use."
 msgstr "مقدار الذاكرة المتاحة للعبة قديمة بنمط 32-bit."
 
-#: title/pc5_ui.c:8217
+#: title/pc5_ui.c:8238
 msgid "Auto: as on Windows, 4 GB for a game made for it, otherwise 2 GB."
 msgstr "تلقائي: كما في Windows، ‏4 GB للعبة المصممة لها، وإلا 2 GB."
 
-#: title/pc5_ui.c:8218
+#: title/pc5_ui.c:8239
 msgid ""
 "4 GB: for a game that runs out of memory, often with big mods. Set it back "
 "to Auto if the game misbehaves."
@@ -4380,7 +4397,7 @@ msgstr ""
 "4 GB: للعبة تنفد ذاكرتها، غالبا مع تعديلات كبيرة. أعده إلى تلقائي عند ظهور "
 "مشاكل."
 
-#: title/pc5_ui.c:8221
+#: title/pc5_ui.c:8242
 msgid ""
 "How much graphics memory the game is told the console has. The PS5's "
 "memory is shared by the game and its graphics, so more for graphics leaves "
@@ -4389,19 +4406,19 @@ msgstr ""
 "ذاكرة الرسوميات التي يبلغ عنها للعبة. ذاكرة PS5 مشتركة بين اللعبة "
 "والرسوميات، فزيادتها للرسوميات تترك أقل للعبة."
 
-#: title/pc5_ui.c:8223
+#: title/pc5_ui.c:8244
 msgid ""
 "512 MB or 1 GB: less for textures, more for the game, for one that runs "
 "out of memory."
 msgstr ""
 "512 MB أو 1 GB: ذاكرة أقل للخامات وأكثر للعبة، للألعاب التي تنفد ذاكرتها."
 
-#: title/pc5_ui.c:8224
+#: title/pc5_ui.c:8245
 msgid ""
 "Auto: 2 GB at most, so older games don't get confused by a large number."
 msgstr "تلقائي: 2 GB كحد أقصى لتجنب إرباك الألعاب القديمة برقم كبير."
 
-#: title/pc5_ui.c:8225
+#: title/pc5_ui.c:8246
 msgid ""
 "3 GB or Maximum: for a game that says there is too little. Set it back to "
 "Auto if it misbehaves."
@@ -4409,38 +4426,38 @@ msgstr ""
 "3 GB أو الحد الأقصى: للعبة التي تبلغ عن نقص الذاكرة. أعده إلى تلقائي عند "
 "حدوث مشاكل."
 
-#: title/pc5_ui.c:8227
+#: title/pc5_ui.c:8248
 msgid ""
 "2 GB or 3 GB: less for textures, more for the game, for one that runs out "
 "of memory."
 msgstr ""
 "2 GB أو 3 GB: ذاكرة أقل للخامات وأكثر للعبة، للألعاب التي تنفد ذاكرتها."
 
-#: title/pc5_ui.c:8228
+#: title/pc5_ui.c:8249
 msgid "Auto: 4 GB, room for both."
 msgstr "تلقائي: 4 GB، مساحة لكليهما."
 
-#: title/pc5_ui.c:8229
+#: title/pc5_ui.c:8250
 msgid ""
 "5 GB or 6 GB: more for textures. Set it back to Auto if the game runs out "
 "of memory."
 msgstr "5 GB أو 6 GB: أكثر للخامات. أعده إلى تلقائي إذا نفدت ذاكرة اللعبة."
 
-#: title/pc5_ui.c:8230
+#: title/pc5_ui.c:8251
 msgid ""
 "Maximum: all of it, only for a game that won't start because it sees too "
 "little."
 msgstr "الحد الأقصى: الذاكرة كلها، فقط للعبة لا تبدأ لأنها ترى ذاكرة قليلة."
 
-#: title/pc5_ui.c:8234
+#: title/pc5_ui.c:8255
 msgid "How many speakers the game is told the console has."
 msgstr "عدد السماعات الذي يبلغ عنه للعبة."
 
-#: title/pc5_ui.c:8235
+#: title/pc5_ui.c:8256
 msgid "Stereo: two, right for a TV or headphones."
 msgstr "استريو: سماعتان، مناسب للتلفاز أو سماعات الرأس."
 
-#: title/pc5_ui.c:8236
+#: title/pc5_ui.c:8257
 msgid ""
 "5.1 or 7.1: the game plays each sound on its own speaker of a surround "
 "system, and the PS5 sends it on as it does its own games' sound."
@@ -4448,21 +4465,21 @@ msgstr ""
 "5.1 أو 7.1: تشغل اللعبة كل صوت عبر سماعته في النظام المحيطي، ويرسله PS5 "
 "كما يرسل صوت ألعابه."
 
-#: title/pc5_ui.c:8237
+#: title/pc5_ui.c:8258
 msgid ""
 "If the game is silent or plays only from the front, set it back to Stereo."
 msgstr "إذا غاب الصوت أو صدر من الأمام فقط، أعده إلى استريو."
 
-#: title/pc5_ui.c:8240
+#: title/pc5_ui.c:8261
 msgid ""
 "Changes how the game's work is shared out on the console's processor."
 msgstr "يغير كيفية توزيع مهام اللعبة على معالج الجهاز."
 
-#: title/pc5_ui.c:8241
+#: title/pc5_ui.c:8262
 msgid "Off: the fastest for most games."
 msgstr "متوقف: الأسرع لمعظم الألعاب."
 
-#: title/pc5_ui.c:8242
+#: title/pc5_ui.c:8263
 msgid ""
 "On: the game's work takes turns, as on a PC. Try it if the game freezes, "
 "stutters or hangs while loading; it can be a little slower."
@@ -4470,59 +4487,59 @@ msgstr ""
 "مشغل: تتناوب مهام اللعبة كما على الحاسوب. جربه عند التجمد أو التقطيع أو "
 "التعليق أثناء التحميل؛ قد يكون أبطأ قليلا."
 
-#: title/pc5_ui.c:8245
+#: title/pc5_ui.c:8266
 msgid "Limits how many processor cores the game is told the console has."
 msgstr ""
 
-#: title/pc5_ui.c:8246
+#: title/pc5_ui.c:8267
 msgid "All: every core, right for most games."
 msgstr ""
 
-#: title/pc5_ui.c:8247
+#: title/pc5_ui.c:8268
 msgid ""
 "4, 6 or 8: try 4 for a game that hangs on a black screen or runs badly "
 "with all cores, such as SP Football Life 2027."
 msgstr ""
 
-#: title/pc5_ui.c:8250
+#: title/pc5_ui.c:8271
 msgid ""
 "A few games skip Windows' usual functions and call the system directly, as "
 "SP Football Life 2027 does. The console refuses those calls."
 msgstr ""
 
-#: title/pc5_ui.c:8251
+#: title/pc5_ui.c:8272
 msgid ""
 "On: PC5 passes them on, so such a game can start. It needs kstuff-ng with "
 "SUD; with other kstuff it changes nothing."
 msgstr ""
 
-#: title/pc5_ui.c:8252
+#: title/pc5_ui.c:8273
 msgid ""
 "It also sends the game's other calls a longer way, so leave it Off for a "
 "game that doesn't need it."
 msgstr ""
 
-#: title/pc5_ui.c:8255
+#: title/pc5_ui.c:8276
 msgid ""
 "A game opens its data files as if they were memory. On the console that "
 "can stall for minutes, and the game stays on its loading screen, as Path "
 "of Exile 2 did."
 msgstr ""
 
-#: title/pc5_ui.c:8256
+#: title/pc5_ui.c:8277
 msgid ""
 "On: its data files of up to 128 MB that it only reads are copied into "
 "memory instead. Path of Exile 2 needs it; try it for a game that hangs "
 "while loading."
 msgstr ""
 
-#: title/pc5_ui.c:8257
+#: title/pc5_ui.c:8278
 msgid ""
 "It uses more memory, and the copy doesn't see changes the game writes to a "
 "file later, so leave it Off for a game that runs."
 msgstr ""
 
-#: title/pc5_ui.c:8260
+#: title/pc5_ui.c:8281
 msgid ""
 "Many PC games need Steam running to start. The console has no Steam, so "
 "PC5 stands in for it."
@@ -4530,11 +4547,11 @@ msgstr ""
 "تتطلب ألعاب حاسوب كثيرة تشغيل Steam. لا يوجد Steam على الجهاز، فيحل PC5 "
 "مكانه."
 
-#: title/pc5_ui.c:8261
+#: title/pc5_ui.c:8282
 msgid "Auto: the game starts as if Steam were running, offline."
 msgstr "تلقائي: تبدأ اللعبة كما لو كان Steam يعمل دون اتصال."
 
-#: title/pc5_ui.c:8262
+#: title/pc5_ui.c:8283
 msgid ""
 "Off: the game's own Steam files are used. It won't find Steam and may not "
 "start; only for a game that misbehaves with Auto."
@@ -4542,7 +4559,7 @@ msgstr ""
 "متوقف: تستخدم ملفات Steam الأصلية للعبة. لن تجد Steam وقد لا تبدأ؛ للعبة "
 "تتعطل مع تلقائي فقط."
 
-#: title/pc5_ui.c:8265
+#: title/pc5_ui.c:8286
 msgid ""
 "Lets supported Steam multiplayer games sign in online using your Steam "
 "account in PC5, without running steam.exe."
@@ -4550,7 +4567,7 @@ msgstr ""
 "يتيح لألعاب Steam الجماعية المدعومة تسجيل الدخول أونلاين بحسابك في PC5 "
 "بدون تشغيل steam.exe."
 
-#: title/pc5_ui.c:8266
+#: title/pc5_ui.c:8287
 msgid ""
 "Off: stays offline with the Steam emulator (fastest startup, keeps offline "
 "saves untouched)."
@@ -4558,7 +4575,7 @@ msgstr ""
 "إيقاف: يبقى في وضع الأوفلاين عبر محاكي Steam (أسرع في التشغيل ويحافظ على "
 "ملفات الحفظ الأوفلاين)."
 
-#: title/pc5_ui.c:8267
+#: title/pc5_ui.c:8288
 msgid ""
 "On: connects to Steam while the game runs and issues real Valve Auth "
 "Session Tickets. Requires Steam sign-in in PC5."
@@ -4566,153 +4583,153 @@ msgstr ""
 "تشغيل: يتصل بـ Steam أثناء اللعب ويصدر تذاكر Valve حقيقية. يتطلب تسجيل "
 "الدخول إلى Steam داخل PC5."
 
-#: title/pc5_ui.c:8270
+#: title/pc5_ui.c:8291
 msgid ""
 "A player who got this game running put their settings in the game "
 "compatibility list (Report it works)."
 msgstr ""
 
-#: title/pc5_ui.c:8271
+#: title/pc5_ui.c:8292
 msgid ""
 "Choose it to see what they changed, and use the same settings. The game's "
 "other settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:8274
+#: title/pc5_ui.c:8295
 msgid ""
 "Makes the game's Windows new, as a fresh install has it. Use it when a "
 "game that used to work stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:8275
+#: title/pc5_ui.c:8296
 msgid ""
 "What stays: the game's files, its saves in its Windows user folders "
 "(AppData, Documents, Saved Games) and PC5's settings for it."
 msgstr ""
 
-#: title/pc5_ui.c:8276
+#: title/pc5_ui.c:8297
 msgid ""
 "What goes back to its default: the Windows settings the game kept in the "
 "registry. Some games keep options or saves there; the old registry is kept "
 "in the game's pc5/reset-backup folder."
 msgstr ""
 
-#: title/pc5_ui.c:8338
+#: title/pc5_ui.c:8359
 msgid "About"
 msgstr "حول"
 
-#: title/pc5_ui.c:8338 title/pc5_ui.c:9103
+#: title/pc5_ui.c:8359 title/pc5_ui.c:9124
 msgid "Receive from phone"
 msgstr "استقبال من الهاتف"
 
-#: title/pc5_ui.c:8366
+#: title/pc5_ui.c:8387
 msgid "Touchpad + OPTIONS for 2 s still leaves the game"
 msgstr "الضغط على لوحة اللمس وOPTIONS لثانيتين يخرج من اللعبة دائما"
 
-#: title/pc5_ui.c:8368
+#: title/pc5_ui.c:8389
 msgid "Two fingers: PC5's on-screen keyboard, or a key of its own"
 msgstr "إصبعان: لوحة مفاتيح PC5 على الشاشة أو مفتاح خاص"
 
-#: title/pc5_ui.c:8371
+#: title/pc5_ui.c:8392
 msgid "A key for each half's click and each quick swipe"
 msgstr "مفتاح لكل نصف ولكل سحب سريع"
 
-#: title/pc5_ui.c:8372
+#: title/pc5_ui.c:8393
 msgid "A finger moves the pointer; a click sends its key"
 msgstr "يحرك الإصبع المؤشر وترسل النقرة مفتاحها"
 
-#: title/pc5_ui.c:8373
+#: title/pc5_ui.c:8394
 msgid "The whole touchpad is one button"
 msgstr "لوحة اللمس كاملة زر واحد"
 
-#: title/pc5_ui.c:8383
+#: title/pc5_ui.c:8404
 msgid "Right stick"
 msgstr "العصا اليمنى"
 
-#: title/pc5_ui.c:8383
+#: title/pc5_ui.c:8404
 msgid "Left stick"
 msgstr "العصا اليسرى"
 
-#: title/pc5_ui.c:8391
+#: title/pc5_ui.c:8412
 msgid "Pointer speed"
 msgstr "سرعة المؤشر"
 
 #. which picture is shown: 3 of 12.
-#: title/pc5_ui.c:8392 title/pc5_ui.c:8586 title/pc5_ui.c:9241
+#: title/pc5_ui.c:8413 title/pc5_ui.c:8607 title/pc5_ui.c:9262
 #, c-format
 msgid "%d of %d"
 msgstr "%d من %d"
 
-#: title/pc5_ui.c:8395
+#: title/pc5_ui.c:8416
 msgid "Slow pointer button"
 msgstr "زر إبطاء المؤشر"
 
 #. Keep the space at the start or end: the text is joined to another.
-#: title/pc5_ui.c:8399
+#: title/pc5_ui.c:8420
 msgid "    Slower by"
 msgstr "    مقدار الإبطاء"
 
-#: title/pc5_ui.c:8404
+#: title/pc5_ui.c:8425
 msgid "Click"
 msgstr "نقرة"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8407
+#: title/pc5_ui.c:8428
 msgid "Slows the pointer"
 msgstr "يبطئ المؤشر"
 
-#: title/pc5_ui.c:8409
+#: title/pc5_ui.c:8430
 msgid "On-screen keyboard"
 msgstr "لوحة المفاتيح على الشاشة"
 
-#: title/pc5_ui.c:8417
+#: title/pc5_ui.c:8438
 msgid "Reset to default"
 msgstr "استعادة الافتراضي"
 
-#: title/pc5_ui.c:8420
+#: title/pc5_ui.c:8441
 msgid "Save as my mapping"
 msgstr "حفظ كتخصيصي"
 
-#: title/pc5_ui.c:8423
+#: title/pc5_ui.c:8444
 msgid "Use my mapping"
 msgstr "استخدام تخصيصي"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8435
+#: title/pc5_ui.c:8456
 msgid "Choose a key"
 msgstr "اختر مفتاحا"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8435 title/pc5_ui.c:9951
+#: title/pc5_ui.c:8456 title/pc5_ui.c:9972
 msgid "Reset"
 msgstr "إعادة ضبط"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:8436 title/pc5_ui.c:9471 title/pc5_ui.c:9542
+#: title/pc5_ui.c:8457 title/pc5_ui.c:9492 title/pc5_ui.c:9563
 msgid "Save"
 msgstr "حفظ"
 
-#: title/pc5_ui.c:8436
+#: title/pc5_ui.c:8457
 msgid "Use"
 msgstr "استخدام"
 
-#: title/pc5_ui.c:8457
+#: title/pc5_ui.c:8478
 #, c-format
 msgid "What %s sends"
 msgstr "ما يرسله ⁨%s⁩"
 
-#: title/pc5_ui.c:8475
+#: title/pc5_ui.c:8496
 msgid "The usual way for older games like this one, with their 2D and 3D."
 msgstr "الطريقة المعتادة لألعاب قديمة كهذه، بعرضها ثنائي وثلاثي الأبعاد."
 
-#: title/pc5_ui.c:8476
+#: title/pc5_ui.c:8497
 msgid ""
 "Draws as Windows programs do, with OpenGL ready in case the game asks for "
 "it. Leave it here unless the game won't start or its picture is wrong."
 msgstr ""
 
-#: title/pc5_ui.c:8477
+#: title/pc5_ui.c:8498
 msgid ""
 "The fastest, and what most games want. Leave it here unless the game won't "
 "start or its picture is wrong."
@@ -4720,19 +4737,19 @@ msgstr ""
 "الأسرع والأنسب لمعظم الألعاب. أبقه ما لم تتعذر بداية اللعبة أو تظهر صورتها "
 "خاطئة."
 
-#: title/pc5_ui.c:8479
+#: title/pc5_ui.c:8500
 msgid ""
 "Draws as Windows programs do, without OpenGL. For a game that starts or "
 "draws worse with Auto."
 msgstr ""
 
-#: title/pc5_ui.c:8481
+#: title/pc5_ui.c:8502
 msgid ""
 "Another way to draw the game, slower than Auto. Try it if the game won't "
 "start or its picture is wrong."
 msgstr "طريقة رسم أخرى أبطأ من تلقائي. جربها عند تعذر البداية أو خلل الصورة."
 
-#: title/pc5_ui.c:8483
+#: title/pc5_ui.c:8504
 msgid ""
 "Draws everything in 2D, the way ordinary Windows programs are drawn. For a "
 "2D game that flickers or shows only part of its screen; a game with 3D "
@@ -4742,7 +4759,7 @@ msgstr ""
 "الأبعاد تومض أو تعرض جزءا من شاشتها؛ لن تبدأ به لعبة ذات مشاهد ثلاثية "
 "الأبعاد."
 
-#: title/pc5_ui.c:8485
+#: title/pc5_ui.c:8506
 msgid ""
 "Another way to draw the game. Try it if the picture is wrong with Auto; "
 "faster than Compatibility. Some mods need it."
@@ -4750,7 +4767,7 @@ msgstr ""
 "طريقة رسم أخرى. جربها عند خلل الصورة مع تلقائي؛ أسرع من التوافق. تتطلبها "
 "بعض التعديلات."
 
-#: title/pc5_ui.c:8486
+#: title/pc5_ui.c:8507
 msgid ""
 "The slowest, but it starts the most games. Try it if the game won't start "
 "with the others."
@@ -4758,16 +4775,16 @@ msgstr ""
 "الأبطأ، لكنه يشغل أكبر عدد من الألعاب. جربه إذا لم تبدأ اللعبة بالأوضاع "
 "الأخرى."
 
-#: title/pc5_ui.c:8507
+#: title/pc5_ui.c:8528
 #, c-format
 msgid "The game uses %s"
 msgstr "تستخدم اللعبة ⁨%s⁩"
 
-#: title/pc5_ui.c:8519
+#: title/pc5_ui.c:8540
 msgid "In use"
 msgstr "قيد الاستخدام"
 
-#: title/pc5_ui.c:8539
+#: title/pc5_ui.c:8560
 msgid ""
 "PC5 runs your PC games with prospero-win: Wine, DXVK for Direct3D 8 to 11, "
 "VKD3D-Proton for Direct3D 12, and Mesa (RADV for Vulkan, Zink for OpenGL)."
@@ -4775,7 +4792,7 @@ msgstr ""
 "يشغل PC5 ألعاب الحاسوب عبر prospero-win: ‏Wine وDXVK لـ Direct3D 8 إلى 11، "
 "وVKD3D-Proton لـ Direct3D 12، وMesa ‏(RADV لـ Vulkan وZink لـ OpenGL)."
 
-#: title/pc5_ui.c:8541
+#: title/pc5_ui.c:8562
 msgid ""
 "Covers come from Steam, GOG, PCGamingWiki and Wikidata, and SteamGridDB "
 "with your key. No game is part of PC5."
@@ -4783,254 +4800,254 @@ msgstr ""
 "تأتي الأغلفة من Steam وGOG وPCGamingWiki وWikidata، ومن SteamGridDB "
 "باستخدام مفتاحك. لا يتضمن PC5 أي لعبة."
 
-#: title/pc5_ui.c:8542
+#: title/pc5_ui.c:8563
 msgid "Free software under the GNU GPL 3.0 or later."
 msgstr "برنامج حر برخصة GNU GPL 3.0 أو أحدث."
 
 #. About PC5: the version (2.0.7 · PPSA11018).
-#: title/pc5_ui.c:8551
+#: title/pc5_ui.c:8572
 #, c-format
 msgid "version %s"
 msgstr "الإصدار ⁨%s⁩"
 
-#: title/pc5_ui.c:8557
+#: title/pc5_ui.c:8578
 msgid "Like PC5?"
 msgstr "أعجبك PC5؟"
 
-#: title/pc5_ui.c:8560
+#: title/pc5_ui.c:8581
 msgid "Buy me a coffee"
 msgstr "ادعمني بقهوة"
 
-#: title/pc5_ui.c:8564
+#: title/pc5_ui.c:8585
 #, c-format
 msgid "Games are kept in %.150s"
 msgstr "تحفظ الألعاب في ⁨%.150s⁩"
 
-#: title/pc5_ui.c:8568
+#: title/pc5_ui.c:8589
 #, c-format
 msgid "%s free on the console"
 msgstr "المتاح على الجهاز ⁨%s⁩"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8635
+#: title/pc5_ui.c:8656
 #, fuzzy
 msgid "Zip · INSTALL folder"
 msgstr "مجلد INSTALL"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8637
+#: title/pc5_ui.c:8658
 #, c-format, fuzzy
 msgid "Zip · INSTALL folder, %.20s"
 msgstr "مجلد INSTALL، ‏⁨%.20s⁩"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8638
+#: title/pc5_ui.c:8659
 #, c-format, fuzzy
 msgid "Zip · USB drive %d"
 msgstr "وحدة USB ‏%d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8639
+#: title/pc5_ui.c:8660
 msgid "Installer · INSTALL folder"
 msgstr ""
 
-#: title/pc5_ui.c:8639
+#: title/pc5_ui.c:8660
 msgid "INSTALL folder"
 msgstr "مجلد INSTALL"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8641
+#: title/pc5_ui.c:8662
 #, c-format
 msgid "Installer · INSTALL folder, %.20s"
 msgstr ""
 
-#: title/pc5_ui.c:8641
+#: title/pc5_ui.c:8662
 #, c-format
 msgid "INSTALL folder, %.20s"
 msgstr "مجلد INSTALL، ‏⁨%.20s⁩"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8642
+#: title/pc5_ui.c:8663
 #, c-format
 msgid "Installer · USB drive %d"
 msgstr ""
 
-#: title/pc5_ui.c:8657
+#: title/pc5_ui.c:8678
 msgid "No program found: it will be skipped"
 msgstr "لم يوجد برنامج: سيتخطاه"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8661
+#: title/pc5_ui.c:8682
 #, c-format
 msgid "%s · %d-bit · %s · %s"
 msgstr "⁨%s⁩ · %d-bit · ⁨%s⁩ · ⁨%s⁩"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8674
+#: title/pc5_ui.c:8695
 #, c-format
 msgid "%d-bit · %s · %s%s"
 msgstr "%d-bit · ⁨%s⁩ · ⁨%s⁩⁨%s⁩"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8675 title/pc5_ui.c:8693
+#: title/pc5_ui.c:8696 title/pc5_ui.c:8714
 msgid " · chosen"
 msgstr " · محدد"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8676
+#: title/pc5_ui.c:8697
 msgid " · offered at Play"
 msgstr " · يعرض عند التشغيل"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8692 title/pc5_ui.c:8770
+#: title/pc5_ui.c:8713 title/pc5_ui.c:8791
 #, c-format
 msgid "%d-bit · %s"
 msgstr "%d-bit · ⁨%s⁩"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8728
 msgid "Jan"
 msgstr "يناير"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8728
 msgid "Feb"
 msgstr "فبراير"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8728
 msgid "Mar"
 msgstr "مارس"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8728
 msgid "Apr"
 msgstr "أبريل"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8728
 msgid "May"
 msgstr "مايو"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8707
+#: title/pc5_ui.c:8728
 msgid "Jun"
 msgstr "يونيو"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8708
+#: title/pc5_ui.c:8729
 msgid "Jul"
 msgstr "يوليو"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8708
+#: title/pc5_ui.c:8729
 msgid "Aug"
 msgstr "أغسطس"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8708
+#: title/pc5_ui.c:8729
 msgid "Sep"
 msgstr "سبتمبر"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8708
+#: title/pc5_ui.c:8729
 msgid "Oct"
 msgstr "أكتوبر"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8708
+#: title/pc5_ui.c:8729
 msgid "Nov"
 msgstr "نوفمبر"
 
 #. a month, short, in the day a game's saves were kept (Kept 3 Oct 2026).
-#: title/pc5_ui.c:8708
+#: title/pc5_ui.c:8729
 msgid "Dec"
 msgstr "ديسمبر"
 
-#: title/pc5_ui.c:8710
+#: title/pc5_ui.c:8731
 #, c-format
 msgid "Saves of %s"
 msgstr "بيانات حفظ ⁨%s⁩"
 
 #. the day, the month (Jan to Dec, translated on their own) and the year: put them in your order with %1$d, %2$s, %3$d.
-#: title/pc5_ui.c:8719
+#: title/pc5_ui.c:8740
 #, c-format
 msgid "Kept %d %s %d; installing it again puts them back"
 msgstr "احتفظ بها في %d ⁨%s⁩ %d؛ تعاد عند تثبيتها مجددا"
 
-#: title/pc5_ui.c:8722
+#: title/pc5_ui.c:8743
 msgid "Kept when it was uninstalled; installing it again puts them back"
 msgstr "احتفظ بها عند إزالة التثبيت؛ تعاد عند التثبيت مجددا"
 
-#: title/pc5_ui.c:8758
+#: title/pc5_ui.c:8779
 #, c-format
 msgid "Cover %d of %d"
 msgstr "الغلاف %d من %d"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8759
+#: title/pc5_ui.c:8780
 #, c-format
 msgid "Made from the game's icon · %d of %d"
 msgstr "من أيقونة اللعبة · %d من %d"
 
-#: title/pc5_ui.c:8767
+#: title/pc5_ui.c:8788
 msgid "Program"
 msgstr "البرنامج"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8768
+#: title/pc5_ui.c:8789
 msgid "none found"
 msgstr "لم يوجد"
 
-#: title/pc5_ui.c:8769
+#: title/pc5_ui.c:8790
 msgid "Runs as"
 msgstr "تعمل بنمط"
 
-#: title/pc5_ui.c:8774
+#: title/pc5_ui.c:8795
 #, c-format
 msgid "%s in %u file"
 msgstr "⁨%s⁩ في %u ملف"
 
-#: title/pc5_ui.c:8774
+#: title/pc5_ui.c:8795
 #, c-format
 msgid "%s in %u files"
 msgstr "⁨%s⁩ في %u ملفات"
 
-#: title/pc5_ui.c:8775
+#: title/pc5_ui.c:8796
 msgid "Space"
 msgstr "المساحة"
 
-#: title/pc5_ui.c:8779
+#: title/pc5_ui.c:8800
 #, c-format
 msgid "%s free after installing"
 msgstr "المتاح بعد التثبيت ⁨%s⁩"
 
-#: title/pc5_ui.c:8779
+#: title/pc5_ui.c:8800
 #, c-format
 msgid "not enough: %s free"
 msgstr "غير كافية: المتاح ⁨%s⁩"
 
 #. A menu row's value, shown at its right: keep it short (about 15 characters).
-#: title/pc5_ui.c:8781
+#: title/pc5_ui.c:8802
 msgid "unknown"
 msgstr "غير معروف"
 
-#: title/pc5_ui.c:8794
+#: title/pc5_ui.c:8815
 #, c-format
 msgid ""
 "This copy has %s, which its store doesn't ship. Games with it often close "
 "before starting: try a copy as its store ships it."
 msgstr ""
 
-#: title/pc5_ui.c:8800
+#: title/pc5_ui.c:8821
 msgid ""
 "A .NET program: PC5 sets up what it needs the first time a .NET game "
 "starts."
 msgstr "برنامج .NET: يجهز PC5 متطلباته عند أول تشغيل للعبة .NET."
 
-#: title/pc5_ui.c:8804
+#: title/pc5_ui.c:8825
 msgid ""
 "The game is copied once and checked, to the console or, with a USB drive "
 "plugged in, to its PC5 folder. Whether a game runs is only known by trying "
@@ -5040,36 +5057,36 @@ msgstr ""
 "متصلة. لا يعرف إن كانت اللعبة تعمل إلا بتجربتها."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8808 title/pc5_ui.c:9089 title/pc5_ui_reports.h:740
+#: title/pc5_ui.c:8829 title/pc5_ui.c:9110 title/pc5_ui_reports.h:740
 msgid "Done"
 msgstr "تم"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8809 title/pc5_ui.c:9275
+#: title/pc5_ui.c:8830 title/pc5_ui.c:9296
 msgid "Other covers"
 msgstr "أغلفة أخرى"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8820 title/pc5_ui.c:8836
+#: title/pc5_ui.c:8841 title/pc5_ui.c:8857
 msgid "Look again"
 msgstr "بحث مجددا"
 
-#: title/pc5_ui.c:8821
+#: title/pc5_ui.c:8842
 #, c-format
 msgid "Update %s from USB"
 msgstr "تحديث ⁨%s⁩ من USB"
 
-#: title/pc5_ui.c:8821 title/pc5_ui.c:9682 title/pc5_ui.c:9754
-#: title/pc5_ui.c:9869 title/pc5_ui.c:9904 title/pc5_ui.c:9945
-#: title/pc5_ui.c:10013 title/pc5_ui_reports.h:1371
+#: title/pc5_ui.c:8842 title/pc5_ui.c:9703 title/pc5_ui.c:9775
+#: title/pc5_ui.c:9890 title/pc5_ui.c:9925 title/pc5_ui.c:9966
+#: title/pc5_ui.c:10034 title/pc5_ui_reports.h:1903
 msgid "the game"
 msgstr "اللعبة"
 
-#: title/pc5_ui.c:8822 title/pc5_ui.c:8839
+#: title/pc5_ui.c:8843 title/pc5_ui.c:8860
 msgid "No game folders found"
 msgstr "لم توجد مجلدات ألعاب"
 
-#: title/pc5_ui.c:8823
+#: title/pc5_ui.c:8844
 msgid ""
 "Put the newer copy's folder (the one with the game's .exe in it) at the "
 "top of a USB drive formatted as exFAT, plug the drive into the PS5, then "
@@ -5078,26 +5095,26 @@ msgstr ""
 "ضع مجلد النسخة الأحدث (الذي يحتوي على ملف .exe للعبة) في جذر وحدة USB "
 "مهيأة بنظام exFAT، وصلها بـ PS5 ثم ابحث مجددا."
 
-#: title/pc5_ui.c:8830
+#: title/pc5_ui.c:8851
 #, c-format
 msgid "Install ticked (%d)"
 msgstr "تثبيت المحدد (%d)"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8834
+#: title/pc5_ui.c:8855
 msgid "Install one"
 msgstr "تثبيت واحدة"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8835 title/pc5_ui.c:9338
+#: title/pc5_ui.c:8856 title/pc5_ui.c:9359
 msgid "Tick"
 msgstr "تحديد"
 
-#: title/pc5_ui.c:8838
+#: title/pc5_ui.c:8859
 msgid "Install games from the INSTALL folder"
 msgstr "تثبيت ألعاب من مجلد INSTALL"
 
-#: title/pc5_ui.c:8840
+#: title/pc5_ui.c:8861
 #, fuzzy
 msgid ""
 "Put each game's folder (the one with its .exe in it), or its installer "
@@ -5107,174 +5124,174 @@ msgstr ""
 "ضع مجلد كل لعبة (الذي يحتوي على ملف .exe) في جذر وحدة USB مهيأة بنظام "
 "exFAT، وصلها بـ PS5 ثم ابحث مجددا."
 
-#: title/pc5_ui.c:8855
+#: title/pc5_ui.c:8876
 msgid "Making a new Windows from PC5's template"
 msgstr ""
 
-#: title/pc5_ui.c:8856
+#: title/pc5_ui.c:8877
 #, fuzzy
 msgid "Deleting the old Windows"
 msgstr "حذف الملفات القديمة"
 
-#: title/pc5_ui.c:8856
+#: title/pc5_ui.c:8877
 msgid "Moving the game's files, saves and settings into it"
 msgstr ""
 
-#: title/pc5_ui.c:8859
+#: title/pc5_ui.c:8880
 msgid "Putting back its saves and settings"
 msgstr "استعادة بيانات الحفظ والإعدادات"
 
-#: title/pc5_ui.c:8859
+#: title/pc5_ui.c:8880
 msgid "Setting up the game's Windows"
 msgstr "تجهيز Windows الخاص باللعبة"
 
-#: title/pc5_ui.c:8862
+#: title/pc5_ui.c:8883
 msgid "Copying the newer version"
 msgstr "نسخ الإصدار الأحدث"
 
-#: title/pc5_ui.c:8862
+#: title/pc5_ui.c:8883
 msgid "Copying the game"
 msgstr "نسخ اللعبة"
 
-#: title/pc5_ui.c:8863
+#: title/pc5_ui.c:8884
 msgid "Checking the copy against the USB drive"
 msgstr "مطابقة النسخة مع وحدة USB"
 
-#: title/pc5_ui.c:8864 title/pc5_ui.c:9150 title/pc5_ui_gog.h:520
+#: title/pc5_ui.c:8885 title/pc5_ui.c:9171 title/pc5_ui_gog.h:520
 #: title/pc5_ui_steam.h:593
 msgid "Putting the new files in place"
 msgstr "وضع الملفات الجديدة في مكانها"
 
-#: title/pc5_ui.c:8864 title/pc5_ui.c:8866 title/pc5_ui_gog.h:521
+#: title/pc5_ui.c:8885 title/pc5_ui.c:8887 title/pc5_ui_gog.h:521
 #: title/pc5_ui_steam.h:594
 msgid "Finishing"
 msgstr "إنهاء العملية"
 
-#: title/pc5_ui.c:8867
+#: title/pc5_ui.c:8888
 msgid "Stopping: deleting what was copied"
 msgstr "إيقاف: حذف الملفات المنسوخة"
 
-#: title/pc5_ui.c:8867
+#: title/pc5_ui.c:8888
 msgid "Deleting what was copied"
 msgstr "حذف الملفات المنسوخة"
 
-#: title/pc5_ui.c:8872
+#: title/pc5_ui.c:8893
 #, c-format
 msgid "Game %d of %d"
 msgstr "اللعبة %d من %d"
 
-#: title/pc5_ui.c:8875
+#: title/pc5_ui.c:8896
 #, c-format
 msgid "Resetting the Windows of %s"
 msgstr ""
 
-#: title/pc5_ui.c:8875
+#: title/pc5_ui.c:8896
 #, c-format
 msgid "Updating %s"
 msgstr "تحديث ⁨%s⁩"
 
-#: title/pc5_ui.c:8875
+#: title/pc5_ui.c:8896
 #, c-format
 msgid "Installing %s"
 msgstr "تثبيت ⁨%s⁩"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8878
+#: title/pc5_ui.c:8899
 #, c-format, fuzzy
 msgid "Step %d of 2 · %s"
 msgstr "الخطوة %d من 3 · ⁨%s⁩"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8879 title/pc5_ui.c:9159
+#: title/pc5_ui.c:8900 title/pc5_ui.c:9180
 #, c-format
 msgid "Step %d of 3 · %s"
 msgstr "الخطوة %d من 3 · ⁨%s⁩"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8893 title/pc5_ui.c:9174 title/pc5_ui.c:10133
+#: title/pc5_ui.c:8914 title/pc5_ui.c:9195 title/pc5_ui.c:10154
 msgid " · under a minute left"
 msgstr " · أقل من دقيقة متبقية"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8894 title/pc5_ui.c:9175 title/pc5_ui.c:10134
+#: title/pc5_ui.c:8915 title/pc5_ui.c:9196 title/pc5_ui.c:10155
 #, c-format
 msgid " · about %d min left"
 msgstr " · نحو %d دقيقة متبقية"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8896 title/pc5_ui.c:9177 title/pc5_ui.c:10136
+#: title/pc5_ui.c:8917 title/pc5_ui.c:9198 title/pc5_ui.c:10157
 #, c-format
 msgid "%s of %s · %s/s%s"
 msgstr "⁨%s⁩ من ⁨%s⁩ · ⁨%s⁩/ث⁨%s⁩"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:8898 title/pc5_ui.c:9179 title/pc5_ui.c:10138
+#: title/pc5_ui.c:8919 title/pc5_ui.c:9200 title/pc5_ui.c:10159
 #, c-format
 msgid "%s of %s · measuring the speed"
 msgstr "⁨%s⁩ من ⁨%s⁩ · قياس السرعة"
 
-#: title/pc5_ui.c:8901 title/pc5_ui.c:10141
+#: title/pc5_ui.c:8922 title/pc5_ui.c:10162
 #, c-format
 msgid "%u of %u files"
 msgstr "%u من %u ملفات"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:8905 title/pc5_ui.c:9190 title/pc5_ui.c:9527
-#: title/pc5_ui.c:9846 title/pc5_ui.c:9849 title/pc5_ui.c:9857
+#: title/pc5_ui.c:8926 title/pc5_ui.c:9211 title/pc5_ui.c:9548
+#: title/pc5_ui.c:9867 title/pc5_ui.c:9870 title/pc5_ui.c:9878
 #: title/pc5_ui_gog.h:533 title/pc5_ui_steam.h:606 title/pc5_ui_unpack.h:377
 msgid "Stop"
 msgstr "إيقاف"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9010 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:507
+#: title/pc5_ui.c:9031 title/pc5_ui_gog.h:514 title/pc5_ui_steam.h:507
 #: title/pc5_ui_steam.h:587 title/pc5_ui_unpack.h:349
 msgid "OK"
 msgstr "موافق"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9010
+#: title/pc5_ui.c:9031
 msgid "Report"
 msgstr ""
 
-#: title/pc5_ui.c:9056
+#: title/pc5_ui.c:9077
 #, c-format
 msgid ""
 "1. Scan the code with your phone. GitHub's game compatibility form opens, "
 "filled in with %s, PC5's version and the game's settings."
 msgstr ""
 
-#: title/pc5_ui.c:9059
+#: title/pc5_ui.c:9080
 #, c-format
 msgid ""
 "1. On your phone or computer, open %s and start a new Game compatibility "
 "discussion."
 msgstr ""
 
-#: title/pc5_ui.c:9064
+#: title/pc5_ui.c:9085
 msgid ""
 "2. Say how well it runs and anything that helped, then post it. You need a "
 "GitHub account."
 msgstr ""
 
-#: title/pc5_ui.c:9066
+#: title/pc5_ui.c:9087
 msgid ""
 "3. The game compatibility list adds it, so other players know it runs."
 msgstr ""
 
-#: title/pc5_ui.c:9080
+#: title/pc5_ui.c:9101
 msgid "PC5's web page"
 msgstr "صفحة PC5 على الويب"
 
-#: title/pc5_ui.c:9084
+#: title/pc5_ui.c:9105
 #, c-format
 msgid ""
 "Scan the code with your phone, or open %s in a browser on a PC on the same "
 "network."
 msgstr "امسح الرمز بهاتفك، أو افتح ⁨%s⁩ في متصفح حاسوب متصل بالشبكة نفسها."
 
-#: title/pc5_ui.c:9087
+#: title/pc5_ui.c:9108
 msgid ""
 "From there: send a game's folder to install, report a problem with a game "
 "(its log and settings go with it), edit launch options and download logs. "
@@ -5284,7 +5301,7 @@ msgstr ""
 "وإعداداتها، وتعديل خيارات التشغيل وتنزيل السجلات. تعمل الصفحة ما دام PC5 "
 "مفتوحا."
 
-#: title/pc5_ui.c:9108
+#: title/pc5_ui.c:9129
 msgid ""
 "Connect your phone and PS5 to the same network or phone hotspot. Scan this "
 "code and choose one file. Keep this screen open."
@@ -5292,7 +5309,7 @@ msgstr ""
 "صل الهاتف وPS5 بالشبكة نفسها أو بنقطة اتصال الهاتف. امسح الرمز واختر ملفا "
 "واحدا. أبق هذه الشاشة مفتوحة."
 
-#: title/pc5_ui.c:9111
+#: title/pc5_ui.c:9132
 msgid ""
 "This link expires after 10 minutes or when you leave. Your previous "
 "selection stays until import succeeds."
@@ -5300,36 +5317,37 @@ msgstr ""
 "تنتهي صلاحية الرابط بعد 10 دقائق أو عند مغادرتك. يبقى اختيارك السابق حتى "
 "ينجح الاستيراد."
 
-#: title/pc5_ui.c:9112
+#: title/pc5_ui.c:9133
 #, c-format
 msgid "Receiving: %u%%"
 msgstr "الاستقبال: %u%%"
 
-#: title/pc5_ui.c:9113
+#: title/pc5_ui.c:9134
 msgid "Waiting for a file"
 msgstr "بانتظار ملف"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9116 title/pc5_ui.c:9542 title/pc5_ui.c:9578
-#: title/pc5_ui.c:9718 title/pc5_ui.c:9721 title/pc5_ui.c:9760
-#: title/pc5_ui.c:9871 title/pc5_ui.c:9884 title/pc5_ui.c:9888
-#: title/pc5_ui.c:9934 title/pc5_ui.c:9951 title/pc5_ui_gog.h:464
+#: title/pc5_ui.c:9137 title/pc5_ui.c:9563 title/pc5_ui.c:9599
+#: title/pc5_ui.c:9739 title/pc5_ui.c:9742 title/pc5_ui.c:9781
+#: title/pc5_ui.c:9892 title/pc5_ui.c:9905 title/pc5_ui.c:9909
+#: title/pc5_ui.c:9955 title/pc5_ui.c:9972 title/pc5_ui_gog.h:464
 #: title/pc5_ui_gog.h:551 title/pc5_ui_steam.h:516 title/pc5_ui_steam.h:531
 #: title/pc5_ui_steam.h:535 title/pc5_ui_steam.h:628 title/pc5_ui_unpack.h:405
 #: title/pc5_ui_reports.h:713 title/pc5_ui_reports.h:740
-#: title/pc5_ui_reports.h:1119 title/pc5_ui_reports.h:1125
+#: title/pc5_ui_reports.h:1131 title/pc5_ui_reports.h:1137
+#: title/pc5_ui_reports.h:1708 title/pc5_ui_reports.h:1715
 #: title/pc5_ui_parental.h:368 title/pc5_ui_parental.h:375
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: title/pc5_ui.c:9139
+#: title/pc5_ui.c:9160
 #, c-format
 msgid "PC5 %s is installed"
 msgstr "ثبت PC5 ‏⁨%s⁩"
 
-#: title/pc5_ui.c:9142
+#: title/pc5_ui.c:9163
 msgid ""
 "PC5 restarts now with the new version. Your games, saves and settings are "
 "as they were."
@@ -5338,112 +5356,112 @@ msgstr ""
 "كانت."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9143
+#: title/pc5_ui.c:9164
 msgid "Restart PC5"
 msgstr "إعادة تشغيل PC5"
 
-#: title/pc5_ui.c:9148
+#: title/pc5_ui.c:9169
 msgid "Downloading it from GitHub"
 msgstr "التنزيل من GitHub"
 
-#: title/pc5_ui.c:9149
+#: title/pc5_ui.c:9170
 msgid "Unpacking it and checking every file"
 msgstr "فك الضغط وفحص كل ملف"
 
-#: title/pc5_ui.c:9151
+#: title/pc5_ui.c:9172
 msgid "Deleting the old files"
 msgstr "حذف الملفات القديمة"
 
-#: title/pc5_ui.c:9152
+#: title/pc5_ui.c:9173
 msgid "Asking GitHub and finding PC5's folder"
 msgstr "الاستعلام من GitHub والعثور على مجلد PC5"
 
-#: title/pc5_ui.c:9155 title/pc5_ui.c:9510
+#: title/pc5_ui.c:9176 title/pc5_ui.c:9531
 msgid "Stopping"
 msgstr "جار الإيقاف"
 
-#: title/pc5_ui.c:9156
+#: title/pc5_ui.c:9177
 #, c-format
 msgid "Updating PC5 to %s"
 msgstr "تحديث PC5 إلى ⁨%s⁩"
 
-#: title/pc5_ui.c:9157
+#: title/pc5_ui.c:9178
 msgid "Updating PC5"
 msgstr "تحديث PC5"
 
-#: title/pc5_ui.c:9164
+#: title/pc5_ui.c:9185
 #, c-format
 msgid "%llu of %llu files"
 msgstr "%llu من %llu ملفات"
 
-#: title/pc5_ui.c:9186
+#: title/pc5_ui.c:9207
 #, c-format
 msgid "Into %.280s"
 msgstr "إلى ⁨%.280s⁩"
 
-#: title/pc5_ui.c:9194
+#: title/pc5_ui.c:9215
 msgid "Don't turn the console off now. This takes a moment."
 msgstr "لا تطفئ الجهاز الآن. تستغرق العملية بعض الوقت."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9207 title/pc5_ui.c:9557
+#: title/pc5_ui.c:9228 title/pc5_ui.c:9578
 msgid "Skip"
 msgstr "تخطي"
 
-#: title/pc5_ui.c:9246
+#: title/pc5_ui.c:9267
 msgid "Its cover"
 msgstr "غلافها"
 
-#: title/pc5_ui.c:9246
+#: title/pc5_ui.c:9267
 msgid "Its tile picture"
 msgstr "صورة اختصارها"
 
-#: title/pc5_ui.c:9246
+#: title/pc5_ui.c:9267
 msgid "Its background"
 msgstr "خلفيتها"
 
-#: title/pc5_ui.c:9250
+#: title/pc5_ui.c:9271
 msgid "The cover it has now"
 msgstr "الغلاف الحالي"
 
-#: title/pc5_ui.c:9250
+#: title/pc5_ui.c:9271
 msgid "The tile picture it has now"
 msgstr "صورة الاختصار الحالية"
 
-#: title/pc5_ui.c:9250
+#: title/pc5_ui.c:9271
 msgid "The background it has now"
 msgstr "الخلفية الحالية"
 
-#: title/pc5_ui.c:9252
+#: title/pc5_ui.c:9273
 msgid "A cover found online"
 msgstr "غلاف من الإنترنت"
 
-#: title/pc5_ui.c:9252
+#: title/pc5_ui.c:9273
 msgid "A square picture found online"
 msgstr "صورة مربعة من الإنترنت"
 
-#: title/pc5_ui.c:9252
+#: title/pc5_ui.c:9273
 msgid "A background found online"
 msgstr "خلفية من الإنترنت"
 
-#: title/pc5_ui.c:9254
+#: title/pc5_ui.c:9275
 msgid "Made from the game's icon and name"
 msgstr "من أيقونة اللعبة واسمها"
 
-#: title/pc5_ui.c:9255
+#: title/pc5_ui.c:9276
 msgid "Made from its cover"
 msgstr "من غلافها"
 
-#: title/pc5_ui.c:9255
+#: title/pc5_ui.c:9276
 msgid "None: a backdrop made from its cover"
 msgstr "بلا: خلفية مشتقة من غلافها"
 
-#: title/pc5_ui.c:9262
+#: title/pc5_ui.c:9283
 #, c-format
 msgid "Nothing found for “%s”."
 msgstr "لا توجد نتائج لـ «⁨%s⁩»."
 
-#: title/pc5_ui.c:9264
+#: title/pc5_ui.c:9285
 msgid ""
 "Square pictures come from SteamGridDB: put your key in api_keys.txt "
 "(Covers on the wiki)."
@@ -5451,335 +5469,335 @@ msgstr ""
 "الصور المربعة من SteamGridDB: ضع مفتاحك في api_keys.txt (صفحة Covers على "
 "الويكي)."
 
-#: title/pc5_ui.c:9266
+#: title/pc5_ui.c:9287
 msgid "Nothing found for its name."
 msgstr "لا توجد نتائج لاسمها."
 
-#: title/pc5_ui.c:9269
+#: title/pc5_ui.c:9290
 #, c-format
 msgid "Found for “%s”"
 msgstr "نتائج «⁨%s⁩»"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9274
+#: title/pc5_ui.c:9295
 msgid "Use this"
 msgstr "استخدام هذه"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9275
+#: title/pc5_ui.c:9296
 msgid "Other pictures"
 msgstr "صور أخرى"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9275
+#: title/pc5_ui.c:9296
 msgid "Other backgrounds"
 msgstr "خلفيات أخرى"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9276
+#: title/pc5_ui.c:9297
 msgid "Search by name"
 msgstr "البحث بالاسم"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9290 title/pc5_ui.c:9330 title/pc5_ui.c:9450
+#: title/pc5_ui.c:9311 title/pc5_ui.c:9351 title/pc5_ui.c:9471
 msgid " · read-only"
 msgstr " · للقراءة فقط"
 
-#: title/pc5_ui.c:9306
+#: title/pc5_ui.c:9327
 msgid "Folder"
 msgstr "المجلد"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9331
+#: title/pc5_ui.c:9352
 #, c-format
 msgid " · %d ticked"
 msgstr " · المحدد %d"
 
-#: title/pc5_ui.c:9333
+#: title/pc5_ui.c:9354
 msgid "△ Paste or New folder puts something in it."
 msgstr "△ اللصق أو مجلد جديد يضيف عنصرا إليه."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9338 title/pc5_ui.c:9453
+#: title/pc5_ui.c:9359 title/pc5_ui.c:9474
 msgid "Actions"
 msgstr "إجراءات"
 
-#: title/pc5_ui.c:9342
+#: title/pc5_ui.c:9363
 msgid "Choose backup destination"
 msgstr "اختر وجهة النسخ الاحتياطي"
 
-#: title/pc5_ui.c:9343
+#: title/pc5_ui.c:9364
 msgid "Open a folder, then press OPTIONS to save the backup here."
 msgstr "افتح مجلدا، ثم اضغط OPTIONS لحفظ النسخة هنا."
 
-#: title/pc5_ui.c:9350
+#: title/pc5_ui.c:9371
 msgid "Choose a background video"
 msgstr "اختر فيديو خلفية"
 
-#: title/pc5_ui.c:9351
+#: title/pc5_ui.c:9372
 msgid "H.264 up to 1080p/60 and 1 GB; MP4 recommended. Playback is silent."
 msgstr "H.264 حتى 1080p/60 و1 GB؛ يوصى بـ MP4. التشغيل دون صوت."
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9355
+#: title/pc5_ui.c:9376
 msgid "Open folder"
 msgstr "فتح المجلد"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9355
+#: title/pc5_ui.c:9376
 msgid "Save here"
 msgstr "حفظ هنا"
 
-#: title/pc5_ui.c:9356
+#: title/pc5_ui.c:9377
 msgid "This folder is empty"
 msgstr "هذا المجلد فارغ"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9368
+#: title/pc5_ui.c:9389
 msgid "Copy"
 msgstr "نسخ"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9368
+#: title/pc5_ui.c:9389
 msgid "Then Paste puts a copy in another folder"
 msgstr "ثم الصق لإنشاء نسخة في مجلد آخر"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9369
+#: title/pc5_ui.c:9390
 msgid "Cut"
 msgstr "قص"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9369
+#: title/pc5_ui.c:9390
 msgid "Then Paste moves it to another folder"
 msgstr "ثم الصق لنقله إلى مجلد آخر"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9372
+#: title/pc5_ui.c:9393
 msgid "Paste"
 msgstr "لصق"
 
-#: title/pc5_ui.c:9373
+#: title/pc5_ui.c:9394
 #, c-format
 msgid "Moves %d item from %.120s"
 msgstr "نقل %d عنصر من ⁨%.120s⁩"
 
-#: title/pc5_ui.c:9373
+#: title/pc5_ui.c:9394
 #, c-format
 msgid "Moves %d items from %.120s"
 msgstr "نقل %d عناصر من ⁨%.120s⁩"
 
-#: title/pc5_ui.c:9373
+#: title/pc5_ui.c:9394
 #, c-format
 msgid "Copies %d item from %.120s"
 msgstr "نسخ %d عنصر من ⁨%.120s⁩"
 
-#: title/pc5_ui.c:9373
+#: title/pc5_ui.c:9394
 #, c-format
 msgid "Copies %d items from %.120s"
 msgstr "نسخ %d عناصر من ⁨%.120s⁩"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9379
+#: title/pc5_ui.c:9400
 msgid "Type its new name"
 msgstr "اكتب الاسم الجديد"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9380
+#: title/pc5_ui.c:9401
 msgid "An empty folder in this one"
 msgstr "مجلد فارغ داخل هذا المجلد"
 
 #. A menu row's name (about 30 characters fit).
 #. In a question window: the title, its text, or a button's label (keep buttons short).
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9381 title/pc5_ui.c:9578 title/pc5_ui.c:9718
-#: title/pc5_ui.c:9860 title/pc5_ui.c:9866 title/pc5_ui.c:9871
+#: title/pc5_ui.c:9402 title/pc5_ui.c:9599 title/pc5_ui.c:9739
+#: title/pc5_ui.c:9881 title/pc5_ui.c:9887 title/pc5_ui.c:9892
 #: title/pc5_ui_parental.h:368 title/pc5_ui_parental.h:375
 msgid "Delete"
 msgstr "حذف"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9381
+#: title/pc5_ui.c:9402
 msgid "Deleted for good: there is no undo"
 msgstr "حذف نهائي: لا يمكن التراجع"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9383
+#: title/pc5_ui.c:9404
 msgid "Untick all"
 msgstr "إلغاء تحديد الكل"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9383
+#: title/pc5_ui.c:9404
 msgid "Tick all"
 msgstr "تحديد الكل"
 
-#: title/pc5_ui.c:9384
+#: title/pc5_ui.c:9405
 msgid "Every item in this folder"
 msgstr "كل عناصر هذا المجلد"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9388
+#: title/pc5_ui.c:9409
 msgid "Edit"
 msgstr "تعديل"
 
-#: title/pc5_ui.c:9389
+#: title/pc5_ui.c:9410
 msgid ""
 "A text file (.ini, .cfg, .txt and the like), changed a line at a time"
 msgstr "ملف نصي مثل .ini أو .cfg أو .txt، يعدل سطرا بسطر"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9391
+#: title/pc5_ui.c:9412
 msgid "View"
 msgstr "عرض"
 
-#: title/pc5_ui.c:9392
+#: title/pc5_ui.c:9413
 msgid "A text file, shown: nothing here can be changed"
 msgstr "عرض ملف نصي: لا يمكن تغييره هنا"
 
-#: title/pc5_ui.c:9405
+#: title/pc5_ui.c:9426
 #, c-format
 msgid "%d items"
 msgstr "العناصر: %d"
 
-#: title/pc5_ui.c:9407
+#: title/pc5_ui.c:9428
 msgid "This folder"
 msgstr "هذا المجلد"
 
-#: title/pc5_ui.c:9411
+#: title/pc5_ui.c:9432
 msgid "Read-only: PC5 changes nothing here"
 msgstr "للقراءة فقط: لا يغير PC5 شيئا هنا"
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9451
+#: title/pc5_ui.c:9472
 msgid " · not saved"
 msgstr " · غير محفوظ"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9452 title/pc5_ui.c:9454
+#: title/pc5_ui.c:9473 title/pc5_ui.c:9475
 msgid "Page"
 msgstr "صفحة"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9453
+#: title/pc5_ui.c:9474
 msgid "Add a line"
 msgstr "إضافة سطر"
 
-#: title/pc5_ui.c:9457
+#: title/pc5_ui.c:9478
 msgid "This file is empty"
 msgstr "هذا الملف فارغ"
 
-#: title/pc5_ui.c:9458
+#: title/pc5_ui.c:9479
 msgid "There's nothing in it."
 msgstr "لا يوجد شيء فيه."
 
-#: title/pc5_ui.c:9458
+#: title/pc5_ui.c:9479
 msgid "✕ puts a first line in it."
 msgstr "✕ لإضافة السطر الأول."
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9467
+#: title/pc5_ui.c:9488
 msgid "Add a line below"
 msgstr "إضافة سطر أسفل"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9467
+#: title/pc5_ui.c:9488
 msgid "Typed with the keyboard, under the line chosen"
 msgstr "يكتب بلوحة المفاتيح أسفل السطر المحدد"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9468
+#: title/pc5_ui.c:9489
 msgid "Add a line above"
 msgstr "إضافة سطر أعلى"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9468
+#: title/pc5_ui.c:9489
 msgid "Typed with the keyboard, over the line chosen"
 msgstr "يكتب بلوحة المفاتيح أعلى السطر المحدد"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9469
+#: title/pc5_ui.c:9490
 msgid "Delete line"
 msgstr "حذف السطر"
 
 #. A menu row's name (about 30 characters fit).
-#: title/pc5_ui.c:9469
+#: title/pc5_ui.c:9490
 msgid "The line chosen goes; nothing is saved until Save"
 msgstr "يحذف السطر المحدد؛ لا يحفظ شيء حتى تختار حفظ"
 
-#: title/pc5_ui.c:9472
+#: title/pc5_ui.c:9493
 msgid "Written back as it was: UTF-16, with its line ends"
 msgstr "يحفظ كما كان: UTF-16 مع نهايات أسطره"
 
-#: title/pc5_ui.c:9473
+#: title/pc5_ui.c:9494
 msgid "Written back as it was: one byte a letter, with its line ends"
 msgstr "يحفظ كما كان: بايت لكل حرف مع نهايات أسطره"
 
-#: title/pc5_ui.c:9474
+#: title/pc5_ui.c:9495
 msgid "Written back as it was: UTF-8, with its line ends"
 msgstr "يحفظ كما كان: UTF-8 مع نهايات أسطره"
 
-#: title/pc5_ui.c:9487
+#: title/pc5_ui.c:9508
 msgid "This file"
 msgstr "هذا الملف"
 
-#: title/pc5_ui.c:9511
+#: title/pc5_ui.c:9532
 msgid "Deleting"
 msgstr "جار الحذف"
 
-#: title/pc5_ui.c:9512
+#: title/pc5_ui.c:9533
 msgid "Moving"
 msgstr "جار النقل"
 
-#: title/pc5_ui.c:9512
+#: title/pc5_ui.c:9533
 msgid "Copying"
 msgstr "جار النسخ"
 
-#: title/pc5_ui.c:9514 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:438
+#: title/pc5_ui.c:9535 title/pc5_ui_gog.h:395 title/pc5_ui_steam.h:438
 msgid "Getting ready"
 msgstr "التحضير"
 
-#: title/pc5_ui.c:9521
+#: title/pc5_ui.c:9542
 #, c-format
 msgid "%s of %s"
 msgstr "⁨%s⁩ من ⁨%s⁩"
 
-#: title/pc5_ui.c:9523
+#: title/pc5_ui.c:9544
 #, c-format
 msgid "%u of %u"
 msgstr "%u من %u"
 
-#: title/pc5_ui.c:9541
+#: title/pc5_ui.c:9562
 #, c-format
 msgid "Save the changes to %.200s?"
 msgstr "حفظ التغييرات في ⁨%.200s⁩؟"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9542
+#: title/pc5_ui.c:9563
 msgid "Don't save leaves the file as it was before."
 msgstr "عدم الحفظ يبقي الملف كما كان."
 
-#: title/pc5_ui.c:9543
+#: title/pc5_ui.c:9564
 msgid "Don't save"
 msgstr "عدم الحفظ"
 
-#: title/pc5_ui.c:9552
+#: title/pc5_ui.c:9573
 #, c-format
 msgid "This folder has %.200s already"
 msgstr "يحتوي هذا المجلد على ⁨%.200s⁩ بالفعل"
 
-#: title/pc5_ui.c:9552 title/pc5_ui.c:9567
+#: title/pc5_ui.c:9573 title/pc5_ui.c:9588
 msgid "it"
 msgstr "العنصر"
 
-#: title/pc5_ui.c:9553
+#: title/pc5_ui.c:9574
 #, c-format
 msgid "This folder has %d of the %d items already"
 msgstr "يحتوي هذا المجلد على %d من أصل %d عناصر بالفعل"
 
-#: title/pc5_ui.c:9555
+#: title/pc5_ui.c:9576
 msgid ""
 "Skip leaves those as they are. Keep both gives the new ones a name like "
 "“name (2)”. Replace overwrites files and puts folders' contents together."
@@ -5787,50 +5805,50 @@ msgstr ""
 "تخطي يبقيها كما هي. الاحتفاظ بكليهما يمنح الجديدة اسما مثل «name (2)». "
 "الاستبدال يستبدل الملفات ويدمج محتويات المجلدات."
 
-#: title/pc5_ui.c:9557
+#: title/pc5_ui.c:9578
 msgid "Keep both"
 msgstr "الاحتفاظ بكليهما"
 
-#: title/pc5_ui.c:9557
+#: title/pc5_ui.c:9578
 msgid "Replace"
 msgstr "استبدال"
 
-#: title/pc5_ui.c:9562
+#: title/pc5_ui.c:9583
 #, c-format
 msgid "Delete %d items?"
 msgstr "حذف %d عناصر؟"
 
-#: title/pc5_ui.c:9567
+#: title/pc5_ui.c:9588
 #, c-format
 msgid "Delete %.200s?"
 msgstr "حذف ⁨%.200s⁩؟"
 
-#: title/pc5_ui.c:9568
+#: title/pc5_ui.c:9589
 msgid "Delete?"
 msgstr "حذف؟"
 
-#: title/pc5_ui.c:9570
+#: title/pc5_ui.c:9591
 #, c-format
 msgid "%u file"
 msgstr "ملفات: %u"
 
-#: title/pc5_ui.c:9570
+#: title/pc5_ui.c:9591
 #, c-format
 msgid "%u files"
 msgstr "ملفات: %u"
 
-#: title/pc5_ui.c:9571
+#: title/pc5_ui.c:9592
 #, c-format
 msgid "%u folder"
 msgstr "مجلدات: %u"
 
-#: title/pc5_ui.c:9571
+#: title/pc5_ui.c:9592
 #, c-format
 msgid "%u folders"
 msgstr "مجلدات: %u"
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9574
+#: title/pc5_ui.c:9595
 #, c-format
 msgid ""
 "At least %s and %s, %s. They're deleted for good: there is no backup and "
@@ -5839,36 +5857,36 @@ msgstr ""
 "على الأقل ⁨%s⁩ و⁨%s⁩، ‏⁨%s⁩. تحذف نهائيا: لا نسخة احتياطية ولا تراجع."
 
 #. the first %s is a count of files ("3 files"), the second of folders, the third a size ("2.1 GB").
-#: title/pc5_ui.c:9574
+#: title/pc5_ui.c:9595
 #, c-format
 msgid ""
 "%s and %s, %s. They're deleted for good: there is no backup and no undo."
 msgstr "⁨%s⁩ و⁨%s⁩، ‏⁨%s⁩. تحذف نهائيا: لا نسخة احتياطية ولا تراجع."
 
-#: title/pc5_ui.c:9641
+#: title/pc5_ui.c:9662
 msgid "Finishing an install or uninstall that was cut short"
 msgstr "إكمال تثبيت أو إزالة تثبيت انقطعت سابقا"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9644
+#: title/pc5_ui.c:9665
 #, c-format
 msgid "Getting covers · %d of %d"
 msgstr "جلب الأغلفة · %d من %d"
 
-#: title/pc5_ui.c:9648 title/pc5_ui.c:9664
+#: title/pc5_ui.c:9669 title/pc5_ui.c:9685
 msgid "Checking for a newer PC5"
 msgstr "التحقق من إصدار PC5 أحدث"
 
-#: title/pc5_ui.c:9664
+#: title/pc5_ui.c:9685
 msgid "Asking GitHub"
 msgstr "الاستعلام من GitHub"
 
-#: title/pc5_ui.c:9668
+#: title/pc5_ui.c:9689
 #, c-format
 msgid "PC5 %s is available"
 msgstr "يتوفر PC5 ‏⁨%s⁩"
 
-#: title/pc5_ui.c:9669
+#: title/pc5_ui.c:9690
 #, c-format
 msgid ""
 "%s, installs it and restarts. Your games, saves and settings stay. Later: "
@@ -5878,83 +5896,83 @@ msgstr ""
 "الإعدادات › النظام."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9671 title/pc5_ui.c:9999
+#: title/pc5_ui.c:9692 title/pc5_ui.c:10020 title/pc5_ui_reports.h:1639
 msgid "Later"
 msgstr "لاحقا"
 
-#: title/pc5_ui.c:9682 title/pc5_ui.c:9749
+#: title/pc5_ui.c:9703 title/pc5_ui.c:9770
 #, c-format
 msgid "Reading %s"
 msgstr "قراءة ⁨%s⁩"
 
-#: title/pc5_ui.c:9683
+#: title/pc5_ui.c:9704
 msgid "Finding its programs"
 msgstr "البحث عن برامجها"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9688
+#: title/pc5_ui.c:9709
 #, c-format
 msgid "Getting ready · %d of %d"
 msgstr "التحضير · %d من %d"
 
-#: title/pc5_ui.c:9692
+#: title/pc5_ui.c:9713
 msgid "reading its files"
 msgstr "قراءة ملفاتها"
 
-#: title/pc5_ui.c:9692
+#: title/pc5_ui.c:9713
 msgid "looking for its cover"
 msgstr "البحث عن غلافها"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9701
+#: title/pc5_ui.c:9722
 #, c-format
 msgid "Install %d game · %s"
 msgstr "تثبيت %d لعبة · ⁨%s⁩"
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui.c:9701
+#: title/pc5_ui.c:9722
 #, c-format
 msgid "Install %d games · %s"
 msgstr "تثبيت %d ألعاب · ⁨%s⁩"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9703
+#: title/pc5_ui.c:9724
 msgid "Install all"
 msgstr "تثبيت الكل"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9703
+#: title/pc5_ui.c:9724
 msgid "Review"
 msgstr "مراجعة"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9715
+#: title/pc5_ui.c:9736
 msgid "Remove background video?"
 msgstr "حذف فيديو الخلفية؟"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9715
+#: title/pc5_ui.c:9736
 msgid "Remove library music?"
 msgstr "حذف موسيقى المكتبة؟"
 
-#: title/pc5_ui.c:9716
+#: title/pc5_ui.c:9737
 msgid ""
 "Delete this game's imported video and return to the background image? The "
 "original source file is kept."
 msgstr ""
 "حذف فيديو اللعبة المستورد والعودة لصورة الخلفية؟ يبقى ملف المصدر الأصلي."
 
-#: title/pc5_ui.c:9717
+#: title/pc5_ui.c:9738
 msgid "Delete this game's imported music? The original source file is kept."
 msgstr "حذف موسيقى اللعبة المستوردة؟ يبقى ملف المصدر الأصلي."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9721
+#: title/pc5_ui.c:9742
 msgid "Restore this appearance?"
 msgstr "استعادة هذا المظهر؟"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9721
+#: title/pc5_ui.c:9742
 msgid ""
 "This replaces this game's pictures, music, video and media settings. Game "
 "files and saves are kept."
@@ -5963,36 +5981,36 @@ msgstr ""
 "اللعبة وبيانات الحفظ."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9721
+#: title/pc5_ui.c:9742
 msgid "Restore"
 msgstr "استعادة"
 
-#: title/pc5_ui.c:9723
+#: title/pc5_ui.c:9744
 msgid "Restoring appearance"
 msgstr "استعادة المظهر"
 
-#: title/pc5_ui.c:9723
+#: title/pc5_ui.c:9744
 msgid "Exporting appearance"
 msgstr "تصدير المظهر"
 
-#: title/pc5_ui.c:9723
+#: title/pc5_ui.c:9744
 msgid "Keep the drive connected. Back cancels."
 msgstr "أبق وحدة التخزين متصلة. رجوع للإلغاء."
 
-#: title/pc5_ui.c:9746
+#: title/pc5_ui.c:9767
 msgid "Looking at the USB drives"
 msgstr "فحص وحدات USB"
 
-#: title/pc5_ui.c:9750
+#: title/pc5_ui.c:9771
 msgid "Counting its files and finding its program"
 msgstr "عد الملفات والعثور على برنامجها"
 
-#: title/pc5_ui.c:9757
+#: title/pc5_ui.c:9778
 #, c-format
 msgid "Update %s?"
 msgstr "تحديث ⁨%s⁩؟"
 
-#: title/pc5_ui.c:9758
+#: title/pc5_ui.c:9779
 #, c-format
 msgid ""
 "PC5 copies %s (%s) from the USB drive over the game's folder: the files it "
@@ -6002,17 +6020,17 @@ msgstr ""
 "ينسخ PC5 ‏⁨%s⁩ ‏(⁨%s⁩) من USB فوق مجلد اللعبة: تستبدل الملفات المتطابقة "
 "وتبقى الأخرى. تبقى بيانات الحفظ والإعدادات والخيارات أيضا."
 
-#: title/pc5_ui.c:9770
+#: title/pc5_ui.c:9791
 #, c-format
 msgid "Where should the %d games go?"
 msgstr "أين توضع الألعاب الـ %d؟"
 
-#: title/pc5_ui.c:9771
+#: title/pc5_ui.c:9792
 #, c-format
 msgid "Where should %s go?"
 msgstr "أين توضع ⁨%s⁩؟"
 
-#: title/pc5_ui.c:9775
+#: title/pc5_ui.c:9796
 #, c-format
 msgid ""
 "The console has %s free. Extended storage (%.40s) has %s free: a game "
@@ -6021,7 +6039,7 @@ msgstr ""
 "المتاح على الجهاز ⁨%s⁩. المتاح على التخزين الموسع (⁨%.40s⁩) هو ⁨%s⁩: تعمل "
 "اللعبة هناك من مجلد PC5. تبقى بيانات الحفظ على الجهاز في الحالتين."
 
-#: title/pc5_ui.c:9780
+#: title/pc5_ui.c:9801
 #, c-format
 msgid ""
 "The console has %s free. The USB drive (%.40s) has %s free: a game there "
@@ -6032,27 +6050,27 @@ msgstr ""
 "اللعبة هناك من مجلد PC5، لذا أبق الوحدة متصلة بمنفذ سريع. تبقى بيانات "
 "الحفظ على الجهاز في الحالتين."
 
-#: title/pc5_ui.c:9790
+#: title/pc5_ui.c:9811
 #, c-format
 msgid "Left and right choose among the %d drives a game can go on."
 msgstr "يسار ويمين للاختيار من وحدات التخزين الـ %d المتاحة للعبة."
 
-#: title/pc5_ui.c:9792
+#: title/pc5_ui.c:9813
 msgid "Extended storage"
 msgstr "التخزين الموسع"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9795
+#: title/pc5_ui.c:9816
 msgid "Console"
 msgstr "الجهاز"
 
-#: title/pc5_ui.c:9800
+#: title/pc5_ui.c:9821
 #, c-format
 msgid "Put back the saves of %s?"
 msgstr "استعادة بيانات حفظ ⁨%s⁩؟"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9802
+#: title/pc5_ui.c:9823
 msgid ""
 "They were kept when it was uninstalled: its saves, settings and options "
 "come back with it. Start fresh: they stay kept, for later."
@@ -6060,96 +6078,96 @@ msgstr ""
 "احتفظ بها عند إزالة التثبيت: تستعاد بيانات الحفظ والإعدادات والخيارات "
 "معها. البدء من جديد يبقيها محفوظة لوقت لاحق."
 
-#: title/pc5_ui.c:9803
+#: title/pc5_ui.c:9824
 msgid "Start fresh"
 msgstr "البدء من جديد"
 
-#: title/pc5_ui.c:9803
+#: title/pc5_ui.c:9824
 msgid "Put them back"
 msgstr "استعادتها"
 
-#: title/pc5_ui.c:9807
+#: title/pc5_ui.c:9828
 msgid "Looking for the cover"
 msgstr "البحث عن الغلاف"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9807 title/pc5_ui.c:9813
+#: title/pc5_ui.c:9828 title/pc5_ui.c:9834
 msgid "On Steam, GOG and others"
 msgstr "على Steam وGOG وغيرها"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9812
+#: title/pc5_ui.c:9833
 #, c-format
 msgid "“%s”, %s"
 msgstr "«⁨%s⁩»، ‏⁨%s⁩"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9812
+#: title/pc5_ui.c:9833
 msgid "on Steam, GOG and others"
 msgstr "على Steam وGOG وغيرها"
 
 #. the name typed, in quotation marks (use your language's), then where it is looked for.
-#: title/pc5_ui.c:9814
+#: title/pc5_ui.c:9835
 msgid "Looking for covers"
 msgstr "البحث عن أغلفة"
 
-#: title/pc5_ui.c:9815
+#: title/pc5_ui.c:9836
 msgid "Looking for tile pictures"
 msgstr "البحث عن صور الاختصار"
 
-#: title/pc5_ui.c:9815
+#: title/pc5_ui.c:9836
 msgid "Looking for backgrounds"
 msgstr "البحث عن خلفيات"
 
 #. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui.c:9822
+#: title/pc5_ui.c:9843
 msgid "Offer at Play"
 msgstr "عرض عند التشغيل"
 
-#: title/pc5_ui.c:9825 title/pc5_ui.c:9828
+#: title/pc5_ui.c:9846 title/pc5_ui.c:9849
 msgid "Which program is the game?"
 msgstr "أي برنامج هو اللعبة؟"
 
-#: title/pc5_ui.c:9838
+#: title/pc5_ui.c:9859
 msgid "Which program?"
 msgstr "أي برنامج؟"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9845
+#: title/pc5_ui.c:9866
 msgid "Stop resetting?"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9845
+#: title/pc5_ui.c:9866
 msgid "The new Windows made so far is deleted and the game stays as it was."
 msgstr ""
 
-#: title/pc5_ui.c:9846
+#: title/pc5_ui.c:9867
 msgid "Keep resetting"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9848
+#: title/pc5_ui.c:9869
 msgid "Stop updating?"
 msgstr "إيقاف التحديث؟"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9848
+#: title/pc5_ui.c:9869
 msgid ""
 "The copy made so far is deleted and the game stays as it was. The USB "
 "drive isn't changed."
 msgstr "تحذف الملفات المنسوخة وتبقى اللعبة كما كانت. لا تتغير وحدة USB."
 
-#: title/pc5_ui.c:9849
+#: title/pc5_ui.c:9870
 msgid "Keep updating"
 msgstr "متابعة التحديث"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9851 title/pc5_ui.c:9856
+#: title/pc5_ui.c:9872 title/pc5_ui.c:9877
 msgid "Stop installing?"
 msgstr "إيقاف التثبيت؟"
 
-#: title/pc5_ui.c:9852
+#: title/pc5_ui.c:9873
 msgid ""
 "What this game copied so far is deleted; games already installed stay. The "
 "USB drive isn't changed. Press the back button to keep installing."
@@ -6157,34 +6175,34 @@ msgstr ""
 "يحذف ما نسخته هذه اللعبة؛ تبقى الألعاب المثبتة سابقا. لا تتغير وحدة USB. "
 "اضغط رجوع لمتابعة التثبيت."
 
-#: title/pc5_ui.c:9854
+#: title/pc5_ui.c:9875
 msgid "Stop this game"
 msgstr "إيقاف هذه اللعبة"
 
-#: title/pc5_ui.c:9854
+#: title/pc5_ui.c:9875
 msgid "Stop all"
 msgstr "إيقاف الكل"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9856
+#: title/pc5_ui.c:9877
 msgid "Everything copied so far is deleted. The USB drive isn't changed."
 msgstr "يحذف كل ما نسخ حتى الآن. لا تتغير وحدة USB."
 
-#: title/pc5_ui.c:9857
+#: title/pc5_ui.c:9878
 msgid "Keep installing"
 msgstr "متابعة التثبيت"
 
-#: title/pc5_ui.c:9861
+#: title/pc5_ui.c:9882
 msgid "There are no games to uninstall"
 msgstr "لا توجد ألعاب لإزالة تثبيتها"
 
-#: title/pc5_ui.c:9869
+#: title/pc5_ui.c:9890
 #, c-format
 msgid "Delete the saves of %s?"
 msgstr "حذف بيانات حفظ ⁨%s⁩؟"
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9870
+#: title/pc5_ui.c:9891
 msgid ""
 "Its saves and settings, kept when it was uninstalled, are deleted. There "
 "is no backup and no undo."
@@ -6192,12 +6210,12 @@ msgstr ""
 "تحذف بيانات الحفظ والإعدادات المحتفظ بها عند إزالة تثبيتها. لا نسخة "
 "احتياطية ولا تراجع."
 
-#: title/pc5_ui.c:9879
+#: title/pc5_ui.c:9900
 #, c-format
 msgid "Uninstall %s?"
 msgstr "إزالة تثبيت ⁨%s⁩؟"
 
-#: title/pc5_ui.c:9882
+#: title/pc5_ui.c:9903
 msgid ""
 "Keep saves: the game goes, its saves and settings stay, and installing it "
 "again puts them back. Delete all: the game, its saves and settings go, "
@@ -6207,33 +6225,33 @@ msgstr ""
 "التثبيت مجددا. حذف الكل: تحذف اللعبة وبيانات الحفظ والإعدادات دون نسخة "
 "احتياطية أو تراجع."
 
-#: title/pc5_ui.c:9884
+#: title/pc5_ui.c:9905
 msgid "Keep saves"
 msgstr "إبقاء الحفظ"
 
-#: title/pc5_ui.c:9884
+#: title/pc5_ui.c:9905
 msgid "Delete all"
 msgstr "حذف الكل"
 
-#: title/pc5_ui.c:9887
+#: title/pc5_ui.c:9908
 msgid ""
 "This deletes the game and all its saves and settings. There is no backup "
 "and no undo."
 msgstr "يحذف اللعبة وكل بيانات الحفظ والإعدادات. لا نسخة احتياطية ولا تراجع."
 
-#: title/pc5_ui.c:9904
+#: title/pc5_ui.c:9925
 #, c-format
 msgid "Settings that worked for %s"
 msgstr ""
 
-#: title/pc5_ui.c:9906
+#: title/pc5_ui.c:9927
 #, c-format
 msgid ""
 "A player got it running with PC5 %s with these settings: %s. Its other "
 "settings stay as they are."
 msgstr ""
 
-#: title/pc5_ui.c:9909
+#: title/pc5_ui.c:9930
 #, c-format
 msgid ""
 "A player got it running with these settings: %s. Its other settings stay "
@@ -6241,54 +6259,54 @@ msgid ""
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9910 title/pc5_ui_reports.h:1375
+#: title/pc5_ui.c:9931 title/pc5_ui_reports.h:1907
 msgid "Not now"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9910
+#: title/pc5_ui.c:9931
 msgid "Use them"
 msgstr ""
 
-#: title/pc5_ui.c:9920
+#: title/pc5_ui.c:9941
 #, c-format
 msgid "Frees about %s."
 msgstr ""
 
-#: title/pc5_ui.c:9922
+#: title/pc5_ui.c:9943
 #, c-format
 msgid "The games' Temp folders: %s."
 msgstr ""
 
 #. the first %s is a list of file names ("Neon Drift.jpg, Old Game.png"), the second a size.
-#: title/pc5_ui.c:9928
+#: title/pc5_ui.c:9949
 #, c-format
 msgid "Your own pictures of games no longer installed: %s (%s)."
 msgstr ""
 
-#: title/pc5_ui.c:9933
+#: title/pc5_ui.c:9954
 msgid "Your games, their saves and settings stay."
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9934
+#: title/pc5_ui.c:9955
 msgid "Clean up?"
 msgstr ""
 
-#: title/pc5_ui.c:9939
+#: title/pc5_ui.c:9960
 msgid "Cleaning up"
 msgstr ""
 
-#: title/pc5_ui.c:9939
+#: title/pc5_ui.c:9960
 msgid "Deleting temporary files and pictures no game uses"
 msgstr ""
 
-#: title/pc5_ui.c:9945
+#: title/pc5_ui.c:9966
 #, c-format
 msgid "Reset the Windows of %s?"
 msgstr ""
 
-#: title/pc5_ui.c:9947
+#: title/pc5_ui.c:9968
 msgid ""
 "Its Windows is made new, like a fresh install. The game's files, its saves "
 "(its Windows user folders) and PC5's settings for it stay. Windows "
@@ -6297,42 +6315,42 @@ msgid ""
 "stops starting."
 msgstr ""
 
-#: title/pc5_ui.c:9955
+#: title/pc5_ui.c:9976
 #, c-format
 msgid "Deleting the saves of %s"
 msgstr "حذف بيانات حفظ ⁨%s⁩"
 
-#: title/pc5_ui.c:9955
+#: title/pc5_ui.c:9976
 #, c-format
 msgid "Uninstalling %s"
 msgstr "إزالة تثبيت ⁨%s⁩"
 
-#: title/pc5_ui.c:9958
+#: title/pc5_ui.c:9979
 #, c-format
 msgid "%u files and folders deleted"
 msgstr "الملفات والمجلدات المحذوفة: %u"
 
-#: title/pc5_ui.c:9964
+#: title/pc5_ui.c:9985
 msgid "Importing library music"
 msgstr "استيراد موسيقى المكتبة"
 
-#: title/pc5_ui.c:9965
+#: title/pc5_ui.c:9986
 msgid ""
 "Preparing a copy on the console. Keep the source drive connected until "
 "this finishes."
 msgstr "تجهيز نسخة على الجهاز. أبق وحدة المصدر متصلة حتى تكتمل العملية."
 
-#: title/pc5_ui.c:9968
+#: title/pc5_ui.c:9989
 msgid "Importing background video"
 msgstr "استيراد فيديو الخلفية"
 
-#: title/pc5_ui.c:9969
+#: title/pc5_ui.c:9990
 msgid ""
 "Copying video to the console. Keep the source drive connected until this "
 "finishes."
 msgstr "نسخ الفيديو إلى الجهاز. أبق وحدة المصدر متصلة حتى تكتمل العملية."
 
-#: title/pc5_ui.c:9987
+#: title/pc5_ui.c:10008
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6343,7 +6361,7 @@ msgstr ""
 "على USB). تثبيتها الآن؟ تنقل اللعبة المثبتة من هناك إلى مكتبة PC5 وتزال من "
 "INSTALL."
 
-#: title/pc5_ui.c:9987
+#: title/pc5_ui.c:10008
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folders (its own, and PC5/INSTALL on "
@@ -6354,7 +6372,7 @@ msgstr ""
 "على USB). تثبيتها الآن؟ تنقل اللعبة المثبتة من هناك إلى مكتبة PC5 وتزال من "
 "INSTALL."
 
-#: title/pc5_ui.c:9987
+#: title/pc5_ui.c:10008
 #, c-format
 msgid ""
 "%d game is waiting in PC5's INSTALL folder. Install it now? A game "
@@ -6364,7 +6382,7 @@ msgstr ""
 "تنتظر %d لعبة في مجلد INSTALL الخاص بـ PC5. تثبيتها الآن؟ تنقل اللعبة "
 "المثبتة من هناك إلى مكتبة PC5 وتزال من INSTALL."
 
-#: title/pc5_ui.c:9987
+#: title/pc5_ui.c:10008
 #, c-format
 msgid ""
 "%d games are waiting in PC5's INSTALL folder. Install them now? A game "
@@ -6375,29 +6393,29 @@ msgstr ""
 "المثبتة من هناك إلى مكتبة PC5 وتزال من INSTALL."
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui.c:9999
+#: title/pc5_ui.c:10020
 msgid "Games in PC5's INSTALL folder"
 msgstr "ألعاب في مجلد INSTALL الخاص بـ PC5"
 
-#: title/pc5_ui.c:10004
+#: title/pc5_ui.c:10025
 msgid "Updating the home screen tile"
 msgstr "تحديث اختصار الشاشة الرئيسية"
 
-#: title/pc5_ui.c:10004
+#: title/pc5_ui.c:10025
 msgid "Its picture and background"
 msgstr "صورته وخلفيته"
 
-#: title/pc5_ui.c:10013
+#: title/pc5_ui.c:10034
 #, c-format
 msgid "Starting %s"
 msgstr "بدء ⁨%s⁩"
 
-#: title/pc5_ui.c:10016
+#: title/pc5_ui.c:10037
 #, c-format
 msgid "Installing %.80s for it, once"
 msgstr "تثبيت ⁨%.80s⁩ لها، مرة واحدة"
 
-#: title/pc5_ui.c:10020
+#: title/pc5_ui.c:10041
 #, c-format
 msgid "Setting up .NET for your games, once: %u of %u"
 msgstr "تجهيز .NET لألعابك، مرة واحدة: %u من %u"
@@ -7307,7 +7325,7 @@ msgid ""
 "never its name. Keep this window open until it says linked."
 msgstr ""
 
-#: title/pc5_ui_reports.h:729
+#: title/pc5_ui_reports.h:729 title/pc5_ui_reports.h:1658
 #, fuzzy
 msgid "Asking GitHub..."
 msgstr "الاستعلام من GitHub"
@@ -7327,173 +7345,173 @@ msgid ""
 "updates about your reports right here in PC5."
 msgstr ""
 
-#: title/pc5_ui_reports.h:902
+#: title/pc5_ui_reports.h:914
 msgid "Play it first"
 msgstr ""
 
-#: title/pc5_ui_reports.h:903
+#: title/pc5_ui_reports.h:915
 msgid ""
 "Report sends the log of the game you just played. Play it until the "
 "problem happens, then come back to PC5 and report it."
 msgstr ""
 
-#: title/pc5_ui_reports.h:915
+#: title/pc5_ui_reports.h:927
 #, c-format
 msgid "%s has anti-cheat"
 msgstr ""
 
-#: title/pc5_ui_reports.h:916
+#: title/pc5_ui_reports.h:928
 msgid ""
 "Its anti-cheat doesn't run under Wine, on the console or on Linux, so no "
 "copy of it can run in PC5. Nothing was sent."
 msgstr ""
 
-#: title/pc5_ui_reports.h:921
+#: title/pc5_ui_reports.h:933
 #, c-format
 msgid "PC5 can't run %s without its store's app"
 msgstr ""
 
-#: title/pc5_ui_reports.h:922
+#: title/pc5_ui_reports.h:934
 msgid ""
 "This copy needs its store's app running beside it, which can't run on the "
 "console. A copy from a store that doesn't need its app may run. Nothing "
 "was sent."
 msgstr ""
 
-#: title/pc5_ui_reports.h:927
+#: title/pc5_ui_reports.h:939
 #, c-format
 msgid "%s was reported today"
 msgstr ""
 
-#: title/pc5_ui_reports.h:928
+#: title/pc5_ui_reports.h:940
 msgid ""
 "One report a game a day: you'll hear about it in My reports. Try again "
 "tomorrow if it's something else."
 msgstr ""
 
-#: title/pc5_ui_reports.h:966
+#: title/pc5_ui_reports.h:978
 #, c-format
 msgid "%s is fixed in a newer PC5"
 msgstr ""
 
-#: title/pc5_ui_reports.h:968
+#: title/pc5_ui_reports.h:980
 #, c-format
 msgid ""
 "The same copy plays on PC5 %s. Update PC5 in Settings › System, then play "
 "it again. Nothing was sent."
 msgstr ""
 
-#: title/pc5_ui_reports.h:971
+#: title/pc5_ui_reports.h:983
 #, c-format
 msgid ""
 "A fix for it is in PC5 %s. Update PC5 in Settings › System, then play it "
 "again. Nothing was sent."
 msgstr ""
 
-#: title/pc5_ui_reports.h:1001
+#: title/pc5_ui_reports.h:1013
 #, c-format
 msgid "Added to issue #%d"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1001
+#: title/pc5_ui_reports.h:1013
 #, c-format
 msgid "Reported as issue #%d"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1002
+#: title/pc5_ui_reports.h:1014
 #, c-format
 msgid ""
 "It's at github.com/%s/issues/%d. PC5 tells you here when someone answers "
 "or it's fixed; Settings › Network › My reports has them all."
 msgstr ""
 
-#: title/pc5_ui_reports.h:1007
+#: title/pc5_ui_reports.h:1019
 msgid "Kept until the console is online"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1008
+#: title/pc5_ui_reports.h:1020
 msgid ""
 "GitHub couldn't be reached. PC5 sends it the next time it can, after you "
 "play a game."
 msgstr ""
 
-#: title/pc5_ui_reports.h:1012
+#: title/pc5_ui_reports.h:1024
 msgid "Link your GitHub account again"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1013
+#: title/pc5_ui_reports.h:1025
 msgid ""
 "GitHub didn't take the account's key any more. Link it again in Settings › "
 "Network › GitHub account, then report it."
 msgstr ""
 
-#: title/pc5_ui_reports.h:1017
+#: title/pc5_ui_reports.h:1029
 msgid "GitHub didn't take the report"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1017
+#: title/pc5_ui_reports.h:1029
 msgid "Try again later."
 msgstr ""
 
-#: title/pc5_ui_reports.h:1024
+#: title/pc5_ui_reports.h:1036
 msgid "It crashes or closes"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1024
+#: title/pc5_ui_reports.h:1036
 msgid "Sound"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1024
+#: title/pc5_ui_reports.h:1036
 msgid "Picture"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1025
+#: title/pc5_ui_reports.h:1037
 msgid "Controls"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1025
+#: title/pc5_ui_reports.h:1037
 msgid "It runs too slowly"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1025
+#: title/pc5_ui_reports.h:1037
 msgid "Something else"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1027
+#: title/pc5_ui_reports.h:1039
 msgid "It stops, closes, or the console ends it"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1027
+#: title/pc5_ui_reports.h:1039
 msgid "No sound, crackling, or sound that cuts out"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1028
+#: title/pc5_ui_reports.h:1040
 msgid "Black screen, wrong colours, flicker, or missing pictures"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1028
+#: title/pc5_ui_reports.h:1040
 msgid "Buttons that don't work or do the wrong thing"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1029
+#: title/pc5_ui_reports.h:1041
 msgid "Low frame rate, stutter, or long loading"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1029
+#: title/pc5_ui_reports.h:1041
 msgid "Anything else that goes wrong"
 msgstr ""
 
 #. The title of the console's on-screen keyboard.
-#: title/pc5_ui_reports.h:1070
+#: title/pc5_ui_reports.h:1082
 msgid "What happened? (500 letters at most)"
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui_reports.h:1103
+#: title/pc5_ui_reports.h:1115
 msgid "Reporting a problem needs a GitHub account"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1104
+#: title/pc5_ui_reports.h:1116
 msgid ""
 "Link yours in Settings › Network › GitHub account: the report is opened as "
 "you, and you get updates about it right here in PC5. Without one, PC5 "
@@ -7501,32 +7519,32 @@ msgid ""
 "report a problem."
 msgstr ""
 
-#: title/pc5_ui_reports.h:1107
+#: title/pc5_ui_reports.h:1119
 msgid "Link now"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1110
+#: title/pc5_ui_reports.h:1122
 msgid "Checking"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1110
+#: title/pc5_ui_reports.h:1122
 msgid "Whether it's known, fixed, or plays elsewhere"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1113
+#: title/pc5_ui_reports.h:1125
 msgid "Sending to GitHub"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1113
+#: title/pc5_ui_reports.h:1125
 msgid "As your account"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1116
+#: title/pc5_ui_reports.h:1128
 #, c-format
 msgid "%s has an open issue"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1117
+#: title/pc5_ui_reports.h:1129
 #, c-format
 msgid ""
 "Issue #%d is about it already. Your log and what you say are added to it, "
@@ -7534,16 +7552,16 @@ msgid ""
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui_reports.h:1119
+#: title/pc5_ui_reports.h:1131
 msgid "Add mine"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1122
+#: title/pc5_ui_reports.h:1134
 #, c-format
 msgid "%s plays on other consoles"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1123
+#: title/pc5_ui_reports.h:1135
 #, c-format
 msgid ""
 "The same copy played on %d other consoles with PC5. Check the game's "
@@ -7552,90 +7570,229 @@ msgid ""
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui_reports.h:1125
+#: title/pc5_ui_reports.h:1137
 msgid "Report anyway"
 msgstr "الإبلاغ على أي حال"
 
-#: title/pc5_ui_reports.h:1130
+#: title/pc5_ui_reports.h:1142
 #, c-format
 msgid "What goes wrong in %s?"
 msgstr ""
 
 #. · separates parts of a line; keep it.
-#: title/pc5_ui_reports.h:1154
+#: title/pc5_ui_reports.h:1172
 #, c-format, fuzzy
 msgid "#%d · %s · %s%s"
 msgstr "%d-bit · ⁨%s⁩ · ⁨%s⁩⁨%s⁩"
 
-#: title/pc5_ui_reports.h:1154
+#: title/pc5_ui_reports.h:1172
 msgid "opened by you"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1154
+#: title/pc5_ui_reports.h:1172
 msgid "joined"
 msgstr ""
 
 #. Keep the space at the start or end: the text is joined to another.
 #. · separates parts of a line; keep it.
-#: title/pc5_ui_reports.h:1155
+#: title/pc5_ui_reports.h:1173
 msgid " · new"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1196
+#: title/pc5_ui_reports.h:1448
+msgid "The settings couldn't be saved."
+msgstr ""
+
+#: title/pc5_ui_reports.h:1454
+#, c-format
+msgid "The suggested settings are now %s's. Play it, then answer here."
+msgstr ""
+
+#: title/pc5_ui_reports.h:1594
 msgid "Said it works now"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1196
+#: title/pc5_ui_reports.h:1594
+msgid "Said it still fails, with its newest log"
+msgstr ""
+
+#: title/pc5_ui_reports.h:1595
 msgid "Said it still fails"
 msgstr ""
 
-#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
-#: title/pc5_ui_reports.h:1224
-msgid "Answer"
+#: title/pc5_ui_reports.h:1601
+msgid "Log sent to the issue"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1226
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_reports.h:1628
+msgid "Read"
+msgstr ""
+
+#: title/pc5_ui_reports.h:1630
 msgid "No reports yet"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1227
+#: title/pc5_ui_reports.h:1631
 msgid ""
 "The problems you report, and those PC5 opens or joins for you, show here "
 "with what happened to them."
 msgstr ""
 
-#: title/pc5_ui_reports.h:1232
+#: title/pc5_ui_reports.h:1635 title/pc5_ui_reports.h:1786
+msgid "your game"
+msgstr ""
+
+#: title/pc5_ui_reports.h:1637
+#, c-format
+msgid "There's a reply on your report (#%d)"
+msgstr ""
+
+#: title/pc5_ui_reports.h:1638
+#, c-format
+msgid "On %s. Read it now? It's in Settings › Network › My reports too."
+msgstr ""
+
+#. In a question window: the title, its text, or a button's label (keep buttons short).
+#: title/pc5_ui_reports.h:1639
+msgid "Read it"
+msgstr ""
+
+#. · separates parts of a line; keep it.
+#: title/pc5_ui_reports.h:1649
+#, c-format
+msgid "#%d · %s"
+msgstr ""
+
+#. · separates parts of a line; keep it.
+#: title/pc5_ui_reports.h:1652
+#, c-format, fuzzy
+msgid "%s · %s"
+msgstr "⁨%s⁩ من ⁨%s⁩"
+
+#: title/pc5_ui_reports.h:1652
+msgid "No new reply since your answer: the newest one"
+msgstr ""
+
+#: title/pc5_ui_reports.h:1659
+msgid "GitHub couldn't be reached. Try again later."
+msgstr ""
+
+#: title/pc5_ui_reports.h:1660
+msgid ""
+"Link your GitHub account in Settings › Network to read the replies here."
+msgstr ""
+
+#: title/pc5_ui_reports.h:1661
+msgid "No reply yet. PC5 tells you when there is one."
+msgstr ""
+
+#: title/pc5_ui_reports.h:1676
+msgid "A log was asked for: Square sends your newest session's log of it."
+msgstr ""
+
+#: title/pc5_ui_reports.h:1677
+msgid ""
+"A log was asked for: play the game until the problem happens, then come "
+"back here to send it."
+msgstr ""
+
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_reports.h:1681
+msgid "Answer"
+msgstr ""
+
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_reports.h:1682
+msgid "Try the suggested settings"
+msgstr ""
+
+#. A button hint along the bottom of the screen, beside a button's picture: keep it short (one or two words).
+#: title/pc5_ui_reports.h:1683
+msgid "Send log"
+msgstr ""
+
+#: title/pc5_ui_reports.h:1690
 #, c-format
 msgid "How is it now? (#%d)"
 msgstr ""
 
-#. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui_reports.h:1233
-msgid "Play it again first. Your answer goes on the issue as you."
+#: title/pc5_ui_reports.h:1692
+msgid ""
+"Your answer goes on the issue as you, with PC5's version, the firmware and "
+"the game's settings. Still fails sends your newest session's log of it too."
 msgstr ""
 
-#. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui_reports.h:1233
+#: title/pc5_ui_reports.h:1694
+msgid ""
+"Play it again first. Your answer goes on the issue as you, with PC5's "
+"version, the firmware and the game's settings."
+msgstr ""
+
+#: title/pc5_ui_reports.h:1696
 msgid "Still fails"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1234
+#: title/pc5_ui_reports.h:1696
 msgid "Works now"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1295
+#: title/pc5_ui_reports.h:1703
+#, c-format
+msgid "Try the suggested settings on %s?"
+msgstr ""
+
+#: title/pc5_ui_reports.h:1705
+#, c-format
+msgid "%s. They become the game's own; you can change them in its menu."
+msgstr ""
+
+#: title/pc5_ui_reports.h:1707
+msgid "The game has these settings already."
+msgstr ""
+
+#. In a question window: the title, its text, or a button's label (keep buttons short).
+#: title/pc5_ui_reports.h:1708
+msgid "Try them"
+msgstr ""
+
+#: title/pc5_ui_reports.h:1712
+#, c-format
+msgid "Send the log of %s?"
+msgstr ""
+
+#: title/pc5_ui_reports.h:1713
+#, c-format
+msgid ""
+"The end of your newest session's log goes on issue #%d as you, with paths, "
+"addresses and account names taken out."
+msgstr ""
+
+#. In a question window: the title, its text, or a button's label (keep buttons short).
+#: title/pc5_ui_reports.h:1715
+msgid "Send it"
+msgstr ""
+
+#: title/pc5_ui_reports.h:1785
+#, c-format
+msgid ""
+"This PC5 has the fix for %s (#%d): play it, then answer in Settings › "
+"Network › My reports."
+msgstr ""
+
+#: title/pc5_ui_reports.h:1807
 msgid ""
 "Reporting a problem now needs a GitHub account. Link yours in Settings › "
 "Network › GitHub account. You'll get updates about your reports right here "
 "in PC5."
 msgstr ""
 
-#: title/pc5_ui_reports.h:1370
+#: title/pc5_ui_reports.h:1902
 #, c-format
 msgid "Run %s once more with detailed logging?"
 msgstr ""
 
-#: title/pc5_ui_reports.h:1372
+#: title/pc5_ui_reports.h:1904
 #, c-format
 msgid ""
 "Its issue (#%d) needs a fuller log to find the cause. Play it until it "
@@ -7645,7 +7802,7 @@ msgid ""
 msgstr ""
 
 #. In a question window: the title, its text, or a button's label (keep buttons short).
-#: title/pc5_ui_reports.h:1375
+#: title/pc5_ui_reports.h:1907
 msgid "Run now"
 msgstr ""
 

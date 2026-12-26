@@ -388,6 +388,45 @@ static void parental_shots(const char *root)
     pc5_ui_destroy(ui);
 }
 
+/* Settings › Network › My reports: a report with the owner's reply, read on the console, and the
+ * settings it suggests (the replies as PC5 keeps them, pc5_replies_save: no network here). */
+static void reply_shots(const char *root)
+{
+    Pc5Library library;
+    char file[PC5_PATH], text[2048];
+    make_library(root, 3, 1);
+    pc5_library_load(root, &library);
+    if (!library.count) return;
+    fmt(file, sizeof(file), "%s/pc5/github-issues.txt", root);
+    fmt(text, sizeof(text), "1040\t0\t0\t0\t1\t0\t5\tgog-2\tAn older game\t\t-\t0\n"
+        "1068\t1\t1\t0\t0\t1\t3\tsteam-1|abc\t%s: crashes or closes (reported in PC5)\t\t%s\t0\n",
+        library.games[0].title, library.games[0].id);
+    put(file, text);
+    fmt(file, sizeof(file), "%s/pc5/github-replies/1068.txt", root);
+    put(file, "3\t2\t0\t1\t1798000000\t-\tgraphics_api=wine; direct_system_calls=on; cpu_cores=6\n"
+              "PC5's developer \xc2\xb7 2026-12-26\nThanks for the report! Two things to try:\n"
+              "1. Set Graphics mode to Compatibility and Direct system calls On (Triangle sets both for you).\n"
+              "2. Play it until it crashes, then send the log from here.\n\n"
+              "\xe2\x80\xa2 The log shows a crash in d3d11.dll right after the intro movie.\n"
+              "\xe2\x80\xa2 More on the settings: Settings (https://github.com/bornaradusin/PC5/wiki/Settings)\n\n"
+              "PC5's issue bot \xc2\xb7 2026-12-25\nThis report needs the game's log to find the cause.");
+    Pc5Ui *ui = open_ui(root, 0);
+    step(ui, PC5_KEY_OPTIONS, 1);
+    for (int i = 0; i < 5; i++) step(ui, PC5_KEY_DOWN, 1);   /* Network */
+    step(ui, PC5_KEY_ACCEPT, 1);
+    for (int i = 0; i < 6; i++) step(ui, PC5_KEY_DOWN, 1);   /* My reports */
+    step(ui, PC5_KEY_ACCEPT, 1);
+    settle(ui);
+    save("07n-my-reports");
+    step(ui, PC5_KEY_ACCEPT, 1);           /* the reply */
+    settle(ui);
+    save("07n1-my-report-reply");
+    step(ui, PC5_KEY_TRIANGLE, 1);         /* Try the suggested settings */
+    settle(ui);
+    save("07n2-my-report-try-settings");
+    pc5_ui_destroy(ui);
+}
+
 /* PC5 opening after a game closed soon after starting, for a reason its log shows. */
 static void early_shots(const char *root)
 {
@@ -868,6 +907,7 @@ int main(int argc, char **argv)
     known_shots(root);
     windows_only_shots(root);
     parental_shots(root);
+    reply_shots(root);
     pc5_free(canvas.px);
     pc5_buf_free(&names);
     return 0;

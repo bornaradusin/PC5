@@ -25,6 +25,7 @@ GITHUB_EVENT_PATH; NO_REPLY_DRY_RUN=1 only says what it would do.
 """
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -132,6 +133,12 @@ def sweep(repo: str, owner: str, now: datetime) -> int:
     return closed
 
 
+def brings_log(body: str) -> bool:
+    """A comment that may hold the log: any, but PC5's own answer that says it has none
+    ("<!-- pc5-answer: fails log=0 -->", from My reports' Still fails or Works now)."""
+    return not re.search(r"<!-- pc5-answer: \w+ log=0 -->", body or "")
+
+
 def log_overdue(issue: dict, comments: list, now: datetime) -> bool:
     """An issue asked for its log (triage.NUDGE_MARK) WAIT ago or more, and its author hasn't commented since."""
     author = ((issue.get("user") or {}).get("login") or "").casefold()
@@ -140,7 +147,8 @@ def log_overdue(issue: dict, comments: list, now: datetime) -> bool:
         return False
     at = datetime.fromisoformat(asked[-1]["created_at"].replace("Z", "+00:00"))
     replied = any(((c.get("user") or {}).get("login") or "").casefold() == author
-                  and datetime.fromisoformat(c["created_at"].replace("Z", "+00:00")) > at for c in comments)
+                  and datetime.fromisoformat(c["created_at"].replace("Z", "+00:00")) > at
+                  and brings_log(c.get("body") or "") for c in comments)
     return now - at >= WAIT and not replied
 
 
@@ -156,12 +164,13 @@ def close_no_log(repo: str, issue: dict, comments: list, now: datetime) -> int:
     return 1
 
 
-def log_answered(issue: dict, user: dict) -> bool:
-    """Its author's comment on an issue asked for its log: the label comes off (and it opens again when closed)."""
+def log_answered(issue: dict, user: dict, body: str = "") -> bool:
+    """Its author's comment on an issue asked for its log: the label comes off (and it opens again when closed).
+    PC5's answer without a log (brings_log) leaves it on."""
     labels = {label["name"].casefold() for label in issue.get("labels", [])}
     author = ((issue.get("user") or {}).get("login") or "").casefold()
     return (triage.NEEDS_LOG in labels and "pull_request" not in issue and not is_bot(user)
-            and bool(author) and user.get("login", "").casefold() == author)
+            and bool(author) and user.get("login", "").casefold() == author and brings_log(body))
 
 
 def reopened_by(issue: dict, user: dict, owner: str) -> list:
@@ -183,7 +192,7 @@ def reopen(repo: str, owner: str, event: dict) -> int:
     """A reply on an issue closed for no reply, or as fixed from automatic results: open again. 1 when it was."""
     issue, comment = event.get("issue") or {}, event.get("comment") or {}
     user = comment.get("user") or {}
-    if log_answered(issue, user):
+    if log_answered(issue, user, comment.get("body") or ""):
         print(f"no reply: #{issue['number']} its author replied after the log was asked for"
               f"{', opened again' if issue.get('state') == 'closed' else ''}{' (dry run)' if DRY_RUN else ''}")
         if not DRY_RUN:

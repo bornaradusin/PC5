@@ -804,6 +804,14 @@ controller's speaker.
 | 523 | 2.7.3-test1: Resident Evil Requiem with Direct system calls on, past voices38.v38 (#971) | the game keeps running | no access violation beside a read-only page |
 | 526 | 2.7.3-test2: Red Dead Redemption 2 from the library, Graphics API Auto (#874) | past the launcher to the main menu, no "No DirectX 12 adapter" | `vkd3d-proton` in the log, no `12on7\D3D12.DLL ... builtin` |
 | 527 | 2.7.3-test2: Sam & Max Season 2 or 3 from GOG (#994) | the season's own episode menu | `PC5 GOG install keys:` names the season's id |
+| 528 | 2.7.3-test3: a linked console with a report the owner replied to; open PC5 | "There's a reply on your report (#N)" over the library; **Read it** shows the reply as text, newest first, Markdown marks gone; ↑/↓ scroll a long one | `PC5 my report news ask issue=N`, `PC5 my report read issue=N kept=-1 … asked=1` |
+| 529 | The same report: leave and choose it again in Settings › Network › My reports | the reply shows at once, without "Asking GitHub..." | `PC5 my report read issue=N kept=C comments=C asked=0` |
+| 530 | A reply asking for the log: play that game until it fails, open PC5, the report, **□ Send log**, **Send it** | "Log sent to the issue"; on GitHub a comment as the player with PC5's version, firmware, settings, the log's end (no paths or account names) and `pc5-answer: log log=1` | `PC5 my report reply issue=N kind=2 log=1 settings=1` |
+| 531 | **✕ Answer**, **Still fails**, with the game played after the reply; then the same without playing it again | first: "Said it still fails, with its newest log" and the log on the issue; second: "Said it still fails", the comment says no log came with it, and the **needs log** label stays | `kind=0 log=1`, then `kind=0 log=0` |
+| 532 | A reply from the owner with `<!-- pc5-try: graphics_api=wine; cpu_cores=6 -->`: **△ Try the suggested settings**, **Try them**, then the game's menu | the dialog lists only what changes; then Graphics mode Compatibility and CPU cores 6 in the game's menu | `PC5 my report try saved issue=N game=… settings=…` |
+| 533 | The same mark posted by another account, or with a key not allowed (`steam_online=on`) | no **△ Try the suggested settings** | `PC5 my report try mark refused` for the bad key only |
+| 534 | Report a problem with a game you already have an open report about (another day) | "… has an open issue", Add mine: the report goes on your open issue, no new one | `PC5 report way=1 issue=N` |
+| 535 | A report with "fix ready" and `pc5-test-fix: 2.7.3-test3`, on 2.7.3-test3; open PC5 twice | the first time "This PC5 has the fix for … : play it, then answer in … My reports"; not the second time | `PC5 my report reminders=1`, then no line |
 
 ## Parental control (#1066)
 

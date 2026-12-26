@@ -376,12 +376,14 @@ static int github_mine(const char *root, Pc5MyIssue *found, int max)
 }
 
 /* Each issue of the player's asked about again (and the ones they opened through PC5 that the list
- * hasn't got, from GitHub); what changed in words into notices (a line each). */
-static void github_poll(const char *root, char *notices, size_t size)
+ * hasn't got, from GitHub); what changed in words into notices (a line each), and the first issue
+ * with a reply to read (the owner's, a log asked for, a fix to test) into *reply (0 none). */
+static void github_poll(const char *root, char *notices, size_t size, int *reply)
 {
     Pc5MyIssue *list = calloc(PC5_MY_ISSUES, sizeof(*list)), *found = calloc(PC5_MY_ISSUES, sizeof(*found));
     int count, changed = 0, mine;
     notices[0] = 0;
+    *reply = 0;
     if (!list || !found) {
         free(list);
         free(found);
@@ -441,13 +443,9 @@ static void github_poll(const char *root, char *notices, size_t size)
                     user = pc5_json_get(&json, comment, "user");
                     if (user) json_text_of(&json, user, "login", login, sizeof(login));
                     json_text_of(&json, comment, "body", body, 8192);
-                    if (!strcasecmp(login, PC5_GITHUB_OWNER)) {
-                        owner_said = 1;
-                        if (text_has(body, " log") && (text_has(body, "send") || text_has(body, "attach") ||
-                                                       text_has(body, "upload") || text_has(body, "need") ||
-                                                       text_has(body, "please")))
-                            log_asked = 1;
-                    }
+                    if (!strcasecmp(login, PC5_GITHUB_OWNER)) owner_said = 1;
+                    /* the owner's words, or the needs-log bot's mark */
+                    if (pc5_comment_asks_log(body, !strcasecmp(login, PC5_GITHUB_OWNER))) log_asked = 1;
                     if (text_has(body, "fix doesn't seem to be enough") || text_has(body, "fix doesn\xe2\x80\x99t seem to be enough"))
                         not_enough = 1;
                     {   /* the player asked to test the fix in a PC5 (.github/scripts/auto_issues.py) */
@@ -466,6 +464,8 @@ static void github_poll(const char *root, char *notices, size_t size)
         if (news[0]) {
             size_t n = strlen(notices);
             now.news = 1;
+            if (!*reply && now.open && (owner_said || log_asked || strcmp(now.fix_version, list[i].fix_version)))
+                *reply = now.number;
             if (n + strlen(news) + 2 < size) snprintf(notices + n, size - n, "%s%s", n ? "\n" : "", news);
         }
         if (memcmp(&now, &list[i], sizeof(now))) list[i] = now, changed = 1;
@@ -814,6 +814,17 @@ static void *report_check_worker(void *arg)
         pc5_json_free(&json);
     }
     pc5_buf_free(&body);
+    /* None the server knows: one of the player's own still open about the game is added to, not
+     * opened again (My reports keeps the game's key with each). */
+    if (ui->rep.issue <= 0 && ui->session.key[0]) {
+        Pc5MyIssue *list = calloc(PC5_MY_ISSUES, sizeof(*list));
+        int count = list ? pc5_my_issues_load(ui->root, list, PC5_MY_ISSUES) : 0;
+        size_t key = strlen(ui->session.key);
+        for (int i = count - 1; i >= 0 && ui->rep.issue <= 0; i--)
+            if (list[i].open && !strncmp(list[i].key, ui->session.key, key) && (!list[i].key[key] || list[i].key[key] == '|'))
+                ui->rep.issue = list[i].number;
+        free(list);
+    }
     /* Its issue says a fix is ready: in a newer PC5, when one is out. */
     if (ui->rep.issue > 0) {
         char path[128];
@@ -869,6 +880,7 @@ static void *report_send_worker(void *arg)
         mine.open = 1;
         pc5_copy(mine.key, sizeof(mine.key), ui->session.key);
         pc5_copy(mine.title, sizeof(mine.title), join ? ui->session.title : (const char *)title.data);
+        pc5_copy(mine.profile, sizeof(mine.profile), ui->session.issue.profile);
         pc5_my_issues_add(ui->root, &mine);
         pc5_report_day_mark(ui->root, ui->session.issue.profile, day);
         ui->rep.number = mine.number;
@@ -1136,12 +1148,18 @@ static void reports_draw(Pc5Ui *ui, Pc5Canvas *c)
 
 /* ---- Settings › Network › My reports ---------------------------------------------------------------- */
 
+/* What's over My reports' list: nothing, How is it now?, the replies being read, the suggested
+ * settings asked about, Send log asked about, or (from the library) a reply to read. */
+enum { MINE_LIST, MINE_ASKING, MINE_READING, MINE_TRY, MINE_LOG_ASK, MINE_NEWS_ASK };
+enum { MINE_ROWS = 12 };   /* the reply's lines shown at once */
+
 static void my_reports_open(Pc5Ui *ui)
 {
     ui->mine_count = pc5_my_issues_load(ui->root, ui->mine, PC5_MY_ISSUES);
     ui->menu = 0;
     ui->list_top = 0;
-    ui->mine_asking = 0;
+    ui->mine_asking = MINE_LIST;
+    ui->mine_back = S_SETTINGS;
     go(ui, S_MY_REPORTS);
 }
 
@@ -1157,81 +1175,547 @@ static void my_report_row(Pc5Ui *ui, Pc5Canvas *c, int i, float x, float y, floa
     pc5_text(c, &ui->fonts, PC5_FACE_SMALL, (int)x, (int)y + 74, C_DIM, line, (int)w, 0);
 }
 
+static Pc5MyIssue *mine_chosen(Pc5Ui *ui)
+{
+    return ui->mine_count ? &ui->mine[ui->mine_count - 1 - ui->menu] : NULL;
+}
+
+/* The game an issue is about, in the library: the one PC5 kept with it (a Report), the game just
+ * played when its key is the issue's, or the game whose name the issue's title starts with (the
+ * longest). Its id into out ("" none): its index, or -1. */
+static int mine_game(Pc5Ui *ui, const Pc5MyIssue *mine, char *out, size_t size)
+{
+    int at = mine->profile[0] ? pc5_library_find(&ui->library, mine->profile) : -1;
+    size_t key = strcspn(mine->key, "|"), best = 0;
+    if (at < 0 && ui->session.set && ui->session.key[0] && strlen(ui->session.key) == key &&
+        !strncmp(mine->key, ui->session.key, key))
+        at = pc5_library_find(&ui->library, ui->session.issue.profile);
+    for (int i = 0; at < 0 && i < ui->library.count; i++) {
+        const char *title = ui->library.games[i].title;
+        size_t n = strlen(title);
+        if (n > best && n && !strncasecmp(mine->title, title, n) &&
+            (!mine->title[n] || mine->title[n] == ':' || mine->title[n] == ' ')) {
+            best = n;
+            at = i;
+        }
+    }
+    if (size) out[0] = 0;
+    if (at >= 0) pc5_copy(out, size, ui->library.games[at].id);
+    return at;
+}
+
+/* The newest session's log, when it's this game's and newer than since (0: any): what Still fails
+ * and Send log put on the issue. */
+static int mine_log_ready(const Pc5Ui *ui, const char *profile, int64_t since)
+{
+    int64_t ended = ui->session.issue.ended ? ui->session.issue.ended : ui->session.issue.time;
+    return profile[0] && ui->session.set && ui->session.log.len && !strcmp(ui->session.issue.profile, profile) &&
+           (!since || ended > since);
+}
+
+/* ---- the replies, asked of GitHub on a thread ---- */
+
+typedef struct ReplyFetch {
+    Pc5Ui *ui;
+    char root[PC5_PATH], login[64];
+    int number;
+} ReplyFetch;
+
+static void *reply_fetch_worker(void *arg)
+{
+    ReplyFetch *job = arg;
+    Pc5Ui *ui = job->ui;
+    Pc5Buf answer = { 0 }, text = { 0 };
+    Pc5Json json;
+    Pc5Replies replies;
+    char path[200], count[32] = "";
+    int status = 0, needs_log = 0, ok = 0;
+    int64_t comments = 0;
+    /* the issue first: how many comments (the page the newest are on) and its needs-log label */
+    if (!pc5_format(path, sizeof(path), "/repos/%s/issues/%d", PC5_GITHUB_REPO, job->number) &&
+        !github_api(job->root, path, NULL, &answer, 262144, &status) && status == 200 && answer.data &&
+        !pc5_json_parse(&json, (const char *)answer.data, answer.len, 8192)) {
+        uint32_t labels = pc5_json_get(&json, 0, "labels");
+        json_text_of(&json, 0, "comments", count, sizeof(count));
+        comments = atoll(count);
+        needs_log = labels && has_label(&json, labels, "needs log");
+        pc5_json_free(&json);
+        ok = 1;
+    }
+    pc5_buf_free(&answer);
+    memset(&replies, 0, sizeof(replies));
+    if (ok && comments > 0) {
+        ok = !pc5_format(path, sizeof(path), "/repos/%s/issues/%d/comments?per_page=100&page=%lld", PC5_GITHUB_REPO,
+                         job->number, (long long)((comments - 1) / 100 + 1)) &&
+             !github_api(job->root, path, NULL, &answer, 1 << 21, &status) && status == 200 && answer.data &&
+             !pc5_github_replies((const char *)answer.data, answer.len, job->login, &replies, &text);
+        pc5_buf_free(&answer);
+    } else if (ok && pc5_buf_terminate(&text)) {
+        ok = 0;
+    }
+    /* handed to the screen (reply_take): it doesn't read these while the thread runs */
+    if (ok) {
+        replies.log_asked |= needs_log;
+        (void)pc5_replies_save(job->root, job->number, comments, &replies, (const char *)text.data);
+        ui->reply.got = replies;
+        ui->reply.got_text = text;
+        memset(&text, 0, sizeof(text));
+    }
+    ui->reply.got_ok = ok;
+    ui->reply.got_number = job->number;
+    pc5_buf_free(&text);
+    atomic_store(&ui->reply.busy, 0);
+    free(job);
+    return NULL;
+}
+
+/* The suggested settings of the replies kept, for the issue's game (none when PC5 can't tell it). */
+static void reply_try_take(Pc5Ui *ui)
+{
+    ui->reply.try_count = 0;
+    ui->reply.try_lines[0] = 0;
+    if (ui->reply.profile[0] && ui->reply.replies.try_text[0]) {
+        int n = pc5_controls_try(ui->reply.replies.try_text, ui->reply.try_lines, sizeof(ui->reply.try_lines));
+        ui->reply.try_count = n > 0 ? n : 0;
+        if (n < 0) say(ui, "PC5 my report try mark refused issue=%d", ui->reply.number);
+    }
+}
+
+/* The replies on the chosen issue: those kept at once, and asked of GitHub when it has more comments
+ * than when they were kept (or none were). */
+static void reply_open(Pc5Ui *ui)
+{
+    Pc5MyIssue *mine = mine_chosen(ui);
+    int64_t kept = -1;
+    if (!mine || atomic_load(&ui->reply.busy)) return;
+    pc5_buf_free(&ui->reply.got_text);   /* an answer for an issue left before it came */
+    ui->reply.number = mine->number;
+    ui->reply.failed = 0;
+    ui->mine_scroll = 0;
+    pc5_buf_free(&ui->reply.text);
+    if (pc5_replies_load(ui->root, mine->number, &kept, &ui->reply.replies, &ui->reply.text))
+        memset(&ui->reply.replies, 0, sizeof(ui->reply.replies));
+    mine_game(ui, mine, ui->reply.profile, sizeof(ui->reply.profile));
+    reply_try_take(ui);
+    ui->reply.asked = 0;
+    if ((kept < 0 || kept < mine->comments) && pc5_github_linked(ui->root)) {
+        ReplyFetch *job = calloc(1, sizeof(*job));
+        pthread_t thread;
+        if (job) {
+            job->ui = ui;
+            job->number = mine->number;
+            pc5_copy(job->root, sizeof(job->root), ui->root);
+            pc5_play_account(ui->root, job->login, sizeof(job->login));
+            atomic_store(&ui->reply.busy, 1);
+            ui->reply.asked = 1;
+            if (pc5_thread_start(&thread, reply_fetch_worker, job, 1)) {
+                atomic_store(&ui->reply.busy, 0);
+                ui->reply.asked = 0;
+                free(job);
+            }
+        }
+    }
+    say(ui, "PC5 my report read issue=%d kept=%lld comments=%lld asked=%d game=%s", mine->number, (long long)kept,
+        (long long)mine->comments, ui->reply.asked, ui->reply.profile[0] ? ui->reply.profile : "-");
+    ui->mine_asking = MINE_READING;
+    ui->dirty = 1;
+}
+
+/* ---- what the player says, as them, on the issue ---- */
+
 typedef struct ReplyJob {
     char root[PC5_PATH];
     int issue;
-    char text[300];
+    Pc5Buf text;
 } ReplyJob;
 
 static void *reply_worker(void *arg)
 {
     ReplyJob *job = arg;
-    if (github_comment(job->root, job->issue, job->text, strlen(job->text)) == -1)
-        outbox_put(job->root, job->issue, "", "", job->text, strlen(job->text));
+    const char *text = (const char *)job->text.data;
+    if (github_comment(job->root, job->issue, text, job->text.len) == -1)
+        outbox_put(job->root, job->issue, "", "", text, job->text.len);
+    pc5_buf_free(&job->text);
     free(job);
     return NULL;
 }
 
+/* Works now, Still fails or the log asked for, on the chosen issue: with PC5's version, the
+ * firmware and the game's settings, and the newest log of the game since the reply when there is
+ * one (Still fails, Send log). 1 when its log went with it. */
+static int mine_answer(Pc5Ui *ui, Pc5AnswerKind kind)
+{
+    Pc5MyIssue *mine = mine_chosen(ui);
+    char settings[600] = "", profile[PC5_ID];
+    const char *game_title = NULL;
+    ReplyJob *job;
+    pthread_t thread;
+    int with_log = 0, at;
+    if (!mine) return 0;
+    if (ui->reply.number == mine->number && ui->reply.profile[0]) pc5_copy(profile, sizeof(profile), ui->reply.profile);
+    else mine_game(ui, mine, profile, sizeof(profile));
+    at = profile[0] ? pc5_library_find(&ui->library, profile) : -1;
+    if (at >= 0) {
+        report_settings(ui, &ui->library.games[at], settings, sizeof(settings), NULL);
+        game_title = ui->library.games[at].title;
+    }
+    int64_t since = ui->reply.number == mine->number ? ui->reply.replies.newest : 0;
+    with_log = kind != PC5_ANSWER_WORKS && mine_log_ready(ui, profile, since);
+    Pc5Answer answer = { kind, game_title ? game_title : mine->title, PC5_VERSION,
+                         ui->session.firmware[0] ? ui->session.firmware : NULL, settings,
+                         with_log ? (const char *)ui->session.log.data : NULL, with_log ? ui->session.log.len : 0 };
+    if (!(job = calloc(1, sizeof(*job)))) return 0;
+    if (pc5_report_answer(&answer, &job->text)) {
+        free(job);
+        return 0;
+    }
+    pc5_copy(job->root, sizeof(job->root), ui->root);
+    job->issue = mine->number;
+    say(ui, "PC5 my report reply issue=%d kind=%d log=%d settings=%d", job->issue, (int)kind, with_log, settings[0] != 0);
+    if (pc5_thread_start(&thread, reply_worker, job, 1)) {
+        pc5_buf_free(&job->text);
+        free(job);
+        return 0;
+    }
+    /* answered from PC5: the reminder to test a fix isn't due for it (pc5_my_issue_state) */
+    mine->tested = (int64_t)time(NULL);
+    if (!mine->profile[0] && profile[0]) pc5_copy(mine->profile, sizeof(mine->profile), profile);
+    pc5_my_issues_save(ui->root, ui->mine, ui->mine_count);
+    return with_log;
+}
+
+/* ---- the suggested settings ---- */
+
+/* What the suggested settings change of the game's own ("Graphics mode: Compatibility; CPU cores: 6"),
+ * into out ("" when they're its own already); after: its settings with them. */
+static void try_lines_text(Pc5Ui *ui, const Pc5Game *game, Pc5Controls *after, char *out, size_t size)
+{
+    Pc5Controls now;
+    size_t n = 0;
+    int api = game ? game->api : 0;
+    pc5_controls_load(ui->root, game ? game->id : ui->reply.profile, &now);
+    *after = now;
+    pc5_controls_apply_text(ui->reply.try_lines, after);
+    out[0] = 0;
+#define TRY_LINE(label, value) \
+    do { int w = snprintf(out + n, size - n, "%s%s: %s", n ? "; " : "", label, value); \
+         if (w > 0 && (size_t)w < size - n) n += (size_t)w; } while (0)
+#define ON_OFF(v) ((v) ? T("On") : T("Off"))
+    const Pc5Controls *k = after;
+    if (k->graphics != now.graphics) TRY_LINE(T("Graphics mode"), T(pc5_graphics_name(k->graphics, api)));
+    if (k->mode != now.mode) TRY_LINE(T("Controller"), T(pc5_pad_mode_name(k->mode)));
+    if (k->direct_syscalls != now.direct_syscalls) TRY_LINE(T("Direct system calls"), ON_OFF(k->direct_syscalls));
+    if (k->read_files != now.read_files) TRY_LINE(T("Read data files"), ON_OFF(k->read_files));
+    if (k->cpu_cores != now.cpu_cores) {
+        char cores[8];
+        snprintf(cores, sizeof(cores), "%d", k->cpu_cores);
+        TRY_LINE(T("CPU cores"), k->cpu_cores ? cores : T("All"));
+    }
+    if (k->cpu_sharing != now.cpu_sharing) TRY_LINE(T("Stutter fix"), ON_OFF(k->cpu_sharing));
+    if (k->memory_4gb != now.memory_4gb) TRY_LINE(T("Game memory"), k->memory_4gb ? T("4 GB") : T("Auto"));
+    if (k->video_memory_full != now.video_memory_full || k->video_memory_mb != now.video_memory_mb) {
+        char mb[16];
+        snprintf(mb, sizeof(mb), "%d MB", k->video_memory_mb);
+        TRY_LINE(T("Graphics memory"), k->video_memory_full ? T("Maximum") : k->video_memory_mb ? mb : T("Auto"));
+    }
+    if (k->frame_generation != now.frame_generation)
+        TRY_LINE(T("Frame generation"), k->frame_generation == 2 ? T("40 \xe2\x86\x92 120 fps") : ON_OFF(k->frame_generation));
+    if (k->fps_cap != now.fps_cap) {
+        char cap[8];
+        snprintf(cap, sizeof(cap), "%d", k->fps_cap);
+        TRY_LINE(T("Frame rate cap"), k->fps_cap ? cap : T("Off"));
+    }
+    if (k->resolution != now.resolution)
+        TRY_LINE(T("Resolution"), k->resolution == 2 ? "3840 \xc3\x97 2160" : k->resolution == 1 ? "2560 \xc3\x97 1440" : "1920 \xc3\x97 1080");
+    if (k->stretch != now.stretch) TRY_LINE(T("Aspect ratio"), k->stretch ? T("Stretch") : T("Keep"));
+    if (k->steam_off != now.steam_off || k->steam_replace != now.steam_replace)
+        TRY_LINE(T("Steam emulator"), k->steam_off ? T("Off") : k->steam_replace ? T("PC5's") : T("Auto"));
+    if (k->surround != now.surround) TRY_LINE(T("Sound output"), k->surround == 2 ? "7.1" : k->surround == 1 ? "5.1" : T("Stereo"));
+#undef ON_OFF
+#undef TRY_LINE
+}
+
+/* Try them: the suggested settings saved as the game's own (they reach it at its next start). */
+static void try_apply(Pc5Ui *ui)
+{
+    int at = pc5_library_find(&ui->library, ui->reply.profile);
+    char lines[600];
+    Pc5Controls after;
+    if (at < 0) return;
+    try_lines_text(ui, &ui->library.games[at], &after, lines, sizeof(lines));
+    if (pc5_controls_save(ui->root, ui->reply.profile, &after)) {
+        say(ui, "PC5 my report try not saved game=%s", ui->reply.profile);
+        notify(ui, T("The settings couldn't be saved."));
+        return;
+    }
+    if (!strcmp(ui->launch_id, ui->reply.profile)) pc5_controls_load(ui->root, ui->launch_id, &ui->controls);
+    say(ui, "PC5 my report try saved issue=%d game=%s settings=%s", ui->reply.number, ui->reply.profile, lines);
+    char said[300];
+    pc5_tf(said, sizeof(said), "The suggested settings are now %s's. Play it, then answer here.", ui->library.games[at].title);
+    notify(ui, said);
+}
+
+/* ---- My reports' keys ---- */
+
+static void mine_back_out(Pc5Ui *ui)
+{
+    if (ui->mine_back == S_LIBRARY) {
+        go(ui, S_LIBRARY);
+        return;
+    }
+    SettingRow rows[PAGE_ROWS];
+    int count = page_rows(&ui->settings, PAGE_NETWORK, 0, rows), at = 0;
+    for (int i = 0; i < count; i++)
+        if (rows[i] == SR_MY_REPORTS) at = i;
+    settings_open(ui, PAGE_NETWORK, at);
+}
+
+/* The reply's lines (wrapped at width), drawn from skip on when c isn't NULL: how many there are. */
+static int reply_body(Pc5Ui *ui, Pc5Canvas *c, const char *text, int x, int y, int width, int skip, int rows)
+{
+    char line[1024];
+    size_t length = 0;
+    int row = 0;
+#define REPLY_PUT() \
+    do { line[length] = 0; \
+         if (c && row >= skip && row < skip + rows) \
+             pc5_text(c, &ui->fonts, PC5_FACE_BODY, x, y + (row - skip) * 42, C_TEXT, line, width, 0); \
+         row++; length = 0; } while (0)
+    while (*text) {
+        if (*text == '\n') {
+            REPLY_PUT();
+            text++;
+            continue;
+        }
+        /* a line's own indent kept (code, a list in a list); spaces between words as one */
+        if (*text == ' ' && length) {
+            text++;
+            continue;
+        }
+        size_t word = 0, lead = 0;
+        while (text[lead] == ' ' && lead < 64) lead++;
+        while (text[lead + word] && text[lead + word] != ' ' && text[lead + word] != '\n') word++;
+        if (lead + word > sizeof(line) / 2) word = sizeof(line) / 2 - lead;
+        size_t old = length;
+        if (length) line[length++] = ' ';
+        memcpy(line + length, text, lead + word);
+        length += lead + word;
+        line[length] = 0;
+        if (pc5_text_width(&ui->fonts, PC5_FACE_BODY, line) > width) {
+            if (old) {   /* the word starts the next line */
+                length = old;
+                REPLY_PUT();
+                continue;
+            }
+            /* one word wider than the line (an address): cut where it fits, on a letter's start */
+            size_t fit = length;
+            while (fit > 1) {
+                line[fit] = 0;
+                if (pc5_text_width(&ui->fonts, PC5_FACE_BODY, line) <= width && ((unsigned char)text[fit] & 0xc0) != 0x80) break;
+                fit--;
+            }
+            length = fit;
+            text += fit;
+            REPLY_PUT();
+            continue;
+        }
+        text += lead + word;
+    }
+    if (length) REPLY_PUT();
+#undef REPLY_PUT
+    return row;
+}
+
 static void my_reports_update(Pc5Ui *ui, uint32_t k, uint32_t accept, uint32_t back)
 {
-    if (ui->mine_asking) {
-        /* Still fails / Works now, as the player, on the issue */
-        Pc5MyIssue *mine = &ui->mine[ui->mine_count - 1 - ui->menu];
+    Pc5MyIssue *mine = mine_chosen(ui);
+    int linked = pc5_github_linked(ui->root);
+    switch (ui->mine_asking) {
+    case MINE_NEWS_ASK:   /* from the library: Read it, or Later */
         if (k & (PC5_KEY_LEFT | PC5_KEY_RIGHT)) { ui->button = !ui->button; ui->dirty = 1; }
-        if (k & back) { ui->mine_asking = 0; ui->dirty = 1; }
+        if ((k & back) || ((k & accept) && ui->button)) go(ui, S_LIBRARY);
         else if (k & accept) {
-            ReplyJob *job = calloc(1, sizeof(*job));
-            pthread_t thread;
-            if (job) {
-                pc5_copy(job->root, sizeof(job->root), ui->root);
-                job->issue = mine->number;
-                if (ui->button)
-                    snprintf(job->text, sizeof(job->text), "Works now on PC5 %s. (Said from PC5.)", PC5_VERSION);
-                else
-                    snprintf(job->text, sizeof(job->text), "Still fails on PC5 %s. (Said from PC5.)", PC5_VERSION);
-                say(ui, "PC5 my report reply issue=%d works=%d", job->issue, ui->button);
-                if (pc5_thread_start(&thread, reply_worker, job, 1)) free(job);
+            if (mine && mine->news) {
+                mine->news = 0;
+                pc5_my_issues_save(ui->root, ui->mine, ui->mine_count);
             }
-            ui->mine_asking = 0;
-            notify(ui, ui->button ? T("Said it works now") : T("Said it still fails"));
+            reply_open(ui);
+        }
+        return;
+    case MINE_READING: {
+        if (atomic_load(&ui->reply.busy)) {
+            if (k & back) mine_back_out(ui);   /* the thread finishes on its own */
+            return;
+        }
+        if (ui->reply.asked) {   /* the thread's answer, for this issue: shown, and the settings it suggests */
+            ui->reply.asked = 0;
+            ui->reply.failed = !ui->reply.got_ok;
+            if (ui->reply.got_ok && ui->reply.got_number == ui->reply.number) {
+                pc5_buf_free(&ui->reply.text);
+                ui->reply.text = ui->reply.got_text;
+                ui->reply.replies = ui->reply.got;
+                memset(&ui->reply.got_text, 0, sizeof(ui->reply.got_text));
+                reply_try_take(ui);
+            }
+            pc5_buf_free(&ui->reply.got_text);
+            ui->dirty = 1;
+        }
+        if ((k & PC5_KEY_DOWN) && ui->mine_scroll < 2000) { ui->mine_scroll++; ui->dirty = 1; }
+        if ((k & PC5_KEY_UP) && ui->mine_scroll > 0) { ui->mine_scroll--; ui->dirty = 1; }
+        if (k & back) {
+            if (ui->mine_back == S_LIBRARY) go(ui, S_LIBRARY);
+            else { ui->mine_asking = MINE_LIST; ui->dirty = 1; }
+        } else if ((k & accept) && mine && mine->open && linked) {
+            ui->mine_asking = MINE_ASKING;
+            ui->button = 0;
+            ui->dirty = 1;
+        } else if ((k & PC5_KEY_TRIANGLE) && ui->reply.try_count) {
+            ui->mine_asking = MINE_TRY;
+            ui->button = 0;
+            ui->dirty = 1;
+        } else if ((k & PC5_KEY_SQUARE) && mine && linked && mine_log_ready(ui, ui->reply.profile, ui->reply.replies.newest)) {
+            ui->mine_asking = MINE_LOG_ASK;
+            ui->button = 0;
             ui->dirty = 1;
         }
         return;
     }
+    case MINE_ASKING:   /* Still fails / Works now, as the player, on the issue */
+    case MINE_TRY:      /* Try them / Cancel */
+    case MINE_LOG_ASK:  /* Send it / Cancel */
+        if (k & (PC5_KEY_LEFT | PC5_KEY_RIGHT)) { ui->button = !ui->button; ui->dirty = 1; }
+        if (k & back) { ui->mine_asking = MINE_READING; ui->dirty = 1; }
+        else if (k & accept) {
+            int was = ui->mine_asking;
+            ui->mine_asking = MINE_READING;
+            ui->dirty = 1;
+            if (was == MINE_ASKING) {
+                int works = ui->button, with_log = mine_answer(ui, works ? PC5_ANSWER_WORKS : PC5_ANSWER_FAILS);
+                notify(ui, works ? T("Said it works now") : with_log ? T("Said it still fails, with its newest log")
+                                                                     : T("Said it still fails"));
+            } else if (ui->button) {
+                /* Cancel */
+            } else if (was == MINE_TRY) {
+                try_apply(ui);
+            } else if (mine_answer(ui, PC5_ANSWER_LOG)) {
+                notify(ui, T("Log sent to the issue"));
+            }
+        }
+        return;
+    default:
+        break;
+    }
     if (list_move(&ui->menu, ui->mine_count, k)) ui->dirty = 1;
     if (k & back) {
-        SettingRow rows[PAGE_ROWS];
-        int count = page_rows(&ui->settings, PAGE_NETWORK, 0, rows), at = 0;
-        for (int i = 0; i < count; i++)
-            if (rows[i] == SR_MY_REPORTS) at = i;
-        settings_open(ui, PAGE_NETWORK, at);
-    } else if ((k & accept) && ui->mine_count) {
-        Pc5MyIssue *mine = &ui->mine[ui->mine_count - 1 - ui->menu];
+        mine_back_out(ui);
+    } else if ((k & accept) && mine) {
         if (mine->news) {
             mine->news = 0;
             pc5_my_issues_save(ui->root, ui->mine, ui->mine_count);
         }
-        if (mine->open && pc5_github_linked(ui->root)) {
-            ui->mine_asking = 1;
-            ui->button = 0;
-        }
-        ui->dirty = 1;
+        reply_open(ui);
     }
 }
 
 static void my_reports_draw(Pc5Ui *ui, Pc5Canvas *c)
 {
-    Hint list[] = { { accept_glyph(ui), T("Answer") }, { back_glyph(ui), T("Back") } };
-    settings_screen(ui, c);
-    list_panel(ui, c, T("My reports"), ui->mine_count, my_report_row, T("No reports yet"),
-               T("The problems you report, and those PC5 opens or joins for you, show here with what happened to them."),
-               list, 2, 104);
-    if (ui->mine_asking) {
-        const Pc5MyIssue *mine = &ui->mine[ui->mine_count - 1 - ui->menu];
-        char title[200];
+    Pc5MyIssue *mine = mine_chosen(ui);
+    char title[300], body[900];
+    int linked = pc5_github_linked(ui->root);
+    if (ui->mine_back == S_LIBRARY) {
+        library_screen(ui, c);
+    } else {
+        Hint list[] = { { accept_glyph(ui), T("Read") }, { back_glyph(ui), T("Back") } };
+        settings_screen(ui, c);
+        list_panel(ui, c, T("My reports"), ui->mine_count, my_report_row, T("No reports yet"),
+                   T("The problems you report, and those PC5 opens or joins for you, show here with what happened to them."),
+                   list, 2, 104);
+    }
+    if (!mine || ui->mine_asking == MINE_LIST) return;
+    const char *game = mine->title[0] && strcmp(mine->title, "-") ? mine->title : T("your game");
+    if (ui->mine_asking == MINE_NEWS_ASK) {
+        pc5_tf(title, sizeof(title), "There's a reply on your report (#%d)", mine->number);
+        pc5_tf(body, sizeof(body), "On %s. Read it now? It's in Settings \xe2\x80\xba Network \xe2\x80\xba My reports too.", game);
+        confirm_dialog(ui, c, title, body, T("Read it"), T("Later"), 0, NULL);
+        return;
+    }
+    /* the replies */
+    int busy = atomic_load(&ui->reply.busy), at = ui->reply.profile[0] ? pc5_library_find(&ui->library, ui->reply.profile) : -1;
+    int log_ready = linked && mine_log_ready(ui, ui->reply.profile, ui->reply.replies.newest);
+    float px = 160, py = 120, pw = 1600, ph = 840;
+    char state[120], line[400];
+    dim(c, 225);
+    panel(c, px, py, pw, ph);
+    pc5_tf(title, sizeof(title), "#%d \xc2\xb7 %s", mine->number, game);
+    pc5_text(c, &ui->fonts, PC5_FACE_HEAD, (int)px + 60, (int)py + 90, C_TEXT, title, (int)pw - 120, 0);
+    pc5_my_issue_state(mine, state, sizeof(state));
+    if (ui->reply.replies.earlier) pc5_tf(line, sizeof(line), "%s \xc2\xb7 %s", state, T("No new reply since your answer: the newest one"));
+    else pc5_copy(line, sizeof(line), state);
+    pc5_text(c, &ui->fonts, PC5_FACE_SMALL, (int)px + 60, (int)py + 134, C_DIM, line, (int)pw - 120, 0);
+    const char *text = ui->reply.text.data && ui->reply.replies.count ? (const char *)ui->reply.text.data : "";
+    int bx = (int)px + 60, by = (int)py + 200, bw = (int)pw - 120;
+    if (!text[0]) {
+        const char *none = busy ? T("Asking GitHub...")
+                         : ui->reply.failed ? T("GitHub couldn't be reached. Try again later.")
+                         : !linked ? T("Link your GitHub account in Settings \xe2\x80\xba Network to read the replies here.")
+                         : T("No reply yet. PC5 tells you when there is one.");
+        pc5_text_wrap(c, &ui->fonts, PC5_FACE_BODY, bx, by, bw, 3, 42, C_DIM, none, 0);
+    } else {
+        int lines = reply_body(ui, NULL, text, bx, by, bw, 0, MINE_ROWS);
+        if (ui->mine_scroll > lines - MINE_ROWS) ui->mine_scroll = lines > MINE_ROWS ? lines - MINE_ROWS : 0;
+        reply_body(ui, c, text, bx, by, bw, ui->mine_scroll, MINE_ROWS);
+        if (lines > MINE_ROWS) {
+            char position[40];
+            snprintf(position, sizeof(position), "%d / %d", ui->mine_scroll + 1, lines - MINE_ROWS + 1);
+            pc5_text(c, &ui->fonts, PC5_FACE_SMALL, (int)(px + pw) - 60, (int)py + 134, C_DIM, position, 300, 2);
+        }
+    }
+    /* what the player can do about it */
+    const char *note = NULL;
+    if (ui->reply.replies.log_asked && mine->open)
+        note = log_ready ? T("A log was asked for: Square sends your newest session's log of it.")
+                         : T("A log was asked for: play the game until the problem happens, then come back here to send it.");
+    if (note) pc5_text(c, &ui->fonts, PC5_FACE_SMALL, bx, (int)(py + ph) - 108, C_ACCENT, note, bw, 0);
+    Hint hint_list[4];
+    int hint_count = 0;
+    if (mine->open && linked) hint_list[hint_count++] = (Hint){ accept_glyph(ui), T("Answer") };
+    if (ui->reply.try_count) hint_list[hint_count++] = (Hint){ G_TRIANGLE, T("Try the suggested settings") };
+    if (log_ready && mine->open) hint_list[hint_count++] = (Hint){ G_SQUARE, T("Send log") };
+    hint_list[hint_count++] = (Hint){ back_glyph(ui), T("Back") };
+    hints(ui, c, bx, (int)(py + ph) - 50, hint_list, hint_count);
+
+    switch (ui->mine_asking) {
+    case MINE_ASKING: {
+        int ready = mine_log_ready(ui, ui->reply.profile, ui->reply.replies.newest);
         pc5_tf(title, sizeof(title), "How is it now? (#%d)", mine->number);
-        confirm_dialog(ui, c, title, T("Play it again first. Your answer goes on the issue as you."), T("Still fails"),
-                       T("Works now"), 0, NULL);
+        confirm_dialog(ui, c, title,
+                       ready ? T("Your answer goes on the issue as you, with PC5's version, the firmware and the game's settings. "
+                                 "Still fails sends your newest session's log of it too.")
+                             : T("Play it again first. Your answer goes on the issue as you, with PC5's version, the firmware "
+                                 "and the game's settings."),
+                       T("Still fails"), T("Works now"), 0, NULL);
+        break;
+    }
+    case MINE_TRY: {
+        Pc5Controls after;
+        char lines[600];
+        try_lines_text(ui, at >= 0 ? &ui->library.games[at] : NULL, &after, lines, sizeof(lines));
+        pc5_tf(title, sizeof(title), "Try the suggested settings on %s?", at >= 0 ? ui->library.games[at].title : game);
+        if (lines[0])
+            pc5_tf(body, sizeof(body), "%s. They become the game's own; you can change them in its menu.", lines);
+        else
+            pc5_tf(body, sizeof(body), "The game has these settings already.");
+        confirm_dialog(ui, c, title, body, T("Try them"), T("Cancel"), 0, NULL);
+        break;
+    }
+    case MINE_LOG_ASK:
+        pc5_tf(title, sizeof(title), "Send the log of %s?", at >= 0 ? ui->library.games[at].title : game);
+        pc5_tf(body, sizeof(body), "The end of your newest session's log goes on issue #%d as you, with paths, addresses and "
+                 "account names taken out.", mine->number);
+        confirm_dialog(ui, c, title, body, T("Send it"), T("Cancel"), 0, NULL);
+        break;
+    default:
+        break;
     }
 }
 
@@ -1248,7 +1732,7 @@ static void *reports_start_worker(void *arg)
 {
     StartJob *job = arg;
     Pc5Ui *ui = job->ui;
-    if (job->poll) github_poll(job->root, ui->notices, sizeof(ui->notices));
+    if (job->poll) github_poll(job->root, ui->notices, sizeof(ui->notices), &ui->news_issue);
     if (job->wanted) {
         Pc5Buf answer = { 0 };
         Pc5Json json;
@@ -1279,6 +1763,34 @@ static void *reports_start_worker(void *arg)
     return NULL;
 }
 
+/* Once a PC5 version: the open issues whose fix is in this PC5 or an older one told about, two at
+ * most, so the player tests them (<root>/pc5/github-reminded.txt keeps the version they were told in). */
+static void reports_remind(Pc5Ui *ui)
+{
+    char path[PC5_PATH], line[300];
+    Pc5Buf kept = { 0 };
+    int told = 0;
+    if (pc5_format(path, sizeof(path), "%s/pc5/github-reminded.txt", ui->root)) return;
+    if (!pc5_read_file(path, &kept, 64) && !pc5_buf_terminate(&kept) && !strncmp((const char *)kept.data, PC5_VERSION, strlen(PC5_VERSION)) &&
+        (kept.data[strlen(PC5_VERSION)] == '\n' || !kept.data[strlen(PC5_VERSION)])) {
+        pc5_buf_free(&kept);
+        return;
+    }
+    pc5_buf_free(&kept);
+    ui->mine_count = pc5_my_issues_load(ui->root, ui->mine, PC5_MY_ISSUES);
+    for (int i = ui->mine_count - 1; i >= 0 && told < 2; i--) {
+        const Pc5MyIssue *mine = &ui->mine[i];
+        if (!mine->open || !mine->fix_ready || !mine->fix_version[0] || pc5_version_compare(PC5_VERSION, mine->fix_version) < 0)
+            continue;
+        pc5_tf(line, sizeof(line), "This PC5 has the fix for %s (#%d): play it, then answer in Settings \xe2\x80\xba Network \xe2\x80\xba My reports.",
+               mine->title[0] && strcmp(mine->title, "-") ? mine->title : T("your game"), mine->number);
+        notify(ui, line);
+        told++;
+    }
+    say(ui, "PC5 my report reminders=%d", told);
+    (void)pc5_write_file(path, PC5_VERSION "\n", strlen(PC5_VERSION) + 1);
+}
+
 /* Once the library shows (to_library): the notice that issues need an account (the first three
  * times PC5 opens, until it's linked), and on a thread the news of the player's issues and whether
  * the failing game's issue wants its log. */
@@ -1296,6 +1808,7 @@ static void reports_start(Pc5Ui *ui)
                      "GitHub account. You'll get updates about your reports right here in PC5."));
         say(ui, "PC5 github notice=%d", ui->settings.github_notices);
     }
+    if (linked) reports_remind(ui);
     int index = ui->session.set ? pc5_library_find(&ui->library, ui->session.issue.profile) : -1;
     int wanted = index >= 0 && ui->library.games[index].pc5 && !ui->session.detailed &&
                  ui->session.issue.problem != PC5_LOG_FINE && strncmp(ui->session.build, "unknown", 7) &&
@@ -1310,6 +1823,7 @@ static void reports_start(Pc5Ui *ui)
     pc5_copy(job->build, sizeof(job->build), ui->session.build);
     ui->notices[0] = 0;
     ui->wanted.issue = 0;
+    ui->news_issue = 0;
     atomic_store(&ui->start_busy, 1);
     if (pc5_thread_start(&thread, reports_start_worker, job, 1)) {
         atomic_store(&ui->start_busy, 0);
@@ -1334,8 +1848,26 @@ static void reports_tick(Pc5Ui *ui)
         ui->button = 0;
         say(ui, "PC5 detailed wanted issue=%d game=%s", ui->wanted.issue, ui->session.issue.profile);
         go(ui, S_DETAILED_ASK);
+        return;
+    }
+    /* a reply to read: asked about on the library, once, Read it opening it in My reports */
+    if (ui->news_issue && !ui->news_asked && ui->screen == S_LIBRARY) {
+        ui->news_asked = 1;
+        ui->mine_count = pc5_my_issues_load(ui->root, ui->mine, PC5_MY_ISSUES);
+        for (int i = 0; i < ui->mine_count; i++)
+            if (ui->mine[ui->mine_count - 1 - i].number == ui->news_issue) {
+                ui->menu = i;
+                ui->list_top = 0;
+                ui->button = 0;
+                ui->mine_back = S_LIBRARY;
+                ui->mine_asking = MINE_NEWS_ASK;
+                say(ui, "PC5 my report news ask issue=%d", ui->news_issue);
+                go(ui, S_MY_REPORTS);
+                break;
+            }
     }
 }
+
 
 /* Run once more with detailed logging: Run now starts it; Not now leaves it for its next start (once).
  * Either way the logging is set for that one start (pc5_detailed_set). */

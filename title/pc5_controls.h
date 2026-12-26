@@ -191,6 +191,17 @@ void pc5_controls_apply_text(const char *text, Pc5Controls *controls);
  * emulator and Sound. What the line leaves out is PC5's default (Steam emulator Auto, stereo), as
  * the line says only what isn't. How many of its settings were read: 0 for text without it. */
 int pc5_controls_from_report(const char *text, int api, Pc5Controls *controls);
+/* The settings an owner's reply suggests (My reports' Try the suggested settings): the text of its
+ * "<!-- pc5-try: graphics_api=wine; direct_system_calls=on; cpu_cores=6 -->" mark, pairs
+ * "key=value" split by ";" (or ","). Only these keys, each with only the values controls.txt
+ * takes for it: graphics_api, direct_system_calls, read_data_files, cpu_cores, cpu_sharing,
+ * memory, video_memory, frame_generation, frame_rate_cap, resolution, aspect_ratio,
+ * steam_emulator, speakers, mode. Also graphics_mode, direct_syscalls and read_files for their
+ * keys, and 1/0 (true/false, yes/no) for on/off. Into lines as controls.txt has them
+ * ("graphics_api = wine\n", pc5_controls_apply_text), each key once (its last), in the mark's
+ * order. How many: 0 when the text has none it takes, -1 when anything in it isn't one of those
+ * (then nothing is taken: a mark with a typo isn't half applied). */
+int pc5_controls_try(const char *text, char *lines, size_t size);
 /* The launch options a report's settings line ends with ("; Launch options -dx11", the rest of
  * the line), into out: 1, or 0 when it has none. */
 int pc5_report_launch_options(const char *text, char *out, size_t size);

@@ -685,7 +685,24 @@ struct Pc5Ui {
         char settings[600], said[1024];
     } rep;
     Pc5MyIssue mine[PC5_MY_ISSUES];   /* Settings › Network › My reports */
-    int mine_count, mine_asking;
+    int mine_count, mine_asking;      /* mine_asking: what's over the list (MINE_*, pc5_ui_reports.h) */
+    int mine_back;                    /* where My reports goes back to: S_SETTINGS, or S_LIBRARY from a reply's question */
+    int mine_scroll;                  /* the reply's first line shown */
+    /* The replies on the issue being read (My reports), kept and asked of GitHub on a thread. */
+    struct {
+        atomic_int busy;
+        int number, asked, failed;
+        Pc5Replies replies;
+        Pc5Buf text;
+        char profile[PC5_ID];         /* its game in the library, "" when PC5 can't tell */
+        char try_lines[PC5_TRY_TEXT]; /* the suggested settings as controls.txt's lines (pc5_controls_try) */
+        int try_count;
+        /* the thread's answer, taken by the screen once it's done (got_ok 0: GitHub didn't answer) */
+        int got_ok, got_number;
+        Pc5Replies got;
+        Pc5Buf got_text;
+    } reply;
+    int news_issue, news_asked;       /* an issue with a reply, asked about on the library once PC5 opens */
     /* When PC5 opens: the news of the player's issues and a log wanted (reports_start's thread). */
     atomic_int start_busy;
     int start_done;
@@ -1281,8 +1298,12 @@ void pc5_ui_destroy(Pc5Ui *ui)
     unpack_destroy(ui);
     /* the GitHub side's threads use ui: done first (the link's stops within a second) */
     atomic_store(&ui->link.stop, 1);
-    while (atomic_load(&ui->rep.busy) || atomic_load(&ui->start_busy) || atomic_load(&ui->link.busy)) usleep(10000);
+    while (atomic_load(&ui->rep.busy) || atomic_load(&ui->start_busy) || atomic_load(&ui->link.busy) ||
+           atomic_load(&ui->reply.busy))
+        usleep(10000);
     pc5_buf_free(&ui->session.log);
+    pc5_buf_free(&ui->reply.text);
+    pc5_buf_free(&ui->reply.got_text);
     pc5_ping_stop();
     pc5_matrix_destroy(ui->launch_matrix);
     ui->launch_matrix = NULL;
