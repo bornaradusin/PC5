@@ -7,8 +7,8 @@
   saying so, the "needs testing" label, and is closed as not planned. The game compatibility
   list (compatibility_list.py) then shows its game as needing testing: it didn't run for its
   reporter, but another copy or version of it may. An issue labelled "in progress", "planned"
-  or "keep open", an idea ("enhancement"), or an automatic one ("automatic", "auto-report": no
-  reporter to answer), is left open; so is one the maintainer hasn't
+  or "keep open", an idea ("enhancement"), an automatic one ("automatic", "auto-report": no
+  reporter to answer) or one "known not to run" (kept open on purpose), is left open; so is one the maintainer hasn't
   answered yet.
 - An issue asked for its log (issue_triage.py's NEEDS_LOG label, put on by linked_check.py when it
   opened without one) whose author hasn't commented in the WAIT since: closed as not planned, with
@@ -38,7 +38,8 @@ import compatibility_list as listing   # noqa: E402  the same reading of an issu
 import issue_triage as triage          # noqa: E402  the log asked for
 
 LABEL = listing.NO_REPLY
-KEEP = {"in progress", "planned", "keep open", "enhancement", "automatic", "auto-report"}   # the last two: no reporter to answer
+KEEP = {"in progress", "planned", "keep open", "enhancement", "automatic", "auto-report",   # automatic: no reporter to answer
+        "known not to run"}   # kept open on purpose: it shows the game is known not to run
 WAIT = timedelta(days=2)
 DRY_RUN = os.environ.get("NO_REPLY_DRY_RUN") == "1"
 
