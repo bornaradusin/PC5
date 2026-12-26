@@ -90,7 +90,7 @@ typedef struct Pc5GameOps {
     /* The console's language (pc5_console_language), for a USB keyboard's layout; NULL: US. */
     int (*console_language)(void);
     /* HDMI output at width x height (2560x1080 or 3440x1440), at 119.88 Hz when hz120, else
-     * 59.94 Hz, for this game (pc5_hdmi_set_ultrawide): 0 when the console accepted, else an
+     * 59.94 Hz, for this game (pc5_hdmi_set_ultrawide): 0 when the console sends it, else an
      * error, the output as it was. NULL where there is none. */
     int (*hdmi_ultrawide)(int width, int height, int hz120);
 } Pc5GameOps;

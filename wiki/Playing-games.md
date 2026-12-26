@@ -233,6 +233,8 @@ On a 16:9 TV, choose another resolution. Not every monitor can zoom or stretch a
 
 **2560x1080** is the other ultrawide (21:9) size, a little more work than 1080p, and works the same way. Resolution goes round 1080p, 2560x1080, 1440p, 3440x1440, 4K.
 
+For a real ultrawide HDMI signal, run **uw-patcher.elf** (v3 or later) on the console before the game: PC5 asks it for the mode, and for the mode from before when the game ends. Without it running, everything works as above, in 16:9.
+
 With 120 Hz output on in Settings, PC5 asks the monitor for the ultrawide size at 120 Hz first (2560x1080 or 3440x1440 at 119.88 Hz). If the monitor or the HDMI link doesn't take it, PC5 uses 60 Hz (59.94 Hz) instead, and 120 Hz output is off for that game. If 60 Hz isn't taken either, the game is shown in 16:9 as before.
 
 ## Graphics mode

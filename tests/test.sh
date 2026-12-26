@@ -214,6 +214,13 @@ check_ftp() {
     timeout 120 python3 -I tests/test_ftp.py "$out/ftp-serve" "$out"
 }
 
+# The HDMI mode for an ultrawide game, asked of a pretend uw-patcher (a port of its own).
+check_hdmi() {
+    cc "${common[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DUW_HDMI_PORT=19441 \
+        tests/test_hdmi.c title/pc5_hdmi.c -lpthread -o "$out/test_hdmi"
+    timeout 60 "$out/test_hdmi"
+}
+
 # PC5's page for a browser and the loading screen's art, in C, made from their files as they are now.
 check_generated() {
     python3 tools/make-web-page.py "$out/pc5_web_page.h"
@@ -810,6 +817,7 @@ part web-objects after pc5-objects -- low make_web_objects
 part web after test_pc5 web-objects -- check_web
 part generated -- low check_generated
 part ftp -- low check_ftp
+part hdmi -- low check_hdmi
 part net after mbedtls pc5-objects -- low check_net
 part steam-download after mbedtls pc5-objects -- low check_steam_download
 part steam-online after mbedtls pc5-objects -- low check_steam_online

@@ -3,10 +3,11 @@ From: PC5 <pc5@invalid>
 Date: Fri, 25 Dec 2026 12:43:59 -0300
 Subject: [PATCH] PC5: the HDMI output is 16:9 again as an ultrawide game ends
 
-A game whose Resolution is 3440x1440 may have the console send that mode
-(title/pc5_hdmi_ps5.c). The title puts 1920x1080 back before it starts PC5
-again or closes, once the last flip is done and while the display is still
-its own. Where the mode was never accepted, nothing is asked.
+A game whose Resolution is ultrawide may have the console send that mode,
+asked of uw-patcher on 127.0.0.1:9440 (title/pc5_hdmi.c). The title has it
+put the mode from before back (RESTORE) before it starts PC5 again or
+closes, once the last flip is done and while the display is still its own.
+Where the mode was never accepted, nothing is asked.
 ---
  native/wine64_main.c | 7 +++++++
  1 file changed, 7 insertions(+)
