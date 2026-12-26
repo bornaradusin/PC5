@@ -2915,7 +2915,7 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
      * and 84); refused, the 59.94 Hz one (modes 80 and 81), and 120 Hz output is off for the
      * game. Refused too, nothing changes: the picture is shown in 16:9, as Aspect ratio says,
      * and 120 Hz output stays as Settings say. Accepted, RADV looks whether the output has that
-     * size, and draws for it (patches/radv 0020). At 59.94 Hz, 120 Hz output is off with it. */
+     * size, and draws for it (patches/radv 0021 and 0022). At 59.94 Hz, 120 Hz output is off with it. */
     int hdmi_ultrawide = 0, hdmi_ultrawide_120 = 0;
     if (ultrawide && game->ops.hdmi_ultrawide) {
         int rc = 0;

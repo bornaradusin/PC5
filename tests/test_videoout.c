@@ -39,8 +39,51 @@ static enum wsi_videoout_takeover take(struct wsi_videoout_window owner, struct 
     return wsi_videoout_takeover(&owner, false, &chain, now_ms * MS);
 }
 
+/* A pretend libSceVideoOut in memory: its message, its table of sizes and its two switches. */
+static unsigned char *library(void)
+{
+    static _Alignas(0x4000) unsigned char image[0x38000];
+    static const uint32_t sizes[] = { 3840, 1600, 12, 3440, 1440, 12, 2560, 1080, 12, 3840, 1080, 13 };
+    memset(image, 0, sizeof(image));
+    strcpy((char *)image + 0x26d05, "[VideoOut] Buffer Resolution Error: %dx%d\n");
+    memcpy(image + 0x26fa8, sizes, sizeof(sizes));
+    return image;
+}
+/* Its ultrawide sizes are switched on where it is the library known, and else nothing in it changes. */
+static void test_library(void)
+{
+    static unsigned char before[0x38000];
+    unsigned char *const image = library();
+    const uintptr_t base = (uintptr_t)image;
+    CHECK(wsi_videoout_library(base + 0x120f0, base + 0x16630, base + 0x11dc0) == base, "the library known");
+    CHECK(!wsi_videoout_library(base + 0x120f0, base + 0x16640, base + 0x11dc0), "an export elsewhere");
+    CHECK(!wsi_videoout_library(base + 0x120f0, base + 0x16630, base + 0x11dd0), "another export elsewhere");
+    CHECK(!wsi_videoout_library(base + 0x12100, base + 0x16640, base + 0x11dd0), "all of them moved");
+    CHECK(!wsi_videoout_library(0, 0, 0) && !wsi_videoout_library(16, 16, 16) && !wsi_videoout_allow(0), "no library");
+    memcpy(before, image, sizeof(before));
+    before[0x30084] = 1;
+    CHECK(wsi_videoout_allow(base) == 1 && !memcmp(before, image, sizeof(before)), "one byte is written");
+    CHECK(wsi_videoout_allow(base) == 1 && !memcmp(before, image, sizeof(before)), "and again");
+    size_t taken = 0;
+    for (size_t i = 0; i < 41 + 48; i++) {     /* every byte looked at, changed */
+        library();
+        image[i < 41 ? 0x26d05 + i : 0x26fa8 + i - 41] ^= 1;
+        memcpy(before, image, sizeof(before));
+        taken += wsi_videoout_allow(base) != 0 || memcmp(before, image, sizeof(before));
+    }
+    CHECK(!taken, "another message or table: nothing is written");
+    for (int i = 0; i < 2; i++) {
+        library();
+        image[0x30084 + 4 * i] = 2;
+        memcpy(before, image, sizeof(before));
+        CHECK(!wsi_videoout_allow(base) && !memcmp(before, image, sizeof(before)), "not a switch there: nothing is written");
+    }
+}
+
 int main(void)
 {
+    test_library();
+
     struct wsi_videoout_window none = window(9, 640, 480, 0, 0);
 
     /* Nothing has the display, the new swapchain replaces the owner, or the owner never
@@ -129,7 +172,7 @@ int main(void)
     CHECK(wsi_videoout_window_sized(320, 200) && !wsi_videoout_window_sized(319, 200) && !wsi_videoout_window_sized(320, 199),
           "a window's picture is 320x200 or more");
 
-    /* 3440x1440 framebuffers (patches/radv 0020): only where PC5's request was accepted and the
+    /* 3440x1440 framebuffers (patches/radv 0021 and 0022): only where PC5's request was accepted and the
      * output has that size; the console accepts one it then answers with its 16:9 mode. */
     CHECK(!wsi_videoout_ultrawide_output(NULL, 3440, 1440), "not asked for: 16:9");
     CHECK(!wsi_videoout_ultrawide_output("0", 3440, 1440), "off: 16:9");
@@ -143,8 +186,14 @@ int main(void)
      * framebuffers of the size asked for, only where the output has it. */
     CHECK(wsi_videoout_ultrawide_output("3440x1440", 3440, 1440) == 3440, "3440x1440 accepted and applied");
     CHECK(wsi_videoout_ultrawide_output("2560x1080", 2560, 1080) == 2560, "2560x1080 accepted and applied");
-    /* FW 13.40 tells a 3440x1440 output as 3840x1607, and refuses 3440x1440 framebuffers. */
-    CHECK(!wsi_videoout_ultrawide_output("3440x1440", 3840, 1607), "3440x1440 told as 3840x1607: 16:9, stretched");
+    /* FW 13.40 tells a 3440x1440 output as 3840x1607; 2560x1080 would be 3840x1620. */
+    CHECK(wsi_videoout_ultrawide_output("3440x1440", 3840, 1607) == 3440, "3440x1440 told as 3840x1607");
+    CHECK(wsi_videoout_ultrawide_output("2560x1080", 3840, 1620) == 2560, "2560x1080 told as 3840x1620");
+    CHECK(!wsi_videoout_ultrawide_output("3440x1440", 3840, 1620), "3440x1440 asked, 2560x1080's shape sent: 16:9");
+    CHECK(!wsi_videoout_ultrawide_output("2560x1080", 3840, 1607), "2560x1080 asked, 3440x1440's shape sent: 16:9");
+    CHECK(!wsi_videoout_ultrawide_output("3440x1440", 3840, 1600), "3840x1600 is another shape");
+    CHECK(!wsi_videoout_ultrawide_output("2560x1080", 3840, 2160), "2560x1080 asked, 4K sent: 16:9");
+    CHECK(!wsi_videoout_ultrawide_output(NULL, 3840, 1607), "told, not asked for: 16:9");
     CHECK(wsi_videoout_ultrawide_height(2560) == 1080 && wsi_videoout_ultrawide_height(3440) == 1440,
           "2560x1080 and 3440x1440 framebuffers");
     CHECK(!wsi_videoout_ultrawide_output("2560x1080", 3440, 1440), "2560x1080 asked, 3440x1440 sent: 16:9");

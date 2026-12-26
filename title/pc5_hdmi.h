@@ -9,7 +9,7 @@
 /* Asks for width x height (2560x1080 or 3440x1440) at 119.88 Hz when hz120, else at 59.94 Hz:
  * 0 when the console sends it, else its error or one of PC5's own (PC5_HDMI_...), the output
  * then as it was. A size that is neither is PC5_HDMI_BAD_MODE, and nothing is asked. RADV looks
- * at the output itself before it draws for it (patches/radv 0020). Call it with the title's
+ * at the output itself before it draws for it (patches/radv 0021). Call it with the title's
  * VideoOut open. Waits half a second for uw-patcher, and 14 s at most for the mode: a change
  * took 4.3 s on the console. */
 int pc5_hdmi_set_ultrawide(int width, int height, int hz120, void (*log)(const char *line));

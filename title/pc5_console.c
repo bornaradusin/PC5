@@ -622,8 +622,9 @@ void pc5_console_run(const Pc5Console *config)
         if (frame != MAP_FAILED) munmap(frame, frame_bytes);
         return;
     }
-    snprintf(line, sizeof(line), "PC5 display %ux1080 output=%ux%u squeezed=%d wide=0x%08x", (unsigned)video.width,
-             (unsigned)video.output_width, (unsigned)video.output_height, video.squeezed, (unsigned)video.wide_rc);
+    snprintf(line, sizeof(line), "PC5 display %ux1080 output=%ux%u squeezed=%d wide=0x%08x allowed=%d", (unsigned)video.width,
+             (unsigned)video.output_width, (unsigned)video.output_height, video.squeezed, (unsigned)video.wide_rc,
+             video.allowed);
     plain_log(line);
     pad_status = pw_pad_ps5_platform_ops(&pad_ops);
     if (pad_status == PW_OK) pad_status = pw_pad_ps5_open(&pad, &pad_ops, open_map, 1);
@@ -736,8 +737,9 @@ void pc5_console_run(const Pc5Console *config)
         }
         if (video_status == PW_OK && video.width != shown_width) {
             shown_width = video.width;
-            snprintf(line, sizeof(line), "PC5 display %ux1080 output=%ux%u squeezed=%d wide=0x%08x", (unsigned)video.width,
-                     (unsigned)video.output_width, (unsigned)video.output_height, video.squeezed, (unsigned)video.wide_rc);
+            snprintf(line, sizeof(line), "PC5 display %ux1080 output=%ux%u squeezed=%d wide=0x%08x allowed=%d", (unsigned)video.width,
+                     (unsigned)video.output_width, (unsigned)video.output_height, video.squeezed, (unsigned)video.wide_rc,
+                     video.allowed);
             plain_log(line);
             pc5_ui_side(ui, ((int)shown_width - 1920) / 2);
         }

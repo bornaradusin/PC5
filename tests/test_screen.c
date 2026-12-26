@@ -6,6 +6,7 @@
 #include "pw_videoout_ps5.h"
 #include "pw_videoout_tile.h"
 #include "pw_videoout_layout.h"
+#include "pw_videoout_wide.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,6 +34,8 @@ int sceVideoOutUnregisterBuffers(int32_t h, int32_t set) { (void)h; (void)set; r
 int sceVideoOutSetFlipRate(int32_t h, int32_t rate) { (void)h; (void)rate; return 0; }
 int sceVideoOutWaitVblank(int32_t h) { (void)h; return 0; }
 int sceVideoOutIsOutputSupported(int32_t h, uint32_t m, const void *a, const void *b, const void *c)
+{ (void)h; (void)m; (void)a; (void)b; (void)c; return 0; }
+int sceVideoOutConfigureOutput(int32_t h, uint32_t m, const void *a, const void *b, const void *c)
 { (void)h; (void)m; (void)a; (void)b; (void)c; return 0; }
 int sceVideoOutGetResolutionStatus(int32_t h, void *status)
 {
@@ -82,8 +85,51 @@ static void console(uint32_t width, uint32_t height, int uw_width, int uw_height
     opens = closes = asks = registers = 0;
 }
 
+/* A pretend libSceVideoOut in memory: its message, its table of sizes and its two switches. */
+static unsigned char *library(void)
+{
+    static _Alignas(0x4000) unsigned char image[0x38000];
+    static const uint32_t sizes[] = { 3840, 1600, 12, 3440, 1440, 12, 2560, 1080, 12, 3840, 1080, 13 };
+    memset(image, 0, sizeof(image));
+    strcpy((char *)image + 0x26d05, "[VideoOut] Buffer Resolution Error: %dx%d\n");
+    memcpy(image + 0x26fa8, sizes, sizeof(sizes));
+    return image;
+}
+/* Its ultrawide sizes are switched on where it is the library known, and else nothing in it changes. */
+static void test_library(void)
+{
+    static unsigned char before[0x38000];
+    unsigned char *const image = library();
+    const uintptr_t base = (uintptr_t)image;
+    CHECK(pw_videoout_library(base + 0x120f0, base + 0x16630, base + 0x11dc0) == base);
+    CHECK(!pw_videoout_library(base + 0x120f0, base + 0x16640, base + 0x11dc0));
+    CHECK(!pw_videoout_library(base + 0x120f0, base + 0x16630, base + 0x11dd0));
+    CHECK(!pw_videoout_library(base + 0x12100, base + 0x16640, base + 0x11dd0));
+    CHECK(!pw_videoout_library(0, 0, 0) && !pw_videoout_library(16, 16, 16) && !pw_videoout_allow(0));
+    memcpy(before, image, sizeof(before));
+    before[0x30084] = 1;
+    CHECK(pw_videoout_allow(base) == 1 && !memcmp(before, image, sizeof(before)));
+    CHECK(pw_videoout_allow(base) == 1 && !memcmp(before, image, sizeof(before)));
+    size_t taken = 0;
+    for (size_t i = 0; i < 41 + 48; i++) {     /* every byte looked at, changed */
+        library();
+        image[i < 41 ? 0x26d05 + i : 0x26fa8 + i - 41] ^= 1;
+        memcpy(before, image, sizeof(before));
+        taken += pw_videoout_allow(base) != 0 || memcmp(before, image, sizeof(before));
+    }
+    CHECK(!taken);
+    for (int i = 0; i < 2; i++) {
+        library();
+        image[0x30084 + 4 * i] = 2;
+        memcpy(before, image, sizeof(before));
+        CHECK(!pw_videoout_allow(base) && !memcmp(before, image, sizeof(before)));
+    }
+}
+
 int main(void)
 {
+    test_library();
+
     static PwVideoOutPs5 video;
     static uint32_t menu[2560 * 1080], loading[1280 * 720];
     static unsigned char used[2560 * 1152];
@@ -131,7 +177,7 @@ int main(void)
     /* Ultrawide, told by VideoOut; and by uw-patcher alone, where VideoOut tells 0x0, nothing or 16:9. */
     for (int i = 0; i < 4; i++) {
         console(i == 0 ? 3440 : i == 1 ? 0 : 1920, i == 0 ? 1440 : i == 1 ? 0 : 1080, i ? (i == 3 ? 2560 : 3440) : 0, i == 3 ? 1080 : 1440);
-        CHECK(pw_videoout_ps5_open(&video) == PW_OK && video.width == 2560 && asks == !!i);
+        CHECK(pw_videoout_ps5_open(&video) == PW_OK && video.width == 2560 && asks == !!i && !video.allowed);   /* not its library */
         CHECK(set_width == 2560 && set_height == 1080 && set_format == PW_VIDEOOUT_PS5_WIDE_FORMAT);
         CHECK(pw_videoout_ps5_present(&video, &wide) == PW_OK);
         CHECK(at(0, 0) == menu[0] && at(2559, 1079) == menu[2560 * 1080 - 1] && at(1300, 500) == menu[500 * 2560 + 1300]);
@@ -165,7 +211,7 @@ int main(void)
     CHECK(pw_videoout_ps5_follow(&video, 0) == 0 && pw_videoout_ps5_follow(&video, 1) == 1 && video.width == 2560);
     CHECK(pw_videoout_ps5_close(&video) == PW_OK && pw_videoout_ps5_follow(&video, 1) == PW_ERR_PRECONDITION);
 
-    /* The console takes no 2560x1080 scanout, as FW 13.40 doesn't: the same wide picture squeezed
+    /* The console takes no 2560x1080 scanout, as FW 13.40 doesn't until told to: the same wide picture squeezed
      * into a 1920x1080 one, which the output stretches back. */
     console(3840, 1607, 0, 0);
     refuse_wide = 1;

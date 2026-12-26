@@ -1,0 +1,126 @@
+From ca8699cef8738ebebbca5e7a9373e2073c1571bf Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@localhost>
+Date: Sat, 26 Dec 2026 20:19:01 -0300
+Subject: [PATCH] wsi/videoout: VideoOut's own ultrawide framebuffers are
+ switched on
+
+A 3440x1440 game was stretched to 3840x2160 framebuffers, which the
+output squeezed back: VideoOut refused 3440x1440 ones (0x80290005,
+Buffer Resolution Error). The refusal is libSceVideoOut's, in this
+process: its table of sizes has 3440x1440, 2560x1080 and 3840x1600,
+behind one byte of its data that nothing sets for a title. It is set
+now where the output is the ultrawide one PC5 asked for, and only in the
+library known (FW 13.40's): three exports, the message and the table are
+compared first, and nothing is written where one differs.
+
+VideoOut tells a 3440x1440 output as 3840x1607: taken for what it is, as
+is 3840x1620 for 2560x1080.
+
+Where the console refuses the framebuffers all the same, they are
+3840x2160 as before. PW_PC5_HDMI_UW=0 in a game's env.txt does that too.
+---
+ src/vulkan/wsi/wsi_common_videoout.c          | 10 ++++
+ .../wsi/wsi_common_videoout_ultrawide.h       | 54 +++++++++++++++++--
+ 2 files changed, 60 insertions(+), 4 deletions(-)
+
+diff --git a/src/vulkan/wsi/wsi_common_videoout.c b/src/vulkan/wsi/wsi_common_videoout.c
+index 0c6b3fb..fa69c88 100644
+--- a/src/vulkan/wsi/wsi_common_videoout.c
++++ b/src/vulkan/wsi/wsi_common_videoout.c
+@@ -484,6 +484,16 @@ videoout_output_is_ultrawide(int handle)
+       snprintf(what, sizeof(what), "16:9 framebuffers, as without it");
+    fprintf(stderr, "wsi/videoout: %ux%u output asked for (PW_PC5_HDMI_UW=%s); VideoOut tells %ux%u (0x%08x): %s\n",
+            asked, wsi_videoout_ultrawide_height(asked), setting, width, height, (unsigned)result, what);
++   if (ultrawide) {
++      /* Exports pw_vulkan_radv.c doesn't wrap: the library's own addresses. */
++      const uintptr_t library = wsi_videoout_library((uintptr_t)&sceVideoOutGetResolutionStatus,
++                                                     (uintptr_t)&sceVideoOutIsOutputSupported,
++                                                     (uintptr_t)&sceVideoOutConfigureOutput);
++      fprintf(stderr, "wsi/videoout: VideoOut's ultrawide framebuffers: %s\n",
++              wsi_videoout_allow(library) ? "switched on"
++              : library                   ? "not as in the library known, left as they are"
++                                          : "not the library known, left as they are");
++   }
+    return ultrawide;
+ }
+ 
+diff --git a/src/vulkan/wsi/wsi_common_videoout_ultrawide.h b/src/vulkan/wsi/wsi_common_videoout_ultrawide.h
+index 16792de..56efb37 100644
+--- a/src/vulkan/wsi/wsi_common_videoout_ultrawide.h
++++ b/src/vulkan/wsi/wsi_common_videoout_ultrawide.h
+@@ -14,7 +14,8 @@
+  * before 2560x1080, is 3440x1440). Accepted is not applied: the console answers
+  * success, and sends its 16:9 mode, where it holds that the monitor doesn't take
+  * the ultrawide one. So the output's own size decides, and it must be the size
+- * asked for. PW_PC5_HDMI_UW=force (3440x1440) or force:2560x1080 skips that check,
++ * asked for. VideoOut tells an ultrawide output as one 3840 wide of the same shape:
++ * 3440x1440 is 3840x1607 (FW 13.40). PW_PC5_HDMI_UW=force (3440x1440) or force:2560x1080 skips that check,
+  * for a console whose VideoOut tells another size than it sends.
+  */
+ 
+@@ -60,9 +61,12 @@ wsi_videoout_ultrawide_output(const char *setting, uint32_t width, uint32_t heig
+       return 0;
+    if (wsi_videoout_ultrawide_forced(setting))
+       return asked;
+-   if (asked == 2560)
+-      return width == 2560 && height == 1080 ? 2560 : 0;
+-   return width == 3440 && height == 1440 ? 3440 : 0;
++   const uint32_t asked_height = asked == 2560 ? 1080 : 1440;
++   if (width == asked && height == asked_height)
++      return asked;
++   /* 3840 wide, as high as that shape is: 1607 for 3440x1440, 1620 for 2560x1080. */
++   const uint32_t told_height = 3840 * asked_height / asked;
++   return width == 3840 && height + 2 >= told_height && height <= told_height + 2 ? asked : 0;
+ }
+ 
+ /* The height of ultrawide framebuffers of that width. */
+@@ -72,4 +76,46 @@ wsi_videoout_ultrawide_height(uint32_t width)
+    return width == 2560 ? 1080 : 1440;
+ }
+ 
++/* libSceVideoOut keeps its ultrawide framebuffers switched off: 3440x1440, 2560x1080 and
++ * 3840x1600 are in its table of sizes, behind one byte of its own data, 0 unless set, and
++ * are refused with 0x80290005 (Buffer Resolution Error) without it. The library is in this
++ * process, and so is the byte. Seen in FW 13.40's; another firmware's library may have it
++ * elsewhere, so nothing is written unless the three exports, the message and the table are
++ * where they are in that one. */
++#define WSI_VIDEOOUT_LIBRARY_STATUS 0x120f0u     /* sceVideoOutGetResolutionStatus */
++#define WSI_VIDEOOUT_LIBRARY_SUPPORTED 0x16630u  /* sceVideoOutIsOutputSupported */
++#define WSI_VIDEOOUT_LIBRARY_CONFIGURE 0x11dc0u  /* sceVideoOutConfigureOutput */
++#define WSI_VIDEOOUT_LIBRARY_MESSAGE 0x26d05u
++#define WSI_VIDEOOUT_LIBRARY_SIZES 0x26fa8u
++#define WSI_VIDEOOUT_LIBRARY_SWITCH 0x30084u
++
++/* Where the library starts, from three of its exports' addresses; 0: not the one known. */
++static inline uintptr_t
++wsi_videoout_library(uintptr_t status, uintptr_t supported, uintptr_t configure)
++{
++   const uintptr_t base = status - WSI_VIDEOOUT_LIBRARY_STATUS;
++   if (status < WSI_VIDEOOUT_LIBRARY_STATUS || (base & 0x3fffu) || supported - base != WSI_VIDEOOUT_LIBRARY_SUPPORTED ||
++       configure - base != WSI_VIDEOOUT_LIBRARY_CONFIGURE)
++      return 0;
++   return base;
++}
++
++/* Lets the library take ultrawide framebuffers: 1 when it does now, 0 when it isn't the
++ * library known, and nothing was written. */
++static inline int
++wsi_videoout_allow(uintptr_t base)
++{
++   static const char message[] = "[VideoOut] Buffer Resolution Error: %dx%d";
++   /* Width, height and which switch: 12 is this one, 13 is 32:9's, the byte 4 further. */
++   static const uint32_t sizes[] = {3840, 1600, 12, 3440, 1440, 12, 2560, 1080, 12, 3840, 1080, 13};
++   if (!base || memcmp((const void *)(base + WSI_VIDEOOUT_LIBRARY_MESSAGE), message, sizeof(message) - 1) ||
++       memcmp((const void *)(base + WSI_VIDEOOUT_LIBRARY_SIZES), sizes, sizeof(sizes)))
++      return 0;
++   volatile uint8_t *const on = (volatile uint8_t *)(base + WSI_VIDEOOUT_LIBRARY_SWITCH);
++   if (on[0] > 1 || on[4] > 1)
++      return 0;
++   *on = 1;
++   return 1;
++}
++
+ #endif /* WSI_COMMON_VIDEOOUT_ULTRAWIDE_H */
+-- 
+2.43.0
+
