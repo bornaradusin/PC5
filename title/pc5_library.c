@@ -1081,8 +1081,10 @@ int pc5_profile_refresh(const char *root, const char *id, char *error, size_t si
         }
     }
     /* An Unreal Engine 5 game installed before 1.9.7 as drawing with Direct3D 11 (its imports
-     * name only that or DXGI, and it loads d3d12.dll itself): Direct3D 12, kept in its notes. */
-    if ((info.api == PC5_API_D3D11 || info.api == PC5_API_D3D10) &&
+     * name only that or DXGI, and it loads d3d12.dll itself): Direct3D 12, kept in its notes.
+     * So is one installed before 2.7.3 with 12on7\D3D12.dll beside it, taken for Direct3D 9
+     * to 11 (Red Dead Redemption 2, #874). */
+    if ((info.api == PC5_API_D3D11 || info.api == PC5_API_D3D10 || info.api == PC5_API_D3D9) &&
         !pc5_format(path, sizeof(path), "%s/prefixes/%s/drive_c/Games/%s/%s", root, id, info.folder, program.exe)) {
         Pc5PeInfo pe;
         if (!pc5_pe_read(path, &pe) && pc5_pe_unreal_d3d12(path, pe.imports & PC5_IMPORT_DRAWING)) {

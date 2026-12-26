@@ -773,6 +773,28 @@ static void test_pe(void)
                       !pc5_pe_unreal_d3d12(re9, PC5_IMPORT_D3D9),
                   "Resident Evil Requiem (#915) by re9.exe and re_chunk_000.pak");
         }
+        /* Red Dead Redemption 2 (#874): Microsoft's Direct3D 12 for Windows 7 beside it
+         * (12on7\D3D12.DLL), whatever its imports show short of Direct3D 12; not a program
+         * with only the folder, nor one elsewhere. */
+        {
+            char rdr2[PC5_PATH], on7[PC5_PATH], bare[PC5_PATH], bare_dir[PC5_PATH];
+            path(rdr2, sizeof(rdr2), "%s/rdr2/RDR2.exe", work);
+            write_text(rdr2, "MZ ... d3d9.dll vulkan-1.dll ...");
+            path(on7, sizeof(on7), "%s/rdr2/12on7/D3D12.DLL", work);
+            write_text(on7, "MZ");
+            path(bare, sizeof(bare), "%s/rdr2-bare/RDR2.exe", work);
+            write_text(bare, "MZ ... d3d9.dll vulkan-1.dll ...");
+            path(bare_dir, sizeof(bare_dir), "%s/rdr2-bare/12on7/readme.txt", work);
+            write_text(bare_dir, "no dll");
+            CHECK(pc5_pe_unreal_d3d12(rdr2, PC5_IMPORT_D3D9 | PC5_IMPORT_VULKAN) && pc5_pe_unreal_d3d12(rdr2, PC5_IMPORT_DXGI) &&
+                      pc5_pe_unreal_d3d12(rdr2, 0) && !pc5_pe_unreal_d3d12(rdr2, PC5_IMPORT_D3D12 | PC5_IMPORT_D3D9) &&
+                      !pc5_pe_unreal_d3d12(bare, PC5_IMPORT_D3D9) && !pc5_pe_unreal_d3d12(bare, PC5_IMPORT_DXGI),
+                  "a program with 12on7\\D3D12.dll beside it draws with Direct3D 12 (#874)");
+            CHECK(pc5_api_from_imports(pc5_pe_unreal_d3d12(rdr2, PC5_IMPORT_D3D9 | PC5_IMPORT_VULKAN)
+                                           ? PC5_IMPORT_D3D9 | PC5_IMPORT_VULKAN | PC5_IMPORT_D3D12
+                                           : PC5_IMPORT_D3D9 | PC5_IMPORT_VULKAN) == PC5_API_D3D12,
+                  "and so is installed as Direct3D 12 (VKD3D-Proton)");
+        }
         /* Another folder of Binaries (Gears Tactics' Steam), but not a 32-bit one's, Binaries
          * itself or a folder only ending in it. */
         char store[PC5_PATH];
