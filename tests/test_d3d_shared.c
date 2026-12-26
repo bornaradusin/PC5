@@ -238,7 +238,8 @@ static int shadow(ID3D12Device *dev) {
     } else {
         /* no tiled resources at all: the committed resource VKD3D-Proton makes in its place */
         heap.Type = D3D12_HEAP_TYPE_DEFAULT;
-        hr = ID3D12Device_CreateCommittedResource(dev, &heap, D3D12_HEAP_FLAG_CREATE_NOT_ZEROED, &desc,
+        /* D3D12_HEAP_FLAG_CREATE_NOT_ZEROED (0x1000): older MinGW headers don't name it */
+        hr = ID3D12Device_CreateCommittedResource(dev, &heap, (D3D12_HEAP_FLAGS)0x1000, &desc,
                 D3D12_RESOURCE_STATE_DEPTH_WRITE, NULL, &IID_ID3D12Resource, (void **)&texture);
     }
     printf("test_d3d_shared: shadow texture (D32 %dx%dx%d, tiled resources tier %d): %s (%#lx)\n", SIDE, SIDE, LAYERS,
