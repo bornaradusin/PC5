@@ -1,0 +1,253 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 12:00:00 +0000
+Subject: [PATCH] d3d11: A device made while a Direct3D 12 device lives runs on
+ its Vulkan device
+
+Without VK_KHR_external_memory_win32 (Wine on the PS5) a texture can't be
+shared through a memory handle. Attack on Titan 3 draws with Direct3D 12
+and decodes its movies through Media Foundation on a Direct3D 11 device of
+their own: the video processor writes each picture into a shared texture,
+which the game opens with ID3D12Device::OpenSharedHandle. The D3D11 device
+had a Vulkan device of its own, so the D3D12 side could only make an empty
+texture of the same size (vkd3d-proton patch 0005), and the movies and story
+scenes played black with their sound and subtitles (#887).
+
+- Where external memory is missing, a D3D11 device made while a vkd3d-proton
+  D3D12 device lives on its adapter is made as D3D11On12CreateDevice makes
+  one, on a direct queue of its own: on the D3D12 device's VkDevice.
+  d3d12core.dll's PC5FindD3D12Device (vkd3d-proton patch 0007) finds that
+  device without making one. d3d11.shareD3D12Device = False turns this off;
+  True turns it on where external memory is there too (PC5's tests).
+- Its shared textures are listed within the process as before (patch 0006),
+  and DXVKLocalShareOpenVulkan hands vkd3d-proton the image itself, with a
+  reference DXVKLocalShareRelease gives back, so D3D12 reads what D3D11 drew.
+- An imported device has the Win32 external memory, semaphore and keyed
+  mutex extensions only when it was made with them, not whenever the adapter
+  has them.
+---
+ src/d3d11/d3d11.def             |  2 +
+ src/d3d11/d3d11_local_share.cpp | 55 ++++++++++++++++++++
+ src/d3d11/d3d11_main.cpp        | 92 +++++++++++++++++++++++++++++++++
+ src/dxvk/dxvk_adapter.cpp       | 15 ++++++
+ 4 files changed, 164 insertions(+)
+
+diff --git a/src/d3d11/d3d11.def b/src/d3d11/d3d11.def
+index 7083693..f64a87e 100644
+--- a/src/d3d11/d3d11.def
++++ b/src/d3d11/d3d11.def
+@@ -9,3 +9,5 @@ EXPORTS
+     DXVKLocalShareOpen
+     DXVKLocalShareRemove
+     DXVKLocalShareGetMetadata
++    DXVKLocalShareOpenVulkan
++    DXVKLocalShareRelease
+diff --git a/src/d3d11/d3d11_local_share.cpp b/src/d3d11/d3d11_local_share.cpp
+index e59f351..6872aac 100644
+--- a/src/d3d11/d3d11_local_share.cpp
++++ b/src/d3d11/d3d11_local_share.cpp
+@@ -76,6 +76,8 @@ using namespace dxvk;
+ 
+ extern "C" {
+ 
++  void __cdecl DXVKLocalShareRelease(void* cookie);
++
+   bool __cdecl DXVKLocalShareFindDevice(const uint8_t* uuid, Rc<DxvkDevice>* device) {
+     std::lock_guard lock(list().mutex);
+     auto& devices = list().devices;
+@@ -141,6 +143,59 @@ extern "C" {
+   }
+ 
+ 
++  /* A texture shared within the process, for Direct3D 12 (vkd3d-proton) on the same
++   * Vulkan device: a D3D11 device made while a D3D12 device lives runs on that device's
++   * VkDevice where external memory is missing (d3d11_main.cpp), and D3D12's
++   * OpenSharedHandle makes a resource of the image itself. The layout of the struct is
++   * the one vkd3d-proton's PC5 patch declares. */
++  struct DxvkLocalShareVulkanImage {
++    uint64_t                         image;    // VkImage
++    uint32_t                         format;   // VkFormat
++    uint32_t                         usage;    // VkImageUsageFlags
++    uint32_t                         flags;    // VkImageCreateFlags
++    uint32_t                         layout;   // VkImageLayout it is kept in
++  };
++
++
++  /* The image listed under handle when it lives on vkDevice, with a reference that
++   * keeps it alive until DXVKLocalShareRelease(cookie). */
++  bool __cdecl DXVKLocalShareOpenVulkan(HANDLE handle, VkDevice vkDevice, DxvkSharedTextureMetadata* metadata,
++      DxvkLocalShareVulkanImage* info, void** cookie) {
++    std::lock_guard lock(list().mutex);
++
++    for (const auto& entry : list().images) {
++      if (entry.handle != handle)
++        continue;
++
++      if (entry.device->handle() != vkDevice || !info || !cookie)
++        return false;
++
++      const DxvkImageCreateInfo& imageInfo = entry.image->info();
++      info->image  = uint64_t(entry.image->handle());
++      info->format = uint32_t(imageInfo.format);
++      info->usage  = uint32_t(imageInfo.usage);
++      info->flags  = uint32_t(imageInfo.flags);
++      info->layout = uint32_t(imageInfo.layout);
++
++      if (metadata)
++        *metadata = entry.metadata;
++
++      *cookie = new Rc<DxvkImage>(entry.image);
++
++      // The reference is released through this DLL: it stays loaded.
++      local_share::pinModule(reinterpret_cast<const void*>(&DXVKLocalShareRelease));
++      return true;
++    }
++
++    return false;
++  }
++
++
++  void __cdecl DXVKLocalShareRelease(void* cookie) {
++    delete static_cast<Rc<DxvkImage>*>(cookie);
++  }
++
++
+   void __cdecl DXVKLocalShareRemove(HANDLE handle) {
+     Rc<DxvkImage> image;
+ 
+diff --git a/src/d3d11/d3d11_main.cpp b/src/d3d11/d3d11_main.cpp
+index 23c2cdc..52a40ef 100644
+--- a/src/d3d11/d3d11_main.cpp
++++ b/src/d3d11/d3d11_main.cpp
+@@ -16,6 +16,76 @@ namespace dxvk {
+   
+ extern "C" {
+   using namespace dxvk;
++
++  DLLEXPORT HRESULT __stdcall D3D11On12CreateDevice(
++          IUnknown*             pDevice,
++          UINT                  Flags,
++    const D3D_FEATURE_LEVEL*    pFeatureLevels,
++          UINT                  FeatureLevels,
++          IUnknown* const*      ppCommandQueues,
++          UINT                  NumQueues,
++          UINT                  NodeMask,
++          ID3D11Device**        ppDevice,
++          ID3D11DeviceContext** ppImmediateContext,
++          D3D_FEATURE_LEVEL*    pChosenFeatureLevel);
++
++
++  /* PC5: the Direct3D 12 device (vkd3d-proton) that lives in the process on this
++   * adapter, or null. d3d12core.dll's PC5FindD3D12Device hands out the device
++   * D3D12CreateDevice would return without making one. */
++  static Com<ID3D12Device> D3D11FindD3D12Device(IDXGIAdapter* pAdapter) {
++    Com<ID3D12Device> device;
++#ifdef _WIN32
++    using PfnFindDevice = HRESULT (__stdcall *)(const LUID* pLuid, REFIID riid, void** ppDevice);
++    HMODULE module = ::GetModuleHandleW(L"d3d12core.dll");
++    auto fn = module ? reinterpret_cast<PfnFindDevice>(reinterpret_cast<void*>(::GetProcAddress(module, "PC5FindD3D12Device"))) : nullptr;
++
++    if (!fn)
++      return nullptr;
++
++    DXGI_ADAPTER_DESC desc = { };
++    const LUID* luid = pAdapter && SUCCEEDED(pAdapter->GetDesc(&desc)) ? &desc.AdapterLuid : nullptr;
++
++    if (FAILED(fn(luid, __uuidof(ID3D12Device), reinterpret_cast<void**>(&device))))
++      return nullptr;
++#endif
++    return device;
++  }
++
++
++  /* PC5: a D3D11 device on a living D3D12 device's Vulkan device, as D3D11On12CreateDevice
++   * makes one, on a direct queue of its own. Without VK_KHR_external_memory_win32 (Wine on
++   * the PS5) a texture can't be shared through a memory handle, and a D3D12 game that
++   * decodes its movies on a D3D11 device of their own (Media Foundation's video processor:
++   * Koei Tecmo's Attack on Titan 3, #887) hands each picture to D3D12 through a shared
++   * texture. On one VkDevice the texture is listed within the process (d3d11_texture.cpp)
++   * and D3D12's OpenSharedHandle makes a resource of the image itself
++   * (DXVKLocalShareOpenVulkan); on a VkDevice of its own D3D12 got an empty texture of
++   * the same size, and the movies played black with their sound. */
++  static HRESULT D3D11CreateDeviceOnD3D12(
++          ID3D12Device*       pD3D12Device,
++          UINT                Flags,
++          D3D_FEATURE_LEVEL   FeatureLevel,
++          ID3D11Device**      ppDevice) {
++    D3D12_COMMAND_QUEUE_DESC queueDesc = { };
++    queueDesc.Type     = D3D12_COMMAND_LIST_TYPE_DIRECT;
++    queueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
++    queueDesc.Flags    = D3D12_COMMAND_QUEUE_FLAG_NONE;
++    queueDesc.NodeMask = 0;
++
++    Com<ID3D12CommandQueue> queue;
++    HRESULT hr = pD3D12Device->CreateCommandQueue(&queueDesc,
++      __uuidof(ID3D12CommandQueue), reinterpret_cast<void**>(&queue));
++
++    if (FAILED(hr))
++      return hr;
++
++    IUnknown* queues[] = { queue.ptr() };
++
++    return D3D11On12CreateDevice(pD3D12Device, Flags, &FeatureLevel, 1,
++      queues, 1, 0, ppDevice, nullptr, nullptr);
++  }
++
+   
+   HRESULT D3D11InternalCreateDevice(
+           IDXGIFactory*       pFactory,
+@@ -110,6 +180,28 @@ extern "C" {
+           Logger::info(str::format("D3D11: A ", video ? "video " : "", "device shares a Direct3D 11 device's Vulkan device, for textures shared within the process"));
+       }
+ 
++      // Without VK_KHR_external_memory_win32, a D3D11 device made while a Direct3D 12
++      // device lives runs on that device's Vulkan device, so the textures it shares reach
++      // D3D12 (D3D11CreateDeviceOnD3D12). d3d11.shareD3D12Device = False turns this off,
++      // True turns it on with external memory too (PC5's tests, on a PC's driver).
++      const Tristate shareD3D12 = dxvkInstance->config().getOption<Tristate>("d3d11.shareD3D12Device", Tristate::Auto);
++
++      if (dxvkDevice == nullptr && shareD3D12 != Tristate::False
++       && (shareD3D12 == Tristate::True || !dxvkAdapter->features().khrExternalMemoryWin32)) {
++        Com<ID3D12Device> d3d12Device = D3D11FindD3D12Device(pAdapter);
++
++        if (d3d12Device != nullptr) {
++          HRESULT hr = D3D11CreateDeviceOnD3D12(d3d12Device.ptr(), Flags, devFeatureLevel, ppDevice);
++
++          if (SUCCEEDED(hr)) {
++            Logger::info(str::format("D3D11: A ", video ? "video " : "", "device shares the Direct3D 12 device's Vulkan device, for textures shared within the process"));
++            return hr;
++          }
++
++          Logger::warn(str::format("D3D11: A device couldn't share the Direct3D 12 device's Vulkan device (", hr, "): textures it shares stay empty in Direct3D 12"));
++        }
++      }
++
+       if (dxvkDevice == nullptr) {
+         DxvkDeviceFeatures deviceFeatures = D3D11Device::GetDeviceFeatures(dxvkAdapter);
+         dxvkDevice = dxvkAdapter->createDevice(dxvkInstance, deviceFeatures);
+diff --git a/src/dxvk/dxvk_adapter.cpp b/src/dxvk/dxvk_adapter.cpp
+index f9dbae1..74d824f 100644
+--- a/src/dxvk/dxvk_adapter.cpp
++++ b/src/dxvk/dxvk_adapter.cpp
+@@ -560,6 +560,21 @@ namespace dxvk {
+     
+     DxvkNameList extensionNameList(args.extensionCount, args.extensionNames);
+ 
++    // PC5: an imported device shares memory through Win32 handles only when it was made
++    // with the extensions for it, not whenever the adapter has them: vkd3d-proton leaves
++    // them out where it is kept from them (VKD3D_DISABLE_EXTENSIONS), and a texture made
++    // to be exported there would call into an extension the device doesn't have.
++    for (DxvkExt* ext : { &devExtensions.khrExternalMemoryWin32, &devExtensions.khrExternalSemaphoreWin32,
++                          &devExtensions.khrWin32KeyedMutex }) {
++      bool listed = false;
++
++      for (uint32_t i = 0; i < extensionNameList.count() && !listed; i++)
++        listed = !std::strcmp(extensionNameList.name(i), ext->name());
++
++      if (!listed)
++        ext->disable();
++    }
++
+     // Populate feature structs based on imported Vulkan device
+     DxvkDeviceFeatures enabledFeatures = { };
+ 

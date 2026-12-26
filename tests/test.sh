@@ -596,6 +596,43 @@ cc -std=c11 -Wall -Wextra -Wpedantic -Werror -I"$out/videoout/src/vulkan/wsi" te
 
 }
 
+check_d3d_shared() {
+# patches/dxvk 0012 and patches/vkd3d-proton 0007: a texture a Direct3D 11 device draws reaches
+# a Direct3D 12 device that opens it (#887). tests/test_d3d_shared.c is built for Windows each
+# time, and both patches must lay out the image they hand over alike. It runs under the PC's
+# Wine with PC5's DXVK and VKD3D-Proton on Mesa's lavapipe once tools/build.sh dxvk vkd3d and
+# prospero-win's PC Wine (tools/build.sh hostwine) were built here: lavapipe has external
+# memory, so D3D11 is made to share D3D12's device (d3d11.shareD3D12Device = True) and VKD3D is
+# kept from the extension, as on the PS5. What D3D12 read goes to shots/d3d-shared.ppm.
+local dir=$out/d3d-shared wine=$PW/.deps/wine-host/install/usr/bin/wine icd vkd3d layout
+mkdir -p "$dir"
+x86_64-w64-mingw32-gcc -std=c11 -O2 -Wall -Wextra -Werror tests/test_d3d_shared.c -o "$dir/test_d3d_shared.exe" \
+    -ld3d12 -ld3d11 -ldxgi -ldxguid
+layout() { sed -n "/$2/,/};/p" "$1" | grep -oE '(uint64_t|uint32_t) +[a-z]+;' | sed 's/  */ /g'; }
+layout=$(layout patches/dxvk/0012-*.patch 'struct DxvkLocalShareVulkanImage {')
+[[ -n $layout && $layout == "$(layout patches/vkd3d-proton/0007-*.patch '^+struct dxvk_local_share_vk_image')" ]] ||
+    { echo "test_d3d_shared: DXVK's DxvkLocalShareVulkanImage and VKD3D's dxvk_local_share_vk_image differ" >&2; exit 1; }
+vkd3d=$(ls "$B"/vkd3d/vkd3d-proton-*.tar.zst 2>/dev/null | head -1)
+icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)
+if [[ ! -x $wine || ! -f $B/dxvk/x64/d3d11.dll || -z $vkd3d || -z $icd ]]; then
+    echo "test_d3d_shared: built, not run (needs tools/build.sh hostwine dxvk vkd3d and Mesa's lavapipe)"
+    return 0
+fi
+tar -I zstd -xf "$vkd3d" -C "$dir"
+cp "$B"/dxvk/x64/d3d11.dll "$B"/dxvk/x64/dxgi.dll "$dir"/vkd3d-proton-*/x64/d3d12.dll "$dir"/vkd3d-proton-*/x64/d3d12core.dll "$dir/"
+echo "d3d11.shareD3D12Device = True" > "$dir/dxvk.conf"
+(cd "$dir" && env -u DISPLAY -u WAYLAND_DISPLAY WINEPREFIX="$dir/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="d3d11,dxgi,d3d12,d3d12core=n;mscoree,mshtml=" \
+    DXVK_CONFIG_FILE="$dir/dxvk.conf" DXVK_LOG_PATH=none VKD3D_DISABLE_EXTENSIONS=VK_KHR_external_memory_win32 \
+    VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" timeout 600 "$wine" test_d3d_shared.exe shot.ppm) > "$dir/run.log" 2>&1 ||
+    { grep -E "test_d3d_shared|D3D11: A |err" "$dir/run.log" | tail -20; echo "test_d3d_shared failed (its output: $dir/run.log)" >&2; exit 1; }
+grep -E "^test_d3d_shared|D3D11: A .*device shares" "$dir/run.log"
+grep -q "shares the Direct3D 12 device's Vulkan device" "$dir/run.log" ||
+    { echo "test_d3d_shared: the D3D11 device did not share D3D12's Vulkan device" >&2; exit 1; }
+mkdir -p "$out/shots" && cp "$dir/shot.ppm" "$out/shots/d3d-shared.ppm"
+WINEPREFIX="$dir/prefix" "$PW/.deps/wine-host/install/usr/bin/wineserver" -k 2>/dev/null || true
+rm -rf "$dir/prefix"
+}
+
 # Clang 18, as the console build uses it, finds nothing to warn about either.
 check_clang() {
     local file
@@ -844,6 +881,7 @@ part steam-download after mbedtls pc5-objects -- low check_steam_download
 part steam-online after mbedtls pc5-objects -- low check_steam_online
 part wine -- low check_wine
 part videoout -- low check_videoout
+part d3d-shared -- low check_d3d_shared
 part clang after web-objects -- low check_clang
 if (( shots )); then part shots after programs covers fonts fribidi mbedtls -- low draw_shots; fi
 part prospero-win -- low check_prospero_win

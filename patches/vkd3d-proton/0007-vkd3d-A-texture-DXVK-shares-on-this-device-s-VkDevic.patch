@@ -1,0 +1,264 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 12:00:00 +0000
+Subject: [PATCH] vkd3d: A texture DXVK shares on this device's VkDevice opens
+ as its own image
+
+Without VK_KHR_external_memory_win32 (Wine on the PS5) a texture can't be
+shared through a memory handle. Patch 0005 opened a texture a D3D11 device
+shares within the process (DXVK's local share) as a new, empty texture of
+its size: Attack on Titan 3's movies, written by Media Foundation's video
+processor on a D3D11 device, stayed black in its Direct3D 12 renderer while
+their sound played (#887).
+
+- PC5FindD3D12Device, exported from d3d12core.dll, hands out the device
+  D3D12CreateDevice would return for an adapter, when one lives, without
+  making one: DXVK's patch 0012 puts the D3D11 device on its VkDevice.
+- OpenSharedHandle on such a texture takes DXVK's image itself
+  (DXVKLocalShareOpenVulkan) as a borrowed resource in the layout DXVK keeps
+  it in, with flags from the image's usage, and gives DXVK's reference back
+  when the resource is destroyed.
+- A texture whose D3D11 device is on another VkDevice still opens empty, as
+  before, and says so once in the log.
+---
+ libs/d3d12core/d3d12core.def |   1 +
+ libs/d3d12core/main.c        |  14 ++++
+ libs/vkd3d/device.c          | 136 +++++++++++++++++++++++++++++++++++
+ libs/vkd3d/resource.c        |   3 +
+ libs/vkd3d/vkd3d_private.h   |   6 ++
+ 5 files changed, 160 insertions(+)
+
+diff --git a/libs/d3d12core/d3d12core.def b/libs/d3d12core/d3d12core.def
+index abd56d6..d597aaf 100644
+--- a/libs/d3d12core/d3d12core.def
++++ b/libs/d3d12core/d3d12core.def
+@@ -2,4 +2,5 @@ LIBRARY d3d12core.dll
+ 
+ EXPORTS
+     D3D12GetInterface
++    PC5FindD3D12Device
+     D3D12SDKVersion DATA PRIVATE
+diff --git a/libs/d3d12core/main.c b/libs/d3d12core/main.c
+index a8498bc..02dbc64 100644
+--- a/libs/d3d12core/main.c
++++ b/libs/d3d12core/main.c
+@@ -1342,6 +1342,20 @@ static HRESULT d3d12core_D3D12GetInterface(REFCLSID rcslid, REFIID iid, void **d
+     return E_NOINTERFACE;
+ }
+ 
++#ifdef _WIN32
++HRESULT vkd3d_pc5_find_device(const LUID *luid, REFIID iid, void **device);
++
++/* PC5: the D3D12 device that lives on this adapter, if any, without making one:
++ * DXVK's d3d11.dll puts its D3D11 devices on its VkDevice where Vulkan can't share
++ * memory through handles (patches/dxvk, Wine on the PS5). */
++HRESULT WINAPI DLLEXPORT PC5FindD3D12Device(const LUID *luid, REFIID iid, void **device)
++{
++    if (!device)
++        return E_POINTER;
++    return vkd3d_pc5_find_device(luid, iid, device);
++}
++#endif
++
+ HRESULT WINAPI DLLEXPORT D3D12GetInterface(REFCLSID rcslid, REFIID iid, void **debug)
+ {
+     return d3d12core_D3D12GetInterface(rcslid, iid, debug);
+diff --git a/libs/vkd3d/device.c b/libs/vkd3d/device.c
+index 6cfc80e..57691b2 100644
+--- a/libs/vkd3d/device.c
++++ b/libs/vkd3d/device.c
+@@ -4123,6 +4123,35 @@ static void d3d12_add_device_singleton(struct d3d12_device *device, LUID luid)
+     list_add_tail(&d3d12_device_map, &e->entry);
+ }
+ 
++/* PC5: the device D3D12CreateDevice would hand out for this adapter (any adapter when
++ * luid is NULL), when one lives, without making one: DXVK's d3d11.dll puts a D3D11 device
++ * on its VkDevice, so textures that device shares can be opened here (OpenSharedHandle). */
++HRESULT vkd3d_pc5_find_device(const LUID *luid, REFIID iid, void **device)
++{
++    struct d3d12_device_singleton *current;
++    struct d3d12_device *object = NULL;
++
++    *device = NULL;
++
++    pthread_mutex_lock(&d3d12_device_map_mutex);
++    LIST_FOR_EACH_ENTRY(current, &d3d12_device_map, struct d3d12_device_singleton, entry)
++    {
++        if (!luid || !memcmp(&current->adapter_luid, luid, sizeof(LUID)))
++        {
++            object = current->device;
++            break;
++        }
++    }
++    if (object)
++        d3d12_device_add_ref(object);
++    pthread_mutex_unlock(&d3d12_device_map_mutex);
++
++    if (!object)
++        return DXGI_ERROR_NOT_FOUND;
++
++    return return_interface(&object->ID3D12Device_iface, &IID_ID3D12Device, iid, device);
++}
++
+ static void d3d12_remove_device_singleton(LUID luid)
+ {
+     struct d3d12_device_singleton *current;
+@@ -7186,6 +7215,107 @@ static inline bool handle_is_kmt_style(HANDLE handle)
+ }
+ #endif
+ 
++#ifdef _WIN32
++/* PC5: the layout of DXVK's struct DxvkLocalShareVulkanImage (patches/dxvk, d3d11_local_share.cpp). */
++struct dxvk_local_share_vk_image
++{
++    uint64_t image;
++    uint32_t format;
++    uint32_t usage;
++    uint32_t flags;
++    uint32_t layout;
++};
++
++/* PC5: without VK_KHR_external_memory_win32 (Wine on the PS5) a texture can't be shared
++ * through a memory handle. A D3D11 device DXVK makes while this device lives runs on this
++ * VkDevice (patches/dxvk), and the textures it shares are listed in d3d11.dll under
++ * handles of their own: such a handle opens as a resource of DXVK's image itself, which
++ * DXVK keeps in the GENERAL layout, so what D3D11 draws into it is what D3D12 reads
++ * (Attack on Titan 3's movies, decoded on a D3D11 device of their own, #887). */
++static bool d3d12_device_open_dxvk_local_share(struct d3d12_device *device, HANDLE handle,
++        struct d3d12_resource **resource)
++{
++    typedef bool (__cdecl *PFN_DXVKLocalShareOpenVulkan)(HANDLE, VkDevice, struct DxvkSharedTextureMetadata *,
++            struct dxvk_local_share_vk_image *, void **);
++    typedef void (__cdecl *PFN_DXVKLocalShareRelease)(void *);
++    PFN_DXVKLocalShareOpenVulkan open_vulkan;
++    struct DxvkSharedTextureMetadata metadata;
++    struct dxvk_local_share_vk_image image;
++    PFN_DXVKLocalShareRelease release;
++    const struct vkd3d_format *format;
++    struct d3d12_resource *object;
++    D3D12_RESOURCE_DESC1 desc;
++    void *cookie = NULL;
++    HMODULE d3d11;
++    HRESULT hr;
++
++    if (!(d3d11 = GetModuleHandleW(L"d3d11.dll")))
++        return false;
++    open_vulkan = (PFN_DXVKLocalShareOpenVulkan)(void *)GetProcAddress(d3d11, "DXVKLocalShareOpenVulkan");
++    release = (PFN_DXVKLocalShareRelease)(void *)GetProcAddress(d3d11, "DXVKLocalShareRelease");
++    if (!open_vulkan || !release)
++        return false;
++
++    memset(&metadata, 0, sizeof(metadata));
++    memset(&image, 0, sizeof(image));
++    if (!open_vulkan(handle, device->vk_device, &metadata, &image, &cookie))
++        return false;
++
++    memset(&desc, 0, sizeof(desc));
++    desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
++    desc.Width = metadata.Width;
++    desc.Height = metadata.Height;
++    desc.DepthOrArraySize = metadata.ArraySize;
++    desc.MipLevels = metadata.MipLevels;
++    desc.Format = metadata.Format;
++    desc.SampleDesc = metadata.SampleDesc;
++    desc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
++
++    /* What the image can do, as DXVK made it. */
++    if (image.usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)
++        desc.Flags |= D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
++    if (image.usage & VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT)
++        desc.Flags |= D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
++    else
++        desc.Flags |= D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS;
++    if (image.usage & VK_IMAGE_USAGE_STORAGE_BIT)
++        desc.Flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
++    if ((desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL) && !(image.usage & VK_IMAGE_USAGE_SAMPLED_BIT))
++        desc.Flags |= D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE;
++
++    /* Views take the resource's format: the image must have it, or allow it. */
++    format = vkd3d_get_format(device, desc.Format, !!(desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL));
++    if (!format || (format->vk_format != (VkFormat)image.format && !(image.flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT)))
++    {
++        ERR("A texture shared by D3D11 (%ux%u, format %u, Vulkan format %u) can't be a D3D12 resource of that format.\n",
++                metadata.Width, metadata.Height, metadata.Format, image.format);
++        release(cookie);
++        return false;
++    }
++
++    if (FAILED(hr = d3d12_resource_create_borrowed(device, &desc, image.image, &object)))
++    {
++        ERR("Failed to open a texture shared by D3D11 (%ux%u, format %u), hr %#x.\n",
++                metadata.Width, metadata.Height, metadata.Format, hr);
++        release(cookie);
++        return false;
++    }
++
++    /* DXVK keeps a shared image in one layout between submissions. */
++    object->flags |= VKD3D_RESOURCE_GENERAL_LAYOUT;
++    object->common_layout = (VkImageLayout)image.layout;
++    if (object->common_layout != VK_IMAGE_LAYOUT_GENERAL)
++        WARN("Shared D3D11 image is kept in layout %u.\n", image.layout);
++    object->external_release = release;
++    object->external_cookie = cookie;
++
++    TRACE("Opened D3D11 local-share handle %p as resource %p (%ux%u, format %u).\n",
++            handle, object, metadata.Width, metadata.Height, metadata.Format);
++    *resource = object;
++    return true;
++}
++#endif
++
+ static HRESULT STDMETHODCALLTYPE d3d12_device_OpenSharedHandle(d3d12_device_iface *iface,
+         HANDLE handle, REFIID riid, void **object)
+ {
+@@ -7227,6 +7357,10 @@ static HRESULT STDMETHODCALLTYPE d3d12_device_OpenSharedHandle(d3d12_device_ifac
+             return return_interface(&resource->ID3D12Resource_iface, &IID_ID3D12Resource, riid, object);
+         }
+ 
++        if (!device->vk_info.KHR_external_memory_win32 &&
++                d3d12_device_open_dxvk_local_share(device, handle, &resource))
++            return return_interface(&resource->ID3D12Resource_iface, &IID_ID3D12Resource, riid, object);
++
+         if (!device->vk_info.KHR_external_memory_win32)
+         {
+             typedef bool (__cdecl *PFN_DXVKLocalShareGetMetadata)(HANDLE, struct DxvkSharedTextureMetadata *);
+@@ -7236,6 +7370,8 @@ static HRESULT STDMETHODCALLTYPE d3d12_device_OpenSharedHandle(d3d12_device_ifac
+                     : NULL;
+             if (get_meta && get_meta(handle, &metadata))
+             {
++                VKD3D_DBG_LOG_ONCE(ERR, TRACE)("A texture a D3D11 device shares on a Vulkan device of its own (made before this D3D12 device?) "
++                        "opens as an empty one: %ux%u, format %u.\n", metadata.Width, metadata.Height, metadata.Format);
+                 WARN("Opening DXVK local-share handle %p without VK_KHR_external_memory_win32 as standalone D3D12 texture (%ux%u fmt=%u).\n",
+                         handle, metadata.Width, metadata.Height, metadata.Format);
+                 local_dxvk_share = true;
+diff --git a/libs/vkd3d/resource.c b/libs/vkd3d/resource.c
+index b7f9a9f..309ef45 100644
+--- a/libs/vkd3d/resource.c
++++ b/libs/vkd3d/resource.c
+@@ -3832,6 +3832,9 @@ static void d3d12_resource_destroy(struct d3d12_resource *resource, struct d3d12
+ 
+     vkd3d_descriptor_debug_unregister_cookie(device->descriptor_qa_global_info, resource->res.cookie);
+ 
++    if (resource->external_release)
++        resource->external_release(resource->external_cookie);
++
+     if (resource->flags & VKD3D_RESOURCE_EXTERNAL)
+         return;
+ 
+diff --git a/libs/vkd3d/vkd3d_private.h b/libs/vkd3d/vkd3d_private.h
+index 63154f9..a2d69ed 100644
+--- a/libs/vkd3d/vkd3d_private.h
++++ b/libs/vkd3d/vkd3d_private.h
+@@ -1164,6 +1164,12 @@ struct d3d12_resource
+ 
+     struct vkd3d_private_store private_store;
+     struct d3d_destruction_notifier destruction_notifier;
++
++    /* PC5: the image of a texture another API (DXVK's D3D11) shares within the process
++     * on this VkDevice; its reference is given back through external_release when the
++     * resource is destroyed (d3d12_device_OpenSharedHandle). */
++    void (*external_release)(void *cookie);
++    void *external_cookie;
+ };
+ 
+ static inline bool d3d12_resource_is_buffer(const struct d3d12_resource *resource)
