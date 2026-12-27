@@ -1,0 +1,135 @@
+From 6712c02d30b61aa243a0ab8ae541ecbbc9f55a81 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@localhost>
+Date: Sat, 26 Dec 2026 20:19:01 -0300
+Subject: [PATCH] PC5: its own screens in a 2560x1080 scanout on an ultrawide
+ output
+
+The picture was squeezed into a 1920x1080 scanout, as VideoOut refused a
+2560x1080 one. libSceVideoOut has that size in its table, behind a byte
+of its data: it is set first now, where the library is the one known
+(FW 13.40's; pw_videoout_wide.h). Refused all the same, or with another
+library, the picture is squeezed as before.
+---
+ native/pw_videoout_ps5.c  |  5 ++++
+ native/pw_videoout_ps5.h  | 11 +++++----
+ native/pw_videoout_wide.h | 50 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 61 insertions(+), 5 deletions(-)
+ create mode 100644 native/pw_videoout_wide.h
+
+diff --git a/native/pw_videoout_ps5.c b/native/pw_videoout_ps5.c
+index dc3dea7..7f16751 100644
+--- a/native/pw_videoout_ps5.c
++++ b/native/pw_videoout_ps5.c
+@@ -27,6 +27,7 @@
+ #include "pw_videoout_ps5.h"
+ #include "pw_videoout_tile.h"
+ #include "pw_videoout_layout.h"
++#include "pw_videoout_wide.h"
+ #include <string.h>
+ 
+ enum { WIDTH=PW_VIDEOOUT_PS5_WIDTH,WIDE=PW_VIDEOOUT_PS5_WIDE,HEIGHT=PW_VIDEOOUT_PS5_HEIGHT,FRAME_BYTES=PW_VIDEOOUT_PS5_FRAME_BYTES,
+@@ -49,6 +50,7 @@ extern int sceVideoOutWaitVblank(int32_t);
+ /* The output's size, its first two words the width and the height. */
+ extern int sceVideoOutGetResolutionStatus(int32_t,void *);
+ extern int sceVideoOutIsOutputSupported(int32_t,uint32_t,const void *,const void *,const void *);
++extern int sceVideoOutConfigureOutput(int32_t,uint32_t,const void *,const void *,const void *);
+ /* VideoOut's high-frame-rate output mode, as RADV asks for it (PS5_Mesa
+  * wsi_common_videoout.c, PS5_VIDEO_OUT_MODE_HIGH_FRAME_RATE). */
+ #define PW_VIDEOOUT_PS5_MODE_HIGH_FRAME_RATE 15u
+@@ -120,6 +122,9 @@ int pw_videoout_ps5_open(PwVideoOutPs5 *video)
+     output_told(video->handle,&video->output_width,&video->output_height);
+     video->width=width_for(video->output_width,video->output_height);
+     video->squeezed=video->width==WIDE && narrow_scanout;
++    if(video->width==WIDE && !video->squeezed)
++        video->allowed=pw_videoout_allow(pw_videoout_library((uintptr_t)&sceVideoOutGetResolutionStatus,
++            (uintptr_t)&sceVideoOutIsOutputSupported,(uintptr_t)&sceVideoOutConfigureOutput));
+     int registered=register_buffers(video,buffers);
+     if(registered<0 && video->width==WIDE && !video->squeezed) {
+         narrow_scanout=registered;video->squeezed=1;   /* and from now on */
+diff --git a/native/pw_videoout_ps5.h b/native/pw_videoout_ps5.h
+index e560cfb..50f4539 100644
+--- a/native/pw_videoout_ps5.h
++++ b/native/pw_videoout_ps5.h
+@@ -10,17 +10,18 @@ typedef struct PwVideoOutPs5 {
+     int handle;unsigned index,opened,allocated,mapped,buffers_registered;uint64_t flips;
+     /* PC5: the picture's width, and what VideoOut told of the output as it was chosen (0x0: nothing).
+      * squeezed: a 2560 wide picture in a 1920x1080 scanout, which the output stretches back;
+-     * wide_rc is VideoOut's answer to a 2560x1080 one. */
++     * wide_rc is VideoOut's answer to a 2560x1080 one; allowed: it was told to take them
++     * (pw_videoout_wide.h). */
+     uint32_t width,output_width,output_height;
+-    int squeezed,wide_rc;
++    int squeezed,wide_rc,allowed;
+     int unregister_rc,close_rc,munmap_rc,release_rc,agc_close_rc;
+ } PwVideoOutPs5;
+ int pw_videoout_ps5_open(PwVideoOutPs5 *);
+ int pw_videoout_ps5_close(PwVideoOutPs5 *);
+ /* PC5: on a 21:9 output the picture is 2560x1080 (PW_VIDEOOUT_PS5_WIDE), as the output stretches
+- * a 16:9 one. VideoOut takes scanouts of a few sizes only (it refused 2560x1080 on FW 13.40):
+- * the picture is then squeezed into a 1920x1080 one, for the output to stretch back. Else, or
+- * where the console refuses that too, 1920x1080 as ever. VideoOut tells
++ * a 16:9 one. VideoOut takes scanouts of a few sizes only, 2560x1080 only once told to
++ * (pw_videoout_wide.h). Where it refuses, the picture is squeezed into a 1920x1080 one, for the
++ * output to stretch back. Where it refuses that too, 1920x1080 as ever. VideoOut tells
+  * the output's size; where it tells no 21:9 one, output is asked too, when there is one: 0 with
+  * the size the console sends. */
+ void pw_videoout_ps5_ask(int (*output)(int *width,int *height));
+diff --git a/native/pw_videoout_wide.h b/native/pw_videoout_wide.h
+new file mode 100644
+index 0000000..9a2293d
+--- /dev/null
++++ b/native/pw_videoout_wide.h
+@@ -0,0 +1,50 @@
++/* SPDX-License-Identifier: MIT */
++#ifndef PW_VIDEOOUT_WIDE_H
++#define PW_VIDEOOUT_WIDE_H
++#include <stdint.h>
++#include <string.h>
++
++/* PC5: as in the Vulkan driver (patches/radv 0022, wsi_common_videoout_ultrawide.h). */
++/* libSceVideoOut keeps its ultrawide framebuffers switched off: 3440x1440, 2560x1080 and
++ * 3840x1600 are in its table of sizes, behind one byte of its own data, 0 unless set, and
++ * are refused with 0x80290005 (Buffer Resolution Error) without it. The library is in this
++ * process, and so is the byte. Seen in FW 13.40's; another firmware's library may have it
++ * elsewhere, so nothing is written unless the three exports, the message and the table are
++ * where they are in that one. */
++#define PW_VIDEOOUT_LIBRARY_STATUS 0x120f0u     /* sceVideoOutGetResolutionStatus */
++#define PW_VIDEOOUT_LIBRARY_SUPPORTED 0x16630u  /* sceVideoOutIsOutputSupported */
++#define PW_VIDEOOUT_LIBRARY_CONFIGURE 0x11dc0u  /* sceVideoOutConfigureOutput */
++#define PW_VIDEOOUT_LIBRARY_MESSAGE 0x26d05u
++#define PW_VIDEOOUT_LIBRARY_SIZES 0x26fa8u
++#define PW_VIDEOOUT_LIBRARY_SWITCH 0x30084u
++
++/* Where the library starts, from three of its exports' addresses; 0: not the one known. */
++static inline uintptr_t
++pw_videoout_library(uintptr_t status, uintptr_t supported, uintptr_t configure)
++{
++   const uintptr_t base = status - PW_VIDEOOUT_LIBRARY_STATUS;
++   if (status < PW_VIDEOOUT_LIBRARY_STATUS || (base & 0x3fffu) || supported - base != PW_VIDEOOUT_LIBRARY_SUPPORTED ||
++       configure - base != PW_VIDEOOUT_LIBRARY_CONFIGURE)
++      return 0;
++   return base;
++}
++
++/* Lets the library take ultrawide framebuffers: 1 when it does now, 0 when it isn't the
++ * library known, and nothing was written. */
++static inline int
++pw_videoout_allow(uintptr_t base)
++{
++   static const char message[] = "[VideoOut] Buffer Resolution Error: %dx%d";
++   /* Width, height and which switch: 12 is this one, 13 is 32:9's, the byte 4 further. */
++   static const uint32_t sizes[] = {3840, 1600, 12, 3440, 1440, 12, 2560, 1080, 12, 3840, 1080, 13};
++   if (!base || memcmp((const void *)(base + PW_VIDEOOUT_LIBRARY_MESSAGE), message, sizeof(message) - 1) ||
++       memcmp((const void *)(base + PW_VIDEOOUT_LIBRARY_SIZES), sizes, sizeof(sizes)))
++      return 0;
++   volatile uint8_t *const on = (volatile uint8_t *)(base + PW_VIDEOOUT_LIBRARY_SWITCH);
++   if (on[0] > 1 || on[4] > 1)
++      return 0;
++   *on = 1;
++   return 1;
++}
++
++#endif
+-- 
+2.43.0
+

@@ -6,6 +6,7 @@
  * keyboard (libSceImeDialog), and the console's firmware for the log. */
 #include "pc5_game.h"
 #include "pc5_console.h"
+#include "pc5_hdmi.h"
 #include "pc5_logs.h"
 #include "pw_diagnostics.h"
 
@@ -453,6 +454,11 @@ int pc5_screens_keyboard_open(uint16_t *buffer, uint32_t capacity, const uint16_
 int pc5_screens_keyboard_state(void) { return keyboard_state(); }
 int pc5_screens_keyboard_close(void) { return keyboard_close(); }
 
+static int hdmi_ultrawide(int width, int height, int hz120)
+{
+    return pc5_hdmi_set_ultrawide(width, height, hz120, ps5_log);
+}
+
 void pc5_game_ps5_ops(Pc5GameOps *ops, void (*log)(const char *line));
 void pc5_game_ps5_ops(Pc5GameOps *ops, void (*log)(const char *line))
 {
@@ -464,5 +470,5 @@ void pc5_game_ps5_ops(Pc5GameOps *ops, void (*log)(const char *line))
                          .cursor = cursor, .cursor_magnify = cursor_magnify, .log = log, .cpu_time_us = cpu_time_us, .cpu_count = cpu_count, .cpu_ticks = cpu_ticks, .thread_times = thread_times, .log_chunk = pw_diagnostics_set_chunk,
                          .temperature = temperature, .memory = memory, .keyboard_open = keyboard_open,
                          .keyboard_state = keyboard_state, .keyboard_close = keyboard_close,
-                         .console_language = pc5_console_language };
+                         .console_language = pc5_console_language, .hdmi_ultrawide = hdmi_ultrawide };
 }

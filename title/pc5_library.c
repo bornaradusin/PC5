@@ -325,11 +325,15 @@ int pc5_own_dlls(const char *folder, char *out, size_t size)
 }
 
 /* The desktop of a game drawn through Vulkan (Direct3D, Vulkan, OpenGL), as its
- * Resolution says; DirectDraw games and plain Windows drawing stay at 1080p. */
+ * Resolution says; DirectDraw games and plain Windows drawing stay at 1080p.
+ * 3440x1440 and 2560x1080 are ultrawide monitors' 21:9. The console's output is 16:9, so the
+ * picture has bars above and below, or with Aspect ratio Stretch fills the output,
+ * for a monitor that stretches it back to 21:9. */
 static const char *desktop_size(const Pc5Info *info, const Pc5Controls *controls)
 {
     if (info->api <= PC5_API_DDRAW || !controls) return "1920x1080";
-    return controls->resolution == 2 ? "3840x2160" : controls->resolution == 1 ? "2560x1440" : "1920x1080";
+    return controls->resolution == 4 ? "2560x1080" : controls->resolution == 3 ? "3440x1440" :
+           controls->resolution == 2 ? "3840x2160" : controls->resolution == 1 ? "2560x1440" : "1920x1080";
 }
 
 /* 1 when launch options ask the game to draw with Direct3D 12 (Godot's

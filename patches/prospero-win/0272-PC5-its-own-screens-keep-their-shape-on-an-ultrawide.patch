@@ -1,0 +1,454 @@
+From 3380a6a4e2dafa6972e6839e7fda31e9f4119a3d Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Sat, 26 Dec 2026 17:00:00 -0300
+Subject: [PATCH] PC5: its own screens keep their shape on an ultrawide output
+
+PC5's screens, a game's loading screen and the pictures of a game drawn without
+Vulkan are shown by the title's own presenter, which had one size, 1920x1080.
+The output may be 3440x1440 or 2560x1080 meanwhile (uw-patcher, for a game or
+for the console's 1440p setting), and is wider than that picture.
+
+On a 21:9 output the picture is 2560x1080 now, in B8G8R8A8, the format VideoOut
+scales to the output. It takes scanouts of a few sizes only and refused that one
+(FW 13.40), so the picture is squeezed into a 1920x1080 scanout then, which the
+output stretches back. VideoOut tells the output's size; where it tells no 21:9
+one, uw-patcher is asked (pw_videoout_ps5_ask, title/pc5_hdmi.c). Without
+uw-patcher, on a 16:9 output, or where the console refuses those, all is
+as before: 1920x1080 in the title's format. The display is opened anew where a
+game's Resolution has just changed the output (pw_videoout_ps5_follow).
+---
+ native/pw_videoout_layout.h |  24 +++++++
+ native/pw_videoout_ps5.c    | 123 +++++++++++++++++++++++++++++++-----
+ native/pw_videoout_ps5.h    |  26 +++++++-
+ native/pw_videoout_tile.h   |  29 ++++++---
+ native/wine64_main.c        |  21 +++++-
+ 5 files changed, 195 insertions(+), 28 deletions(-)
+
+diff --git a/native/pw_videoout_layout.h b/native/pw_videoout_layout.h
+index 35b7a38..822e86c 100644
+--- a/native/pw_videoout_layout.h
++++ b/native/pw_videoout_layout.h
+@@ -4,6 +4,30 @@
+ #include "../include/prospero_win.h"
+ #include <stdint.h>
+ 
++/* PC5: an output of the 21:9 kind (2560x1080, 3440x1440, 3840x1600): 16:9 is 1.78, 32:9 3.56. */
++static inline int pw_videoout_ultrawide(uint32_t width,uint32_t height)
++{
++    return height && (uint64_t)width*100u>=(uint64_t)height*220u &&
++           (uint64_t)width*100u<=(uint64_t)height*260u;
++}
++
++/* PC5: a row of 2560 pixels (B,G,R in memory) as one of 1920: every four as three, each the
++ * average of the 1 1/3 pixels it covers (its nearest quarter: 3:1, 2:2, 1:3). */
++static inline uint32_t pw_videoout_mix(uint32_t a,uint32_t b,uint32_t of_a)
++{
++    const uint32_t m=0x00ff00ffu,of_b=4u-of_a;
++    return ((((a&m)*of_a+(b&m)*of_b+0x00020002u)>>2)&m) |
++           ((((a>>8&m)*of_a+(b>>8&m)*of_b+0x00020002u)>>2&m)<<8);
++}
++static inline void pw_videoout_squeeze(const uint32_t *wide,uint32_t *out)
++{
++    for(uint32_t i=0;i<640u;i++,wide+=4,out+=3) {
++        out[0]=pw_videoout_mix(wide[0],wide[1],3);
++        out[1]=pw_videoout_mix(wide[1],wide[2],2);
++        out[2]=pw_videoout_mix(wide[2],wide[3],1);
++    }
++}
++
+ /* Where a GDI target lands on the fixed scanout.  The shown source
+  * rectangle starts at the target's origin, is scaled by an integer factor
+  * and never leaves the output: an axis that fits is centred, and an axis
+diff --git a/native/pw_videoout_ps5.c b/native/pw_videoout_ps5.c
+index e283306..dc3dea7 100644
+--- a/native/pw_videoout_ps5.c
++++ b/native/pw_videoout_ps5.c
+@@ -29,7 +29,7 @@
+ #include "pw_videoout_layout.h"
+ #include <string.h>
+ 
+-enum { WIDTH=PW_VIDEOOUT_PS5_WIDTH,HEIGHT=PW_VIDEOOUT_PS5_HEIGHT,FRAME_BYTES=PW_VIDEOOUT_PS5_FRAME_BYTES,
++enum { WIDTH=PW_VIDEOOUT_PS5_WIDTH,WIDE=PW_VIDEOOUT_PS5_WIDE,HEIGHT=PW_VIDEOOUT_PS5_HEIGHT,FRAME_BYTES=PW_VIDEOOUT_PS5_FRAME_BYTES,
+        MEMORY_BYTES=0x3000000 };
+ typedef struct VideoBuffer {void *data,*metadata,*reserved0,*reserved1;} VideoBuffer;
+ typedef struct VideoAttribute {uint8_t bytes[80];} VideoAttribute;
+@@ -46,6 +46,8 @@ extern void sceVideoOutSetBufferAttribute2(void *,uint64_t,uint32_t,uint32_t,uin
+                                             uint64_t,uint32_t,uint64_t);
+ extern int sceVideoOutRegisterBuffers2(int32_t,int32_t,int32_t,void *,int32_t,void *,int32_t,void *);
+ extern int sceVideoOutWaitVblank(int32_t);
++/* The output's size, its first two words the width and the height. */
++extern int sceVideoOutGetResolutionStatus(int32_t,void *);
+ extern int sceVideoOutIsOutputSupported(int32_t,uint32_t,const void *,const void *,const void *);
+ /* VideoOut's high-frame-rate output mode, as RADV asks for it (PS5_Mesa
+  * wsi_common_videoout.c, PS5_VIDEO_OUT_MODE_HIGH_FRAME_RATE). */
+@@ -57,11 +59,51 @@ extern int sceSystemServiceHideSplashScreen(void);
+ static PwVideoOutTiles tiles;
+ static PwVideoOutScaleRows scale_rows;
+ 
++static int (*ask_output)(int *width,int *height);
++static uint32_t draw_width=WIDTH;
++static int wide_refused,narrow_scanout,draw_squeezed;   /* narrow_scanout: 2560x1080 was refused, its code */
++
++void pw_videoout_ps5_ask(int (*output)(int *width,int *height)) { ask_output=output; }
++
++/* What VideoOut tells of the output: 0x0 when it doesn't. */
++static void output_told(int handle,uint32_t *width,uint32_t *height)
++{
++    uint32_t status[64]={0};
++    const int told=sceVideoOutGetResolutionStatus(handle,status)==0;
++    *width=told?status[0]:0;*height=told?status[1]:0;
++}
++/* The scanout's width for the output, as told: see pw_videoout_ps5_ask. */
++static uint32_t width_for(uint32_t told_width,uint32_t told_height)
++{
++    int width=0,height=0;
++    if(wide_refused)return WIDTH;
++    if(pw_videoout_ultrawide(told_width,told_height))return WIDE;
++    if(ask_output && ask_output(&width,&height)==0 && width>0 && height>0 &&
++       pw_videoout_ultrawide((uint32_t)width,(uint32_t)height))return WIDE;
++    return WIDTH;
++}
++static uint32_t scanout_width(const PwVideoOutPs5 *video) { return video->squeezed?WIDTH:video->width; }
++/* Where a frame lands on the picture, as where it lands on the scanout. */
++static void squeeze_placement(PwPresentPlacement *placement)
++{
++    placement->left=placement->left*3u/4u;
++    placement->shown_width=placement->shown_width*3u/4u;
++    if(!placement->shown_width)placement->shown_width=1;
++}
++static int register_buffers(PwVideoOutPs5 *video,void *buffers)
++{
++    VideoAttribute attribute;
++    memset(&attribute,0,sizeof(attribute));
++    sceVideoOutSetBufferAttribute2(&attribute,video->width==WIDE?PW_VIDEOOUT_PS5_WIDE_FORMAT:
++                                   PW_VIDEOOUT_PS5_PIXEL_FORMAT,0,scanout_width(video),HEIGHT,0,0,0);
++    return sceVideoOutRegisterBuffers2(video->handle,0,0,buffers,2,&attribute,0,NULL);
++}
++
+ int pw_videoout_ps5_open(PwVideoOutPs5 *video)
+ {
+     if(!video)return PW_ERR_PRECONDITION;memset(video,0,sizeof(*video));
+     video->handle=-1;video->physical=-1;
+-    pw_videoout_tiles_init(&tiles);
++    video->width=WIDTH;
+     int status=pw_agc_ps5_open(&video->agc);if(status!=PW_OK)return status;
+     video->handle=sceVideoOutOpen(0xff,0,0,NULL);if(video->handle<0)goto state_failed;
+     size_t pool=sceKernelGetDirectMemorySize();if(pool<MEMORY_BYTES)goto limit_failed;
+@@ -73,12 +115,24 @@ int pw_videoout_ps5_open(PwVideoOutPs5 *video)
+     video->mapped=1;
+     video->bytes=MEMORY_BYTES;video->frame_bytes=FRAME_BYTES;
+     VideoBuffer buffers[2]={{video->memory,0,0,0},
+-        {(uint8_t *)video->memory+FRAME_BYTES,0,0,0}};VideoAttribute attribute;
+-    memset(&attribute,0,sizeof(attribute));
++        {(uint8_t *)video->memory+FRAME_BYTES,0,0,0}};
+     (void)sceVideoOutSetFlipRate(video->handle,0);
+-    sceVideoOutSetBufferAttribute2(&attribute,PW_VIDEOOUT_PS5_PIXEL_FORMAT,0,WIDTH,HEIGHT,0,0,0);
+-    if(sceVideoOutRegisterBuffers2(video->handle,0,0,buffers,2,&attribute,0,NULL)<0)
+-        goto state_failed;
++    output_told(video->handle,&video->output_width,&video->output_height);
++    video->width=width_for(video->output_width,video->output_height);
++    video->squeezed=video->width==WIDE && narrow_scanout;
++    int registered=register_buffers(video,buffers);
++    if(registered<0 && video->width==WIDE && !video->squeezed) {
++        narrow_scanout=registered;video->squeezed=1;   /* and from now on */
++        registered=register_buffers(video,buffers);
++    }
++    if(registered<0 && video->width==WIDE) {
++        wide_refused=1;video->squeezed=0;video->width=WIDTH;   /* as ever then, and from now on */
++        registered=register_buffers(video,buffers);
++    }
++    video->wide_rc=narrow_scanout;
++    if(registered<0)goto state_failed;
++    draw_width=scanout_width(video);draw_squeezed=video->squeezed;
++    pw_videoout_tiles_init_width(&tiles,draw_width);
+     video->buffers_registered=1;video->opened=1;
+     (void)sceSystemServiceHideSplashScreen();return PW_OK;
+ limit_failed:
+@@ -88,6 +142,18 @@ vm_failed:
+ state_failed:
+     (void)pw_videoout_ps5_close(video);return PW_ERR_STATE;
+ }
++int pw_videoout_ps5_follow(PwVideoOutPs5 *video,int again)
++{
++    uint32_t width,height;
++    if(!video || !video->opened)return PW_ERR_PRECONDITION;
++    output_told(video->handle,&width,&height);
++    if(!again && width==video->output_width && height==video->output_height)return 0;
++    video->output_width=width;video->output_height=height;
++    if(width_for(width,height)==video->width)return 0;
++    (void)pw_videoout_ps5_close(video);
++    const int status=pw_videoout_ps5_open(video);
++    return status==PW_OK?1:status;
++}
+ int pw_videoout_ps5_high_rate(const PwVideoOutPs5 *video)
+ {
+     if(!video||!video->opened||video->handle<0)return -1;
+@@ -146,9 +212,11 @@ int pw_videoout_ps5_present_scaled(PwVideoOutPs5 *video,const PwPresentFrame *fr
+ {
+     if(!video || !video->opened)return PW_ERR_PRECONDITION;
+     PwPresentPlacement placement;
+-    int status=pw_present_scale_placement(frame,mode,WIDTH,HEIGHT,&placement);
++    int status=pw_present_scale_placement(frame,mode,video->width,HEIGHT,&placement);
+     if(status!=PW_OK)return status;
+-    pw_videoout_tiles_scale(&tiles,&scale_rows,frame,&placement,background,draw_frame(video));
++    if(video->squeezed)squeeze_placement(&placement);
++    pw_videoout_tiles_scale_to(&tiles,&scale_rows,frame,&placement,background,video->width==WIDE,
++                               draw_frame(video));
+     return flip(video);
+ }
+ int pw_videoout_ps5_draw_scaled(const PwPresentFrame *frame,int mode,uint32_t background,
+@@ -156,27 +224,50 @@ int pw_videoout_ps5_draw_scaled(const PwPresentFrame *frame,int mode,uint32_t ba
+ {
+     if(!frame || !out)return PW_ERR_PRECONDITION;
+     PwPresentPlacement placement;
+-    int status=pw_present_scale_placement(frame,mode,WIDTH,HEIGHT,&placement);
++    int status=pw_present_scale_placement(frame,mode,draw_squeezed?(uint32_t)WIDE:draw_width,HEIGHT,&placement);
+     if(status!=PW_OK)return status;
+-    pw_videoout_tiles_init(&tiles);
++    if(draw_squeezed)squeeze_placement(&placement);
++    pw_videoout_tiles_init_width(&tiles,draw_width);
+     pw_videoout_tiles_scale_to(&tiles,&scale_rows,frame,&placement,background,1,out);
+     return PW_OK;
+ }
++uint32_t pw_videoout_ps5_draw_width(void) { return draw_width; }
++void pw_videoout_ps5_draw_narrow(void) { draw_width=WIDTH; }
+ int pw_videoout_ps5_present(PwVideoOutPs5 *video,const PwPresentView *view)
+ {
+     if(!video || !video->opened || !view || !view->pixels || !view->width || !view->height)
+         return PW_ERR_PRECONDITION;
+     uint32_t *output=draw_frame(video);
+-    uint32_t background=0xff181010u;
++    const uint32_t width=video->width;
++    const int bgra=width==WIDE;
++    uint32_t background=bgra?0xff101018u:0xff181010u;
+     /* A target larger than the scanout is cropped, never placed at an
+      * underflowed offset: the old centring wrote outside the scratch frame. */
+     PwVideoOutLayout layout;
+-    int status=pw_videoout_layout(view->width,view->height,WIDTH,HEIGHT,80u,3u,&layout);
++    int status=pw_videoout_layout(view->width,view->height,width,HEIGHT,80u,3u,&layout);
+     if(status!=PW_OK)return status;
+     const uint32_t scale=layout.scale;
++    if(video->squeezed) {
++        static uint32_t wide[WIDE],row[WIDTH];
++        for(uint32_t y=0;y<HEIGHT;y++) {
++            const uint32_t *line=wide,row_base=tiles.row_base[y],row_swizzle=tiles.row_swizzle[y];
++            const uint32_t *source=y>=layout.top && (y-layout.top)/scale<layout.source_height ?
++                (const uint32_t *)(view->pixels+(size_t)((y-layout.top)/scale)*view->stride) : NULL;
++            if(source && layout.source_width==WIDE)line=source;
++            else {
++                for(uint32_t x=0;x<WIDE;x++)wide[x]=background;
++                for(uint32_t x=0;source && x<layout.source_width*scale;x++)wide[layout.left+x]=source[x/scale];
++            }
++            pw_videoout_squeeze(line,row);
++            for(uint32_t x=0;x<WIDTH;x++)
++                output[tiles.column_base[x]+row_base+(tiles.column_swizzle[x]^row_swizzle)]=
++                    pw_videoout_scanout_pixel(row[x],1);
++        }
++        return flip(video);
++    }
+     /* The background shows only where the frame does not cover the screen. */
+-    if(layout.source_width*scale<WIDTH || layout.source_height*scale<HEIGHT)
+-        for(uint32_t y=0;y<HEIGHT;y++)for(uint32_t x=0;x<WIDTH;x++)
++    if(layout.source_width*scale<width || layout.source_height*scale<HEIGHT)
++        for(uint32_t y=0;y<HEIGHT;y++)for(uint32_t x=0;x<width;x++)
+             output[pw_videoout_tiles_index(&tiles,x,y)]=background;
+     for(uint32_t sy=0;sy<layout.source_height;sy++) {
+         const uint32_t *source=(const uint32_t *)(view->pixels+(size_t)sy*view->stride);
+@@ -186,7 +277,7 @@ int pw_videoout_ps5_present(PwVideoOutPs5 *video,const PwPresentView *view)
+             for(uint32_t sx=0;sx<layout.source_width;sx++)for(uint32_t xx=0;xx<scale;xx++) {
+                 const uint32_t x=layout.left+sx*scale+xx;
+                 output[tiles.column_base[x]+row_base+(tiles.column_swizzle[x]^row_swizzle)]=
+-                    pw_videoout_rgbx(source[sx]);
++                    pw_videoout_scanout_pixel(source[sx],bgra);
+             }
+         }
+     }
+diff --git a/native/pw_videoout_ps5.h b/native/pw_videoout_ps5.h
+index 09ed0cd..e560cfb 100644
+--- a/native/pw_videoout_ps5.h
++++ b/native/pw_videoout_ps5.h
+@@ -8,10 +8,26 @@ typedef struct PwVideoOutPs5 {
+     void *memory;int64_t physical;size_t bytes,frame_bytes;
+     PwAgcPs5 agc;
+     int handle;unsigned index,opened,allocated,mapped,buffers_registered;uint64_t flips;
++    /* PC5: the picture's width, and what VideoOut told of the output as it was chosen (0x0: nothing).
++     * squeezed: a 2560 wide picture in a 1920x1080 scanout, which the output stretches back;
++     * wide_rc is VideoOut's answer to a 2560x1080 one. */
++    uint32_t width,output_width,output_height;
++    int squeezed,wide_rc;
+     int unregister_rc,close_rc,munmap_rc,release_rc,agc_close_rc;
+ } PwVideoOutPs5;
+ int pw_videoout_ps5_open(PwVideoOutPs5 *);
+ int pw_videoout_ps5_close(PwVideoOutPs5 *);
++/* PC5: on a 21:9 output the picture is 2560x1080 (PW_VIDEOOUT_PS5_WIDE), as the output stretches
++ * a 16:9 one. VideoOut takes scanouts of a few sizes only (it refused 2560x1080 on FW 13.40):
++ * the picture is then squeezed into a 1920x1080 one, for the output to stretch back. Else, or
++ * where the console refuses that too, 1920x1080 as ever. VideoOut tells
++ * the output's size; where it tells no 21:9 one, output is asked too, when there is one: 0 with
++ * the size the console sends. */
++void pw_videoout_ps5_ask(int (*output)(int *width,int *height));
++/* The display opened anew if the output became ultrawide or 16:9 since: 1 when it was, 0 when
++ * nothing changed, else the error, the display then closed. Without again, output is only asked
++ * when VideoOut tells another size than it did. */
++int pw_videoout_ps5_follow(PwVideoOutPs5 *,int again);
+ /* 1 when the output (the TV, as the console's 120 Hz setting allows) takes
+  * VideoOut's high-frame-rate mode, 119.88 Hz; 0 when not, <0 on failure. */
+ int pw_videoout_ps5_high_rate(const PwVideoOutPs5 *);
+@@ -24,12 +40,18 @@ int pw_videoout_ps5_present_scaled(PwVideoOutPs5 *,const PwPresentFrame *frame,i
+ 
+ /* The scanout the title draws: its size, pixel format and the bytes of one
+  * tiled frame. */
+-enum { PW_VIDEOOUT_PS5_WIDTH=1920, PW_VIDEOOUT_PS5_HEIGHT=1080 };
++enum { PW_VIDEOOUT_PS5_WIDTH=1920, PW_VIDEOOUT_PS5_HEIGHT=1080, PW_VIDEOOUT_PS5_WIDE=2560 };
+ #define PW_VIDEOOUT_PS5_FRAME_BYTES 0x1000000u
+ #define PW_VIDEOOUT_PS5_PIXEL_FORMAT 0x8000000022000000ull
++/* The wide scanout's, B8G8R8A8 as the Vulkan driver's: VideoOut scales a set of that format to
++ * the output, where it shows one of the format above unscaled (measured, wsi_common_videoout.c). */
++#define PW_VIDEOOUT_PS5_WIDE_FORMAT 0x8000000000000000ull
+ /* The same frame drawn into out (PW_VIDEOOUT_PS5_FRAME_BYTES), not shown,
+  * in the Vulkan driver's B8G8R8A8 order: for it to show once it owns the
+- * video output. */
++ * video output. As wide as pw_videoout_ps5_draw_width says: as the last display's scanout. */
+ int pw_videoout_ps5_draw_scaled(const PwPresentFrame *frame,int mode,uint32_t background,
+                                 uint32_t *out);
++uint32_t pw_videoout_ps5_draw_width(void);
++/* The driver refused frames that wide: 1920x1080 ones from now on. */
++void pw_videoout_ps5_draw_narrow(void);
+ #endif
+diff --git a/native/pw_videoout_tile.h b/native/pw_videoout_tile.h
+index 2ad15eb..f77dccb 100644
+--- a/native/pw_videoout_tile.h
++++ b/native/pw_videoout_tile.h
+@@ -12,6 +12,8 @@
+  * part from its column and a part from its row: two tables replace the
+  * per-pixel bit shuffling. */
+ enum { PW_VIDEOOUT_TILE_WIDTH = 1920, PW_VIDEOOUT_TILE_HEIGHT = 1080 };
++/* PC5: the scanout on an ultrawide output, as high and wider: whole tiles too. */
++enum { PW_VIDEOOUT_TILE_WIDE = 2560 };
+ 
+ static inline uint32_t pw_videoout_tile_offset(uint32_t x, uint32_t y)
+ {
+@@ -32,22 +34,29 @@ static inline size_t pw_videoout_tile_pixel(uint32_t x, uint32_t y)
+ /* Per-column and per-row parts: index = column_base[x] + row_base[y] +
+  * (column_swizzle[x] ^ row_swizzle[y]). */
+ typedef struct PwVideoOutTiles {
+-    uint32_t column_base[PW_VIDEOOUT_TILE_WIDTH], column_swizzle[PW_VIDEOOUT_TILE_WIDTH];
++    uint32_t width;     /* the scanout's: PW_VIDEOOUT_TILE_WIDTH or PW_VIDEOOUT_TILE_WIDE */
++    uint32_t column_base[PW_VIDEOOUT_TILE_WIDE], column_swizzle[PW_VIDEOOUT_TILE_WIDE];
+     uint32_t row_base[PW_VIDEOOUT_TILE_HEIGHT], row_swizzle[PW_VIDEOOUT_TILE_HEIGHT];
+ } PwVideoOutTiles;
+ 
+-static inline void pw_videoout_tiles_init(PwVideoOutTiles *tiles)
++static inline void pw_videoout_tiles_init_width(PwVideoOutTiles *tiles, uint32_t width)
+ {
+-    for (uint32_t x = 0; x < PW_VIDEOOUT_TILE_WIDTH; x++) {
++    tiles->width = width;
++    for (uint32_t x = 0; x < width; x++) {
+         tiles->column_base[x] = x / 512u * (512u * 128u);
+         tiles->column_swizzle[x] = pw_videoout_tile_offset(x % 512u, 0);
+     }
+     for (uint32_t y = 0; y < PW_VIDEOOUT_TILE_HEIGHT; y++) {
+-        tiles->row_base[y] = y / 128u * (128u * PW_VIDEOOUT_TILE_WIDTH);
++        tiles->row_base[y] = y / 128u * (128u * width);
+         tiles->row_swizzle[y] = pw_videoout_tile_offset(0, y % 128u);
+     }
+ }
+ 
++static inline void pw_videoout_tiles_init(PwVideoOutTiles *tiles)
++{
++    pw_videoout_tiles_init_width(tiles, PW_VIDEOOUT_TILE_WIDTH);
++}
++
+ static inline size_t pw_videoout_tiles_index(const PwVideoOutTiles *tiles, uint32_t x, uint32_t y)
+ {
+     return (size_t)tiles->column_base[x] + tiles->row_base[y] +
+@@ -72,12 +81,12 @@ static inline uint32_t pw_videoout_scanout_pixel(uint32_t bgrx, int bgra)
+  * column of each shown column, and scanout rows converted ahead of tiling
+  * (four, and one of background). */
+ typedef struct PwVideoOutScaleRows {
+-    uint32_t source_column[PW_VIDEOOUT_TILE_WIDTH];
+-    uint32_t row[5][PW_VIDEOOUT_TILE_WIDTH];
++    uint32_t source_column[PW_VIDEOOUT_TILE_WIDE];
++    uint32_t row[5][PW_VIDEOOUT_TILE_WIDE];
+ } PwVideoOutScaleRows;
+ 
+ /* Scale frame into the whole tiled scanout in one pass: the shown rectangle
+- * of placement (pw_present_scale_placement for 1920x1080) nearest-neighbour,
++ * of placement (pw_present_scale_placement for its size) nearest-neighbour,
+  * the rest background (B,G,R), every pixel converted for the scanout. The
+  * result is what pw_present_scale onto a linear 1920x1080 target followed
+  * by a tiled copy produces, without the intermediate 8 MB image.
+@@ -93,8 +102,10 @@ static inline void pw_videoout_tiles_scale_to(const PwVideoOutTiles *tiles, PwVi
+                                               const PwPresentPlacement *placement, uint32_t background,
+                                               int bgra, uint32_t *output)
+ {
+-    enum { W = PW_VIDEOOUT_TILE_WIDTH, H = PW_VIDEOOUT_TILE_HEIGHT };
+-    _Static_assert(W % 4 == 0 && H % 4 == 0, "4x4 blocks divide the scanout");
++    enum { H = PW_VIDEOOUT_TILE_HEIGHT };
++    _Static_assert(PW_VIDEOOUT_TILE_WIDTH % 4 == 0 && PW_VIDEOOUT_TILE_WIDE % 4 == 0 && H % 4 == 0,
++                   "4x4 blocks divide the scanout");
++    const uint32_t W = tiles->width;
+     const uint32_t left = placement->left, right = placement->left + placement->shown_width;
+     const uint32_t top = placement->top, bottom = placement->top + placement->shown_height;
+     const uint32_t fill = pw_videoout_scanout_pixel(background, bgra);
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index a65d57c..2c6a65e 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -785,8 +785,15 @@ static int vulkan_frames_flip(VulkanFrames *vf, const PwPresentFrame *frame, int
+         vf->failed++;
+         return 0;
+     }
+-    int status = vf->show_tiled(vf->tiled, PW_VIDEOOUT_PS5_FRAME_BYTES, PW_VIDEOOUT_PS5_WIDTH,
++    int status = vf->show_tiled(vf->tiled, PW_VIDEOOUT_PS5_FRAME_BYTES, pw_videoout_ps5_draw_width(),
+                                 PW_VIDEOOUT_PS5_HEIGHT);
++    if (status < 0 && pw_videoout_ps5_draw_width() != PW_VIDEOOUT_PS5_WIDTH) {
++        PS5LOG_LOG("PW_WINE64 vulkan frames %ux%u refused=%d: %ux%u ones", (unsigned)pw_videoout_ps5_draw_width(),
++                   (unsigned)PW_VIDEOOUT_PS5_HEIGHT, status, (unsigned)PW_VIDEOOUT_PS5_WIDTH,
++                   (unsigned)PW_VIDEOOUT_PS5_HEIGHT);
++        pw_videoout_ps5_draw_narrow();
++        return 0;   /* the next frame shows */
++    }
+     if (status == 0) vf->shown++;
+     else if (status == 1) vf->busy++;
+     else if (!vf->failed++) PS5LOG_LOG("PW_WINE64 vulkan frames show failed=%d", status);
+@@ -1364,6 +1371,7 @@ static void pc5_tile_mode(void)
+         return;
+     }
+     PS5LOG_LOG("PC5 tile game=%s app=%s", game, app);
++    pw_videoout_ps5_ask(pc5_hdmi_output);
+     pc5_tile_prepare_begin(&prep, library_root, app, game);
+     while (!(status = pc5_tile_prepare_step(&prep, 30))) {
+         uint64_t now = now_ns();
+@@ -1457,6 +1465,7 @@ static void pc5_launcher(void)
+     }
+     const Pc5Console console = { library_root, app, launch.cycle, pc5_play, pc5_log,
+                                  launch.start[0] ? launch.start : NULL };
++    pw_videoout_ps5_ask(pc5_hdmi_output);   /* the output's size, where VideoOut doesn't tell it */
+     pc5_console_run(&console);
+ }
+ 
+@@ -1511,6 +1520,7 @@ static void pc5_early_loading(const PwGameProfile *game, const char *executable,
+     char folder[PC5_NAME];
+     int shown;
+ 
++    pw_videoout_ps5_ask(pc5_hdmi_output);   /* before any display opens in a game's process */
+     if (!pc5_language_arg[0] || !app) return;
+     if ((*video_status = pw_videoout_ps5_open(video)) != PW_OK) {
+         PS5LOG_LOG("PC5 early loading screen: no display (%s)", pw_result_name(*video_status));
+@@ -2363,6 +2373,15 @@ int main(int argc, char **argv)
+         }
+ #ifdef PW_PC5
+         pc5_game_start(game, launch.executable);
++        /* The game's Resolution may have made the output ultrawide just now: the loading screen
++         * goes on in its own shape. */
++        if (video_status == PW_OK) {
++            const int followed = pw_videoout_ps5_follow(&video, 1);
++            if (followed < 0) video_status = pw_videoout_ps5_open(&video);   /* once more */
++            PS5LOG_LOG("PC5 display %ux%u output=%ux%u squeezed=%d wide=0x%08x opened again=%d", (unsigned)video.width,
++                       (unsigned)PW_VIDEOOUT_PS5_HEIGHT, (unsigned)video.output_width, (unsigned)video.output_height,
++                       video.squeezed, (unsigned)video.wide_rc, followed);
++        }
+         {
+             /* The game's language is PC5's (its Language setting: PW_PC5_LOCALE, which
+              * pc5_game_start has just set), or the console's with System default. Read

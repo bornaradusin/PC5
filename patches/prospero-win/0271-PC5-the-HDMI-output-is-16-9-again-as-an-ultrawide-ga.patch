@@ -1,0 +1,49 @@
+From 404e14ac564c88b2e056829fa3a7144b75d7cc6b Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@invalid>
+Date: Fri, 25 Dec 2026 12:43:59 -0300
+Subject: [PATCH] PC5: the HDMI output is 16:9 again as an ultrawide game ends
+
+A game whose Resolution is ultrawide may have the console send that mode,
+asked of uw-patcher on 127.0.0.1:9440 (title/pc5_hdmi.c). The title has it
+put the mode from before back (RESTORE) before it starts PC5 again or
+closes, once the last flip is done and while the display is still its own.
+Where the mode was never accepted, nothing is asked.
+---
+ native/wine64_main.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index 2735ae6..80e65d2 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -48,6 +48,7 @@
+ #ifdef PW_PC5
+ #include "pc5_console.h"
+ #include "pc5_game.h"
++#include "pc5_hdmi.h"
+ #include "pc5_library.h"
+ #include "pc5_i18n.h"
+ #include "pc5_matrix.h"
+@@ -938,6 +939,9 @@ static void restart_title_exit(const PwWineApp *app, uint32_t cycle, const char
+     pc5_children_stop(reason);   /* the programs a game started end before the title does */
+ #endif
+     display_quiesce(reason);
++#ifdef PW_PC5
++    pc5_hdmi_restore();   /* a 3440x1440 game's HDMI mode ends with it, while the title still has the display */
++#endif
+     for (size_t i = 0; i < sizeof(eboots) / sizeof(eboots[0]); i++) {
+         PS5LOG_LOG("PW_WINE64 restart to=%s cycle=%u reason=%s eboot=%s", app ? app->id : "launcher",
+                    (unsigned)cycle, reason, eboots[i]);
+@@ -968,6 +972,9 @@ static void close_title_to_home(const char *reason)
+     pc5_children_stop(reason);
+ #endif
+     display_quiesce(reason);
++#ifdef PW_PC5
++    pc5_hdmi_restore();   /* a 3440x1440 game's HDMI mode ends with it, while the title still has the display */
++#endif
+     pw_diagnostics_close(reason);
+     if (app > 0) killed = sceSystemServiceKillApp(app, -1, 0, 0);
+     for (int i = 0; killed >= 0 && i < 100; i++) usleep(100000);   /* the shell ends the title */
+-- 
+2.43.0
+

@@ -1601,6 +1601,16 @@ static void test_install(void)
         pw_wine_library_load(pw, root);
         profile = pw_wine_library_find(pw, "neondrift");
         CHECK(profile && profile->display.width == 2560 && profile->display.height == 1440, "1440p desktop");
+        controls.resolution = 3;
+        pc5_controls_save(root, "neondrift", &controls);
+        controls.resolution = 0;
+        pc5_controls_load(root, "neondrift", &controls);
+        CHECK(controls.resolution == 3, "Resolution 3440x1440 read back: %d", controls.resolution);
+        pc5_profile_refresh(root, "neondrift", error, sizeof(error));
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && profile->display.width == 3440 && profile->display.height == 1440 &&
+              profile->display.scaling == PW_GAME_SCALING_FIT, "ultrawide desktop, its own shape");
         controls.resolution = 0;
         pc5_controls_save(root, "neondrift", &controls);
         pc5_profile_refresh(root, "neondrift", error, sizeof(error));
@@ -1608,6 +1618,20 @@ static void test_install(void)
         profile = pw_wine_library_find(pw, "neondrift");
         CHECK(profile && profile->display.width == 1920 && profile->display.scaling == PW_GAME_SCALING_FIT,
               "and 1080p again, its own shape");
+        controls.resolution = 4;
+        pc5_controls_save(root, "neondrift", &controls);
+        controls.resolution = 0;
+        pc5_controls_load(root, "neondrift", &controls);
+        CHECK(controls.resolution == 4 && !strcmp(pc5_resolution_key(&controls), "2560x1080"),
+              "Resolution 2560x1080 read back: %d", controls.resolution);
+        pc5_profile_refresh(root, "neondrift", error, sizeof(error));
+        pw_wine_library_load(pw, root);
+        profile = pw_wine_library_find(pw, "neondrift");
+        CHECK(profile && profile->display.width == 2560 && profile->display.height == 1080 &&
+              profile->display.scaling == PW_GAME_SCALING_FIT, "2560x1080 desktop, its own shape");
+        controls.resolution = 0;
+        pc5_controls_save(root, "neondrift", &controls);
+        pc5_profile_refresh(root, "neondrift", error, sizeof(error));
         controls.stretch = 1;
         pc5_controls_save(root, "neondrift", &controls);
         pc5_profile_refresh(root, "neondrift", error, sizeof(error));
@@ -4843,7 +4867,7 @@ static void test_background_screen(const char *fonts)
     Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0,
                              NULL, NULL, NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Library library;
     Pc5Image red = { 0 };
     char file[PC5_PATH];
@@ -4875,6 +4899,82 @@ static void test_background_screen(const char *fonts)
     pc5_ui_destroy(ui);
     unlink(file);
     pc5_free(canvas.px);
+}
+
+/* PC5 on an ultrawide output (pc5_ui_side): its sides are drawn, the Library tab has more
+ * covers in a row, and back on 16:9 every pixel is as it was. */
+static void test_ultrawide_screen(const char *fonts)
+{
+    enum { SIDE = PC5_UI_SIDE_ULTRAWIDE, WIDE = 1920 + 2 * SIDE };
+    FakeConsole console = { 0 };
+    FakeNet net = { 0 };
+    Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0,
+                             NULL, NULL, NULL, NULL, NULL, NULL, NULL };
+    const char *roots[] = { usb, NULL };
+    uint32_t *px = pc5_alloc((size_t)WIDE * 1080 * 4), *before = pc5_alloc(1920u * 1080u * 4u);
+    Pc5Canvas canvas = { px, 1920, 1080, 1920, 0, 0, 0 }, wide = { px + SIDE, 1920, 1080, WIDE, 0, 0, SIDE };
+    Pc5UpdateMemory memory;
+
+    memset(&memory, 0, sizeof(memory));
+    memory.checked = 1792700000;   /* no update check now */
+    pc5_update_save(root, &memory);
+    Pc5UiConfig config = { root, template_prefix, fonts, roots, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
+    Pc5Ui *ui = pc5_ui_create(&config, &platform);
+    CHECK(px && before && ui, "memory for an ultrawide screen");
+    if (!px || !before || !ui) return;
+    until_screen(ui, "library", &canvas);
+    for (int i = 0; i < 12; i++) press(ui, PC5_KEY_LEFT, &canvas);
+    frames(ui, 0, 0, 90, &canvas);
+    pc5_ui_draw(ui, &canvas);
+    memcpy(before, px, 1920u * 1080u * 4u);
+
+    pc5_ui_side(ui, SIDE);
+    CHECK(pc5_ui_update(ui, &(Pc5Input){ 0, 0 }, clock_ms += 16), "drawn again as the output changes");
+    frames(ui, 0, 0, 90, &wide);
+    memset(px, 0, (size_t)WIDE * 1080 * 4);
+    pc5_ui_draw(ui, &wide);
+    size_t empty = 0, bright_left = 0, bright_right = 0;
+    for (size_t i = 0; i < (size_t)WIDE * 1080; i++) empty += px[i] >> 24 != 255;
+    CHECK(!empty, "every pixel of the ultrawide screen drawn: %zu not", empty);
+    for (int y = 40; y < 100; y++)
+        for (int x = 0; x < SIDE; x++) {
+            bright_left += (px[(size_t)y * WIDE + (size_t)x] & 255) > 200;
+            bright_right += (px[(size_t)y * WIDE + (size_t)(WIDE - 1 - x)] & 255) > 200;
+        }
+    CHECK(bright_left > 100 && bright_right > 100, "the tabs and the clock at the screen's edges: %zu %zu", bright_left, bright_right);
+    /* Below the covers on the left there is only the background, at its darkest. */
+    size_t specks = 0;
+    for (int y = 960; y < 1070; y++)
+        for (int x = 0; x < 600; x++) {
+            uint32_t p = px[(size_t)y * WIDE + (size_t)x];
+            specks += (p & 255) > 90 || (p >> 8 & 255) > 90 || (p >> 16 & 255) > 90;
+        }
+    CHECK(!specks, "the background is whole on the ultrawide screen's left: %zu specks", specks);
+    save_shot(&(Pc5Canvas){ px, WIDE, 1080, WIDE, 0, 0, 0 }, "ultrawide-home");
+
+    /* A canvas without the sides (a frame before the output is followed) is safe. */
+    pc5_ui_draw(ui, &canvas);
+    pc5_ui_side(ui, SIDE);      /* the same again: nothing */
+    pc5_ui_side(ui, 0);
+    frames(ui, 0, 0, 90, &canvas);
+    pc5_ui_draw(ui, &canvas);
+    CHECK(!memcmp(before, px, 1920u * 1080u * 4u), "on a 16:9 output again, the same picture as before");
+
+    /* The Library tab, a row further down: seven covers on 16:9, nine on an ultrawide screen. */
+    pc5_ui_side(ui, SIDE);
+    press(ui, PC5_KEY_R1, &wide);
+    for (int i = 0; i < 3; i++) { press(ui, PC5_KEY_DOWN, &wide); press(ui, PC5_KEY_RIGHT, &wide); }
+    frames(ui, 0, 0, 60, &wide);
+    pc5_ui_draw(ui, &wide);
+    save_shot(&(Pc5Canvas){ px, WIDE, 1080, WIDE, 0, 0, 0 }, "ultrawide-library");
+    press(ui, PC5_KEY_L1, &wide);
+    press(ui, PC5_KEY_TRIANGLE, &wide);
+    frames(ui, 0, 0, 60, &wide);
+    pc5_ui_draw(ui, &wide);
+    save_shot(&(Pc5Canvas){ px, WIDE, 1080, WIDE, 0, 0, 0 }, "ultrawide-game-menu");
+    pc5_ui_destroy(ui);
+    pc5_free(before);
+    pc5_free(px);
 }
 
 /* The names in a zip's directory, one per line (its central directory, read as unzip does). */
@@ -5945,6 +6045,17 @@ static struct {
     int magnify_calls, magnified, magnify_rc;
     int handle;                   /* the controller the last light bar or triggers call went to */
 } pad_seen;
+
+static struct { int calls, result, result_120, width, height, hz120, calls_120; } hdmi_seen;
+static int fake_hdmi_ultrawide(int width, int height, int hz120)
+{
+    hdmi_seen.calls++;
+    hdmi_seen.width = width;
+    hdmi_seen.height = height;
+    hdmi_seen.hz120 = hz120;
+    if (hz120) hdmi_seen.calls_120++;
+    return hz120 ? hdmi_seen.result_120 : hdmi_seen.result;
+}
 
 static int fake_light(int handle, uint32_t rgb) { pad_seen.handle = handle; pad_seen.light = rgb; pad_seen.lights++; return 0; }
 static int fake_light_reset(int handle) { pad_seen.handle = handle; pad_seen.resets++; return 0; }
@@ -7843,7 +7954,7 @@ static void early_wait(uint32_t ms)
 static void test_game(const char *fonts_path)
 {
     char game_root[PC5_PATH], app[PC5_PATH], file[PC5_PATH];
-    const Pc5GameOps ops = { .light_bar = fake_light, .light_bar_reset = fake_light_reset, .triggers = fake_triggers,
+    const Pc5GameOps ops = { .hdmi_ultrawide = fake_hdmi_ultrawide, .light_bar = fake_light, .light_bar_reset = fake_light_reset, .triggers = fake_triggers,
                              .cursor = fake_cursor, .cursor_magnify = fake_cursor_magnify, .cpu_time_us = fake_cpu_time_us, .cpu_count = fake_cpu_count,
                              .temperature = fake_temperature, .memory = fake_memory };
     Pc5GameSession game;
@@ -7938,6 +8049,56 @@ static void test_game(const char *fonts_path)
             pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
             env = getenv("PW_PC5_HIGH_REFRESH");
             CHECK(game.settings.high_refresh && env && !strcmp(env, "1"), "120 Hz output on");
+            /* Resolution 3440x1440 asks for that HDMI mode; refused, all is as without it */
+            CHECK(!hdmi_seen.calls && !getenv("PW_PC5_HDMI_UW"), "no HDMI mode asked for a 16:9 game");
+            /* Resolution 3440x1440 or 2560x1080 with 120 Hz output on: 119.88 Hz first (modes 84
+             * and 83); refused, 59.94 Hz (modes 81 and 80) with 120 Hz off; refused too, 16:9
+             * with 120 Hz kept. */
+            static const struct { int resolution; const char *size; int width, height; } ultrawide_cases[] = {
+                { 3, "3440x1440", 3440, 1440 }, { 4, "2560x1080", 2560, 1080 },
+            };
+            for (size_t c = 0; c < sizeof(ultrawide_cases) / sizeof(ultrawide_cases[0]); c++) {
+                controls.resolution = ultrawide_cases[c].resolution;
+                pc5_controls_save(game_root, "liberty", &controls);
+                int before = hdmi_seen.calls;
+                hdmi_seen.result_120 = (int)0x802a000b;
+                hdmi_seen.result = (int)0x802a000b;
+                pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+                env = getenv("PW_PC5_HIGH_REFRESH");
+                CHECK(hdmi_seen.calls == before + 2 && hdmi_seen.width == ultrawide_cases[c].width &&
+                      hdmi_seen.height == ultrawide_cases[c].height && !hdmi_seen.hz120 &&
+                      !getenv("PW_PC5_HDMI_UW") && env && !strcmp(env, "1"),
+                      "%s refused at 119.88 and 59.94 Hz: 16:9, its 120 Hz kept", ultrawide_cases[c].size);
+                hdmi_seen.result = 0;
+                pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+                env = getenv("PW_PC5_HIGH_REFRESH");
+                CHECK(hdmi_seen.calls == before + 4 && !hdmi_seen.hz120 && env && !strcmp(env, "0"),
+                      "%s refused at 119.88 Hz, accepted at 59.94 Hz: 60 Hz", ultrawide_cases[c].size);
+                env = getenv("PW_PC5_HDMI_UW");
+                CHECK(env && !strcmp(env, ultrawide_cases[c].size), "and RADV is told %s", ultrawide_cases[c].size);
+                hdmi_seen.result_120 = 0;
+                pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+                env = getenv("PW_PC5_HIGH_REFRESH");
+                CHECK(hdmi_seen.calls == before + 5 && hdmi_seen.hz120 && env && !strcmp(env, "1"),
+                      "%s accepted at 119.88 Hz: 120 Hz kept", ultrawide_cases[c].size);
+                env = getenv("PW_PC5_HDMI_UW");
+                CHECK(env && !strcmp(env, ultrawide_cases[c].size), "and RADV is told %s", ultrawide_cases[c].size);
+            }
+            /* 120 Hz output off: 59.94 Hz directly, no 119.88 Hz asked */
+            high.high_refresh = 0;
+            pc5_settings_save(game_root, &high);
+            {
+                int before = hdmi_seen.calls, before_120 = hdmi_seen.calls_120;
+                pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+                env = getenv("PW_PC5_HDMI_UW");
+                CHECK(hdmi_seen.calls == before + 1 && hdmi_seen.calls_120 == before_120 && !hdmi_seen.hz120 &&
+                      env && !strcmp(env, "2560x1080") && !strcmp(getenv("PW_PC5_HIGH_REFRESH"), "0"),
+                      "2560x1080 at 59.94 Hz only, with 120 Hz output off");
+            }
+            controls.resolution = 0;
+            pc5_controls_save(game_root, "liberty", &controls);
+            pc5_game_begin(&game, &ops, game_root, app, "liberty", "Liberty Town");
+            CHECK(!getenv("PW_PC5_HDMI_UW"), "and not for the next 16:9 game");
             high.high_refresh = 0;
             pc5_settings_save(game_root, &high);
         }
@@ -8674,7 +8835,7 @@ static void test_tile_start(const char *fonts)
     Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
                              NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Library library;
     char file[PC5_PATH], tiles[PC5_PATH], tile_template[PC5_PATH];
 
@@ -8854,7 +9015,7 @@ static void test_parental_screens(const char *fonts)
     Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
                              NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Library library;
     Pc5Parental *parental = pc5_alloc(sizeof(*parental));
     char file[PC5_PATH], tiles[PC5_PATH], tile_template[PC5_PATH];
@@ -9104,7 +9265,7 @@ static void test_screens(const char *fonts)
     path(tiles, sizeof(tiles), "%s/screens-homebrew", work);
     make_tile_template(tile_template, sizeof(tile_template));
     Pc5UiConfig config = { root, template_prefix, fonts, roots, tiles, tile_template, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Ui *ui = pc5_ui_create(&config, &platform);
     Pc5Library library;
 
@@ -9676,13 +9837,64 @@ static void test_screens(const char *fonts)
     press(ui, PC5_KEY_BACK, &canvas);
     press(ui, PC5_KEY_RIGHT, &canvas);
     CHECK(controls_has("orbital-nine", "frame_rate_cap = off\n"), "and off, with no 40 or 60 at 60 Hz");
-    press(ui, PC5_KEY_DOWN, &canvas);       /* Resolution: 1440p, 4K, back round to 1080p */
+    press(ui, PC5_KEY_DOWN, &canvas);       /* Resolution: 2560x1080, 1440p, 3440x1440, 4K, back round to 1080p */
     press(ui, PC5_KEY_ACCEPT, &canvas);
-    CHECK(controls_has("orbital-nine", "resolution = 1440p\n"), "Resolution 1440p");
+    CHECK(controls_has("orbital-nine", "resolution = 2560x1080\n") && controls_has("orbital-nine", "aspect_ratio = stretch\n"),
+          "Resolution 2560x1080, with Aspect ratio Stretch");
     press(ui, PC5_KEY_RIGHT, &canvas);
-    CHECK(controls_has("orbital-nine", "resolution = 2160p\n"), "then 4K");
+    CHECK(controls_has("orbital-nine", "resolution = 1440p\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"),
+          "then 1440p, and Keep again");
     press(ui, PC5_KEY_RIGHT, &canvas);
-    CHECK(controls_has("orbital-nine", "resolution = 1080p\n"), "then 1080p again");
+    CHECK(controls_has("orbital-nine", "resolution = 3440x1440\n") && controls_has("orbital-nine", "aspect_ratio = stretch\n"),
+          "then 3440x1440, with Aspect ratio Stretch");
+    pc5_ui_draw(ui, &canvas);
+    save_shot(&canvas, "game-menu-resolution-ultrawide");
+    press(ui, PC5_KEY_SQUARE, &canvas);
+    pc5_ui_draw(ui, &canvas);
+    save_shot(&canvas, "game-menu-resolution-about");
+    press(ui, PC5_KEY_BACK, &canvas);
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 2160p\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"),
+          "then 4K, and Keep");
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 1080p\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"),
+          "then 1080p again, and Keep");
+    press(ui, PC5_KEY_LEFT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 2160p\n"), "back to 4K");
+    press(ui, PC5_KEY_LEFT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 3440x1440\n"), "back to ultrawide");
+    press(ui, PC5_KEY_DOWN, &canvas);       /* there Keep can still be chosen, and stays */
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 3440x1440\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"),
+          "ultrawide with Keep, as chosen");
+    pc5_ui_draw(ui, &canvas);
+    save_shot(&canvas, "game-menu-aspect-ultrawide-keep");
+    press(ui, PC5_KEY_UP, &canvas);
+    press(ui, PC5_KEY_LEFT, &canvas);       /* 3440x1440 to 1440p: Keep stays */
+    CHECK(controls_has("orbital-nine", "resolution = 1440p\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"), "and 1440p");
+    press(ui, PC5_KEY_LEFT, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 2560x1080\n") && controls_has("orbital-nine", "aspect_ratio = stretch\n"),
+          "2560x1080 with Stretch");
+    press(ui, PC5_KEY_DOWN, &canvas);       /* there Keep can still be chosen */
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    press(ui, PC5_KEY_UP, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 2560x1080\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"),
+          "2560x1080 with Keep, as chosen");
+    press(ui, PC5_KEY_LEFT, &canvas);       /* 1080p: leaving 2560x1080 brings Keep back */
+    CHECK(controls_has("orbital-nine", "resolution = 1080p\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"), "and 1080p");
+    press(ui, PC5_KEY_DOWN, &canvas);       /* a game stretched before is stretched after passing the ultrawide sizes */
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    press(ui, PC5_KEY_UP, &canvas);
+    for (int i = 0; i < 4; i++)
+        press(ui, PC5_KEY_RIGHT, &canvas);  /* 1080p, 2560x1080, 1440p, 3440x1440, 4K */
+    CHECK(controls_has("orbital-nine", "resolution = 2160p\n") && controls_has("orbital-nine", "aspect_ratio = stretch\n"),
+          "4K past ultrawide: its own Stretch kept");
+    press(ui, PC5_KEY_RIGHT, &canvas);
+    press(ui, PC5_KEY_DOWN, &canvas);
+    press(ui, PC5_KEY_LEFT, &canvas);
+    press(ui, PC5_KEY_UP, &canvas);
+    CHECK(controls_has("orbital-nine", "resolution = 1080p\n") && controls_has("orbital-nine", "aspect_ratio = keep\n"),
+          "1080p and Keep again");
     press(ui, PC5_KEY_DOWN, &canvas);       /* Aspect ratio: Stretch, then Keep again */
     press(ui, PC5_KEY_ACCEPT, &canvas);
     CHECK(controls_has("orbital-nine", "aspect_ratio = stretch\n"), "Aspect ratio: Stretch");
@@ -9961,7 +10173,7 @@ static void test_report(const char *fonts)
     Pc5Platform platform = { &console, { &net, fake_get, NULL, fake_get_authorized, NULL }, fake_clock, fake_play, NULL, fake_notify, fake_time, 0, NULL, NULL,
                              NULL, NULL, NULL, NULL, NULL };
     const char *roots[] = { usb, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Library library;
     char logs[PC5_PATH], file[PC5_PATH], text[1024], kept[PC5_PATH];
     pc5_library_load(root, &library);
@@ -10096,7 +10308,7 @@ static void test_upgrade_screens(const char *fonts)
     const char *roots[] = { usb, NULL };
     char app[PC5_PATH], drive[PC5_PATH], folder[PC5_PATH], file[PC5_PATH], zip[PC5_PATH], digest[65];
     static char json[2048];
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     struct stat st;
 
     memset(&net, 0, sizeof(net));
@@ -10567,7 +10779,7 @@ static void test_files_screens(const char *fonts)
     pc5_mkdirs(ext0);
     const char *drives[] = { usb0, ext0, NULL };
     Pc5UiConfig config = { root, template_prefix, fonts, roots, NULL, NULL, NULL, drives, NULL, NULL, 0, 0, 0, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     {
         /* asked a minute ago: no update question as it opens */
         Pc5UpdateMemory memory;
@@ -10854,7 +11066,7 @@ static void test_install_folder_screens(const char *fonts)
                              NULL, fake_keyboard_open_text, fake_keyboard_state_text, fake_keyboard_close_text, NULL, NULL };
     const char *roots[] = { usb, NULL };
     char app[PC5_PATH], drive[PC5_PATH], folder[PC5_PATH], file[PC5_PATH], install_dir[PC5_PATH];
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Library library;
 
     path(app, sizeof(app), "%s/app0", work);
@@ -12102,7 +12314,7 @@ static void test_launch_extras(const char *fonts)
                              fake_sound, fake_keyboard_open_text, fake_keyboard_state_text, fake_keyboard_close_text, NULL, NULL };
     const char *roots[] = { usb, NULL };
     Pc5UiConfig config = { root, template_prefix, fonts, roots, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     char game[PC5_PATH], file[PC5_PATH], from[PC5_PATH], dll[PC5_PATH], program[PC5_PATH], saved[PC5_PATH];
     Pc5Library library;
 
@@ -12410,7 +12622,7 @@ static void test_language_screens(const char *fonts)
         pc5_update_save(root, &memory);
     }
     Pc5UiConfig config = { root, template_prefix, here, roots, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, "de" };
-    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0 };
+    Pc5Canvas canvas = { pc5_alloc(1920u * 1080u * 4u), 1920, 1080, 1920, 0, 0, 0 };
     Pc5Ui *ui = pc5_ui_create(&config, &platform);
     CHECK(!strcmp(pc5_i18n_code(), "de") && !strcmp(T("Settings"), "Einstellungen"), "the console's German as PC5 opens");
     until_screen(ui, "library", &canvas);
@@ -14789,6 +15001,7 @@ int main(int argc, char **argv)
     test_report(fonts);
     test_upgrade_screens(fonts);
     test_background_screen(fonts);
+    test_ultrawide_screen(fonts);
     test_textdoc();
     test_files_screens(fonts);
     test_install_folder_screens(fonts);

@@ -96,10 +96,15 @@ typedef struct Pc5Ui Pc5Ui;
 
 Pc5Ui *pc5_ui_create(const Pc5UiConfig *config, const Pc5Platform *platform);
 void pc5_ui_destroy(Pc5Ui *ui);
+/* The columns beside the 1920 of the middle, on each side: 0 on a 16:9 output, as at first,
+ * PC5_UI_SIDE_ULTRAWIDE on a 21:9 one. The background, the tabs, Home, the Library tab and the
+ * drawers use them; dialogs stay in the middle. The canvas drawn into has the same. */
+enum { PC5_UI_SIDE_ULTRAWIDE = 320 };
+void pc5_ui_side(Pc5Ui *ui, int side);
 /* One frame's input and work (an install step, a cover lookup, the
  * animation). 1 when the screen changed. */
 int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms);
-/* Draws the whole screen (1920x1080). */
+/* Draws the whole screen (1920x1080, and the canvas's side columns: pc5_ui_side's). */
 void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *canvas);
 
 /* A cover made from a game's icon (or a plain screen when it has none) and

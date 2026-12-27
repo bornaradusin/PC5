@@ -398,7 +398,8 @@ typedef struct BgJob {
     char key[PC5_ID + 64];         /* what it makes (Pc5Ui's bg_want then) */
     char path[PC5_PATH];           /* the kept background, or "" to make it from cover */
     Pc5Image cover;                /* a copy of the cover's smallest picture */
-    uint32_t *out;                 /* W x H, made there */
+    uint32_t *out;                 /* screen_width() x H, made there */
+    int width;                     /* that width */
     int ok;
     int rtl;                      /* layout snapshot, never read i18n state on the worker */
 } BgJob;
@@ -650,6 +651,7 @@ struct Pc5Ui {
     Pc5Settings settings;
     int page;                      /* Settings: 0 its first page, 1 In games, 2 System, ... (PAGE_*) */
     Pc5Controls controls;          /* the controller of the game in launch_id (its menu) */
+    int aspect_before;             /* its Aspect ratio before an ultrawide Resolution set Stretch: 1 Keep, 2 Stretch, 0 not known */
     int game_page;                 /* its menu's page: GP_MAIN or a group's */
     int pad_row, pad_top;          /* Button mapping: the row chosen, the first one shown */
     int key_control, key_choice;   /* the key picker: for which control, the key chosen */
@@ -788,7 +790,7 @@ struct Pc5Ui {
     char bg_id[PC5_ID];            /* the game whose background was looked for ("": none yet) */
     int bg_selected;
     uint64_t bg_selected_at;       /* when the chosen game changed */
-    uint32_t *bg, *bg_old;         /* the background as drawn (W x H), and the one fading out */
+    uint32_t *bg, *bg_old;         /* the background as drawn (screen_width() x H), and the one fading out */
     int bg_has, bg_old_has, bg_fading;
     int bg_cover_wait;             /* the chosen game has no background, and its cover isn't loaded yet */
     /* What is wanted behind the library and what is shown ("<id>|file|<time>|<size>", "<id>|cover",
@@ -857,6 +859,7 @@ struct Pc5Ui {
 
     uint8_t *falloff;              /* the glow's shape, 0-255 per pixel */
     uint32_t *backdrop;            /* the background without the glow */
+    int side;                      /* columns beside the middle on an ultrawide output (pc5_ui_side) */
     uint32_t *composed;            /* with the glow, for composed_glow */
     uint32_t composed_glow;
     int composed_ready;
@@ -1051,18 +1054,26 @@ static void cover_load(Pc5Ui *ui, int index)
     pc5_image_free(&image);
 }
 
+/* The whole screen's columns: W, and those beside it on an ultrawide output. */
+static int screen_width(const Pc5Ui *ui) { return W + 2 * ui->side; }
+
+/* The Library tab's covers in a row: more on an ultrawide output. */
+static int grid_columns(const Pc5Ui *ui) { return GRID_COLUMNS + 2 * ui->side / 261; }
+
 /* As far from the chosen game as Home's row shows a cover: eight and a bit to its right, and
  * up to three to its left towards the end, so every cover in view is loaded (#590: the last
  * two on the right kept PC5's own cover until the choice came near them). */
 enum { COVERS_NEAR = 10 };
+/* An ultrawide screen's row goes on for its side columns' covers. */
+static int covers_beside(const Pc5Ui *ui) { return (2 * ui->side + COVER_W + COVER_GAP - 1) / (COVER_W + COVER_GAP); }
 
 /* The covers near the chosen game, two a frame. */
 static int covers_near(Pc5Ui *ui)
 {
     /* One a frame while the chosen one is there, so moving along stays smooth. */
-    int loaded = 0, most = ui->library.count && ui->covers[ui->selected].state ? 1 : 2;
+    int near = COVERS_NEAR + covers_beside(ui), loaded = 0, most = ui->library.count && ui->covers[ui->selected].state ? 1 : 2;
 
-    for (int d = 0; d <= COVERS_NEAR && loaded < most; d++)
+    for (int d = 0; d <= near && loaded < most; d++)
         for (int side = -1; side <= 1 && loaded < most; side += 2) {
             int i = ui->selected + d * side;
             if (i < 0 || i >= ui->library.count || ui->covers[i].state) continue;
@@ -1072,7 +1083,7 @@ static int covers_near(Pc5Ui *ui)
         }
     /* Far ones are let go. */
     for (int i = 0; i < ui->library.count; i++)
-        if (ui->covers[i].state && abs(i - ui->selected) > COVERS_NEAR + 8) {
+        if (ui->covers[i].state && abs(i - ui->selected) > near + 8) {
             pc5_picture_free(&ui->covers[i].picture);
             ui->covers[i].state = 0;
         }
@@ -1180,29 +1191,30 @@ static void load_art(Pc5Ui *ui, const char *fonts)
     }
 }
 
-static int background_prepare(const Pc5Image *small, uint32_t *out, int rtl);
+static int background_prepare(const Pc5Image *small, uint32_t *out, int width, int rtl);
 
 static void make_backdrop(Pc5Ui *ui)
 {
-    ui->falloff = pc5_alloc((size_t)W * H);
-    ui->backdrop = pc5_alloc((size_t)W * H * 4);
-    ui->composed = pc5_alloc((size_t)W * H * 4);
+    const int width = screen_width(ui);
+    ui->falloff = pc5_alloc((size_t)width * H);
+    ui->backdrop = pc5_alloc((size_t)width * H * 4);
+    ui->composed = pc5_alloc((size_t)width * H * 4);
     if (!ui->falloff || !ui->backdrop || !ui->composed) return;
     for (int y = 0; y < H; y++) {
         float t = (float)y / (H - 1);
         int r = (int)(13 + (5 - 13) * t), g = (int)(15 + (6 - 15) * t), b = (int)(20 + (9 - 20) * t);
-        for (int x = 0; x < W; x++) {
+        for (int x = 0; x < width; x++) {
             /* A soft ellipse behind the chosen cover, and a faint floor. */
-            float dx = (x - 960.0f) / 1150.0f, dy = (y - 430.0f) / 640.0f, d = dx * dx + dy * dy;
+            float dx = (x - width / 2.0f) / 1150.0f, dy = (y - 430.0f) / 640.0f, d = dx * dx + dy * dy;
             float glow = d < 1 ? (1 - d) * (1 - d) : 0;
-            float floor = y > FLOOR_Y ? expf(-(y - FLOOR_Y) / 90.0f) * 0.25f * (1 - fabsf(x - 960.0f) / 1400.0f) : 0;
+            float floor = y > FLOOR_Y ? expf(-(y - FLOOR_Y) / 90.0f) * 0.25f * (1 - fabsf(x - width / 2.0f) / 1400.0f) : 0;
             float v = glow * 0.62f + (floor > 0 ? floor : 0);
-            ui->falloff[(size_t)y * W + (size_t)x] = (uint8_t)(v > 1 ? 255 : v * 255);
-            ui->backdrop[(size_t)y * W + (size_t)x] = pc5_rgba(r, g, b, 255);
+            ui->falloff[(size_t)y * (size_t)width + (size_t)x] = (uint8_t)(v > 1 ? 255 : v * 255);
+            ui->backdrop[(size_t)y * (size_t)width + (size_t)x] = pc5_rgba(r, g, b, 255);
         }
     }
     /* PC5's own picture behind a game without a background, shaded as one is. */
-    if (ui->art_hero.px && !background_prepare(&ui->art_hero, ui->composed, right_to_left())) {
+    if (ui->art_hero.px && !background_prepare(&ui->art_hero, ui->composed, width, right_to_left())) {
         ui->hero_backdrop = 1;
         ui->composed_ready = 1;
     }
@@ -1663,15 +1675,17 @@ static void hsv_of(uint32_t color, float *h, float *s, float *v);
 static uint32_t from_hsv(float h, float s, float v, int alpha);
 
 /* A picture (the kept background, 960x540, or one made from a cover) as drawn behind the
- * library: filling the screen, darker at the top where the clock is and at the sides; below
+ * library, width x H: filling the screen (a wider one than 16:9 cuts off its top and bottom),
+ * darker at the top where the clock is and at the sides; below
  * the floor, where the covers stand, its mirror image, stretched and blurred as on a wet
  * floor and darkening towards the hints. */
-static int background_prepare(const Pc5Image *small, uint32_t *out, int rtl)
+static int background_prepare(const Pc5Image *small, uint32_t *out, int width, int rtl)
 {
     /* its tables on the heap: it is made on a thread of its own as well */
-    int *tables = pc5_alloc(sizeof(int) * (H + 4 * W));
+    int *tables = pc5_alloc(sizeof(int) * (size_t)(H + 4 * width));
     if (!tables) return -1;
-    int *vertical = tables, *horizontal = vertical + H, *x0s = horizontal + W, *x1s = x0s + W, *fxs = x1s + W;
+    const int high = width * H / W;   /* the picture's height at that width; its middle H rows show */
+    int *vertical = tables, *horizontal = vertical + H, *x0s = horizontal + width, *x1s = x0s + width, *fxs = x1s + width;
     /* Home's look: the picture full, darker under the top bar, on the left where the game's
      * name and buttons are, and at the bottom where the covers are. */
     for (int y = 0; y < H; y++) {
@@ -1682,25 +1696,25 @@ static int background_prepare(const Pc5Image *small, uint32_t *out, int rtl)
         }
         vertical[y] = (int)(v * 256);
     }
-    for (int x = 0; x < W; x++) {
-        int edge = rtl ? W - 1 - x : x;
+    for (int x = 0; x < width; x++) {
+        int edge = rtl ? width - 1 - x : x;
         float f = edge < 1250 ? (float)edge / 1250 : 1;
         horizontal[x] = (int)((0.22f + 0.78f * f * f * (3 - 2 * f)) * 256);
     }
-    for (int x = 0; x < W; x++) {
-        int sx = (int)((2 * (int64_t)x + 1) * small->w * 128 / W) - 128;
+    for (int x = 0; x < width; x++) {
+        int sx = (int)((2 * (int64_t)x + 1) * small->w * 128 / width) - 128;
         if (sx < 0) sx = 0;
         x0s[x] = sx >> 8;
         fxs[x] = sx & 255;
         x1s[x] = x0s[x] + 1 < small->w ? x0s[x] + 1 : x0s[x];
     }
     for (int y = 0; y < H; y++) {
-        int sy = (int)((2 * (int64_t)y + 1) * small->h * 128 / H) - 128;
+        int sy = (int)((2 * (int64_t)(y + (high - H) / 2) + 1) * small->h * 128 / high) - 128;
         if (sy < 0) sy = 0;
         int y0 = sy >> 8, fy = sy & 255, y1 = y0 + 1 < small->h ? y0 + 1 : y0;
         if (y0 > small->h - 1) y0 = y1 = small->h - 1;
         const uint32_t *r0 = small->px + (size_t)y0 * (size_t)small->w, *r1 = small->px + (size_t)y1 * (size_t)small->w;
-        for (int x = 0; x < W; x++) {
+        for (int x = 0; x < width; x++) {
             int fx = fxs[x], m = vertical[y] * horizontal[x] >> 8;
             uint32_t a = r0[x0s[x]], b = r0[x1s[x]], c = r1[x0s[x]], d = r1[x1s[x]], px = 0xff000000u;
             for (int k = 0; k < 24; k += 8) {
@@ -1709,7 +1723,7 @@ static int background_prepare(const Pc5Image *small, uint32_t *out, int rtl)
                 int v = (top * (256 - fy) + bottom * fy) >> 16;
                 px |= (uint32_t)(v * m >> 8) << k;
             }
-            out[(size_t)y * W + (size_t)x] = px;
+            out[(size_t)y * (size_t)width + (size_t)x] = px;
         }
     }
     pc5_free(tables);
@@ -1718,7 +1732,7 @@ static int background_prepare(const Pc5Image *small, uint32_t *out, int rtl)
 
 /* A backdrop for a game with no background of its own: its cover, filling the screen,
  * blurred to its colours, fuller and a little darker (then drawn as a background is). */
-static int cover_backdrop(const Pc5Image *cover, uint32_t *out, int rtl)
+static int cover_backdrop(const Pc5Image *cover, uint32_t *out, int width, int rtl)
 {
     Pc5Image wide = { 0 }, small = { 0 };
     int status;
@@ -1735,7 +1749,7 @@ static int cover_backdrop(const Pc5Image *cover, uint32_t *out, int rtl)
         hsv_of(small.px[i], &h, &s, &v);
         small.px[i] = from_hsv(h, fminf(1, s * 1.5f), v * 0.8f, 255);
     }
-    status = background_prepare(&small, out, rtl);
+    status = background_prepare(&small, out, width, rtl);
     pc5_image_free(&small);
     return status;
 }
@@ -1749,9 +1763,9 @@ static void *bg_job_main(void *argument)
 
     if (job->path[0])
         job->ok = !pc5_cover_load(job->path, &small, NULL) && small.w == PC5_BACKGROUND_WIDTH &&
-                  small.h == PC5_BACKGROUND_HEIGHT && !background_prepare(&small, job->out, job->rtl);
+                  small.h == PC5_BACKGROUND_HEIGHT && !background_prepare(&small, job->out, job->width, job->rtl);
     else
-        job->ok = !cover_backdrop(&job->cover, job->out, job->rtl);
+        job->ok = !cover_backdrop(&job->cover, job->out, job->width, job->rtl);
     pc5_image_free(&small);
     atomic_store(&job->done, 1);
     return NULL;
@@ -1831,11 +1845,12 @@ static void background_follow(Pc5Ui *ui)
     path[0] = 0;
     if ((from_file && pc5_background_path(ui->root, ui->library.games[ui->selected].prefix, path, sizeof(path))) ||
         (!from_file && (!cover_ready || image_copy(&job->cover, &cover->picture.level[cover->picture.levels - 1]))) ||
-        (!job->out && !(job->out = pc5_alloc((size_t)W * H * 4)))) {
+        (!job->out && !(job->out = pc5_alloc((size_t)screen_width(ui) * H * 4)))) {
         pc5_image_free(&job->cover);
         pc5_copy(ui->bg_key, sizeof(ui->bg_key), ui->bg_want);   /* not again for it */
         return;
     }
+    job->width = screen_width(ui);
     job->rtl = right_to_left();
     pc5_copy(job->key, sizeof(job->key), ui->bg_want);
     pc5_copy(job->path, sizeof(job->path), from_file ? path : "");
@@ -1849,6 +1864,31 @@ static void background_follow(Pc5Ui *ui)
         if (job->ok) bg_show(ui, job->out, job->key);
         else pc5_copy(ui->bg_key, sizeof(ui->bg_key), ui->bg_want);
     }
+}
+
+void pc5_ui_side(Pc5Ui *ui, int side)
+{
+    BgJob *job = &ui->bg_job;
+
+    if (side < 0) side = 0;
+    if (side == ui->side) return;
+    /* The backgrounds are as wide as the screen: made anew, once none is being made. */
+    if (job->running) pthread_join(job->thread, NULL);
+    job->running = 0;
+    pc5_image_free(&job->cover);
+    uint32_t **const pictures[] = { &job->out, &ui->bg, &ui->bg_old, &ui->backdrop, &ui->composed };
+    for (size_t i = 0; i < sizeof(pictures) / sizeof(pictures[0]); i++) {
+        pc5_free(*pictures[i]);
+        *pictures[i] = NULL;
+    }
+    pc5_free(ui->falloff);
+    ui->falloff = NULL;
+    ui->bg_has = ui->bg_old_has = ui->composed_ready = ui->hero_backdrop = 0;
+    ui->bg_id[0] = ui->bg_key[0] = ui->bg_want[0] = 0;
+    ui->side = side;
+    make_backdrop(ui);
+    ui->dirty = 1;
+    say(ui, "PC5 screen %dx%d", screen_width(ui), H);
 }
 
 /* ---- a game's cover or background, chosen by hand --------------------------------------------- */
@@ -1977,7 +2017,7 @@ static void none_preview(Pc5Ui *ui, const Pc5Game *game, Pc5Image *out)
     if (index < 0) return;
     if (!ui->covers[index].state) cover_load(ui, index);
     if (!ui->covers[index].state || !ui->covers[index].picture.levels || !(screen = pc5_alloc((size_t)W * H * 4))) return;
-    if (!cover_backdrop(&ui->covers[index].picture.level[ui->covers[index].picture.levels - 1], screen, 0)) {
+    if (!cover_backdrop(&ui->covers[index].picture.level[ui->covers[index].picture.levels - 1], screen, W, 0)) {
         Pc5Image full = { .px = screen, .w = W, .h = H };
         pc5_image_resize(&full, PC5_BACKGROUND_WIDTH, PC5_BACKGROUND_HEIGHT, out);
     }
@@ -2740,7 +2780,7 @@ static void language_apply(Pc5Ui *ui)
         ui->bg_has = ui->bg_old_has = 0;
         ui->hero_for = -1;
         if (ui->composed && ui->art_hero.px)
-            (void)background_prepare(&ui->art_hero, ui->composed, right_to_left());
+            (void)background_prepare(&ui->art_hero, ui->composed, screen_width(ui), right_to_left());
     }
     int font = 0;
     if (!language->cjk) pc5_fonts_extra(&ui->fonts, NULL);
@@ -3308,7 +3348,7 @@ static void controls_changed(Pc5Ui *ui)
         "video_memory=%s resolution=%s aspect_ratio=%s cpu_sharing=%d graphics_api=%s", ui->launch_id,
         pc5_pad_mode_name(k->mode), pc5_stick_use_name(k->stick[0]), pc5_stick_use_name(k->stick[1]), k->speed,
         k->slow_button >= 0 ? pc5_control_name(k->slow_button) : "none", k->slow_percent, k->frame_generation,
-        k->memory_4gb ? "4gb" : "auto", pc5_video_memory_key(k), k->resolution == 2 ? "2160p" : k->resolution == 1 ? "1440p" : "1080p",
+        k->memory_4gb ? "4gb" : "auto", pc5_video_memory_key(k), pc5_resolution_key(k),
         k->stretch ? "stretch" : "keep", k->cpu_sharing, pc5_graphics_tech_name(k->graphics, ui_game_api(ui)));
 }
 
@@ -3490,6 +3530,7 @@ static void game_menu_open(Pc5Ui *ui, const char *id)
     if (parental_ask(ui, id, PIN_MENU, S_LIBRARY)) return;
     if (id != ui->launch_id) pc5_copy(ui->launch_id, sizeof(ui->launch_id), id);
     pc5_controls_load(ui->root, id, &ui->controls);
+    ui->aspect_before = 0;
     if (!ui->config.tiles_root || !pc5_home_find(ui->config.tiles_root, id, ui->tile)) ui->tile[0] = 0;
     /* Steam's library in its folder: its Steam emulator row (looked for once, pc5_steam.h). */
     ui->steam_dlls = 0;
@@ -5309,6 +5350,7 @@ static void known_answer(Pc5Ui *ui, int use)
         if (ui->known_launch[0] && pc5_game_launch_options_set(ui->root, ui->launch_id, ui->known_launch))
             say(ui, "PC5 known launch options not written id=%s", ui->launch_id);
         pc5_controls_load(ui->root, ui->launch_id, &ui->controls);
+        ui->aspect_before = 0;
     } else {
         say(ui, "PC5 known settings not now id=%s", ui->launch_id);
     }
@@ -5657,7 +5699,7 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
         if (home_focus_input(ui, k)) break;
         /* Library: a grid of the filter's games; L2 and R2 change the filter */
         if (count && ui->tab == TAB_LIBRARY) {
-            int l = ui->list_at, n = ui->list_count[l], *at = &ui->list_item[l];
+            int l = ui->list_at, n = ui->list_count[l], *at = &ui->list_item[l], columns = grid_columns(ui);
             if (k & (PC5_KEY_L2 | PC5_KEY_R2)) {
                 ui->list_at = (l + (k & PC5_KEY_R2 ? 1 : LISTS - 1)) % LISTS;
                 l = ui->list_at;
@@ -5666,9 +5708,9 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             }
             if ((k & PC5_KEY_LEFT) && *at > 0) (*at)--;
             if ((k & PC5_KEY_RIGHT) && *at + 1 < n) (*at)++;
-            if ((k & PC5_KEY_UP) && *at >= GRID_COLUMNS) *at -= GRID_COLUMNS;
-            if ((k & PC5_KEY_DOWN) && *at + GRID_COLUMNS < n) *at += GRID_COLUMNS;
-            else if ((k & PC5_KEY_DOWN) && n && *at / GRID_COLUMNS < (n - 1) / GRID_COLUMNS) *at = n - 1;
+            if ((k & PC5_KEY_UP) && *at >= columns) *at -= columns;
+            if ((k & PC5_KEY_DOWN) && *at + columns < n) *at += columns;
+            else if ((k & PC5_KEY_DOWN) && n && *at / columns < (n - 1) / columns) *at = n - 1;
             if (n) ui->selected = ui->lists[l][*at];
             k &= ~(uint32_t)(PC5_KEY_LEFT | PC5_KEY_RIGHT | PC5_KEY_L2 | PC5_KEY_R2);
             ui->dirty = 1;
@@ -6246,7 +6288,26 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
             ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_RESOLUTION) {
             int step = (k & PC5_KEY_LEFT) ? -1 : 1;
-            ui->controls.resolution = (ui->controls.resolution + 3 + step) % 3;
+            /* 1080p, 2560x1080, 1440p, 3440x1440, 4K, round: the ultrawide sizes by their height */
+            static const int order[] = { 0, 4, 1, 3, 2 };
+            const int was = ui->controls.resolution;
+            int at = 0;
+            for (int i = 0; i < 5; i++)
+                if (order[i] == was) at = i;
+            ui->controls.resolution = order[(at + 5 + step) % 5];
+            /* 2560x1080 and 3440x1440 are for an ultrawide monitor, which fills its screen with
+             * the console's 16:9 picture: kept in its own shape the game would be flat, with
+             * bars. So they come with Stretch (Keep can still be chosen after), and another size
+             * brings back the Aspect ratio there was, as the row passes them on its way round. */
+            const int wide = ui->controls.resolution == 3 || ui->controls.resolution == 4;
+            const int was_wide = was == 3 || was == 4;
+            if (wide && !was_wide) {
+                ui->aspect_before = ui->controls.stretch ? 2 : 1;
+                ui->controls.stretch = 1;
+            } else if (!wide && was_wide) {
+                ui->controls.stretch = ui->aspect_before == 2;
+                ui->aspect_before = 0;
+            }
             controls_changed(ui);
             ui->dirty = 1;
         } else if ((k & (PC5_KEY_LEFT | PC5_KEY_RIGHT | accept)) && row == GR_ASPECT) {
@@ -7116,9 +7177,9 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
     /* the Library tab's covers, wherever they are in the library: two a frame */
     if (ui->screen == S_LIBRARY && ui->tab == TAB_LIBRARY) {
         int loaded = 0;
-        int l = ui->list_at, from = (ui->list_item[l] / GRID_COLUMNS - 1) * GRID_COLUMNS;
+        int l = ui->list_at, columns = grid_columns(ui), from = (ui->list_item[l] / columns - 1) * columns;
         if (from < 0) from = 0;
-        for (int n = from; n < ui->list_count[l] && n < from + 3 * GRID_COLUMNS && loaded < 2; n++) {
+        for (int n = from; n < ui->list_count[l] && n < from + 3 * columns && loaded < 2; n++) {
                 int i = ui->lists[l][n];
                 if (!ui->covers[i].state) { cover_load(ui, i); loaded++; ui->dirty = 1; }
             }
@@ -7261,10 +7322,17 @@ static void spinner(Pc5Canvas *c, float cx, float cy, float r, uint64_t now, uin
     pc5_arc(c, cx, cy, r, 4, a, a + 1.9f, color);
 }
 
-static void dim(Pc5Canvas *c, int alpha)
+/* The whole screen's edges, where 1920x1080's are on a 16:9 output. */
+static int left_edge(const Pc5Canvas *c) { return MARGIN - c->side; }
+static int right_edge(const Pc5Canvas *c) { return W - MARGIN + c->side; }
+
+/* All of the screen in color, through its alpha. */
+static void veil(Pc5Canvas *c, uint32_t color)
 {
-    pc5_round_rect(c, 0, 0, W, H, 0, (uint32_t)alpha << 24);
+    pc5_round_rect(c, -c->side, 0, W + 2 * c->side, H, 0, color);
 }
+
+static void dim(Pc5Canvas *c, int alpha) { veil(c, (uint32_t)alpha << 24); }
 
 static void panel(Pc5Canvas *c, float x, float y, float w, float h)
 {
@@ -7330,6 +7398,8 @@ static void in_bands(Pc5Ui *ui, Pc5Canvas *c, BandFn fn, void *arg)
 typedef struct BackdropPlan {
     const uint32_t *from, *to;   /* the picture fading out and the one fading in (the same when none fades) */
     uint32_t a, b;               /* their shares, 0-256 */
+    int width;                   /* the screen's, and theirs */
+    const uint32_t *video;       /* a W x H video's picture instead, NULL: none */
     int compose;                 /* PC5's own backdrop made again in the glow's new colour */
     uint32_t add[256];
 } BackdropPlan;
@@ -7337,22 +7407,31 @@ typedef struct BackdropPlan {
 static void backdrop_rows(Pc5Ui *ui, Pc5Canvas *c, int index, void *arg)
 {
     const BackdropPlan *k = arg;
+    const size_t width = (size_t)k->width;
     int y0 = H * index / BANDS, y1 = H * (index + 1) / BANDS;
 
     if (k->compose)
-        for (size_t i = (size_t)y0 * W; i < (size_t)y1 * W; i++) {
+        for (size_t i = (size_t)y0 * width; i < (size_t)y1 * width; i++) {
             /* The backdrop is dark (every channel under 32) and the glow at most 255 * 0.62 + 64: no
              * channel carries into the next. */
             ui->composed[i] = ui->backdrop[i] + k->add[ui->falloff[i]];
         }
     for (int y = y0; y < y1; y++) {
-        const uint32_t *p = k->from + (size_t)y * W, *q = k->to + (size_t)y * W;
-        uint32_t *o = c->px + (size_t)y * (size_t)c->stride;
-        if (p == q) {
-            memcpy(o, q, (size_t)W * 4);
+        uint32_t *o = c->px + (ptrdiff_t)y * c->stride - c->side;
+        if (k->video) {
+            /* as wide as the screen, its top and bottom cut off on an ultrawide one */
+            const int high = k->width * H / W;
+            const uint32_t *row = k->video + (size_t)((y + (high - H) / 2) * H / high) * W;
+            if (width == W) memcpy(o, row, (size_t)W * 4);
+            else for (size_t x = 0; x < width; x++) o[x] = row[x * W / width];
             continue;
         }
-        for (int x = 0; x < W; x++) {
+        const uint32_t *p = k->from + (size_t)y * width, *q = k->to + (size_t)y * width;
+        if (p == q) {
+            memcpy(o, q, width * 4);
+            continue;
+        }
+        for (size_t x = 0; x < width; x++) {
             uint32_t u = p[x], v = q[x];
             uint32_t rb = (((u & 0xff00ffu) * k->b + (v & 0xff00ffu) * k->a) >> 8) & 0xff00ffu;
             uint32_t g = (((u & 0x00ff00u) * k->b + (v & 0x00ff00u) * k->a) >> 8) & 0x00ff00u;
@@ -7367,9 +7446,9 @@ static void backdrop_rows(Pc5Ui *ui, Pc5Canvas *c, int index, void *arg)
 static void backdrop(Pc5Ui *ui, Pc5Canvas *c)
 {
     uint32_t glow = pc5_rgba((int)ui->glow[0], (int)ui->glow[1], (int)ui->glow[2], 255);
-    BackdropPlan plan;
+    BackdropPlan plan = { .width = screen_width(ui) };
 
-    if (!ui->backdrop || !ui->composed || c->w != W || c->h != H) { pc5_clear(c, 0xff07080au); return; }
+    if (!ui->backdrop || !ui->composed || c->w != W || c->h != H || c->side != ui->side) { pc5_clear(c, 0xff07080au); return; }
     uint64_t since = ui->now - ui->bg_fade_at;
     int fading = since < BG_FADE_MS;
     plan.to = ui->bg_has ? ui->bg : ui->composed;
@@ -7377,10 +7456,9 @@ static void backdrop(Pc5Ui *ui, Pc5Canvas *c)
     plan.a = fading ? (uint32_t)(since * 256 / BG_FADE_MS) : 256;
     plan.b = 256 - plan.a;
     if (ui->video.have && ui->video.front) {
-        plan.to = plan.from = ui->video.front;
-        plan.a = 256; plan.b = 0;
+        plan.video = ui->video.front;
     }
-    plan.compose = !ui->hero_backdrop && (plan.to == ui->composed || plan.from == ui->composed) &&
+    plan.compose = !plan.video && !ui->hero_backdrop && (plan.to == ui->composed || plan.from == ui->composed) &&
                    (glow != ui->composed_glow || !ui->composed_ready);
     if (plan.compose) {
         for (int k = 0; k < 256; k++) {
@@ -7508,10 +7586,10 @@ static void top_bar(Pc5Ui *ui, Pc5Canvas *c)
     int chosen = tab_shown(ui), x;
     if (ui->art_logo.px) {
         float h = 44, w = (float)ui->art_logo.w * h / (float)ui->art_logo.h;
-        pc5_draw_image(c, &ui->art_logo, MARGIN - 6, 49, w, h, 256);
-        x = MARGIN - 6 + (int)w + 30;
+        pc5_draw_image(c, &ui->art_logo, left_edge(c) - 6, 49, w, h, 256);
+        x = left_edge(c) - 6 + (int)w + 30;
     } else {
-        x = MARGIN + rtl_wordmark(c, &ui->fonts, PC5_FACE_HEAD, MARGIN, 86, C_TEXT, C_ACCENT) + 34;
+        x = left_edge(c) + rtl_wordmark(c, &ui->fonts, PC5_FACE_HEAD, left_edge(c), 86, C_TEXT, C_ACCENT) + 34;
     }
     pc5_line(c, x, 46, x, 96, 1.5f, 0x55ffffffu);
     x += 36;
@@ -7528,21 +7606,21 @@ static void top_bar(Pc5Ui *ui, Pc5Canvas *c)
         x += w + 8;
     }
     int cw = ui->clock[0] ? pc5_text_width(&ui->fonts, PC5_FACE_LABEL, ui->clock) : 0;
-    if (ui->clock[0]) pc5_text(c, &ui->fonts, PC5_FACE_LABEL, W - MARGIN, 82, C_TEXT, ui->clock, 0, 2);
+    if (ui->clock[0]) pc5_text(c, &ui->fonts, PC5_FACE_LABEL, right_edge(c), 82, C_TEXT, ui->clock, 0, 2);
     if (ui->art_controller.px) {
         float h = 36, w = (float)ui->art_controller.w * h / (float)ui->art_controller.h;
-        pc5_draw_image(c, &ui->art_controller, W - MARGIN - cw - 28 - w, 53, w, h, 256);
+        pc5_draw_image(c, &ui->art_controller, right_edge(c) - cw - 28 - w, 53, w, h, 256);
     }
 }
 
-/* Hints from the right edge leftwards (so they end at W - MARGIN). */
+/* Hints from the right edge leftwards (so they end at right_edge). */
 static void hints_right(Pc5Ui *ui, Pc5Canvas *c, int y, const Hint *list, int count)
 {
     int width = 0;
     for (int i = 0; i < count; i++)
         width += glyph_width(ui, list[i].glyph) + 12 + pc5_text_width(&ui->fonts, PC5_FACE_BODY, list[i].label) +
                  (i + 1 < count ? 40 : 0);
-    hints(ui, c, W - MARGIN - width, y, list, count);
+    hints(ui, c, right_edge(c) - width, y, list, count);
 }
 
 /* A cover at x, y (its top), w x h; chosen: the blue glow around it. */
@@ -7614,59 +7692,59 @@ static void hero(Pc5Ui *ui, Pc5Canvas *c)
 
     /* what it is: its genres, or what PC5 knows */
     pc5_copy(tags, sizeof(tags), ready && ui->hero.genres[0] ? ui->hero.genres : TX(game->detail));
-    caps_left(ui, c, PC5_FACE_SMALL, MARGIN, 196, 0xd9e6e9f0u, tags, 4);
+    caps_left(ui, c, PC5_FACE_SMALL, left_edge(c), 196, 0xd9e6e9f0u, tags, 4);
     /* its name: the logo, fitted into 640 x 150, or the name in large letters */
     int below = 340;
     if (ready && ui->hero_logo.px) {
         float bw = 640, bh = 150, w = bw, h = (float)ui->hero_logo.h * bw / (float)ui->hero_logo.w;
         if (h > bh) { h = bh; w = (float)ui->hero_logo.w * bh / (float)ui->hero_logo.h; }
-        pc5_draw_image(c, &ui->hero_logo, MARGIN, 220 + (bh - h), w, h, 256);
+        pc5_draw_image(c, &ui->hero_logo, left_edge(c), 220 + (bh - h), w, h, 256);
         below = 220 + (int)bh + 44;
     } else {
         int lines = pc5_text_lines(&ui->fonts, PC5_FACE_HERO, 1000, game->title) > 1 ? 2 : 1;
         Pc5Face face = lines > 1 || pc5_text_width(&ui->fonts, PC5_FACE_HERO, game->title) > 1000 ? PC5_FACE_TITLE : PC5_FACE_HERO;
         if (face == PC5_FACE_TITLE) {
-            pc5_text_wrap(c, &ui->fonts, face, MARGIN + 2, 286, 1000, 2, 62, 0x90000000u, game->title, 0);
-            pc5_text_wrap(c, &ui->fonts, face, MARGIN, 284, 1000, 2, 62, C_TEXT, game->title, 0);
+            pc5_text_wrap(c, &ui->fonts, face, left_edge(c) + 2, 286, 1000, 2, 62, 0x90000000u, game->title, 0);
+            pc5_text_wrap(c, &ui->fonts, face, left_edge(c), 284, 1000, 2, 62, C_TEXT, game->title, 0);
         } else {
-            pc5_text(c, &ui->fonts, face, MARGIN + 3, 323, 0x90000000u, game->title, 1000, 0);
-            pc5_text(c, &ui->fonts, face, MARGIN, 320, C_TEXT, game->title, 1000, 0);
+            pc5_text(c, &ui->fonts, face, left_edge(c) + 3, 323, 0x90000000u, game->title, 1000, 0);
+            pc5_text(c, &ui->fonts, face, left_edge(c), 320, C_TEXT, game->title, 1000, 0);
         }
         below = 384;
     }
     /* a line about it, or why it can't start */
     if (!game->playable)
-        pc5_text_wrap(c, &ui->fonts, PC5_FACE_BODY, MARGIN, below, 860, 2, 38, C_WARN, TX(game->problem), 0);
+        pc5_text_wrap(c, &ui->fonts, PC5_FACE_BODY, left_edge(c), below, 860, 2, 38, C_WARN, TX(game->problem), 0);
     else if (ready && ui->hero.description[0])
-        pc5_text_wrap(c, &ui->fonts, PC5_FACE_BODY, MARGIN, below, 860, 2, 38, 0xf0eef1f6u, ui->hero.description, 0);
+        pc5_text_wrap(c, &ui->fonts, PC5_FACE_BODY, left_edge(c), below, 860, 2, 38, 0xf0eef1f6u, ui->hero.description, 0);
     /* Play, and the game's menu */
     int by = 436;
     /* as wide as its words need in a longer language, 300 at least */
     float bw = 100 + pc5_text_width(&ui->fonts, PC5_FACE_LABEL, T("Play Game")) + 44;
     if (bw < 300) bw = 300;
-    pc5_shadow(c, MARGIN, by, bw, 72, 36, 20, 0x40000000u);
-    pc5_round_rect(c, MARGIN, by, bw, 72, 36, game->playable ? 0xf5ffffffu : 0x99ffffffu);
-    float tx = MARGIN + 62, ty = by + 36;
+    pc5_shadow(c, left_edge(c), by, bw, 72, 36, 20, 0x40000000u);
+    pc5_round_rect(c, left_edge(c), by, bw, 72, 36, game->playable ? 0xf5ffffffu : 0x99ffffffu);
+    float tx = left_edge(c) + 62, ty = by + 36;
     for (int row = -12; row <= 12; row++) {
         float half = 12 - fabsf((float)row);
         (pc5_line)(c, rtl_point(c, tx) - 10, ty + row, rtl_point(c, tx) - 10 + 20 * (1 - fabsf((float)row) / 12), ty + row, 1.2f, 0xff111318u);
         (void)half;
     }
-    pc5_text(c, &ui->fonts, PC5_FACE_LABEL, MARGIN + 100, by + 46, 0xff111318u, T("Play Game"), 0, 0);
-    float mx = MARGIN + bw + 30 + 36;
+    pc5_text(c, &ui->fonts, PC5_FACE_LABEL, left_edge(c) + 100, by + 46, 0xff111318u, T("Play Game"), 0, 0);
+    float mx = left_edge(c) + bw + 30 + 36;
     pc5_round_rect(c, mx - 36, by, 72, 72, 36, 0x66080a10u);
     pc5_ring(c, mx, by + 36, 35, 2, 0x99ffffffu);
     for (int d = -1; d <= 1; d++) pc5_circle(c, mx + d * 13, by + 36, 4, C_TEXT);
     /* its settings, in chips */
     char text[200];
-    int x = MARGIN, y = 530;
+    int x = left_edge(c), y = 530;
     const char *api = pc5_api_name((Pc5Api)game->api);
     x += pill(ui, c, x, y, 42, api, -1) + 12;
     /* TRANSLATORS: a chip under the game's name: 64-bit or 32-bit. Keep it short. */
     pc5_tf(text, sizeof(text), "%d-bit", game->bits ? game->bits : 64);
     x += pill(ui, c, x, y, 42, text, -1) + 12;
     if (ready) {
-        if (game->vulkan) x += pill(ui, c, x, y, 42, k->resolution == 2 ? "2160p" : k->resolution == 1 ? "1440p" : "1080p", -1) + 12;
+        if (game->vulkan) x += pill(ui, c, x, y, 42, pc5_resolution_key(k), -1) + 12;
         if (k->frame_generation) x += pill(ui, c, x, y, 42, T("Frame gen"), -1) + 12;
         pc5_tf(text, sizeof(text), "Controller: %s", T(pc5_pad_mode_name(k->mode)));
         x += pill(ui, c, x, y, 42, text, -1) + 12;
@@ -7679,14 +7757,14 @@ static void hero(Pc5Ui *ui, Pc5Canvas *c)
 static void cover_row(Pc5Ui *ui, Pc5Canvas *c)
 {
     float step = COVER_W + COVER_GAP, extra = CHOSEN_W - COVER_W;
-    int first = (int)floorf(ui->scroll) - 1, last = (int)ceilf(ui->scroll) + 10;
+    int first = (int)floorf(ui->scroll) - 1, last = (int)ceilf(ui->scroll) + 10 + covers_beside(ui);
     for (int i = first; i <= last; i++) {
         if (i < 0 || i >= ui->library.count || i == ui->selected) continue;
-        float d = (float)i - ui->scroll, x = MARGIN + d * step + (i > ui->selected ? extra : 0);
-        if (x > W || x + COVER_W < 0) continue;
+        float d = (float)i - ui->scroll, x = left_edge(c) + d * step + (i > ui->selected ? extra : 0);
+        if (x > W + c->side || x + COVER_W < -c->side) continue;
         cover_at(ui, c, i, x, ROW_TOP, COVER_W, COVER_H, 0);
     }
-    float sx = MARGIN + ((float)ui->selected - ui->scroll) * step, sy = ROW_TOP + COVER_H - CHOSEN_H;
+    float sx = left_edge(c) + ((float)ui->selected - ui->scroll) * step, sy = ROW_TOP + COVER_H - CHOSEN_H;
     /* its light on the floor under it: a soft glow */
     pc5_shadow(c, sx + 30, ROW_TOP + COVER_H + 24, CHOSEN_W - 60, 2, 1, 46, 0x384d7cffu);
     cover_at(ui, c, ui->selected, sx, sy, CHOSEN_W, CHOSEN_H, 1);
@@ -7742,8 +7820,9 @@ static void lists_make(Pc5Ui *ui)
  * names, two rows and a bit showing. */
 static void library_grid(Pc5Ui *ui, Pc5Canvas *c)
 {
-    const float cw = 208, ch = 312, gap_x = (W - 2 * MARGIN - GRID_COLUMNS * 208) / (GRID_COLUMNS - 1.0f), pitch = 384;
-    int l = ui->list_at, n = ui->list_count[l], at = ui->list_item[l], x = MARGIN;
+    const int columns = grid_columns(ui);
+    const float cw = 208, ch = 312, gap_x = (right_edge(c) - left_edge(c) - columns * 208) / (columns - 1.0f), pitch = 384;
+    int l = ui->list_at, n = ui->list_count[l], at = ui->list_item[l], x = left_edge(c);
     for (int f = 0; f < LISTS; f++) {
         char text[160];
         snprintf(text, sizeof(text), "%s  %d", T(list_names[f]), ui->list_count[f]);
@@ -7763,12 +7842,12 @@ static void library_grid(Pc5Ui *ui, Pc5Canvas *c)
         pc5_text(c, &ui->fonts, PC5_FACE_BODY, 960, 520, C_DIM, T(empty[l]), 0, 1);
         return;
     }
-    int row = at / GRID_COLUMNS, top = row > 0 ? row - 1 : 0;
+    int row = at / columns, top = row > 0 ? row - 1 : 0;
     for (int r = top; r < top + 3; r++)
-        for (int col = 0; col < GRID_COLUMNS; col++) {
-            int k = r * GRID_COLUMNS + col;
+        for (int col = 0; col < columns; col++) {
+            int k = r * columns + col;
             if (k >= n) break;
-            float gx = MARGIN + col * (cw + gap_x), gy = 214 + (r - top) * pitch;
+            float gx = left_edge(c) + col * (cw + gap_x), gy = 214 + (r - top) * pitch;
             if (gy > H - 120) continue;
             int i = ui->lists[l][k];
             cover_at(ui, c, i, gx, gy, cw, ch, k == at);
@@ -7781,8 +7860,8 @@ static void library_screen(Pc5Ui *ui, Pc5Canvas *c)
 {
     backdrop(ui, c);
     if (ui->focus && ui->library.count && ui->tab == TAB_HOME) {
-        pc5_text(c, &ui->fonts, PC5_FACE_TITLE, MARGIN + 2, 1014, 0x90000000u, ui->library.games[ui->selected].title, 1100, 0);
-        pc5_text(c, &ui->fonts, PC5_FACE_TITLE, MARGIN, 1012, C_TEXT, ui->library.games[ui->selected].title, 1100, 0);
+        pc5_text(c, &ui->fonts, PC5_FACE_TITLE, left_edge(c) + 2, 1014, 0x90000000u, ui->library.games[ui->selected].title, 1100, 0);
+        pc5_text(c, &ui->fonts, PC5_FACE_TITLE, left_edge(c), 1012, C_TEXT, ui->library.games[ui->selected].title, 1100, 0);
         Hint list[] = { { G_UP_PAD, T("Back") }, { accept_glyph(ui), T("Play") } };
         hints_right(ui, c, 1012, list, 2);
         return;
@@ -7836,9 +7915,9 @@ static void busy_dialog(Pc5Ui *ui, Pc5Canvas *c, const char *title, const char *
 /* The drawer on the right: Settings and a game's menu. */
 static float drawer(Pc5Ui *ui, Pc5Canvas *c, const char *title)
 {
-    float x = W - 760;
+    float x = W + c->side - 760;
     /* the page under the top bar, the tabs still showing */
-    pc5_round_rect(c, 0, 0, W, H, 0, 0x8c000000u);
+    veil(c, 0x8c000000u);
     top_bar(ui, c);
     pc5_shadow(c, x - 24, 112, 760 + 48, H - 112 - 24, 28, 40, 0x90000000u);
     pc5_round_rect(c, x - 24, 112, 760 + 48, H - 112 - 24, 28, C_GLASS);
@@ -8024,12 +8103,20 @@ static void game_row_text(Pc5Ui *ui, const Pc5Game *game, int kind, GameRow row,
     }
     case GR_RESOLUTION:
         *label = T("Resolution");
-        *text = ui->controls.resolution == 2 ? T("Drawn at 4K, as the console shows it; four times the work of 1080p") : ui->controls.resolution == 1 ? T("Drawn at 1440p and shown at 4K; sharper than 1080p, slower") : T("Drawn at 1080p and shown at 4K by the console");
-        *value = ui->controls.resolution == 2 ? T("4K") : ui->controls.resolution == 1 ? "1440p" : "1080p";
+        if (ui->controls.resolution == 3 || ui->controls.resolution == 4)
+            *text = ui->controls.stretch ? T("Ultrawide 21:9, for an ultrawide monitor set to fill its whole screen")
+                                         : T("Ultrawide 21:9, with bars above and below: zoom in on an ultrawide monitor");
+        else
+            *text = ui->controls.resolution == 2 ? T("Drawn at 4K, as the console shows it; four times the work of 1080p") : ui->controls.resolution == 1 ? T("Drawn at 1440p and shown at 4K; sharper than 1080p, slower") : T("Drawn at 1080p and shown at 4K by the console");
+        *value = ui->controls.resolution == 4 ? "2560x1080" : ui->controls.resolution == 3 ? "3440x1440" : ui->controls.resolution == 2 ? T("4K") : ui->controls.resolution == 1 ? "1440p" : "1080p";
         break;
     case GR_ASPECT:
         *label = T("Aspect ratio");
-        *text = ui->controls.stretch ? T("Stretched to fill the screen: a 4:3 picture gets wider") : T("The picture's own shape, with bars beside a 4:3 one");
+        if (ui->controls.resolution == 3 || ui->controls.resolution == 4)
+            *text = ui->controls.stretch ? T("Fills an ultrawide monitor; choose Keep if the picture looks too tall")
+                                         : T("The picture's own shape, with bars above and below");
+        else
+            *text = ui->controls.stretch ? T("Stretched to fill the screen: a 4:3 picture gets wider") : T("The picture's own shape, with bars beside a 4:3 one");
         *value = ui->controls.stretch ? T("Stretch") : T("Keep");
         break;
     case GR_MEMORY:
@@ -8307,6 +8394,8 @@ static int setting_about(Pc5Ui *ui, GameRow row, const char *lines[6])
         lines[n++] = T("1080p: the fastest, and right for most games.");
         lines[n++] = T("1440p: sharper, but slower.");
         lines[n++] = T("4K: the sharpest, four times the work of 1080p: only for light games.");
+        lines[n++] = T("3440x1440: ultrawide (21:9), for a game that supports it; about two and a half times the work of 1080p. It sets Aspect ratio to Stretch, so set the monitor to fill its whole screen. On a 16:9 TV, choose another size.");
+        lines[n++] = T("2560x1080: ultrawide (21:9) too, a little more work than 1080p. Both ultrawide sizes are at 120 Hz where 120 Hz output is on in Settings and the monitor takes it, else at 60 Hz.");
         break;
     case GR_ASPECT:
         lines[n++] = T("The shape of the picture on the TV.");
@@ -9306,7 +9395,7 @@ static void start_screen(Pc5Ui *ui, Pc5Canvas *c, const char *line, int can_skip
     if (line) pc5_text(c, &ui->fonts, PC5_FACE_BODY, 960, 690, C_DIM, line, 1400, 1);
     if (can_skip) {
         Hint list[] = { { back_glyph(ui), T("Skip") } };
-        hints(ui, c, MARGIN, 1012, list, 1);
+        hints(ui, c, left_edge(c), 1012, list, 1);
     }
 }
 
@@ -9693,16 +9782,17 @@ static void boot_overlay(Pc5Ui *ui, Pc5Canvas *c)
     uint64_t t = ui->now - ui->boot_at;
     if (t >= BOOT_SHOW_MS + BOOT_FADE_MS) return;
     int cover = t < BOOT_SHOW_MS ? 256 : (int)(256 * (BOOT_SHOW_MS + BOOT_FADE_MS - t) / BOOT_FADE_MS);
-    pc5_round_rect(c, 0, 0, W, H, 0, (uint32_t)(cover > 255 ? 255 : cover) << 24 | 0x05060au);
+    veil(c, (uint32_t)(cover > 255 ? 255 : cover) << 24 | 0x05060au);
     if (ui->art_boot.px) {
         /* PC5's own boot picture (its logo in it): faded in while it draws back a little, and
          * a light passing over the logo */
-        float in = t < 900 ? (float)t / 900 : 1, z = 1.05f - 0.05f * in * (2 - in);
+        float in = t < 900 ? (float)t / 900 : 1, wide = (float)(W + 2 * c->side) / W,
+              z = wide * (1.05f - 0.05f * in * (2 - in));
         pc5_draw_image(c, &ui->art_boot, (W - W * z) / 2, (H - H * z) / 2, W * z, H * z,
                        cover * (t < 600 ? (int)t : 600) / 600);
         if (t > 450 && t < 1450 && ui->art_sweep.px) {
-            float p = (float)(t - 450) / 1000, sx = 560 + 800 * p;
-            pc5_draw_image(c, &ui->art_sweep, sx - 260, 510 - 130, 520, 260, (int)(cover * sinf(3.14159f * p)));
+            float p = (float)(t - 450) / 1000, sx = 960 + (800 * p - 400) * wide;
+            pc5_draw_image(c, &ui->art_sweep, sx - 260 * wide, 540 - 160 * wide, 520 * wide, 260 * wide, (int)(cover * sinf(3.14159f * p)));
         }
         ui->dirty = 1;
         return;
@@ -10160,7 +10250,7 @@ int pc5_make_card(const Pc5Fonts *fonts, const char *title, const Pc5Image *icon
     uint32_t base;
 
     if (pc5_image_new(card, cw, ch)) return -1;
-    c = (Pc5Canvas){ card->px, cw, ch, cw, 0, 0 };
+    c = (Pc5Canvas){ card->px, cw, ch, cw, 0, 0, 0 };
     base = icon ? pc5_image_tint(icon) : C_DEFAULT_TINT;
     if (tint) *tint = base;
     for (int y = 0; y < ch; y++) {

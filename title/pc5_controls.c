@@ -157,6 +157,12 @@ const char *pc5_video_memory_key(const Pc5Controls *controls)
     return "auto";
 }
 
+const char *pc5_resolution_key(const Pc5Controls *controls)
+{
+    return controls->resolution == 4 ? "2560x1080" : controls->resolution == 3 ? "3440x1440" :
+           controls->resolution == 2 ? "2160p" : controls->resolution == 1 ? "1440p" : "1080p";
+}
+
 void pc5_controls_default(Pc5Controls *controls)
 {
     memset(controls, 0, sizeof(*controls));
@@ -294,6 +300,8 @@ static void controls_parse(char *data, Pc5Controls *controls)
             if (!strcmp(value, "1080p")) controls->resolution = 0;
             else if (!strcmp(value, "1440p")) controls->resolution = 1;
             else if (!strcmp(value, "2160p")) controls->resolution = 2;
+            else if (!strcmp(value, "3440x1440")) controls->resolution = 3;
+            else if (!strcmp(value, "2560x1080")) controls->resolution = 4;
         } else if (!strcmp(name, "aspect_ratio")) {
             if (!strcmp(value, "stretch")) controls->stretch = 1;
             else if (!strcmp(value, "keep")) controls->stretch = 0;
@@ -419,7 +427,7 @@ int pc5_controls_save(const char *root, const char *id, const Pc5Controls *contr
                             controls->fps_cap == 30 ? "30" : controls->fps_cap == 40 ? "40" : controls->fps_cap == 60 ? "60" : "off",
                             controls->memory_4gb ? "4gb" : "auto",
                             pc5_video_memory_key(controls),
-                            controls->resolution == 2 ? "2160p" : controls->resolution == 1 ? "1440p" : "1080p",
+                            pc5_resolution_key(controls),
                             controls->stretch ? "stretch" : "keep", controls->cpu_sharing ? "on" : "off",
                             controls->cpu_cores == 4 ? "4" : controls->cpu_cores == 6 ? "6" : controls->cpu_cores == 8 ? "8" : "all",
                             graphics_keys[controls->graphics % PC5_GRAPHICS_COUNT],

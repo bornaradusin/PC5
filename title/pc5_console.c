@@ -551,12 +551,15 @@ void pc5_console_run(const Pc5Console *config)
      * folder. */
     const char *const *usb_roots = pc5_usb_drive_roots;
     char template_prefix[PC5_PATH], tile_template[PC5_PATH], fonts[PC5_PATH], line[256], finished[32] = "";
-    const size_t frame_bytes = (size_t)1920 * 1080 * 4;
+    /* Room for the widest screen: PC5's 1920 columns in the middle of an ultrawide one's. */
+    const int widest = PW_VIDEOOUT_PS5_WIDE;
+    const size_t frame_bytes = (size_t)widest * 1080 * 4;
     uint32_t *frame;
     PwPadPs5Ops pad_ops;
     int hid_status, enter = 1;
+    uint32_t shown_width = PW_VIDEOOUT_PS5_WIDTH;
     uint32_t keyboard_held = 0, stick_held = 0, previous = 0;
-    uint64_t frames = 0, drawn = 0, draw_ms = 0, last_report;
+    uint64_t frames = 0, drawn = 0, draw_ms = 0, last_report, followed_at = 0;
     Pc5Platform platform;
     Pc5Ui *ui;
     int no_rights;
@@ -619,6 +622,10 @@ void pc5_console_run(const Pc5Console *config)
         if (frame != MAP_FAILED) munmap(frame, frame_bytes);
         return;
     }
+    snprintf(line, sizeof(line), "PC5 display %ux1080 output=%ux%u squeezed=%d wide=0x%08x allowed=%d", (unsigned)video.width,
+             (unsigned)video.output_width, (unsigned)video.output_height, video.squeezed, (unsigned)video.wide_rc,
+             video.allowed);
+    plain_log(line);
     pad_status = pw_pad_ps5_platform_ops(&pad_ops);
     if (pad_status == PW_OK) pad_status = pw_pad_ps5_open(&pad, &pad_ops, open_map, 1);
     {
@@ -722,9 +729,24 @@ void pc5_console_run(const Pc5Console *config)
         input.pressed |= held & ~previous;
         previous = held;
         uint64_t now = now_ms();
+        /* The console's Resolution may change while PC5 is open: its screens go along. */
+        if (video_status == PW_OK && now - followed_at >= 2000) {
+            int again = pw_videoout_ps5_follow(&video, 0);
+            if (again < 0) video_status = pw_videoout_ps5_open(&video);
+            followed_at = now;
+        }
+        if (video_status == PW_OK && video.width != shown_width) {
+            shown_width = video.width;
+            snprintf(line, sizeof(line), "PC5 display %ux1080 output=%ux%u squeezed=%d wide=0x%08x allowed=%d", (unsigned)video.width,
+                     (unsigned)video.output_width, (unsigned)video.output_height, video.squeezed, (unsigned)video.wide_rc,
+                     video.allowed);
+            plain_log(line);
+            pc5_ui_side(ui, ((int)shown_width - 1920) / 2);
+        }
         if (pc5_ui_update(ui, &input, now)) {
-            const PwPresentView view = { (const uint8_t *)frame, 1920, 1080, 1920 * 4, (uint32_t)frame_bytes };
-            Pc5Canvas canvas = { frame, 1920, 1080, 1920, 0, 0 };
+            const int width = (int)shown_width, side = (width - 1920) / 2;
+            const PwPresentView view = { (const uint8_t *)frame, shown_width, 1080, shown_width * 4, (uint32_t)frame_bytes };
+            Pc5Canvas canvas = { frame + side, 1920, 1080, width, 0, 0, side };
             uint64_t before = now_ms();
             pc5_ui_draw(ui, &canvas);
             int status = video_status == PW_OK ? pw_videoout_ps5_present(&video, &view) : video_status;

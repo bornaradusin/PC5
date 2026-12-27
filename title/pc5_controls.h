@@ -120,7 +120,8 @@ typedef struct Pc5Controls {
      * game itself, for one that runs out of it; more is for a game that warns there is too little
      * video memory on Auto (Gears of War: E-Day). "video_memory = auto|full|512mb|1gb|2gb|3gb|5gb|6gb". */
     int video_memory_mb;
-    int resolution;               /* 0: 1920x1080, 1: 2560x1440, 2: 3840x2160 (games drawn through Vulkan) */
+    int resolution;               /* 0: 1920x1080, 1: 2560x1440, 2: 3840x2160, 3: 3440x1440 and 4: 2560x1080,
+                                   * ultrawide monitors' 21:9 (games drawn through Vulkan) */
     int stretch;                  /* 1: the picture stretched to fill the 16:9 screen, 0: its own shape */
     int cpu_sharing;              /* 1: the game's threads take turns on the CPUs, as on a PC (prospero-win's
                                    * [runtime] thread_scheduling); 0: each keeps its CPU until it waits */
@@ -158,6 +159,8 @@ int pc5_video_memory_level(const Pc5Controls *controls, int bits32);
 void pc5_video_memory_set(Pc5Controls *controls, int bits32, int level);
 /* The size as the file says it ("auto", "full", "512mb", "3gb"). */
 const char *pc5_video_memory_key(const Pc5Controls *controls);
+/* Resolution as the file says it ("1080p", "1440p", "2160p", "3440x1440", "2560x1080"). */
+const char *pc5_resolution_key(const Pc5Controls *controls);
 
 /* A key, mouse button or nothing, as prospero-win names it in a profile, and as
  * PC5 shows it. */

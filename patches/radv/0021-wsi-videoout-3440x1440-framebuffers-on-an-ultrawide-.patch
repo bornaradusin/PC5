@@ -1,0 +1,236 @@
+From fd3022c4feb3945110b456f7d4f7dc69b18fc87b Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@localhost>
+Date: Fri, 25 Dec 2026 12:43:38 -0300
+Subject: [PATCH] wsi/videoout: 3440x1440 framebuffers on an ultrawide output
+
+PC5 asks the console for HDMI mode 81 (3440x1440 at 59.94 Hz) for a game
+whose Resolution is 3440x1440, and sets PW_PC5_HDMI_UW=1 where that was
+accepted. VideoOut's output is then looked at as it is opened, and where
+it is 3440x1440 the framebuffers are too: a 3440x1440 swapchain is shown
+as it is, and one of another size is fitted into them, as 1920x1080 or
+3840x2160 ones would be stretched to 21:9. The 119.88 Hz mode, a 16:9
+one, is not asked for then.
+
+Without the setting, on a 16:9 output, or where VideoOut refuses the
+framebuffers, everything is as before: a 3440x1440 picture is fitted
+into 3840x2160 with bars, or stretched over it (PW_PC5_STRETCH=1). The
+sizes VideoOut always takes stay two, so that a 2560x1440 swapchain
+still goes to 3840x2160.
+---
+diff --git a/src/vulkan/wsi/wsi_common_videoout.c b/src/vulkan/wsi/wsi_common_videoout.c
+index 588342e..0c6b3fb 100644
+--- a/src/vulkan/wsi/wsi_common_videoout.c
++++ b/src/vulkan/wsi/wsi_common_videoout.c
+@@ -74,11 +74,14 @@
+ #include "wsi_common_private.h"
+ #include "wsi_common_videoout_scale.h"
+ #include "wsi_common_videoout_takeover.h"
++#include "wsi_common_videoout_ultrawide.h"
+ 
+ #if defined(__PROSPERO__)
+ #include <immintrin.h>
+ #include <ps5platform/kernel.h>
+ #include <ps5platform/videoout.h>
++/* The output's size, its first two words the width and the height. */
++int sceVideoOutGetResolutionStatus(int32_t handle, void *status);
+ #else
+ #include <sys/mman.h>
+ #endif
+@@ -188,6 +191,12 @@ sceVideoOutWaitVblank(int32_t handle)
+    return 0;
+ }
+ 
++static int
++sceVideoOutGetResolutionStatus(int32_t handle, void *status)
++{
++   return -1;
++}
++
+ static int
+ sceVideoOutIsOutputSupported(int32_t handle, uint32_t mode, const void *a, const void *b, const void *c)
+ {
+@@ -254,6 +263,9 @@ struct wsi_videoout_output {
+    bool opened;
+    int handle;
+    bool high_frame_rate;
++   /* The output is 2560x1080 or 3440x1440, and so are swapchains' framebuffers: its
++    * width, 2560 or 3440, or 0 for 16:9 (wsi_common_videoout_ultrawide.h). */
++   uint32_t ultrawide;
+    bool modes_settled;
+    bool high_mode_offered;
+    /* The registered sets, one per swapchain size, set i as buffer indices
+@@ -452,6 +464,29 @@ videoout_vblank_period_ns(int handle)
+    return intervals[VIDEOOUT_PERIOD_INTERVALS / 2];
+ }
+ 
++/* The width of the ultrawide framebuffers, 2560 or 3440, when the output is the
++ * ultrawide mode PC5 asked the console for; 0 for 16:9. */
++static uint32_t
++videoout_output_is_ultrawide(int handle)
++{
++   const char *const setting = getenv("PW_PC5_HDMI_UW");
++   const uint32_t asked = wsi_videoout_ultrawide_asked(setting);
++   if (!asked)
++      return 0;
++   uint32_t status[64] = {0};
++   const int result = sceVideoOutGetResolutionStatus(handle, status);
++   const uint32_t width = result == 0 ? status[0] : 0, height = result == 0 ? status[1] : 0;
++   const uint32_t ultrawide = wsi_videoout_ultrawide_output(setting, width, height);
++   char what[64];
++   if (ultrawide)
++      snprintf(what, sizeof(what), "%ux%u framebuffers", ultrawide, wsi_videoout_ultrawide_height(ultrawide));
++   else
++      snprintf(what, sizeof(what), "16:9 framebuffers, as without it");
++   fprintf(stderr, "wsi/videoout: %ux%u output asked for (PW_PC5_HDMI_UW=%s); VideoOut tells %ux%u (0x%08x): %s\n",
++           asked, wsi_videoout_ultrawide_height(asked), setting, width, height, (unsigned)result, what);
++   return ultrawide;
++}
++
+ /* Opens VideoOut once per process, in the high-frame-rate mode where the
+  * title declares it, the output takes it and the display then refreshes at
+  * it. Under lock. */
+@@ -467,7 +502,21 @@ videoout_open_locked(void)
+       fprintf(stderr, "wsi/videoout: sceVideoOutOpen failed: 0x%08x\n", (unsigned)out->handle);
+       return false;
+    }
+-   if (videoout_title_declares_high_frame_rate()) {
++   /* The high-frame-rate mode is a 16:9 one: taking it would leave the ultrawide mode. */
++   out->ultrawide = videoout_output_is_ultrawide(out->handle);
++   if (out->ultrawide) {
++      /* An ultrawide output at 119.88 Hz is the HDMI mode PC5 asked for (modes 83 and 84),
++       * not VideoOut's 16:9 high-frame-rate mode, which is not taken here. Where 120 Hz
++       * output is on and a vblank comes every 8.3 ms, frames are presented at 119.88 Hz. */
++      if (videoout_title_declares_high_frame_rate()) {
++         const uint64_t period = videoout_vblank_period_ns(out->handle);
++         out->high_frame_rate = period > 0 && period <= VIDEOOUT_HIGH_REFRESH_LIMIT_NS;
++         fprintf(stderr, "wsi/videoout: ultrawide output, a vblank every %.3f ms; presenting at %s Hz\n",
++                 (double)period / 1e6, out->high_frame_rate ? "119.88" : "59.94");
++      } else {
++         fprintf(stderr, "wsi/videoout: ultrawide output, 120 Hz output not asked for; presenting at 59.94 Hz\n");
++      }
++   } else if (videoout_title_declares_high_frame_rate()) {
+       const int supported =
+          sceVideoOutIsOutputSupported(out->handle, PS5_VIDEO_OUT_MODE_HIGH_FRAME_RATE, NULL, NULL, NULL);
+       const int configured =
+@@ -1703,8 +1752,7 @@ videoout_surface_create_swapchain(VkIcdSurfaceBase *icd_surface, VkDevice device
+ 
+    /* A size VideoOut takes is its framebuffers; any other is blitted into
+     * framebuffers of the smallest taken size that holds it. */
+-   const VkExtent2D target = wsi_videoout_target_extent(extent);
+-   const bool scaled = !wsi_videoout_extent_equal(target, extent);
++   VkExtent2D target = wsi_videoout_target_extent(extent);
+ 
+    uint32_t set = 0;
+    const char *why;
+@@ -1715,14 +1763,27 @@ videoout_surface_create_swapchain(VkIcdSurfaceBase *icd_surface, VkDevice device
+    const uint64_t age = videoout_surface_age_locked(icd_surface);
+    VkResult result = VK_SUCCESS;
+    /* A newer, smaller window gets a swapchain never shown, and no framebuffers. */
+-   if (videoout_display_free_locked(old, age, extent, &why, &hidden))
+-      result = videoout_register_locked(target, &set);
+-   else if (!hidden)
++   if (videoout_display_free_locked(old, age, extent, &why, &hidden)) {
++      /* On an ultrawide output every swapchain shows in framebuffers of its size, 2560x1080
++       * or 3440x1440: a swapchain of that size is them, and another is fitted into them, as
++       * 16:9 ones would be stretched to 21:9. Refused, they are the 16:9 ones from then on. */
++      const VkExtent2D wide = {out->ultrawide, wsi_videoout_ultrawide_height(out->ultrawide)};
++      result = out->ultrawide ? videoout_register_locked(wide, &set) : VK_ERROR_INITIALIZATION_FAILED;
++      if (result == VK_SUCCESS) {
++         target = wide;
++      } else {
++         if (out->ultrawide)
++            fprintf(stderr, "wsi/videoout: no %ux%u framebuffers; 16:9 ones instead\n", wide.width, wide.height);
++         out->ultrawide = false;
++         result = videoout_register_locked(target, &set);
++      }
++   } else if (!hidden)
+       result = VK_ERROR_NATIVE_WINDOW_IN_USE_KHR;
+    const uint64_t serial = videoout_current_serial;
+    mtx_unlock(&out->lock);
+    if (result != VK_SUCCESS)
+       return result;
++   const bool scaled = !wsi_videoout_extent_equal(target, extent);
+ 
+    /* Three at least, so one can be drawn while one is shown and one waits
+     * for its flip; exactly the count asked for (the surface's minimum at
+diff --git a/src/vulkan/wsi/wsi_common_videoout_ultrawide.h b/src/vulkan/wsi/wsi_common_videoout_ultrawide.h
+new file mode 100644
+index 0000000..16792de
+--- /dev/null
++++ b/src/vulkan/wsi/wsi_common_videoout_ultrawide.h
+@@ -0,0 +1,75 @@
++/*
++ * SPDX-License-Identifier: MIT
++ */
++
++/*
++ * An ultrawide output (wsi_common_videoout.c): when a swapchain's framebuffers
++ * are 2560x1080 or 3440x1440. Apart from the rest of the backend, so a host test
++ * can check it.
++ *
++ * PC5 asks the console for an ultrawide HDMI mode for a game whose Resolution is
++ * 2560x1080 (mode 80 at 59.94 Hz, mode 83 at 119.88 Hz) or 3440x1440 (mode 81 at
++ * 59.94 Hz, mode 84 at 119.88 Hz), and says which size with PW_PC5_HDMI_UW=2560x1080
++ * or PW_PC5_HDMI_UW=3440x1440 where the request was accepted (PW_PC5_HDMI_UW=1, from
++ * before 2560x1080, is 3440x1440). Accepted is not applied: the console answers
++ * success, and sends its 16:9 mode, where it holds that the monitor doesn't take
++ * the ultrawide one. So the output's own size decides, and it must be the size
++ * asked for. PW_PC5_HDMI_UW=force (3440x1440) or force:2560x1080 skips that check,
++ * for a console whose VideoOut tells another size than it sends.
++ */
++
++#ifndef WSI_COMMON_VIDEOOUT_ULTRAWIDE_H
++#define WSI_COMMON_VIDEOOUT_ULTRAWIDE_H
++
++#include <stdbool.h>
++#include <stdint.h>
++#include <string.h>
++
++#define WSI_VIDEOOUT_ULTRAWIDE_WIDTH 3440
++#define WSI_VIDEOOUT_ULTRAWIDE_HEIGHT 1440
++
++/* The ultrawide size PC5 asked for: its width (2560 or 3440), 0 when none. */
++static inline uint32_t
++wsi_videoout_ultrawide_asked(const char *setting)
++{
++   if (!setting)
++      return 0;
++   if (!strcmp(setting, "1") || !strcmp(setting, "force") || !strcmp(setting, "3440x1440") ||
++       !strcmp(setting, "force:3440x1440"))
++      return 3440;
++   if (!strcmp(setting, "2560x1080") || !strcmp(setting, "force:2560x1080"))
++      return 2560;
++   return 0;
++}
++
++/* Whether the check of the output's size is skipped. */
++static inline bool
++wsi_videoout_ultrawide_forced(const char *setting)
++{
++   return setting && !strncmp(setting, "force", 5);
++}
++
++/* The width of the ultrawide framebuffers, 2560 or 3440, for an output of width x
++ * height (0x0 when VideoOut didn't tell); 0 for 16:9 framebuffers. The refresh
++ * rate doesn't change the size: 59.94 and 119.88 Hz modes are the same size. */
++static inline uint32_t
++wsi_videoout_ultrawide_output(const char *setting, uint32_t width, uint32_t height)
++{
++   const uint32_t asked = wsi_videoout_ultrawide_asked(setting);
++   if (!asked)
++      return 0;
++   if (wsi_videoout_ultrawide_forced(setting))
++      return asked;
++   if (asked == 2560)
++      return width == 2560 && height == 1080 ? 2560 : 0;
++   return width == 3440 && height == 1440 ? 3440 : 0;
++}
++
++/* The height of ultrawide framebuffers of that width. */
++static inline uint32_t
++wsi_videoout_ultrawide_height(uint32_t width)
++{
++   return width == 2560 ? 1080 : 1440;
++}
++
++#endif /* WSI_COMMON_VIDEOOUT_ULTRAWIDE_H */

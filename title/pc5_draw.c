@@ -42,15 +42,16 @@ void pc5_clear(Pc5Canvas *c, uint32_t color)
 {
     for (int y = 0; y < c->h; y++) {
         uint32_t *row = c->px + (size_t)y * (size_t)c->stride;
-        for (int x = 0; x < c->w; x++) row[x] = color | 0xff000000u;
+        for (int x = -c->side; x < c->w + c->side; x++) row[x] = color | 0xff000000u;
     }
 }
 
 static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-/* The columns drawn into: the canvas's clip (clip_x0 to clip_x1 - 1), or all of them. */
-static inline int first_column(const Pc5Canvas *c) { return c->clip_x1 > 0 && c->clip_x0 > 0 ? c->clip_x0 : 0; }
-static inline int end_column(const Pc5Canvas *c) { return c->clip_x1 > 0 && c->clip_x1 < c->w ? c->clip_x1 : c->w; }
+/* The columns drawn into: the canvas's clip (clip_x0 to clip_x1 - 1), or all of them, those beside
+ * the middle too: the first share goes from the left edge, the last to the right one. */
+static inline int first_column(const Pc5Canvas *c) { return c->clip_x1 > 0 && c->clip_x0 > 0 ? c->clip_x0 : -c->side; }
+static inline int end_column(const Pc5Canvas *c) { return c->clip_x1 > 0 && c->clip_x1 < c->w ? c->clip_x1 : c->w + c->side; }
 
 /* ---- shapes --------------------------------------------------------------------------- */
 
@@ -330,7 +331,7 @@ void pc5_draw_cover(Pc5Canvas *c, const Pc5Picture *picture, float x, float cy, 
         if (fast) {
             int a = fast0 < 0 ? 0 : fast0, b = fast1 > c->h ? c->h : fast1;
             int32_t v = (int32_t)(((float)a + 0.5f - top) * v_step * 65536.0f) - 32768, dv = (int32_t)(v_step * 65536.0f);
-            uint32_t *dst = c->px + (size_t)a * (size_t)c->stride + (size_t)px;
+            uint32_t *dst = c->px + (ptrdiff_t)a * c->stride + px;
             for (int py = a; py < b; py++, v += dv, dst += c->stride) {
                 uint32_t pixel = darken(sample(im, u, v), bright);
                 if ((pixel >> 24) == 255) *dst = pixel;
@@ -349,7 +350,7 @@ void pc5_draw_cover(Pc5Canvas *c, const Pc5Picture *picture, float x, float cy, 
                 if (radius > 0) cover *= corner_cover(lx, ly, w, h, radius);
                 if (cover <= 0) continue;
                 pixel = darken(sample(im, u, (int32_t)(ly * v_step * 65536.0f) - 32768), bright);
-                blend(&c->px[(size_t)py * (size_t)c->stride + (size_t)px], pixel, (int)(cover * (float)alpha));
+                blend(&c->px[(ptrdiff_t)py * c->stride + px], pixel, (int)(cover * (float)alpha));
             } else {
                 /* The reflection: mirrored, fading out. */
                 float below = fy - bottom, fade = 1 - below / reflect;
@@ -359,7 +360,7 @@ void pc5_draw_cover(Pc5Canvas *c, const Pc5Picture *picture, float x, float cy, 
                 cover = 0.24f * fade * fade * edge;
                 if (radius > 0) cover *= corner_cover(lx, ly, w, h, radius);
                 pixel = darken(sample(im, u, (int32_t)(ly * v_step * 65536.0f) - 32768), bright);
-                blend(&c->px[(size_t)py * (size_t)c->stride + (size_t)px], pixel, (int)(cover * (float)alpha));
+                blend(&c->px[(ptrdiff_t)py * c->stride + px], pixel, (int)(cover * (float)alpha));
             }
         }
     }
@@ -391,7 +392,7 @@ static inline void card_edge_pixel(Pc5Canvas *c, const Pc5Image *im, int px, int
         float s = 1 - ly / sheen_rows;
         pixel = lighten(pixel, (int)((float)gloss * s * s));
     }
-    blend(&c->px[(size_t)py * (size_t)c->stride + (size_t)px], pixel, (int)(cover * (float)alpha));
+    blend(&c->px[(ptrdiff_t)py * c->stride + px], pixel, (int)(cover * (float)alpha));
 }
 
 /* Bilinear sample down a column, its colour times bright/256 (0-256): x, x1 and fx are the
@@ -481,7 +482,7 @@ void pc5_draw_card(Pc5Canvas *c, const Pc5Picture *picture, float x, float groun
             if (a < b) {
                 float ly = (float)a + 0.5f - top;
                 int32_t v = (int32_t)(ly * v_step * 65536.0f) - 32768, dv = (int32_t)(v_step * 65536.0f);
-                uint32_t *dst = c->px + (size_t)a * (size_t)c->stride + (size_t)px;
+                uint32_t *dst = c->px + (ptrdiff_t)a * c->stride + px;
                 int py = a, sheen_end = sheen_rows > 0 ? (int)ceilf(top + sheen_rows) : a;
                 if (sheen_end > b) sheen_end = b;
                 uint32_t lit = bright >= 256 ? 256 : (uint32_t)bright;
@@ -509,7 +510,7 @@ void pc5_draw_card(Pc5Canvas *c, const Pc5Picture *picture, float x, float groun
             int32_t sv = (int32_t)((h - below) * sv_step * 65536.0f) - 32768, dsv = (int32_t)(sv_step * 65536.0f);
             /* the strength falls by the same step each row: in 1/256ths, fixed point */
             int32_t cover = (int32_t)(strength * (1 - below / span) * 256), dcover = (int32_t)(strength / span * 256);
-            uint32_t *dst = c->px + (size_t)py * (size_t)c->stride + (size_t)px;
+            uint32_t *dst = c->px + (ptrdiff_t)py * c->stride + px;
             int corner_rows = corner ? (int)ceilf(radius) : 0;
             uint32_t lit = bright >= 256 ? 256 : (uint32_t)bright;
             for (int n = 0; py < c->h && cover >= 8 * 256 && below < h; py++, n++, below += 1, sv -= dsv, cover -= dcover,
@@ -537,7 +538,7 @@ void pc5_draw_image(Pc5Canvas *c, const Pc5Image *image, float x, float y, float
         int32_t v = (int32_t)((py + 0.5f - y) * vs * 65536.0f) - 32768;
         for (int px = x0; px < x1; px++) {
             int32_t u = (int32_t)((px + 0.5f - x) * us * 65536.0f) - 32768;
-            blend(&c->px[(size_t)py * (size_t)c->stride + (size_t)px], sample(image, u, v), alpha);
+            blend(&c->px[(ptrdiff_t)py * c->stride + px], sample(image, u, v), alpha);
         }
     }
 }
@@ -713,7 +714,7 @@ static void raw_draw_run(Pc5Canvas *c, const Pc5Fonts *fonts, Pc5Face face, int 
             uint32_t *dst = c->px + (size_t)py * (size_t)c->stride;
             for (int col = 0; col < g->w; col++) {
                 int px = gx + col;
-                if (px < 0 || px >= c->w || !src[col]) continue;
+                if (px < -c->side || px >= c->w + c->side || !src[col]) continue;
                 blend(&dst[px], color, src[col] + (src[col] >> 7));
             }
         }
