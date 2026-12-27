@@ -75,7 +75,7 @@ static int patcher(int *width, int *height)
 static uint32_t at(uint32_t x, uint32_t y)
 {
     static PwVideoOutTiles tiles;
-    pw_videoout_tiles_init_width(&tiles, on_screen_width);
+    if (tiles.width != on_screen_width) pw_videoout_tiles_init_width(&tiles, on_screen_width);   /* once a width: millions of pixels are looked at */
     return shown[pw_videoout_tiles_index(&tiles, x, y)];
 }
 
