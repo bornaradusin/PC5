@@ -823,7 +823,7 @@ controller's speaker.
 | 544 | 2.7.3-test5: that Godot game, if it doesn't start with Direct3D 12 either (#1037) | the problem says PC5 switched it back to OpenGL; the next start is OpenGL and it doesn't switch again | about.txt `Likely cause: Godot's Direct3D 12 didn't start:`; next log `PC5 Godot: OpenGL again` |
 | 545 | 2.7.3-test5: Sam & Max Season 2 and Season 3 from GOG, started from the library (#994) | each opens its own season's episode menu | arguments `-S2` / `-S3` |
 
-## Ultrawide resolution
+## Ultrawide resolution (2.7.3-test6, #1103)
 
 | # | Do | Expect | In the log |
 |---|----|--------|------------|
