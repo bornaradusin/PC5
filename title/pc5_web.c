@@ -878,6 +878,9 @@ static int newest_first(const void *a, const void *b)
     return strcmp(x->name, y->name);
 }
 
+/* The running session's log, as the web page offers it. */
+#define CURRENT_LOG "pc5-running-now.log"
+
 static void api_logs(Conn *c)
 {
     char logs[PC5_PATH], path[PC5_PATH];
@@ -905,8 +908,15 @@ static void api_logs(Conn *c)
     }
     qsort(list, (size_t)n, sizeof(*list), newest_first);
     pc5_buf_puts(&buf, "[");
+    /* The session running now first: its zip is only made when PC5 opens again (#1133). */
+    Pc5Buf now = { 0 };
+    int has_now = !pc5_logs_current(web.root, &now);
+    if (has_now)
+        pc5_buf_printf(&buf, "{\"name\":\"%s\",\"size\":%llu,\"time\":%lld,\"now\":true}", CURRENT_LOG,
+                       (unsigned long long)now.len, (long long)time(NULL));
+    pc5_buf_free(&now);
     for (int i = 0; i < n; i++) {
-        pc5_buf_puts(&buf, i ? ",{\"name\":" : "{\"name\":");
+        pc5_buf_puts(&buf, i || has_now ? ",{\"name\":" : "{\"name\":");
         json_string(&buf, list[i].name);
         pc5_buf_printf(&buf, ",\"size\":%llu,\"time\":%lld}", (unsigned long long)list[i].size, (long long)list[i].time);
     }
@@ -918,6 +928,21 @@ static void api_logs(Conn *c)
 static void get_log(Conn *c, const char *name)
 {
     char path[PC5_PATH];
+    if (!strcmp(name, CURRENT_LOG)) {
+        Pc5Buf text = { 0 };
+        if (pc5_logs_current(web.root, &text)) {
+            pc5_buf_free(&text);
+            respond_text(c, 404, "No log yet");
+            return;
+        }
+        char extra[96];
+        snprintf(extra, sizeof(extra), "Content-Disposition: attachment; filename=\"%s\"\r\n", CURRENT_LOG);
+        if (!send_head(c, 200, "text/plain; charset=utf-8", (uint64_t)text.len, extra))
+            (void)send_all(c->sock, text.data, text.len);
+        pc5_buf_free(&text);
+        say("PC5 web sent %s", CURRENT_LOG);
+        return;
+    }
     if (!name[0] || strchr(name, '/') || !strcmp(name, "..") || !pc5_ends_with_ci(name, ".zip") ||
         pc5_format(path, sizeof(path), "%s/logs/%s", web.root, name)) {
         respond_text(c, 404, "No such log");

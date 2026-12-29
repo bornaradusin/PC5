@@ -352,6 +352,7 @@ static const char *const pc5_web_page[] = {
     "      const item = el(\"li\", {}, el(\"a\", { href: \"logs/\" + encodeURIComponent(l.name), text: l.name }),\n",
     "                      \" \", el(\"span\", { class: \"dim\", text: size(l.size) + (l.time ? \" \302\267 \" + new Date(l.time * 1000).toLocaleString() : \"\") }));\n",
     "      if (l.name.startsWith(\"issue-\")) item.append(el(\"span\", { class: \"tag bad\", text: t(\"had a problem\") }));\n",
+    "      if (l.now) item.append(el(\"span\", { class: \"tag\", text: t(\"PC5 running now\") }));\n",
     "      box.append(item);\n",
     "    }\n",
     "  } catch (e) { box.textContent = tf(\"The logs didn't load: %s\", e.message); }\n",

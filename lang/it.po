@@ -377,7 +377,7 @@ msgstr "PC5 non riesce a spostare %s: %s."
 msgid "PC5 ran out of memory deleting %s."
 msgstr "PC5 ha esaurito la memoria eliminando %s."
 
-#: title/pc5_ftp.c:641 title/pc5_web.c:1112
+#: title/pc5_ftp.c:641 title/pc5_web.c:1137
 msgid "There's no network here."
 msgstr "Qui non c'è rete."
 
@@ -385,12 +385,12 @@ msgstr "Qui non c'è rete."
 msgid "PC5's INSTALL folder isn't there."
 msgstr "La cartella INSTALL di PC5 non c'è."
 
-#: title/pc5_ftp.c:648 title/pc5_web.c:1123
+#: title/pc5_ftp.c:648 title/pc5_web.c:1148
 #, c-format
 msgid "Port %u is taken, or there's no network."
 msgstr "La porta %u è occupata, oppure non c'è rete."
 
-#: title/pc5_ftp.c:662 title/pc5_web.c:1137
+#: title/pc5_ftp.c:662 title/pc5_web.c:1162
 msgid "PC5 can't start it."
 msgstr "PC5 non riesce ad avviarlo."
 
@@ -6918,7 +6918,7 @@ msgstr "PC5 non riesce ad avviare l'aggiornamento (%d)."
 msgid "It isn't UTF-8 text"
 msgstr "Non è testo UTF-8"
 
-#: title/pc5_web.c:1113
+#: title/pc5_web.c:1138
 msgid "PC5 has no folder to show."
 msgstr "PC5 non ha nessuna cartella da mostrare."
 
@@ -9038,22 +9038,28 @@ msgid "had a problem"
 msgstr "ha avuto un problema"
 
 #. Web page text.
+#: title/pc5_web_page.html:351
+msgctxt "web"
+msgid "PC5 running now"
+msgstr ""
+
+#. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:353
+#: title/pc5_web_page.html:354
 #, c-format
 msgctxt "web"
 msgid "The logs didn't load: %s"
 msgstr "I log non sono stati caricati: %s"
 
 #. Web page text.
-#: title/pc5_web_page.html:363 title/pc5_web_page.html:364
+#: title/pc5_web_page.html:364 title/pc5_web_page.html:365
 msgctxt "web"
 msgid "the connection was lost"
 msgstr "la connessione si è interrotta"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:390
+#: title/pc5_web_page.html:391
 #, c-format
 msgctxt "web"
 msgid "Sending %d of %d: %s"
@@ -9061,7 +9067,7 @@ msgstr "Invio %d di %d: %s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:395
+#: title/pc5_web_page.html:396
 #, c-format
 msgctxt "web"
 msgid "Stopped at %s: %s"
@@ -9069,7 +9075,7 @@ msgstr "Interrotto a %s: %s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:409
+#: title/pc5_web_page.html:410
 #, c-format
 msgctxt "web"
 msgid "Sent %d files (%s). PC5 asks to install the game in a moment."
@@ -9078,7 +9084,7 @@ msgstr ""
 "gioco."
 
 #. Web page text.
-#: title/pc5_web_page.html:420
+#: title/pc5_web_page.html:421
 msgctxt "web"
 msgid "Type the game's folder name first (no / or \\)."
 msgstr "Scrivi prima il nome della cartella del gioco (senza / né \\)."

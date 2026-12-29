@@ -1702,6 +1702,16 @@ void pc5_logs_on_session(Pc5LogsSession call, void *context)
     session_context = context;
 }
 
+int pc5_logs_current(const char *root, Pc5Buf *text)
+{
+    char logs[PC5_PATH];
+    text->len = 0;
+    if (pc5_format(logs, sizeof(logs), "%s/logs", root) || !pc5_is_dir(logs)) return -1;
+    int current = current_session(logs);
+    if (current < 0 || read_session(logs, current, text) || !text->len) return -1;
+    return 0;
+}
+
 int pc5_logs_tidy(const char *root, int keep_all, int64_t now, int offset_s, Pc5LogIssue *newest)
 {
     char logs[PC5_PATH], path[PC5_PATH], marker[PC5_PATH];

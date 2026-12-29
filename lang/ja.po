@@ -377,7 +377,7 @@ msgstr "%sを移動できません：%s。"
 msgid "PC5 ran out of memory deleting %s."
 msgstr "%sの削除中にメモリーが不足しました。"
 
-#: title/pc5_ftp.c:641 title/pc5_web.c:1112
+#: title/pc5_ftp.c:641 title/pc5_web.c:1137
 msgid "There's no network here."
 msgstr "ネットワークに接続されていません。"
 
@@ -385,12 +385,12 @@ msgstr "ネットワークに接続されていません。"
 msgid "PC5's INSTALL folder isn't there."
 msgstr "PC5のINSTALLフォルダーがありません。"
 
-#: title/pc5_ftp.c:648 title/pc5_web.c:1123
+#: title/pc5_ftp.c:648 title/pc5_web.c:1148
 #, c-format
 msgid "Port %u is taken, or there's no network."
 msgstr "ポート%uが使用中か、ネットワークに接続されていません。"
 
-#: title/pc5_ftp.c:662 title/pc5_web.c:1137
+#: title/pc5_ftp.c:662 title/pc5_web.c:1162
 msgid "PC5 can't start it."
 msgstr "起動できません。"
 
@@ -6563,7 +6563,7 @@ msgstr "アップデートを開始できません（%d）。"
 msgid "It isn't UTF-8 text"
 msgstr "UTF-8のテキストではありません"
 
-#: title/pc5_web.c:1113
+#: title/pc5_web.c:1138
 msgid "PC5 has no folder to show."
 msgstr "表示するフォルダーがありません。"
 
@@ -8653,22 +8653,28 @@ msgid "had a problem"
 msgstr "問題あり"
 
 #. Web page text.
+#: title/pc5_web_page.html:351
+msgctxt "web"
+msgid "PC5 running now"
+msgstr ""
+
+#. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:353
+#: title/pc5_web_page.html:354
 #, c-format
 msgctxt "web"
 msgid "The logs didn't load: %s"
 msgstr "ログを読み込めませんでした：%s"
 
 #. Web page text.
-#: title/pc5_web_page.html:363 title/pc5_web_page.html:364
+#: title/pc5_web_page.html:364 title/pc5_web_page.html:365
 msgctxt "web"
 msgid "the connection was lost"
 msgstr "接続が切れました"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:390
+#: title/pc5_web_page.html:391
 #, c-format
 msgctxt "web"
 msgid "Sending %d of %d: %s"
@@ -8676,7 +8682,7 @@ msgstr "送信中 %d/%d：%s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:395
+#: title/pc5_web_page.html:396
 #, c-format
 msgctxt "web"
 msgid "Stopped at %s: %s"
@@ -8684,14 +8690,14 @@ msgstr "%sで停止しました：%s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:409
+#: title/pc5_web_page.html:410
 #, c-format
 msgctxt "web"
 msgid "Sent %d files (%s). PC5 asks to install the game in a moment."
 msgstr "%d個のファイルを送信しました（%s）。まもなくPC5でインストールするか確認されます。"
 
 #. Web page text.
-#: title/pc5_web_page.html:420
+#: title/pc5_web_page.html:421
 msgctxt "web"
 msgid "Type the game's folder name first (no / or \\)."
 msgstr "先にゲームのフォルダー名を入力してください（/や\\は使えません）。"

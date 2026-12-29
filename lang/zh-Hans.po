@@ -377,7 +377,7 @@ msgstr "PC5无法移动%s：%s。"
 msgid "PC5 ran out of memory deleting %s."
 msgstr "PC5删除%s时内存不足。"
 
-#: title/pc5_ftp.c:641 title/pc5_web.c:1112
+#: title/pc5_ftp.c:641 title/pc5_web.c:1137
 msgid "There's no network here."
 msgstr "当前没有网络连接。"
 
@@ -385,12 +385,12 @@ msgstr "当前没有网络连接。"
 msgid "PC5's INSTALL folder isn't there."
 msgstr "PC5的INSTALL文件夹不存在。"
 
-#: title/pc5_ftp.c:648 title/pc5_web.c:1123
+#: title/pc5_ftp.c:648 title/pc5_web.c:1148
 #, c-format
 msgid "Port %u is taken, or there's no network."
 msgstr "端口%u已被占用，或没有网络。"
 
-#: title/pc5_ftp.c:662 title/pc5_web.c:1137
+#: title/pc5_ftp.c:662 title/pc5_web.c:1162
 msgid "PC5 can't start it."
 msgstr "PC5无法启动它。"
 
@@ -6530,7 +6530,7 @@ msgstr "PC5无法开始更新（%d）。"
 msgid "It isn't UTF-8 text"
 msgstr "这不是 UTF-8 文本"
 
-#: title/pc5_web.c:1113
+#: title/pc5_web.c:1138
 msgid "PC5 has no folder to show."
 msgstr "PC5没有可显示的文件夹。"
 
@@ -8619,22 +8619,28 @@ msgid "had a problem"
 msgstr "出现过问题"
 
 #. Web page text.
+#: title/pc5_web_page.html:351
+msgctxt "web"
+msgid "PC5 running now"
+msgstr ""
+
+#. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:353
+#: title/pc5_web_page.html:354
 #, c-format
 msgctxt "web"
 msgid "The logs didn't load: %s"
 msgstr "日志未能加载：%s"
 
 #. Web page text.
-#: title/pc5_web_page.html:363 title/pc5_web_page.html:364
+#: title/pc5_web_page.html:364 title/pc5_web_page.html:365
 msgctxt "web"
 msgid "the connection was lost"
 msgstr "连接已断开"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:390
+#: title/pc5_web_page.html:391
 #, c-format
 msgctxt "web"
 msgid "Sending %d of %d: %s"
@@ -8642,7 +8648,7 @@ msgstr "正在发送%d/%d：%s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:395
+#: title/pc5_web_page.html:396
 #, c-format
 msgctxt "web"
 msgid "Stopped at %s: %s"
@@ -8650,14 +8656,14 @@ msgstr "在%s处停止：%s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:409
+#: title/pc5_web_page.html:410
 #, c-format
 msgctxt "web"
 msgid "Sent %d files (%s). PC5 asks to install the game in a moment."
 msgstr "已发送%d个文件（%s）。PC5稍后会询问是否安装该游戏。"
 
 #. Web page text.
-#: title/pc5_web_page.html:420
+#: title/pc5_web_page.html:421
 msgctxt "web"
 msgid "Type the game's folder name first (no / or \\)."
 msgstr "请先输入游戏的文件夹名称（不能包含/或\\）。"

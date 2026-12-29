@@ -864,3 +864,11 @@ controller's speaker.
 | # | Do | Expect | In the log |
 |---|----|--------|------------|
 | 561 | Home, a game with a logo and a two-line description (The Sims 4, Software Inc.) | both lines show above Play Game, and the logo is whole | |
+
+## Steam sign-in and the running log (2.7.4, #1133)
+
+| # | Do | Expect | In the log |
+|---|----|--------|------------|
+| 562 | Settings › Steam, sign in with the QR code, then sign out and sign in with name and password | both sign in | `PC5 Steam signed in` |
+| 563 | Make `pc5/steam` a file over FTP (delete the folder first), then sign in to Steam | it signs in all the same | `PC5 Steam device: … couldn't be saved` |
+| 564 | Web page › Logs while PC5 is open | `pc5-running-now.log` is first, tagged "PC5 running now", and downloads | `PC5 web sent pc5-running-now.log` |

@@ -379,7 +379,7 @@ msgstr "PC5 tidak bisa memindahkan %s: %s."
 msgid "PC5 ran out of memory deleting %s."
 msgstr "Memori PC5 habis saat menghapus %s."
 
-#: title/pc5_ftp.c:641 title/pc5_web.c:1112
+#: title/pc5_ftp.c:641 title/pc5_web.c:1137
 msgid "There's no network here."
 msgstr "Tidak ada jaringan di sini."
 
@@ -387,12 +387,12 @@ msgstr "Tidak ada jaringan di sini."
 msgid "PC5's INSTALL folder isn't there."
 msgstr "Folder INSTALL PC5 tidak ada."
 
-#: title/pc5_ftp.c:648 title/pc5_web.c:1123
+#: title/pc5_ftp.c:648 title/pc5_web.c:1148
 #, c-format
 msgid "Port %u is taken, or there's no network."
 msgstr "Port %u sedang dipakai, atau tidak ada jaringan."
 
-#: title/pc5_ftp.c:662 title/pc5_web.c:1137
+#: title/pc5_ftp.c:662 title/pc5_web.c:1162
 msgid "PC5 can't start it."
 msgstr "PC5 tidak bisa menjalankannya."
 
@@ -6863,7 +6863,7 @@ msgstr "PC5 tidak bisa memulai pembaruan (%d)."
 msgid "It isn't UTF-8 text"
 msgstr "Ini bukan teks UTF-8"
 
-#: title/pc5_web.c:1113
+#: title/pc5_web.c:1138
 msgid "PC5 has no folder to show."
 msgstr "PC5 tidak punya folder untuk ditampilkan."
 
@@ -8981,22 +8981,28 @@ msgid "had a problem"
 msgstr "mengalami masalah"
 
 #. Web page text.
+#: title/pc5_web_page.html:351
+msgctxt "web"
+msgid "PC5 running now"
+msgstr ""
+
+#. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:353
+#: title/pc5_web_page.html:354
 #, c-format
 msgctxt "web"
 msgid "The logs didn't load: %s"
 msgstr "Log tidak termuat: %s"
 
 #. Web page text.
-#: title/pc5_web_page.html:363 title/pc5_web_page.html:364
+#: title/pc5_web_page.html:364 title/pc5_web_page.html:365
 msgctxt "web"
 msgid "the connection was lost"
 msgstr "koneksi terputus"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:390
+#: title/pc5_web_page.html:391
 #, c-format
 msgctxt "web"
 msgid "Sending %d of %d: %s"
@@ -9004,7 +9010,7 @@ msgstr "Mengirim %d dari %d: %s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:395
+#: title/pc5_web_page.html:396
 #, c-format
 msgctxt "web"
 msgid "Stopped at %s: %s"
@@ -9012,7 +9018,7 @@ msgstr "Berhenti di %s: %s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:409
+#: title/pc5_web_page.html:410
 #, c-format
 msgctxt "web"
 msgid "Sent %d files (%s). PC5 asks to install the game in a moment."
@@ -9021,7 +9027,7 @@ msgstr ""
 "game."
 
 #. Web page text.
-#: title/pc5_web_page.html:420
+#: title/pc5_web_page.html:421
 msgctxt "web"
 msgid "Type the game's folder name first (no / or \\)."
 msgstr "Ketik dulu nama folder game (tanpa / atau \\)."

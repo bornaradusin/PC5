@@ -348,6 +348,7 @@ async function logs() {
       const item = el("li", {}, el("a", { href: "logs/" + encodeURIComponent(l.name), text: l.name }),
                       " ", el("span", { class: "dim", text: size(l.size) + (l.time ? " · " + new Date(l.time * 1000).toLocaleString() : "") }));
       if (l.name.startsWith("issue-")) item.append(el("span", { class: "tag bad", text: t("had a problem") }));
+      if (l.now) item.append(el("span", { class: "tag", text: t("PC5 running now") }));
       box.append(item);
     }
   } catch (e) { box.textContent = tf("The logs didn't load: %s", e.message); }
