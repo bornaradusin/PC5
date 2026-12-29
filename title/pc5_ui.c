@@ -7693,13 +7693,13 @@ static void hero(Pc5Ui *ui, Pc5Canvas *c)
     /* what it is: its genres, or what PC5 knows */
     pc5_copy(tags, sizeof(tags), ready && ui->hero.genres[0] ? ui->hero.genres : TX(game->detail));
     caps_left(ui, c, PC5_FACE_SMALL, left_edge(c), 196, 0xd9e6e9f0u, tags, 4);
-    /* its name: the logo, fitted into 640 x 150, or the name in large letters */
+    /* its name: the logo, fitted into 640 x 120, or the name in large letters */
     int below = 340;
     if (ready && ui->hero_logo.px) {
-        float bw = 640, bh = 150, w = bw, h = (float)ui->hero_logo.h * bw / (float)ui->hero_logo.w;
+        float bw = 640, bh = 120, w = bw, h = (float)ui->hero_logo.h * bw / (float)ui->hero_logo.w;
         if (h > bh) { h = bh; w = (float)ui->hero_logo.w * bh / (float)ui->hero_logo.h; }
         pc5_draw_image(c, &ui->hero_logo, left_edge(c), 220 + (bh - h), w, h, 256);
-        below = 220 + (int)bh + 44;
+        below = 220 + (int)bh + 36;
     } else {
         int lines = pc5_text_lines(&ui->fonts, PC5_FACE_HERO, 1000, game->title) > 1 ? 2 : 1;
         Pc5Face face = lines > 1 || pc5_text_width(&ui->fonts, PC5_FACE_HERO, game->title) > 1000 ? PC5_FACE_TITLE : PC5_FACE_HERO;
