@@ -7,6 +7,7 @@
  * (https://github.com/leolobato/playden-ps5, GPL 3.0 or later, Copyright Playden contributors),
  * written again in C for PC5. */
 #include "pc5_steam_base.h"
+#include <errno.h>
 #include <strings.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -16,22 +17,41 @@ static pthread_mutex_t session_lock = PTHREAD_MUTEX_INITIALIZER;
 
 /* ---- the device ---- */
 
+/* The device's seed, saved in pc5/steam/device.txt. When it can't be saved, the one made is kept
+ * for as long as PC5 runs, so a sign-in still starts (#1133). */
 static int device_seed(char out[33])
 {
+    static pthread_mutex_t seed_lock = PTHREAD_MUTEX_INITIALIZER;
+    static char unsaved[33];
     char path[PC5_PATH];
     Pc5Buf buf = { 0 };
+    int result = 0;
     if (pc5_format(path, sizeof(path), "%s/pc5/steam/device.txt", steam_root)) return -1;
+    pthread_mutex_lock(&seed_lock);
     if (!pc5_read_file(path, &buf, 256) && !pc5_buf_terminate(&buf) && buf.len >= 32) {
         memcpy(out, buf.data, 32);
         out[32] = 0;
-        pc5_buf_free(&buf);
-        return 0;
+    } else if (unsaved[0]) {
+        memcpy(out, unsaved, 33);
+    } else {
+        uint8_t seed[16];
+        if (steam_random(seed, sizeof(seed))) {
+            steam_say("PC5 Steam device: no random numbers");
+            result = -1;
+        } else {
+            steam_hex(seed, 16, out);
+            out[32] = 0;
+            errno = 0;
+            if (steam_write_whole(path, out, 32)) {
+                steam_say("PC5 Steam device: %s couldn't be saved (%s), kept until PC5 closes", path,
+                          errno ? strerror(errno) : "unknown");
+                memcpy(unsaved, out, 33);
+            }
+        }
     }
+    pthread_mutex_unlock(&seed_lock);
     pc5_buf_free(&buf);
-    uint8_t seed[16];
-    if (steam_random(seed, sizeof(seed))) return -1;
-    steam_hex(seed, 16, out);
-    return steam_write_whole(path, out, 32);
+    return result;
 }
 
 uint32_t steam_login_id(void)
@@ -177,7 +197,8 @@ static int auth_call(int get, const char *method, const Pc5Buf *request, Pc5Buf 
 {
     char *b64 = NULL, *form = NULL, url[1200], header[32];
     size_t b64_size = (request->len + 2) / 3 * 4 + 1;
-    int status = 0, result = -1;
+    int status = 0, result = -1, r_done = -1;
+    header[0] = 0;
     if (!steam_net.request || !(b64 = pc5_alloc(b64_size)) || !(form = pc5_alloc(b64_size * 3 + 64)) ||
         steam_base64(request->data ? request->data : (const uint8_t *)"", request->len, b64, b64_size))
         goto out;
@@ -194,10 +215,12 @@ static int auth_call(int get, const char *method, const Pc5Buf *request, Pc5Buf 
         r = steam_net.request(steam_net.context, "GET", full, NULL, NULL, 0, resp, 64 * 1024, &status, "X-EResult", header,
                               sizeof(header));
         pc5_free(full);
+        r_done = r;
     } else {
         snprintf(url, sizeof(url), "https://api.steampowered.com/IAuthenticationService/%s/v1/", method);
         r = steam_net.request(steam_net.context, "POST", url, "application/x-www-form-urlencoded", form, strlen(form), resp,
                               64 * 1024, &status, "X-EResult", header, sizeof(header));
+        r_done = r;
     }
     if (r || status == 429 || status >= 500) {
         snprintf(error, size, "%s", "Steam didn't answer. Check the internet connection and try again.");
@@ -214,6 +237,11 @@ static int auth_call(int get, const char *method, const Pc5Buf *request, Pc5Buf 
     *eresult = header[0] ? atoi(header) : 1;
     result = 0;
 out:
+    if (result)
+        steam_say("PC5 Steam sign-in %s failed: request=%d status=%d eresult=%s", method, r_done, status,
+                  header[0] ? header : "-");
+    else if (*eresult != 1)
+        steam_say("PC5 Steam sign-in %s: eresult=%d", method, *eresult);
     if (form) memset(form, 0, strlen(form));
     pc5_free(form);
     if (b64) memset(b64, 0, b64_size);
@@ -331,6 +359,7 @@ static void *qr_main(void *arg)
     if (device_details(&details) || pb_string(&req, 1, "PC5 (PS5)") || pb_varint(&req, 2, 1) ||
         pb_bytes(&req, 3, details.data, details.len) || pb_string(&req, 4, "Client") ||
         auth_call(0, "BeginAuthSessionViaQR", &req, &resp, &eresult, error, sizeof(error))) {
+        if (!error[0]) steam_say("PC5 Steam sign-in (QR) couldn't start: the device's details or the request");
         set_state(s, PC5_STEAM_SIGNIN_FAILED, error[0] ? error : "Steam's sign-in couldn't start.");
         goto out;
     }
@@ -407,6 +436,7 @@ static void *password_main(void *arg)
         pb_varint(&req, 7, 1) || pb_string(&req, 8, "Client") || pb_bytes(&req, 9, details.data, details.len) ||
         auth_call(0, "BeginAuthSessionViaCredentials", &req, &resp, &eresult, error, sizeof(error))) {
         memset(encrypted, 0, sizeof(encrypted));
+        if (!error[0]) steam_say("PC5 Steam sign-in (password) couldn't start: the device's details or the request");
         set_state(s, PC5_STEAM_SIGNIN_FAILED, error[0] ? error : "Steam's sign-in couldn't start.");
         goto out;
     }

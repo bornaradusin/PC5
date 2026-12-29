@@ -195,9 +195,11 @@ int pc5_exists(const char *path)
     return lstat(path, &st) == 0;
 }
 
+/* A folder that is already there is fine whatever mkdir says: firmware 14.10 can answer "not
+ * permitted" for one PC5 may not make, such as /data (#1133). */
 static int make_dir(const char *path)
 {
-    return mkdir(path, 0777) == 0 || (errno == EEXIST && pc5_is_dir(path)) ? 0 : -1;
+    return mkdir(path, 0777) == 0 || pc5_is_dir(path) ? 0 : -1;
 }
 
 int pc5_mkdirs(const char *path)

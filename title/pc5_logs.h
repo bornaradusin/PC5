@@ -124,6 +124,10 @@ typedef void (*Pc5LogsSession)(void *context, const char *text, size_t length, c
 void pc5_logs_on_session(Pc5LogsSession call, void *context);
 int pc5_logs_tidy(const char *root, int keep_all, int64_t now, int offset_s, Pc5LogIssue *newest);
 
+/* The log of the session running now (root/logs/session-<n>.log and its parts), so it can be had
+ * without closing PC5 (#1133). 0, or -1 when there is none. */
+int pc5_logs_current(const char *root, Pc5Buf *text);
+
 /* The console's kernel messages with a session's log (#998, #866: a game the console stopped
  * leaves no end line, and PC5's log can't say why). pc5_kmsg_read gives the console's whole
  * kernel message buffer (FreeBSD's kern.msgbuf: it isn't emptied by reading, nor by etaHEN's

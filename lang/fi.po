@@ -377,7 +377,7 @@ msgstr "PC5 ei voi siirtää kohdetta %s: %s."
 msgid "PC5 ran out of memory deleting %s."
 msgstr "PC5:ltä loppui muisti poistettaessa kohdetta %s."
 
-#: title/pc5_ftp.c:641 title/pc5_web.c:1112
+#: title/pc5_ftp.c:641 title/pc5_web.c:1137
 msgid "There's no network here."
 msgstr "Täällä ei ole verkkoa."
 
@@ -385,12 +385,12 @@ msgstr "Täällä ei ole verkkoa."
 msgid "PC5's INSTALL folder isn't there."
 msgstr "PC5:n INSTALL-kansiota ei ole."
 
-#: title/pc5_ftp.c:648 title/pc5_web.c:1123
+#: title/pc5_ftp.c:648 title/pc5_web.c:1148
 #, c-format
 msgid "Port %u is taken, or there's no network."
 msgstr "Portti %u on varattu, tai verkkoa ei ole."
 
-#: title/pc5_ftp.c:662 title/pc5_web.c:1137
+#: title/pc5_ftp.c:662 title/pc5_web.c:1162
 msgid "PC5 can't start it."
 msgstr "PC5 ei voi käynnistää sitä."
 
@@ -6844,7 +6844,7 @@ msgstr "PC5 ei voi aloittaa päivitystä (%d)."
 msgid "It isn't UTF-8 text"
 msgstr "Se ei ole UTF-8-tekstiä"
 
-#: title/pc5_web.c:1113
+#: title/pc5_web.c:1138
 msgid "PC5 has no folder to show."
 msgstr "PC5:llä ei ole näytettävää kansiota."
 
@@ -8963,22 +8963,28 @@ msgid "had a problem"
 msgstr "oli ongelma"
 
 #. Web page text.
+#: title/pc5_web_page.html:351
+msgctxt "web"
+msgid "PC5 running now"
+msgstr ""
+
+#. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:353
+#: title/pc5_web_page.html:354
 #, c-format
 msgctxt "web"
 msgid "The logs didn't load: %s"
 msgstr "Lokit eivät latautuneet: %s"
 
 #. Web page text.
-#: title/pc5_web_page.html:363 title/pc5_web_page.html:364
+#: title/pc5_web_page.html:364 title/pc5_web_page.html:365
 msgctxt "web"
 msgid "the connection was lost"
 msgstr "yhteys katkesi"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:390
+#: title/pc5_web_page.html:391
 #, c-format
 msgctxt "web"
 msgid "Sending %d of %d: %s"
@@ -8986,7 +8992,7 @@ msgstr "Lähetetään %d/%d: %s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:395
+#: title/pc5_web_page.html:396
 #, c-format
 msgctxt "web"
 msgid "Stopped at %s: %s"
@@ -8994,14 +9000,14 @@ msgstr "Pysähtyi kohdassa %s: %s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:409
+#: title/pc5_web_page.html:410
 #, c-format
 msgctxt "web"
 msgid "Sent %d files (%s). PC5 asks to install the game in a moment."
 msgstr "Lähetetty %d tiedostoa (%s). PC5 kysyy pian, asennetaanko peli."
 
 #. Web page text.
-#: title/pc5_web_page.html:420
+#: title/pc5_web_page.html:421
 msgctxt "web"
 msgid "Type the game's folder name first (no / or \\)."
 msgstr "Kirjoita ensin pelin kansion nimi (ei / tai \\)."

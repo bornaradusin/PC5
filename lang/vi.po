@@ -377,7 +377,7 @@ msgstr "PC5 không di chuyển được %s: %s."
 msgid "PC5 ran out of memory deleting %s."
 msgstr "PC5 hết bộ nhớ khi xóa %s."
 
-#: title/pc5_ftp.c:641 title/pc5_web.c:1112
+#: title/pc5_ftp.c:641 title/pc5_web.c:1137
 msgid "There's no network here."
 msgstr "Không có mạng."
 
@@ -385,12 +385,12 @@ msgstr "Không có mạng."
 msgid "PC5's INSTALL folder isn't there."
 msgstr "Không có thư mục INSTALL của PC5."
 
-#: title/pc5_ftp.c:648 title/pc5_web.c:1123
+#: title/pc5_ftp.c:648 title/pc5_web.c:1148
 #, c-format
 msgid "Port %u is taken, or there's no network."
 msgstr "Cổng %u đang bị dùng, hoặc không có mạng."
 
-#: title/pc5_ftp.c:662 title/pc5_web.c:1137
+#: title/pc5_ftp.c:662 title/pc5_web.c:1162
 msgid "PC5 can't start it."
 msgstr "PC5 không khởi động được nó."
 
@@ -6806,7 +6806,7 @@ msgstr "PC5 không bắt đầu cập nhật được (%d)."
 msgid "It isn't UTF-8 text"
 msgstr "Đây không phải văn bản UTF-8"
 
-#: title/pc5_web.c:1113
+#: title/pc5_web.c:1138
 msgid "PC5 has no folder to show."
 msgstr "PC5 không có thư mục nào để hiện."
 
@@ -8921,22 +8921,28 @@ msgid "had a problem"
 msgstr "đã gặp lỗi"
 
 #. Web page text.
+#: title/pc5_web_page.html:351
+msgctxt "web"
+msgid "PC5 running now"
+msgstr ""
+
+#. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:353
+#: title/pc5_web_page.html:354
 #, c-format
 msgctxt "web"
 msgid "The logs didn't load: %s"
 msgstr "Không tải được nhật ký: %s"
 
 #. Web page text.
-#: title/pc5_web_page.html:363 title/pc5_web_page.html:364
+#: title/pc5_web_page.html:364 title/pc5_web_page.html:365
 msgctxt "web"
 msgid "the connection was lost"
 msgstr "mất kết nối"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:390
+#: title/pc5_web_page.html:391
 #, c-format
 msgctxt "web"
 msgid "Sending %d of %d: %s"
@@ -8944,7 +8950,7 @@ msgstr "Đang gửi %d/%d: %s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:395
+#: title/pc5_web_page.html:396
 #, c-format
 msgctxt "web"
 msgid "Stopped at %s: %s"
@@ -8952,14 +8958,14 @@ msgstr "Đã dừng ở %s: %s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:409
+#: title/pc5_web_page.html:410
 #, c-format
 msgctxt "web"
 msgid "Sent %d files (%s). PC5 asks to install the game in a moment."
 msgstr "Đã gửi %d tệp (%s). Lát nữa PC5 sẽ hỏi có cài trò chơi không."
 
 #. Web page text.
-#: title/pc5_web_page.html:420
+#: title/pc5_web_page.html:421
 msgctxt "web"
 msgid "Type the game's folder name first (no / or \\)."
 msgstr "Hãy nhập tên thư mục của trò chơi trước (không có / hoặc \\)."

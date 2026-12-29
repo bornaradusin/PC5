@@ -5814,6 +5814,14 @@ static void test_logs(void)
         path(file, sizeof(file), "%s/issue-2026-10-01_10-00_old.log", logs);
         utimes(file, old);
     }
+    {
+        /* The running session's log, for the web page before PC5 closes (#1133). */
+        Pc5Buf now_log = { 0 };
+        CHECK(!pc5_logs_current(root_dir, &now_log) && pc5_buf_terminate(&now_log) == 0 &&
+                  strstr((char *)now_log.data, "profile=launcher") && strstr((char *)now_log.data, "time=") ,
+              "the running session's log");
+        pc5_buf_free(&now_log);
+    }
     int issues = pc5_logs_tidy(root_dir, 0, now, 3600, &issue);
     CHECK(issues == 4, "four sessions with a problem: %d", issues);
     path(file, sizeof(file), "%s/session-1.log", logs);
@@ -12936,6 +12944,13 @@ static uint8_t steam_hex_byte(const char *hex)
     return (uint8_t)v;
 }
 
+
+/* Random bytes for tests that don't need good ones. */
+static int steam_test_random(void *data, size_t size)
+{
+    for (size_t i = 0; i < size; i++) ((uint8_t *)data)[i] = (uint8_t)(rand() & 0xff);
+    return 0;
+}
 static void test_steam_store(void)
 {
     char dir[PC5_PATH], file[PC5_PATH], text[600];
@@ -13075,6 +13090,20 @@ static void test_steam_store(void)
           "the library as kept: %d", library.count);
     pc5_steam_library_free(&library);
     CHECK(!pc5_steam_signed_in(NULL, 0), "not signed in without a session");
+    {
+        /* The device's seed can't be saved (#1133): the sign-in still gets the device's details, the
+         * same each time while PC5 runs. */
+        const Pc5SteamNet net = { .random = steam_test_random };
+        pc5_format(file, sizeof(file), "%s/steam-not-a-folder", work);
+        write_text(file, "a file where the folder would be\n");
+        pc5_steam_store_init(file, &net);
+        Pc5Buf one = { 0 }, two = { 0 };
+        CHECK(!steam_machine_id(&one) && !steam_machine_id(&two) && one.len > 100 && one.len == two.len &&
+                  !memcmp(one.data, two.data, one.len),
+              "the device's details without saving its seed: %zu %zu", one.len, two.len);
+        pc5_buf_free(&one);
+        pc5_buf_free(&two);
+    }
     pc5_steam_store_init("", NULL);
 }
 

@@ -377,7 +377,7 @@ msgstr "%s taşınamıyor: %s."
 msgid "PC5 ran out of memory deleting %s."
 msgstr "%s silinirken PC5'in belleği yetmedi."
 
-#: title/pc5_ftp.c:641 title/pc5_web.c:1112
+#: title/pc5_ftp.c:641 title/pc5_web.c:1137
 msgid "There's no network here."
 msgstr "Ağ bağlantısı yok."
 
@@ -385,12 +385,12 @@ msgstr "Ağ bağlantısı yok."
 msgid "PC5's INSTALL folder isn't there."
 msgstr "PC5'in INSTALL klasörü yok."
 
-#: title/pc5_ftp.c:648 title/pc5_web.c:1123
+#: title/pc5_ftp.c:648 title/pc5_web.c:1148
 #, c-format
 msgid "Port %u is taken, or there's no network."
 msgstr "Port %u kullanımda ya da ağ yok."
 
-#: title/pc5_ftp.c:662 title/pc5_web.c:1137
+#: title/pc5_ftp.c:662 title/pc5_web.c:1162
 msgid "PC5 can't start it."
 msgstr "PC5 bunu başlatamıyor."
 
@@ -6815,7 +6815,7 @@ msgstr "PC5 güncellemeyi başlatamıyor (%d)."
 msgid "It isn't UTF-8 text"
 msgstr "Bu UTF-8 metin değil"
 
-#: title/pc5_web.c:1113
+#: title/pc5_web.c:1138
 msgid "PC5 has no folder to show."
 msgstr "PC5'in gösterecek klasörü yok."
 
@@ -8931,22 +8931,28 @@ msgid "had a problem"
 msgstr "sorun yaşadı"
 
 #. Web page text.
+#: title/pc5_web_page.html:351
+msgctxt "web"
+msgid "PC5 running now"
+msgstr ""
+
+#. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:353
+#: title/pc5_web_page.html:354
 #, c-format
 msgctxt "web"
 msgid "The logs didn't load: %s"
 msgstr "Günlükler yüklenmedi: %s"
 
 #. Web page text.
-#: title/pc5_web_page.html:363 title/pc5_web_page.html:364
+#: title/pc5_web_page.html:364 title/pc5_web_page.html:365
 msgctxt "web"
 msgid "the connection was lost"
 msgstr "bağlantı koptu"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:390
+#: title/pc5_web_page.html:391
 #, c-format
 msgctxt "web"
 msgid "Sending %d of %d: %s"
@@ -8954,7 +8960,7 @@ msgstr "Gönderiliyor %d/%d: %s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:395
+#: title/pc5_web_page.html:396
 #, c-format
 msgctxt "web"
 msgid "Stopped at %s: %s"
@@ -8962,7 +8968,7 @@ msgstr "%s konumunda durdu: %s"
 
 #. Web page text.
 #. %s and %d are filled in by the page; %1$s, %2$s put them in another order.
-#: title/pc5_web_page.html:409
+#: title/pc5_web_page.html:410
 #, c-format
 msgctxt "web"
 msgid "Sent %d files (%s). PC5 asks to install the game in a moment."
@@ -8971,7 +8977,7 @@ msgstr ""
 "soracak."
 
 #. Web page text.
-#: title/pc5_web_page.html:420
+#: title/pc5_web_page.html:421
 msgctxt "web"
 msgid "Type the game's folder name first (no / or \\)."
 msgstr "Önce oyunun klasör adını yaz (/ ya da \\ olmadan)."
