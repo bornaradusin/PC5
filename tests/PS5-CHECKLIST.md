@@ -858,3 +858,9 @@ controller's speaker.
 | PC9 | Restart PC5; Parental control: PIN; Change PIN (twice); leave and open it with the new PIN | the new PIN opens it, the old one is wrong | `PC5 parental pin set change=1` |
 | PC10 | Turn off parental control, PIN | "Parental control is off"; the row says Off; locked games start with no PIN | `PC5 parental off`; `pc5/parental.txt` gone |
 | PC11 | With it on, delete `pc5/parental.txt` over FTP and restart PC5 | parental control is Off and nothing is locked | |
+
+## Home (2.7.3, #1128)
+
+| # | Do | Expect | In the log |
+|---|----|--------|------------|
+| 561 | Home, a game with a logo and a two-line description (The Sims 4, Software Inc.) | both lines show above Play Game, and the logo is whole | |
