@@ -45,7 +45,9 @@ issue whose game an earlier report lists as running gets one comment with what t
 
 The repository owner can add to an issue's row: a comment of theirs on the issue with a line
 "List notes: ..." gives its Notes, "List settings: ..." its Settings that helped, "List version:
-..." its PC5 version (the one that fixed it, say), the newest such line winning. That works on a
+..." its PC5 version (the one that fixed it, say), the newest such line winning. "List status:
+doesn't run" shows the game as unresolved whatever players' reports and consoles say (consoles
+that only reached its menu, say): that row is the game's, and nothing moves it on to working. That works on a
 closed issue too. Without one, an issue closed as fixed or playable shows the newest PC5 published
 when it was closed.
 
@@ -129,7 +131,7 @@ MARK = "<!-- pc5-compatibility: needs an issue -->"   # the Action's comment, so
 UNKNOWN = {}   # an issue that couldn't be looked up: the report waits for the next run
 LISTED = "<!-- pc5-compatibility: listed -->"   # the Action's comment once a report is in the list
 LISTED_ALREADY = "<!-- pc5-compatibility: listed already -->"   # its comment on an issue whose game a report lists
-OWNER_LINE = re.compile(r"^\s*(?:\*\*)?List (notes|settings|version):(?:\*\*)?\s*(.+?)\s*$", re.I | re.M)
+OWNER_LINE = re.compile(r"^\s*(?:\*\*)?List (notes|settings|version|status):(?:\*\*)?\s*(.+?)\s*$", re.I | re.M)
 NUMERALS = {"ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9"}
 ISSUE_STATE = {FIXED: "fixed", "Playable with issues": "playable with issues", "🔍 Being looked at": "open", FIX_READY: "fix out, needs testing", "🧪 Needs testing": "needs testing", "❌ Unresolved: doesn't run": "doesn't run",
                NEEDS_STORE: "this copy needs its store's app", ANTI_CHEAT: "anti-cheat: can't run"}
@@ -624,6 +626,8 @@ def issue_reports(owner: str, name: str, named: dict) -> list:
                 rows.append(row)
                 if extra.get("notes"):
                     row["notes"] = extra["notes"]
+                if re.fullmatch(r"(?:doesn'?t|does not) run|not working|unresolved", extra.get("status", "").strip(" .").casefold()):
+                    row["shown"], row["owner_status"] = UNRESOLVED, True
                 for name_ in issue["labels"]:
                     found = VERIFIED_LABEL.match(name_)
                     if found:
@@ -825,6 +829,8 @@ def auto_rows(rows: list, results: dict) -> list:
         found = results.pop(game_key(row["game"]), None)
         if found:
             row["auto"] = found
+            if row.get("owner_status"):
+                continue
             # played on a console (about 10 minutes of play): it runs. Only a console linked to its
             # player's GitHub account changes an issue's or a report's status so; any console moves a
             # game that needs testing on to working (the automatic steps: started, then 10 minutes).
@@ -910,7 +916,8 @@ def same_program(issues: list) -> None:
 def menu_since(row: dict, found) -> bool:
     """An issue closed as not running (not anti-cheat: that is the game itself) whose game consoles
     have reached the menu of since it was closed: a newer PC5 gets further, so it needs testing."""
-    if row["shown"] != UNRESOLVED or not found or not row.get("closed_at") or not int(found.get("menu") or 0):
+    if (row["shown"] != UNRESOLVED or row.get("owner_status") or not found or not row.get("closed_at")
+            or not int(found.get("menu") or 0)):
         return False
     closed = calendar.timegm(time.strptime(row["closed_at"][:19], "%Y-%m-%dT%H:%M:%S"))
     return int(found.get("last") or 0) > closed
@@ -932,6 +939,9 @@ def best_row(group: list) -> dict:
     """A game's row: the best said of it. An issue still open about a game an earlier issue was
     closed about as unable to run doesn't make it being looked at: the newest such earlier issue
     keeps the row, and main() names the open one beside it."""
+    owned = [r for r in group if r.get("owner_status")]   # the owner's "List status:" line
+    if owned:
+        return owned[0]
     best = by_shown(group)[0]
     if best["shown"] == LOOKED_AT:
         earlier = closed_before(best, group)
