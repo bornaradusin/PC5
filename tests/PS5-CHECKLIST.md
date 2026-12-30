@@ -874,3 +874,9 @@ controller's speaker.
 | 564 | Web page › Logs while PC5 is open | `pc5-running-now.log` is first, tagged "PC5 running now", and downloads | `PC5 web sent pc5-running-now.log` |
 | 565 | Over FTP as another account, make `pc5/steam` mode 0700 and `logs/next.txt` mode 0600 that PC5 can't write, then open PC5 and sign in to Steam | it signs in, Logs shows PC5 running now | `PC5 Steam: … moved aside to …/pc5/steam-old-…`, `PC5 Steam signed in` |
 | 566 | Thief The Dark Project Remastered in DualSense mode, do something that rumbles (a hit, a fall) | the DualSense rumbles and then stops | `PW_WINE64 dualsense output set=` |
+
+## Desktop frames over a game
+
+| # | Do | Expect | In the log |
+|---|----|--------|------------|
+| 567 | The Sims 4: in Create a Sim, switch categories for a minute, moving the pointer; then Fullscreen off, and again | no white flash with a title bar; the game's picture stays while it loads | `PW_WINE64 alive …` with `vk_kept` rising |
