@@ -1,0 +1,77 @@
+From 371e7f5e15de92f383ec0c1ffc9d77d697622517 Mon Sep 17 00:00:00 2001
+From: PC5 <pc5@localhost>
+Date: Wed, 30 Dec 2026 20:59:17 +0000
+Subject: [PATCH] PC5: SDL's improved rumble on the DualSense stops when the
+ game stops it
+
+SDL, on a DualSense whose firmware is 2.24 or newer (as the one Wine
+shows says), rumbles with improved rumble emulation (byte 39, 0x04) and
+stops by leaving every rumble bit off with the levels 0. That report was
+read as leaving the motors alone, so they kept the last levels until the
+game closed (Thief Remastered, PC5 #1118). After improved rumble such a
+report now stops the motors; DualShock 4 style rumble is kept as before.
+---
+ tests/test_pw_dualsense.c     | 18 ++++++++++++++++++
+ wine/ps5/input/pw_dualsense.h | 10 ++++++++++
+ 2 files changed, 28 insertions(+)
+
+diff --git a/tests/test_pw_dualsense.c b/tests/test_pw_dualsense.c
+index 0c5be1d..3c3216b 100644
+--- a/tests/test_pw_dualsense.c
++++ b/tests/test_pw_dualsense.c
+@@ -165,6 +165,24 @@ static void test_output(void)
+     uint8_t shortr[5] = { 2, 0x01, 0, 9, 8 };
+     assert(pw_dualsense_parse_output(shortr, sizeof(shortr), &out) && out.motor_small == 9 && out.motor_large == 8);
+     assert(out.sequence == 3);
++    /* SDL's improved rumble (firmware 2.24 and newer): it starts with byte 39's 0x04, and its
++     * stop leaves every rumble bit off, the levels 0 (PC5 #1118). */
++    memset(&out, 0, sizeof(out));
++    memset(r, 0, sizeof(r));
++    r[0] = 2; r[1] = 0x02; r[3] = 90; r[4] = 255; r[39] = 0x04;
++    assert(pw_dualsense_parse_output(r, sizeof(r), &out) == 1 && out.motor_large == 255 && out.improved_rumble);
++    memset(r, 0, sizeof(r));
++    r[0] = 2; r[2] = 0x04; r[45] = 9;     /* the light bar only, rumble bits off: SDL's stop */
++    assert(pw_dualsense_parse_output(r, sizeof(r), &out) == 1 && out.motor_large == 0 && out.motor_small == 0);
++    assert(!out.improved_rumble && out.light[0] == 9);
++    /* The DualShock 4 style rumble isn't stopped so: a report without its bits leaves it. */
++    memset(&out, 0, sizeof(out));
++    memset(r, 0, sizeof(r));
++    r[0] = 2; r[1] = 0x03; r[3] = 40; r[4] = 200;
++    assert(pw_dualsense_parse_output(r, sizeof(r), &out) == 1 && !out.improved_rumble);
++    memset(r, 0, sizeof(r));
++    r[0] = 2; r[2] = 0x04;
++    assert(pw_dualsense_parse_output(r, sizeof(r), &out) == 1 && out.motor_large == 200 && out.motor_small == 40);
+ }
+ 
+ static void test_features(void)
+diff --git a/wine/ps5/input/pw_dualsense.h b/wine/ps5/input/pw_dualsense.h
+index 9915003..85fbd0a 100644
+--- a/wine/ps5/input/pw_dualsense.h
++++ b/wine/ps5/input/pw_dualsense.h
+@@ -60,6 +60,7 @@ typedef struct PwDualSenseOutput {
+     uint8_t light[3];                /* red, green, blue */
+     uint8_t player_leds;
+     uint8_t trigger[2][11];          /* L2, R2: the DualSense's effect, its mode and ten numbers */
++    uint8_t improved_rumble;         /* the motors were last set with SDL's improved rumble (below) */
+ } PwDualSenseOutput;
+ 
+ /* scePadRead's buttons. */
+@@ -211,6 +212,15 @@ static inline int pw_dualsense_parse_output(const uint8_t *report, size_t size,
+     if (r[1] & 0x03) {   /* the motors (DualShock 4 style) */
+         out->motor_small = r[3];
+         out->motor_large = r[4];
++        out->improved_rumble = (r[39] & 0x04) != 0;
++        asked |= PW_DUALSENSE_MOTORS;
++    } else if (out->improved_rumble && !(r[39] & 0x04) && !r[3] && !r[4]) {
++        /* SDL, on a DualSense whose firmware is 2.24 or newer (as ours says), rumbles with
++         * "improved rumble emulation" (byte 39's 0x04) and stops by leaving every rumble bit
++         * off, the levels 0: that is a stop, not a report that leaves the motors alone, or
++         * they kept rumbling until the game closed (Thief Remastered, PC5 #1118). */
++        out->motor_small = out->motor_large = 0;
++        out->improved_rumble = 0;
+         asked |= PW_DUALSENSE_MOTORS;
+     }
+     if (r[1] & 0x04) {
+-- 
+2.56.1.windows.1
+

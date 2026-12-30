@@ -538,15 +538,87 @@ const char *pc5_play_program_name(const char *exe)
 }
 
 
+/* needle in the n bytes at hay, or NULL. */
+static const char *pc5_memmem(const char *hay, size_t n, const char *needle, size_t k)
+{
+    if (!k || k > n) return NULL;
+    for (const char *p = hay, *last = hay + n - k; p <= last; p++)
+        if (*p == *needle && !memcmp(p, needle, k)) return p;
+    return NULL;
+}
+
+/* Lines every session has, which say nothing about why a game stopped. */
+static int everyday_error(const char *line, size_t n)
+{
+    static const char *const words[] = { "run_wineboot failed to start wineboot", "No libresolv support",
+                                         "internal_context_create", "Using the Vulkan renderer", "ps5audio:mixer_loop",
+                                         "device_notify_proc failed to open RPC handle" };
+    for (size_t i = 0; i < sizeof(words) / sizeof(words[0]); i++)
+        if (pc5_memmem(line, n, words[i], strlen(words[i]))) return 1;
+    return 0;
+}
+
+/* A line that says something went wrong: Wine's err: lines, an exception, a fault or a crash. */
+static int error_line(const char *line, size_t n)
+{
+    static const char *const words[] = { ":err:", "Unhandled", "exception", "crash", "exit code" };
+    for (size_t i = 0; i < sizeof(words) / sizeof(words[0]); i++)
+        if (pc5_memmem(line, n, words[i], strlen(words[i]))) return !everyday_error(line, n);
+    return 0;
+}
+
+size_t pc5_play_first_errors(const char *text, size_t length, char *out, size_t size)
+{
+    static const char head[] = "# PC5: the first errors, from the part of the log that isn't below\n";
+    static const char tail[] = "# PC5: the end of the log\n";
+    size_t used = 0, lines = 0;
+    if (!size) return 0;
+    out[0] = 0;
+    if (sizeof(head) + sizeof(tail) > size) return 0;
+    memcpy(out, head, sizeof(head) - 1);
+    used = sizeof(head) - 1;
+    for (const char *p = text, *end = text + length; p < end && lines < PC5_FIRST_ERRORS;) {
+        const char *nl = memchr(p, '\n', (size_t)(end - p));
+        size_t n = nl ? (size_t)(nl - p) : (size_t)(end - p);
+        /* The same message again (its REC seq= and time differ) is shown once. */
+        const char *message = pc5_memmem(p, n, " t=", 3), *space = message ? memchr(message + 3, ' ', n - (size_t)(message + 3 - p)) : NULL;
+        const char *body = space ? space + 1 : p;
+        size_t body_n = n - (size_t)(body - p);
+        if (error_line(p, n) && body_n && !pc5_memmem(out, used, body, body_n) &&
+            used + n + 1 + sizeof(tail) < size) {
+            memcpy(out + used, p, n);
+            used += n;
+            out[used++] = '\n';
+            lines++;
+        }
+        p += n + 1;
+    }
+    if (!lines) {
+        out[0] = 0;
+        return 0;
+    }
+    memcpy(out + used, tail, sizeof(tail) - 1);
+    used += sizeof(tail) - 1;
+    out[used] = 0;
+    return used;
+}
+
 int pc5_play_public_log(const char *root, const char *text, size_t length, const Pc5LogIssue *issue, const char *console,
                         size_t keep, Pc5Buf *out)
 {
-    size_t take = length > keep ? keep : length;
+    size_t take = length > keep ? keep : length, first = 0;
     char *log, folder[PC5_PATH];
     int rc;
     memset(out, 0, sizeof(*out));
-    if (!(log = malloc(take + 1))) return -1;
-    memcpy(log, text + (length - take), take);
+    if (!(log = malloc(keep + 1))) return -1;
+    /* A long log loses its start, where a game that stops at once says why (#1142, #1139...): its
+     * first errors go before its end, in the same room. */
+    if (length > take && keep > 4 * PC5_FIRST_ERRORS_BYTES) {
+        first = pc5_play_first_errors(text, length - take, log, PC5_FIRST_ERRORS_BYTES);
+        take = keep - first < take ? keep - first : take;
+    }
+    memcpy(log + first, text + (length - take), take);
+    take += first;
     log[take] = 0;
     pc5_logs_scrub_ids((unsigned char *)log, take);
     game_folder(issue->exe, folder, sizeof(folder));

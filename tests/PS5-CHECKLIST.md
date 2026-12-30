@@ -872,3 +872,5 @@ controller's speaker.
 | 562 | Settings › Steam, sign in with the QR code, then sign out and sign in with name and password | both sign in | `PC5 Steam signed in` |
 | 563 | Make `pc5/steam` a file over FTP (delete the folder first), then sign in to Steam | it signs in all the same | `PC5 Steam device: … couldn't be saved` |
 | 564 | Web page › Logs while PC5 is open | `pc5-running-now.log` is first, tagged "PC5 running now", and downloads | `PC5 web sent pc5-running-now.log` |
+| 565 | Over FTP as another account, make `pc5/steam` mode 0700 and `logs/next.txt` mode 0600 that PC5 can't write, then open PC5 and sign in to Steam | it signs in, Logs shows PC5 running now | `PC5 Steam: … moved aside to …/pc5/steam-old-…`, `PC5 Steam signed in` |
+| 566 | Thief The Dark Project Remastered in DualSense mode, do something that rumbles (a hit, a fall) | the DualSense rumbles and then stops | `PW_WINE64 dualsense output set=` |
