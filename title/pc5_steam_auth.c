@@ -17,6 +17,27 @@ static pthread_mutex_t session_lock = PTHREAD_MUTEX_INITIALIZER;
 
 /* ---- the device ---- */
 
+/* pc5/steam, made again when PC5 can't write in it. One another account made and closed to the
+ * others (an older PC5 locked it to itself) is moved aside to pc5/steam-old-<time>, so the device
+ * and the sign-in can be kept again (#1133). */
+static void steam_folder_own(void)
+{
+    static pthread_mutex_t own_lock = PTHREAD_MUTEX_INITIALIZER;
+    char dir[PC5_PATH], aside[PC5_PATH];
+    pthread_mutex_lock(&own_lock);
+    if (!pc5_format(dir, sizeof(dir), "%s/pc5/steam", steam_root) && pc5_is_dir(dir) && access(dir, W_OK | X_OK)) {
+        int why = errno;
+        if (pc5_format(aside, sizeof(aside), "%s/pc5/steam-old-%lld", steam_root, (long long)time(NULL)) ||
+            rename(dir, aside)) {
+            steam_say("PC5 Steam: %s can't be written (%s) or moved aside (%s)", dir, strerror(why), strerror(errno));
+        } else {
+            steam_say("PC5 Steam: %s couldn't be written (%s), moved aside to %s", dir, strerror(why), aside);
+            pc5_mkdirs(dir);
+        }
+    }
+    pthread_mutex_unlock(&own_lock);
+}
+
 /* The device's seed, saved in pc5/steam/device.txt. When it can't be saved, the one made is kept
  * for as long as PC5 runs, so a sign-in still starts (#1133). */
 static int device_seed(char out[33])
@@ -27,6 +48,7 @@ static int device_seed(char out[33])
     Pc5Buf buf = { 0 };
     int result = 0;
     if (pc5_format(path, sizeof(path), "%s/pc5/steam/device.txt", steam_root)) return -1;
+    steam_folder_own();
     pthread_mutex_lock(&seed_lock);
     if (!pc5_read_file(path, &buf, 256) && !pc5_buf_terminate(&buf) && buf.len >= 32) {
         memcpy(out, buf.data, 32);
@@ -134,14 +156,16 @@ static int session_save(const char *account, uint64_t steamid, const char *refre
     char path[PC5_PATH], dir[PC5_PATH];
     Pc5Buf buf = { 0 };
     int failed;
+    steam_folder_own();
     pthread_mutex_lock(&session_lock);
+    errno = 0;
     failed = session_path(path, sizeof(path)) || pc5_format(dir, sizeof(dir), "%s/pc5/steam", steam_root) || pc5_mkdirs(dir) ||
              pc5_buf_printf(&buf, "%s\n%llu\n%s\n", account, (unsigned long long)steamid, refresh) ||
              steam_write_whole(path, buf.data, buf.len);
-    if (!failed) {
-        chmod(dir, 0700);
-        chmod(path, 0600);
-    }
+    /* Only the file is closed to the others: the folder stays open as every folder PC5 makes, so
+     * a PC5 under another account can still replace it (#1133). */
+    if (!failed) chmod(path, 0600);
+    else steam_say("PC5 Steam: the sign-in couldn't be saved in %s (%s)", path, errno ? strerror(errno) : "unknown");
     pthread_mutex_unlock(&session_lock);
     if (buf.data) memset(buf.data, 0, buf.len);
     pc5_buf_free(&buf);
@@ -283,7 +307,7 @@ static int finish(Pc5SteamSignin *s, const char *refresh, const char *account, u
         return -1;
     }
     if (session_save(account, steamid, refresh)) {
-        set_state(s, PC5_STEAM_SIGNIN_FAILED, "The console couldn't keep the sign-in. Is it full?");
+        set_state(s, PC5_STEAM_SIGNIN_FAILED, "The console couldn't keep the sign-in.");
         return -1;
     }
     pthread_mutex_lock(&s->lock);
