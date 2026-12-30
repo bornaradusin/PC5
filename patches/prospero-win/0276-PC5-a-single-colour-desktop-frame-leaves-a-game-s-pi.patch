@@ -1,0 +1,144 @@
+From aa4f2bd7f76629082ec47e1f3936350f508f694b Mon Sep 17 00:00:00 2001
+From: notAdev <64869749+SuitedTom@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 05:45:47 -0400
+Subject: [PATCH] PC5: a single-colour desktop frame leaves a game's picture on
+ screen
+
+Once a game's swapchain owns the display, a desktop frame shows when
+Present has paused for 150 ms, and only a dark one was held back. A window
+GDI has only erased, white under its caption bar, is not dark: The Sims 4
+flashed it over the game on every CAS category change.
+
+pw_spinner_frame_flat() tells such a frame: one colour below the caption
+bar, fewer than 8 samples differing (the pointer). It samples every 40
+pixels, so a message box on a white window still shows at any size of
+output.
+---
+ native/wine64_main.c    | 10 +++++++---
+ src/pw_spinner.c        | 29 +++++++++++++++++++++++++++++
+ src/pw_spinner.h        |  4 ++++
+ tests/test_pw_spinner.c | 30 ++++++++++++++++++++++++++++++
+ 4 files changed, 70 insertions(+), 3 deletions(-)
+
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index 2c6a65e..82ca6a3 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -675,7 +675,7 @@ typedef struct VulkanFrames {
+     int (*show_tiled)(const void *, uint64_t, uint32_t, uint32_t);
+     uint32_t *tiled;
+     uint64_t shown, busy, failed;
+-    uint64_t kept;             /* empty desktop frames that left a swapchain's picture on screen */
++    uint64_t kept;             /* empty or single-colour desktop frames that left a swapchain's picture on screen */
+     uint64_t busy_ns;          /* when the display was last seen busy with a swapchain's flips */
+     uint64_t held;             /* loading screens not drawn over a swapchain's picture */
+ } VulkanFrames;
+@@ -827,8 +827,12 @@ static int vulkan_frames_show(VulkanFrames *vf, uint64_t *sequence, int scaling,
+          * a moved pointer then makes is black where the game's window is, and it took the
+          * game's picture's place: the screen flickered black. Once a swapchain has shown the
+          * game, an empty desktop frame leaves its picture; one with something on it (a
+-         * message box, a launcher) still shows. */
+-        if (vf->swapchain_seen && pw_spinner_frame_blank(view.pixels, view.width, view.height, view.stride)) {
++         * message box, a launcher) still shows. A window GDI has only erased (white, with its
++         * caption bar) is not dark, so it passes the blank check, and it flashed over the game
++         * when Present paused for more than 150 ms (The Sims 4, changing CAS category): a
++         * single-colour frame leaves the game's picture too. */
++        if (vf->swapchain_seen && (pw_spinner_frame_blank(view.pixels, view.width, view.height, view.stride) ||
++                                   pw_spinner_frame_flat(view.pixels, view.width, view.height, view.stride))) {
+             vf->kept++;
+             return 0;
+         }
+diff --git a/src/pw_spinner.c b/src/pw_spinner.c
+index b30dea2..e6443a5 100644
+--- a/src/pw_spinner.c
++++ b/src/pw_spinner.c
+@@ -51,3 +51,32 @@ int pw_spinner_frame_blank(const uint8_t *pixels, uint32_t width, uint32_t heigh
+     }
+     return 1;
+ }
++
++int pw_spinner_frame_flat(const uint8_t *pixels, uint32_t width, uint32_t height, uint32_t stride_bytes)
++{
++    /* The first row sampled is STEP, below a caption bar. */
++    enum { STEP = 40, DIFFERENT = 8 };
++    uint32_t colour = 0, lead = 0, different = 0;
++
++    if (!pixels || width <= STEP / 2 || height <= STEP) return 0;
++    /* The majority colour (Boyer-Moore), without the X byte: the top-left
++     * pixel is the caption's, so none is taken on trust. */
++    for (uint32_t y = STEP; y < height; y += STEP) {
++        const uint8_t *row = pixels + (size_t)y * stride_bytes;
++        for (uint32_t x = STEP / 2; x < width; x += STEP) {
++            const uint8_t *p = row + (size_t)x * 4u;
++            const uint32_t bgr = p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16;
++            if (!lead) colour = bgr;
++            lead += bgr == colour ? 1u : (uint32_t)-1;
++        }
++    }
++    for (uint32_t y = STEP; y < height; y += STEP) {
++        const uint8_t *row = pixels + (size_t)y * stride_bytes;
++        for (uint32_t x = STEP / 2; x < width; x += STEP) {
++            const uint8_t *p = row + (size_t)x * 4u;
++            const uint32_t bgr = p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16;
++            if (bgr != colour && ++different >= DIFFERENT) return 0;
++        }
++    }
++    return 1;
++}
+diff --git a/src/pw_spinner.h b/src/pw_spinner.h
+index 0c9fb7c..91c96fe 100644
+--- a/src/pw_spinner.h
++++ b/src/pw_spinner.h
+@@ -20,4 +20,8 @@ void pw_spinner_draw(uint32_t *pixels, uint32_t width, uint32_t height, uint32_t
+  * 32 x 18 grid over it are more than 24 from black in any channel, so a
+  * cursor or a stray pixel on black is still nothing. */
+ int pw_spinner_frame_blank(const uint8_t *pixels, uint32_t width, uint32_t height, uint32_t stride_bytes);
++/* 1 when the frame below a caption bar is one colour: a window GDI has only
++ * erased. Sampled every 40 pixels, so a dialog on it is told apart at any size
++ * of output; fewer than 8 samples may differ (the pointer). */
++int pw_spinner_frame_flat(const uint8_t *pixels, uint32_t width, uint32_t height, uint32_t stride_bytes);
+ #endif
+diff --git a/tests/test_pw_spinner.c b/tests/test_pw_spinner.c
+index a19bdb1..45bfddd 100644
+--- a/tests/test_pw_spinner.c
++++ b/tests/test_pw_spinner.c
+@@ -56,6 +56,36 @@ int main(void)
+         image[(PW_SPINNER_HEIGHT / 36) * PW_SPINNER_WIDTH + (2 * c + 1) * PW_SPINNER_WIDTH / 64] = 0x00400000u;
+     assert(!pw_spinner_frame_blank((const uint8_t *)image, PW_SPINNER_WIDTH, PW_SPINNER_HEIGHT, PW_SPINNER_WIDTH * 4));
+     assert(pw_spinner_frame_blank(NULL, 1, 1, 4));
++    /* Flat: a window only erased, told from one with something on it. */
++    static uint32_t screen[3840 * 2160];
++    static const uint32_t sizes[][2] = {{640, 480}, {1280, 720}, {1920, 1080}, {3840, 2160}};
++    for (size_t s = 0; s < sizeof(sizes) / sizeof(sizes[0]); s++) {
++        const uint32_t w = sizes[s][0], h = sizes[s][1];
++        const uint8_t *frame = (const uint8_t *)screen;
++        /* solid white, whatever the X byte holds */
++        for (size_t i = 0; i < (size_t)w * h; i++) screen[i] = 0x00ffffffu | (i & 1 ? 0xff000000u : 0);
++        assert(pw_spinner_frame_flat(frame, w, h, w * 4));
++        assert(!pw_spinner_frame_blank(frame, w, h, w * 4));
++        /* with a blue caption bar and a pointer */
++        for (size_t i = 0; i < (size_t)w * 32; i++) screen[i] = 0x003096fau;
++        for (uint32_t j = h / 2; j < h / 2 + 32; j++)
++            for (uint32_t i = w / 2; i < w / 2 + 32; i++) screen[(size_t)j * w + i] = 0;
++        assert(pw_spinner_frame_flat(frame, w, h, w * 4));
++        /* a 350x160 message box in the middle of it */
++        for (uint32_t j = h / 2 - 80; j < h / 2 + 80; j++)
++            for (uint32_t i = w / 2 - 175; i < w / 2 + 175; i++) screen[(size_t)j * w + i] = 0x00f0f0f0u;
++        assert(!pw_spinner_frame_flat(frame, w, h, w * 4));
++        /* a launcher's picture */
++        for (uint32_t j = 0; j < h; j++)
++            for (uint32_t i = 0; i < w; i++) screen[(size_t)j * w + i] = ((i / 40 + j / 40) & 1) ? 0x00205080u : 0x00c0c0c0u;
++        assert(!pw_spinner_frame_flat(frame, w, h, w * 4));
++        /* black: flat, and still blank */
++        memset(screen, 0, (size_t)w * h * 4);
++        assert(pw_spinner_frame_flat(frame, w, h, w * 4));
++        assert(pw_spinner_frame_blank(frame, w, h, w * 4));
++    }
++    assert(!pw_spinner_frame_flat(NULL, 1920, 1080, 1920 * 4));
++    assert(!pw_spinner_frame_flat((const uint8_t *)screen, 16, 16, 16 * 4));
+     puts("loading spinner passed: ring of dots, the bright one moves and wraps, blank frames told from content");
+     return 0;
+ }
+-- 
+2.43.0
+
