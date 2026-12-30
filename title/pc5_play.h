@@ -95,6 +95,10 @@ const char *pc5_play_program_name(const char *exe);
  * ids and paths taken out (as a report's), then pc5_scrub_public's. 0, or -1. */
 int pc5_play_public_log(const char *root, const char *text, size_t length, const Pc5LogIssue *issue, const char *console,
                         size_t keep, Pc5Buf *out);
+/* The first lines of text that say something went wrong (Wine's err: lines, exceptions, crashes; not
+ * the ones every session has, nor the same message twice), at most PC5_FIRST_ERRORS of them, into out
+ * (size bytes) between a line saying so and one starting the log's end: its length, 0 for none. */
+size_t pc5_play_first_errors(const char *text, size_t length, char *out, size_t size);
 
 /* The report, as JSON, into out. log is the log's end already stripped (may be NULL). */
 int pc5_play_report(Pc5Buf *out, const Pc5PlayResult *result, const Pc5LogIssue *issue, const Pc5PlayGame *game,
@@ -156,6 +160,8 @@ void pc5_ping_stop(void);
 enum {
     PC5_FULL_LOG_BYTES = 1000 * 1000,   /* a detailed session's log sent whole: its end, the server takes 1 MiB */
     PC5_ISSUE_LOG_CHARS = 20000,        /* a log's end on an issue the player opens */
+    PC5_FIRST_ERRORS = 30,              /* the first error lines put before it, when its start is cut */
+    PC5_FIRST_ERRORS_BYTES = 4000,      /* at most, of those 20000 */
     PC5_MY_ISSUES = 40,                 /* the issues the player opened or joined, kept for My reports */
 };
 

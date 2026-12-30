@@ -14530,6 +14530,14 @@ static void test_epic(void)
 }
 
 
+/* The last needle in hay, or NULL. */
+static const char *strrstr_last(const char *hay, const char *needle)
+{
+    const char *last = NULL;
+    for (const char *p = strstr(hay, needle); p; p = strstr(p + 1, needle)) last = p;
+    return last;
+}
+
 /* PC5's GitHub side (pc5_play.h): what a log may say in public, the logging a wanted log may run
  * with, the game's key as the results server makes it, the account's token, a detailed run, the
  * player's issues and their news, one Report a game a day, what Report does, and its issue. */
@@ -14539,6 +14547,23 @@ static void test_github_side(void)
     Pc5Buf clean = { 0 };
     path(root_dir, sizeof(root_dir), "%s/github-side", work);
     pc5_mkdirs(root_dir);
+
+    /* A cut log's first errors (#1142): err: lines once each, not the ones every session has. */
+    {
+        const char *start = "REC seq=1 t=1.0 WINE 0024:err:environ:run_wineboot failed to start wineboot c00000bb\n"
+                            "REC seq=2 t=1.1 PW_WINE64 faults=3 images=9\n"
+                            "REC seq=3 t=1.2 WINE 0024:err:module:import_dll Library MSVCP140.dll not found\n"
+                            "REC seq=4 t=1.3 WINE 0024:err:module:import_dll Library MSVCP140.dll not found\n"
+                            "REC seq=5 t=1.4 WINE 0024:err:module:loader_init Importing dlls for game.exe failed\n";
+        char first[600];
+        size_t n = pc5_play_first_errors(start, strlen(start), first, sizeof(first));
+        CHECK(n && strstr(first, "MSVCP140.dll not found") && strstr(first, "Importing dlls"), "first errors kept");
+        CHECK(!strstr(first, "run_wineboot") && !strstr(first, "faults=3"), "everyday lines left out");
+        CHECK(strstr(first, "MSVCP140.dll not found") == strrstr_last(first, "MSVCP140.dll not found"), "once each");
+        CHECK(strstr(first, "# PC5: the end of the log\n") && n == strlen(first), "the end marked");
+        CHECK(!pc5_play_first_errors("REC seq=1 t=1 PW_WINE64 alive\n", 30, first, sizeof(first)) && !first[0], "none");
+        CHECK(!pc5_play_first_errors(start, strlen(start), first, 20), "no room");
+    }
 
     /* scrub(): the Action's rules */
     {
