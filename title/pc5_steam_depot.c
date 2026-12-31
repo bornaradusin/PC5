@@ -194,15 +194,23 @@ static int collect_stop(void *context)
     return c->cancel && *c->cancel;
 }
 
-/* GET url into out (at most cap bytes): 0 a 200, 1 a 404, -1 otherwise. */
-static int fetch(const char *url, Pc5Buf *out, size_t cap, volatile int *cancel)
+/* GET url into out (at most cap bytes): 0 a 200, 1 a 404, -1 otherwise; *status the HTTP status
+ * (0 when none came) when asked for. */
+static int fetch_status(const char *url, Pc5Buf *out, size_t cap, volatile int *cancel, int *status)
 {
     Collect c = { out, cap, cancel };
     Pc5Sink sink = { &c, NULL, collect_write, collect_stop };
-    int status = 0;
+    int got = 0;
     out->len = 0;
-    if (steam_net.download(steam_net.context, url, &sink, &status)) return -1;
-    return status == 200 ? 0 : status == 404 ? 1 : -1;
+    int failed = steam_net.download(steam_net.context, url, &sink, &got);
+    if (status) *status = got;
+    if (failed) return -1;
+    return got == 200 ? 0 : got == 404 ? 1 : -1;
+}
+
+static int fetch(const char *url, Pc5Buf *out, size_t cap, volatile int *cancel)
+{
+    return fetch_status(url, out, cap, cancel, NULL);
 }
 
 uint64_t steam_now_ms(void)
@@ -426,13 +434,15 @@ static int read_payload(SteamManifest *m, const uint8_t *data, size_t size, uint
 }
 
 /* A manifest as a server gives it (a zip) into m, its names decrypted with key: 0, or -1 when it
- * isn't depot's manifest gid, whole. */
+ * isn't depot's manifest gid, whole; *why then says which check refused it (for the log). */
 static int manifest_read(SteamManifest *m, const uint8_t *zip, size_t zip_size, uint32_t depot, uint64_t gid,
-                         const uint8_t key[32])
+                         const uint8_t key[32], const char **why)
 {
     Pc5Buf plain = { 0 };
     int result = -1;
+    *why = "unzip";
     if (steam_unzip_first(zip, zip_size, 128u << 20, &plain)) goto out;
+    *why = "sections";
     /* the sections: payload, metadata, signature (not checked), the end */
     const uint8_t *p = plain.data, *end = plain.data + plain.len, *payload = NULL, *meta = NULL;
     size_t payload_size = 0, meta_size = 0;
@@ -451,6 +461,7 @@ static int manifest_read(SteamManifest *m, const uint8_t *zip, size_t zip_size, 
         p += n;
     }
     if (!ok || !payload || !meta) goto out;
+    *why = "not this depot's";
     PbReader r;
     PbField f;
     uint32_t meta_depot = 0;
@@ -463,6 +474,7 @@ static int manifest_read(SteamManifest *m, const uint8_t *zip, size_t zip_size, 
         else if (f.field == 4 && f.wire == 0) encrypted = f.value != 0;
     }
     if (meta_depot != depot || meta_gid != gid) goto out;
+    *why = "file list";
     uint32_t files_before = m->file_count, chunks_before = m->chunk_count;
     if (read_payload(m, payload, payload_size, depot, encrypted, key)) {
         for (uint32_t i = files_before; i < m->file_count; i++) pc5_free(m->files[i].path);
@@ -471,6 +483,7 @@ static int manifest_read(SteamManifest *m, const uint8_t *zip, size_t zip_size, 
         goto out;
     }
     result = 0;
+    *why = "";
 out:
     pc5_buf_free(&plain);
     return result;
@@ -479,7 +492,8 @@ out:
 int steam_manifest_load(SteamManifest *m, const char *path, uint32_t depot, uint64_t gid, const uint8_t key[32])
 {
     Pc5Buf zip = { 0 };
-    int result = pc5_read_file(path, &zip, 64u << 20) ? -1 : manifest_read(m, zip.data, zip.len, depot, gid, key);
+    const char *why;
+    int result = pc5_read_file(path, &zip, 64u << 20) ? -1 : manifest_read(m, zip.data, zip.len, depot, gid, key, &why);
     pc5_buf_free(&zip);
     return result;
 }
@@ -495,13 +509,27 @@ int steam_manifest_add(SteamManifest *m, const SteamServer *servers, int server_
         if (attempt && steam_sleep_ms(1000 << (attempt < 3 ? attempt : 3), cancel)) break;
         snprintf(url, sizeof(url), "https://%s/depot/%u/manifest/%llu/5/%llu", servers[attempt % server_count].host, depot,
                  (unsigned long long)gid, (unsigned long long)code);
-        if (fetch(url, &zip, 64u << 20, cancel)) continue;
-        if (manifest_read(m, zip.data, zip.len, depot, gid, key)) continue;
+        /* Each refusal said: X-Plane 12's list never came (#1133), and nothing told why. */
+        int status = 0;
+        if (fetch_status(url, &zip, 64u << 20, cancel, &status)) {
+            if (!(cancel && *cancel))
+                steam_say("PC5 Steam file list for depot %u not fetched from %s: status=%d, %zu bytes%s", depot,
+                          servers[attempt % server_count].host, status, zip.len,
+                          zip.len + (1u << 20) > (64u << 20) ? " (over 64 MB)" : "");
+            continue;
+        }
+        const char *why;
+        if (manifest_read(m, zip.data, zip.len, depot, gid, key, &why)) {
+            steam_say("PC5 Steam file list for depot %u from %s refused: %s, %zu bytes", depot,
+                      servers[attempt % server_count].host, why, zip.len);
+            continue;
+        }
         if (keep) steam_write_whole(keep, zip.data, zip.len);   /* not kept: asked for again */
         pc5_buf_free(&zip);
         return 0;
     }
     pc5_buf_free(&zip);
-    snprintf(error, size, "%s", (cancel && *cancel) ? "Stopped." : "The game's file list didn't come from Steam. Try again later.");
+    if (cancel && *cancel) snprintf(error, size, "%s", "Stopped.");
+    else snprintf(error, size, "The game's file list (depot %u) didn't come from Steam. Try again later.", depot);
     return -1;
 }

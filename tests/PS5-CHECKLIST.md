@@ -880,3 +880,10 @@ controller's speaker.
 | # | Do | Expect | In the log |
 |---|----|--------|------------|
 | 567 | The Sims 4: in Create a Sim, switch categories for a minute, moving the pointer; then Fullscreen off, and again | no white flash with a title bar; the game's picture stays while it loads | `PW_WINE64 alive …` with `vk_kept` rising |
+
+## Logs that say why (#1112, #1133)
+
+| # | Do | Expect | In the log |
+|---|----|--------|------------|
+| 568 | Open PC5, wait for the first kernel messages, then pull the power cord; start the console and open the session's `.kernel.log` over FTP | the messages from just before the cut are in it | the last `[Sce…]` lines before the cut |
+| 569 | Steam: download X-Plane 12 (2014780), or any game whose file list fails | the message names the depot; the log says why each try was refused | `PC5 Steam file list for depot … not fetched from …: status=…` or `… refused: …` |
