@@ -1406,6 +1406,10 @@ static int kmsg_append(const char *path, const void *data, size_t size)
     FILE *file = fopen(path, "ab");
     if (!file) return -1;
     int failed = size && fwrite(data, 1, size, file) != size;
+    /* On disk now: a kernel panic or a power cut would otherwise lose the last
+     * messages, the ones that say why (#1112). Only runs when there is something new. */
+    failed |= fflush(file) != 0;
+    if (!failed) fsync(fileno(file));
     failed |= fclose(file) != 0;
     return failed ? -1 : 0;
 }
