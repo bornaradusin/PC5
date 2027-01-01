@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 12:00:00 +0000
+Subject: [PATCH] PC5: a launcher's notification helper isn't started in the
+ game's place (Wine patch 1132)
+
+ZULA's launcher starts ZulaNotification.exe -Notify beside the game, and
+PC5 started that in the game's place, which then closed (#1174). A
+program with "notif" in its name, or -Notify in its command line, is
+now skipped like a crash reporter or an updater.
+---
+ ...otification-helper-is-not-handed-off.patch | 37 +++++++++++++++++++
+ 1 file changed, 37 insertions(+)
+ create mode 100644 wine/patches/1132-ntdll-ps5-notification-helper-is-not-handed-off.patch
+
+diff --git a/wine/patches/1132-ntdll-ps5-notification-helper-is-not-handed-off.patch b/wine/patches/1132-ntdll-ps5-notification-helper-is-not-handed-off.patch
+new file mode 100644
+index 0000000..3d07536
+--- /dev/null
++++ b/wine/patches/1132-ntdll-ps5-notification-helper-is-not-handed-off.patch
+@@ -0,0 +1,37 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 25 Nov 2026 12:00:00 +0000
++Subject: [PATCH] ntdll: PS5: a launcher's notification helper is not handed
++ off in the game's place.
++
++ZULA's launcher, zula_launcher.exe, starts ZulaNotification.exe -Notify
++beside the game, and the hand-off took it for the game (#1174): PC5
++started the notification helper, which closed. A program whose name has
++"notif" in it, or whose command line has -Notify or /Notify, is now a
++helper like a crash reporter or an updater, and the launcher goes on to
++the game.
++---
++ dlls/ntdll/unix/process.c | 7 ++++++-
++ 1 file changed, 6 insertions(+), 1 deletion(-)
++
++diff --git a/dlls/ntdll/unix/process.c b/dlls/ntdll/unix/process.c
++index 1c477ff..297cf99 100644
++--- a/dlls/ntdll/unix/process.c
+++++ b/dlls/ntdll/unix/process.c
++@@ -814,10 +814,15 @@ static void ps5_hand_off( const RTL_USER_PROCESS_PARAMETERS *params, const struc
++         "cef_",
++         /* Background content/cache downloaders (e.g. Call of Duty's ccsdownloader.exe) */
++         "downloader",
+++        /* A notification helper a launcher starts beside the game (ZULA's zula_launcher.exe
+++         * started ZulaNotification.exe -Notify, which was handed off in the game's place, #1174) */
+++        "notif",
++     };
++     /* the same crash handler told by its command line, whatever its name: Crashpad's
++      * database and the address its reports are sent to */
++-    static const char * const helper_args[] = { "--database=", "crashpad", "--url=" };
+++    static const char * const helper_args[] = { "--database=", "crashpad", "--url=",
+++        /* and a notification helper by its switch, whatever its name (#1174) */
+++        " -notify", " /notify" };
++     const char *file = getenv( "PW_HANDOFF" ), *dir = getenv( "PW_HANDOFF_DIR" ), *name;
++     char image[1024], current[1024], command[4096], cwd[1024], lower[256], text[12400];
++     char own_command[4096], own_cwd[1024];
