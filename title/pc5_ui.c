@@ -560,6 +560,7 @@ struct Pc5Ui {
      * 3: downloading and installing it, 4: nothing (more) to do. */
     int redist_state;
     char redist_name[PC5_NAME];
+    int reset_play;                /* a reset PC5 began at Play (a damaged registry): the game starts after it */
     int steam_dlls;                /* the game whose menu is open: its steam_api DLLs (pc5_steam.h) */
     int from_steam;                /* and PC5 downloaded it from Steam (pc5_steam_store.h) */
     const char *const *usb_roots;
@@ -2542,6 +2543,13 @@ static void install_progress(Pc5Ui *ui)
         pc5_install_end(&ui->install);
         ui->installing = 0;
         library_reload(ui, id);
+        /* Begun at Play for a damaged registry: the game starts now. */
+        if (good && ui->reset_play) {
+            say(ui, "PC5 reset id=%s done at play: starting it", id);
+            go(ui, S_LAUNCH);
+            return;
+        }
+        ui->reset_play = 0;
         game_menu_at(ui, GR_RESET);
         message(ui, good, title, body, S_GAME_MENU);
         return;
@@ -6941,6 +6949,19 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
         {
             int index = pc5_library_find(&ui->library, ui->launch_id);
             char error[PC5_ERROR] = "", title[200];
+            /* A game whose registry is damaged (system.reg isn't Wine's registry, #1134): Wine
+             * would take its Windows for a 32-bit one and refuse the game, so its Windows is
+             * reset first, as Reset Windows does, and the game started after it. */
+            if (ui->runtime_state == 0 && !ui->reset_play && index >= 0 && ui->library.games[index].pc5 &&
+                pc5_registry_damaged(ui->root, ui->library.games[index].prefix)) {
+                say(ui, "PC5 registry damaged id=%s: its system.reg isn't Wine's registry, its Windows is reset before it starts",
+                    ui->launch_id);
+                ui->reset_play = 1;
+                begin_reset(ui);
+                if (!ui->installing) ui->reset_play = 0;
+                break;
+            }
+            ui->reset_play = 0;
             /* A .NET game started the first time: Wine Mono's runtime is copied to the
              * console first, a step each frame, under "Starting". */
             if (ui->runtime_state == 0) {

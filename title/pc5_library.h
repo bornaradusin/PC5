@@ -361,6 +361,11 @@ int pc5_reset_begin(Pc5Install *install, const char *root, const char *template_
 /* Bytes a reset needs: the new Windows, beside the old one while it works. */
 uint64_t pc5_reset_needs(void);
 #define PC5_RESET_NOTE "pc5-reset.txt"
+/* 1 when the game's Windows (prefixes/<prefix>, not the shared one) has a system.reg that isn't
+ * Wine's registry, its first line not "WINE REGISTRY Version 2": Wine then reads none of it, takes
+ * the Windows for a 32-bit one and refuses a 64-bit program (#1134). 0 when it is Wine's, or there
+ * is none (the game isn't playable then). */
+int pc5_registry_damaged(const char *root, const char *prefix);
 
 /* ---- uninstalling ------------------------------------------------------------------- */
 

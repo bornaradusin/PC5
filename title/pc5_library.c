@@ -2767,6 +2767,25 @@ static int reset_pending(const char *root, const char *prefix)
     return !pc5_format(note, sizeof(note), "%s/prefixes/.resetting-%s/" PC5_RESET_NOTE, root, prefix) && pc5_exists(note);
 }
 
+int pc5_registry_damaged(const char *root, const char *prefix)
+{
+    static const char header[] = "WINE REGISTRY Version 2";
+    char file[PC5_PATH], head[sizeof(header) - 1];
+    ssize_t got = 0;
+    int fd;
+
+    if (!prefix[0] || !strcmp(prefix, "default") ||
+        pc5_format(file, sizeof(file), "%s/prefixes/%s/system.reg", root, prefix) || (fd = open(file, O_RDONLY)) < 0)
+        return 0;
+    while ((size_t)got < sizeof(head)) {
+        ssize_t n = read(fd, head + got, sizeof(head) - (size_t)got);
+        if (n <= 0) break;
+        got += n;
+    }
+    close(fd);
+    return (size_t)got < sizeof(head) || memcmp(head, header, sizeof(head));
+}
+
 /* PC5's INSTALL folder (pc5_install_take_from), when it has one. */
 static char take_dir[PC5_PATH];
 

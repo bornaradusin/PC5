@@ -1182,6 +1182,22 @@ static int append_text(const char *path, const Pc5Buf *text)
     return fclose(file) || !ok ? -1 : 0;
 }
 
+/* text added to a Wine registry file (system.reg, user.reg). One that is missing or empty gets
+ * Wine's header first: Wine refuses a registry file without it, and with system.reg refused it
+ * takes the Windows for a 32-bit one and starts no 64-bit program (#1134). */
+static int append_registry(const char *path, const Pc5Buf *text)
+{
+    static const char header[] = "WINE REGISTRY Version 2\n";
+    struct stat st;
+    if (!text->len) return 0;
+    int fresh = stat(path, &st) || !st.st_size;
+    FILE *file = fopen(path, "ab");
+    if (!file) return -1;
+    int ok = !fresh || fwrite(header, 1, sizeof(header) - 1, file) == sizeof(header) - 1;
+    if (ok) ok = fwrite(text->data, 1, text->len, file) == text->len;
+    return fclose(file) || !ok ? -1 : 0;
+}
+
 /* The folders an Environment row puts in PATH, one a line into lines. */
 static void environment_row(Install *in, uint32_t row, Pc5Buf *lines)
 {
@@ -1305,8 +1321,8 @@ int pc5_msi_install(const char *package, uint64_t offset, const char *prefix_dir
         }
     for (uint32_t r = 0; r < in.env.rows; r++) environment_row(&in, r, &lines);
     int failed = 0;
-    if (pc5_format(path, sizeof(path), "%s/system.reg", prefix_dir) || append_text(path, &machine)) failed = 1;
-    if (pc5_format(path, sizeof(path), "%s/user.reg", prefix_dir) || append_text(path, &user)) failed = 1;
+    if (pc5_format(path, sizeof(path), "%s/system.reg", prefix_dir) || append_registry(path, &machine)) failed = 1;
+    if (pc5_format(path, sizeof(path), "%s/user.reg", prefix_dir) || append_registry(path, &user)) failed = 1;
     if (lines.len) {
         char folder[PC5_PATH];
         if (pc5_format(folder, sizeof(folder), "%s/pc5", prefix_dir) || pc5_mkdirs(folder) ||
@@ -1589,7 +1605,7 @@ int pc5_physx_register(const char *root, const char *prefix, void (*log)(void *c
                                               : "\n[Software\\\\Ageia Technologies]\n") ||
                      pc5_buf_puts(&text, "\"PhysXCore Path\"=\"") || reg_quote(&text, engine_win) ||
                      pc5_buf_puts(&text, "\"\n");
-        if (!failed && !append_text(path, &text)) changed |= 1;
+        if (!failed && !append_registry(path, &text)) changed |= 1;
         pc5_buf_free(&text);
     }
     /* PhysX 2.8.1's engine is also listed under PhysX_A32_Engines, by its setup program: a
@@ -1602,7 +1618,7 @@ int pc5_physx_register(const char *root, const char *prefix, void (*log)(void *c
             failed = pc5_buf_puts(&text, view ? "\n[Software\\\\Wow6432Node\\\\Ageia Technologies\\\\PhysX_A32_Engines]\n"
                                               : "\n[Software\\\\Ageia Technologies\\\\PhysX_A32_Engines]\n") ||
                      pc5_buf_puts(&text, "\"2.8.1\"=dword:00000036\n");
-        if (!failed && !append_text(path, &text)) changed |= 4;
+        if (!failed && !append_registry(path, &text)) changed |= 4;
         pc5_buf_free(&text);
     }
     /* The engine's PhysXCore.dll imports the CUDA runtime (cudart32_65.dll), which the setup
@@ -1718,7 +1734,7 @@ int pc5_udk_eula_register(const char *root, const char *prefix, const char *prog
         failed = pc5_buf_printf(&text, "\n[Software\\\\%sMicrosoft\\\\Windows\\\\CurrentVersion\\\\Uninstall\\\\%s]\n",
                                 view ? "Wow6432Node\\\\" : "", key) ||
                  pc5_buf_puts(&text, "\"EULAAccepted\"=dword:00000001\n");
-    if (!failed) failed = append_text(path, &text);
+    if (!failed) failed = append_registry(path, &text);
     pc5_buf_free(&text);
     if (failed) return -1;
     say_line(log, context, "PC5 udk eula accepted %s", key);

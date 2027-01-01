@@ -2980,6 +2980,19 @@ static void test_reset(void)
     pc5_library_load(root, &library);
     i = pc5_library_find(&library, id);
     CHECK(pc5_exists(file) && i >= 0 && library.games[i].playable && library.games[i].pc5, "still in the library, playable");
+    /* A registry Wine can't read (#1134): told apart from Wine's, which starts with its header. */
+    path(file, sizeof(file), "%s/system.reg", game);
+    write_text(file, "WINE REGISTRY Version 2\n;; All keys relative to \\\\Machine\n\n#arch=win64\n");
+    CHECK(!pc5_registry_damaged(root, id), "Wine's registry isn't damaged");
+    write_text(file, "");
+    CHECK(pc5_registry_damaged(root, id), "an empty system.reg is damaged");
+    write_text(file, "WINE REG");
+    CHECK(pc5_registry_damaged(root, id), "a system.reg cut short is damaged");
+    write_text(file, "\x01\x02 damaged bytes, not a registry at all");
+    CHECK(pc5_registry_damaged(root, id), "a system.reg of other bytes is damaged");
+    CHECK(!pc5_registry_damaged(root, "default") && !pc5_registry_damaged(root, "no-such-game"),
+          "the shared Windows and a game without a system.reg aren't");
+    write_text(file, "system.reg");
 
     /* Stopped while its new Windows is made: deleted, the game as it was. */
     reset_fill(game);
@@ -11527,6 +11540,13 @@ static void test_msi(void)
           file_holds_text(file, "\"Expand\"=str(2):\"C:\\\\Program Files (x86)\\\\x \\\"q\\\"\"") &&
           !file_holds_text(file, "Skipped") && !file_holds_text(file, "Gone"),
           "the machine's registry: 32-bit keys under Wow6432Node, 64-bit ones not, formatted values");
+    {
+        /* The prefix had no registry: Wine's header first, as Wine refuses a file without it (#1134). */
+        Pc5Buf text = { 0 };
+        CHECK(!pc5_read_file(file, &text, 1 << 20) && text.len > 24 && !memcmp(text.data, "WINE REGISTRY Version 2\n", 24),
+              "a registry file PC5 makes starts with Wine's header");
+        pc5_buf_free(&text);
+    }
     path(file, sizeof(file), "%s/user.reg", prefix);
     CHECK(file_holds_text(file, "[Software\\\\PhysX]\n\"User\"=\"yes\""), "the user's");
     path(file, sizeof(file), "%s/pc5/path.txt", prefix);
