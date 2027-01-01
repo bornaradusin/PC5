@@ -654,6 +654,44 @@ def main(out):
     with open(os.path.join(out, 'mfc80', 'vcredist_x86.EXE'), 'wb') as f:
         f.write(b'MZ' + b'\x90' * 3000 + b'MSCF' + b'\0' * 40 +
                 cabinet([('vcredist.msi', vc_msi), ('vcredis1.cab', vc_cab)], 0) + b'trailer' * 10)
+    # Microsoft's Visual C++ 2015-2022 redistributable as it is downloaded: a WiX Burn bundle, a
+    # program and then two cabinets, the first its own (0, its manifest), the second its packages
+    # by their SourcePath, the Minimum and Additional Runtimes' MSIs, each with a cab1.cab beside
+    # it; the Additional one puts MFC's DLLs in SystemFolder.
+    add_files = [('mfc140u.dll_x86', 'mfc140u.dll', b'MZ mfc140u'), ('mfc140.dll_x86', 'mfc140.dll', b'MZ mfc140'),
+                 ('mfc140enu.dll_x86', '_kqmza4x.dll|mfc140enu.dll', b'MZ mfc140enu')]
+    min_files = [('vcruntime140.dll_x86', 'vcruntime140.dll', b'MZ vcruntime140')]
+
+    def vc_package(name, files):
+        return package({
+            'Property': ([('Property', S | 72 | KEY), ('Value', S)], [('ProductName', name), ('ALLUSERS', '1')]),
+            'Directory': ([('Directory', S | 72 | KEY), ('Directory_Parent', SN | 72), ('DefaultDir', S | 255)],
+                          [('TARGETDIR', None, 'SourceDir'), ('SystemFolder', 'TARGETDIR', 'System')]),
+            'Component': ([('Component', S | 72 | KEY), ('ComponentId', SN | 38), ('Directory_', S | 72),
+                           ('Attributes', I2), ('Condition', SN | 255), ('KeyPath', SN | 72)],
+                          [(key + '_c', '{2%d}' % i, 'SystemFolder', 0, 'ARM64CHECK <> "ARM64"', key)
+                           for i, (key, fname, data) in enumerate(files)]),
+            'File': ([('File', S | 72 | KEY), ('Component_', S | 72), ('FileName', S | 255), ('FileSize', I4),
+                      ('Version', SN | 72), ('Language', SN | 20), ('Attributes', I2N), ('Sequence', I2)],
+                     [(key, key + '_c', fname, len(data), None, None, 0x4000, i + 1) for i, (key, fname, data) in enumerate(files)]),
+            'Media': ([('DiskId', I2 | KEY), ('LastSequence', I4), ('DiskPrompt', SN | 64), ('Cabinet', SN | 255),
+                       ('VolumeLabel', SN | 32), ('Source', SN | 72)], [(1, len(files), None, 'cab1.cab', None, None)]),
+        }, [])
+    manifest = ('<?xml version="1.0" encoding="utf-8"?><BurnManifest xmlns="http://wixtoolset.org/schemas/v4/2008/Burn">'
+                '<Payload Id="ux" FilePath="wixstdba.dll" SourcePath="u0" />'
+                '<Payload Id="vcRuntimeMinimum_x86" FilePath="packages\\vcRuntimeMinimum_x86\\vc_runtimeMinimum_x86.msi" SourcePath="a0" Container="WixAttachedContainer" />'
+                '<Payload Id="vcRuntimeAdditional_x86" FilePath="packages\\vcRuntimeAdditional_x86\\vc_runtimeAdditional_x86.msi" SourcePath="a1" Container="WixAttachedContainer" />'
+                '<Payload Id="cabA" FilePath="packages\\vcRuntimeMinimum_x86\\cab1.cab" SourcePath="a2" Container="WixAttachedContainer" />'
+                '<Payload Id="cabB" FilePath="packages\\vcRuntimeAdditional_x86\\cab1.cab" SourcePath="a3" Container="WixAttachedContainer" />'
+                '</BurnManifest>').encode()
+    ux = cabinet([('0', manifest), ('u0', b'MZ wixstdba')], 1)
+    payloads = cabinet([('a0', vc_package('Microsoft Visual C++ 2022 X86 Minimum Runtime', min_files)),
+                        ('a1', vc_package('Microsoft Visual C++ 2022 X86 Additional Runtime', add_files)),
+                        ('a2', cabinet([(key, data) for key, fname, data in min_files], 1)),
+                        ('a3', cabinet([(key, data) for key, fname, data in add_files], 1))], 1)
+    os.makedirs(os.path.join(out, 'mfc140'), exist_ok=True)
+    with open(os.path.join(out, 'mfc140', 'VC_redist.x86.exe'), 'wb') as f:
+        f.write(b'MZ' + b'\x90' * 3000 + ux + b'\0' * 700 + payloads + b'signature' * 10)
     files = {
         'Program Files (x86)/NVIDIA Corporation/PhysX/Common/PhysXLoader.dll': common[0][1],
         'Program Files (x86)/NVIDIA Corporation/PhysX/Common/PhysXCooking.dll': common[1][1],

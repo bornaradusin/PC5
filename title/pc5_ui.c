@@ -557,8 +557,10 @@ struct Pc5Ui {
     int runtime_state;
     /* Starting a game: its redistributables the first time (pc5_msi.h). 0: not looked at yet,
      * 1: installing them (the busy line names them), 2: NVIDIA's legacy PhysX not looked at yet,
-     * 3: downloading and installing it, 4: nothing (more) to do. */
+     * 3: downloading and installing it, 4 and 5: the same for Visual C++ 2005's MFC, 6 and 7:
+     * for Visual C++ 2015-2022's (of mfc140_bits), 8: nothing (more) to do. */
     int redist_state;
+    int mfc140_bits;
     char redist_name[PC5_NAME];
     int reset_play;                /* a reset PC5 began at Play (a damaged registry): the game starts after it */
     int steam_dlls;                /* the game whose menu is open: its steam_api DLLs (pc5_steam.h) */
@@ -7061,6 +7063,32 @@ int pc5_ui_update(Pc5Ui *ui, const Pc5Input *input, uint64_t now_ms)
                 say(ui, "PC5 mfc80 %s installed=%d", ui->launch_id, installed);
                 ui->redist_state = 6;
             }
+            /* Then Microsoft's Visual C++ 2015-2022 MFC for a program that imports it and has
+             * none (ZULA's ZulaNotification.exe, #1174): the same way, the package of its bits. */
+            if (ui->redist_state == 6) {
+                ui->redist_state = 8;
+                if (own && !pc5_game_program(ui->root, ui->launch_id, program, sizeof(program)) &&
+                    (ui->mfc140_bits = pc5_mfc140_needed(ui->root, ui->launch_id, program))) {
+                    pc5_copy(ui->redist_name, sizeof(ui->redist_name), "Microsoft Visual C++ 2015-2022 MFC");
+                    ui->redist_state = 7;
+                    ui->drawn = 0;
+                    ui->dirty = 1;
+                    break;
+                }
+            }
+            if (ui->redist_state == 7) {
+                char package[PC5_PATH] = "";
+                int x64 = ui->mfc140_bits == 64;
+                int installed = vendor_package(ui, x64 ? pc5_mfc140_url_x64 : pc5_mfc140_url_x86, "mfc140", "mfc140", "Microsoft",
+                                               package, sizeof(package))
+                                    ? -1
+                                    : pc5_mfc140_install(ui->root, ui->launch_id, package,
+                                                         x64 ? pc5_mfc140_sha256_x64 : pc5_mfc140_sha256_x86, redist_log, ui);
+                /* a package that isn't Microsoft's is fetched again the next time */
+                if (installed < 0 && package[0] && pc5_is_file(package)) unlink(package);
+                say(ui, "PC5 mfc140 %s bits=%d installed=%d", ui->launch_id, ui->mfc140_bits, installed);
+                ui->redist_state = 8;
+            }
             if (own) pc5_physx_register(ui->root, ui->launch_id, redist_log, ui);
             /* Steam: a program in Steam's DRM wrapper can't start without it; Steam's library
              * gets the emulator in its place, or back, as the game's menu says. */
@@ -10223,7 +10251,7 @@ void pc5_ui_draw(Pc5Ui *ui, Pc5Canvas *c)
     case S_LAUNCH: {
         int index = pc5_library_find(&ui->library, ui->launch_id);
         pc5_tf(line, sizeof(line), "Starting %s", index >= 0 ? ui->library.games[index].title : T("the game"));
-        if (ui->redist_state == 1 || ui->redist_state == 3 || ui->redist_state == 5) {
+        if (ui->redist_state == 1 || ui->redist_state == 3 || ui->redist_state == 5 || ui->redist_state == 7) {
             char count[PC5_NAME + 64];
             pc5_tf(count, sizeof(count), "Installing %.80s for it, once", ui->redist_name);
             busy_dialog(ui, c, line, count, 0);

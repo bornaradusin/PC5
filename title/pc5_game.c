@@ -492,13 +492,14 @@ static int dx9_extract_cabs(const char *root, const char *cab_dir, int *failed)
 
 static uint32_t rd32(const uint8_t *p) { return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
 
-/* The offset of the cabinet inside the file at fd (size bytes), its size in *cab_size: a
- * program carrying one, as Microsoft's self-extracting packages do. -1 when it has none. */
-static int64_t embedded_cabinet(int fd, uint64_t size, uint64_t *cab_size)
+/* The offset of the first cabinet at or after from inside the file at fd (size bytes), its size
+ * in *cab_size: a program carrying one, as Microsoft's self-extracting packages do. -1 when it
+ * has none. */
+static int64_t embedded_cabinet_from(int fd, uint64_t size, uint64_t from, uint64_t *cab_size)
 {
     enum { CHUNK = 1 << 20, HEADER = 36 };
     static uint8_t buf[CHUNK + HEADER];
-    uint64_t at = 0;
+    uint64_t at = from;
 
     while (at < size) {
         size_t want = size - at < sizeof(buf) ? (size_t)(size - at) : sizeof(buf), have = 0;
@@ -523,6 +524,12 @@ static int64_t embedded_cabinet(int fd, uint64_t size, uint64_t *cab_size)
         at += want - HEADER;   /* a header across the chunk's end is read again in the next */
     }
     return -1;
+}
+
+/* The first cabinet of the file (embedded_cabinet_from). */
+static int64_t embedded_cabinet(int fd, uint64_t size, uint64_t *cab_size)
+{
+    return embedded_cabinet_from(fd, size, 0, cab_size);
 }
 
 /* A file of Microsoft's package written into cab_dir/.package: only the cabinets of the
@@ -783,10 +790,31 @@ static int mfc80_move_assemblies(const char *stage, const char *winsxs, char *er
     return moved;
 }
 
+/* 0 when the file at package is the one whose SHA-256 is sha256 (lower-case hex), else -1 and
+ * why in error. */
+static int microsoft_package(const char *package, const char *sha256, char *error, size_t size)
+{
+    Pc5Sha256 sha;
+    uint8_t digest[32], block[65536];
+    char hex[65];
+    ssize_t got = 0;
+    int in = open(package, O_RDONLY);
+    pc5_sha256_init(&sha);
+    while (in >= 0 && (got = read(in, block, sizeof(block))) > 0) pc5_sha256_update(&sha, block, (size_t)got);
+    if (in >= 0) close(in);
+    pc5_sha256_final(&sha, digest);
+    for (int i = 0; i < 32; i++) snprintf(hex + 2 * i, 3, "%02x", digest[i]);
+    if (in < 0 || got < 0 || strcmp(hex, sha256)) {
+        snprintf(error, size, "the package isn't Microsoft's (SHA-256 %s)", in < 0 || got < 0 ? "unread" : hex);
+        return -1;
+    }
+    return 0;
+}
+
 int pc5_mfc80_install(const char *root, const char *prefix, const char *package, const char *sha256,
                       void (*log)(void *context, const char *line), void *context)
 {
-    char note[PC5_PATH], temp[PC5_PATH], stage[PC5_PATH], msi[PC5_PATH], winsxs[PC5_PATH], error[PC5_ERROR] = "", hex[65];
+    char note[PC5_PATH], temp[PC5_PATH], stage[PC5_PATH], msi[PC5_PATH], winsxs[PC5_PATH], error[PC5_ERROR] = "";
     char line[PC5_ERROR + 64];
     Pc5MsiReport report;
     int moved = -1, fd = -1;
@@ -803,21 +831,7 @@ int pc5_mfc80_install(const char *root, const char *prefix, const char *package,
         goto out;
     }
     /* Only the package Microsoft publishes, byte for byte. */
-    if (sha256) {
-        Pc5Sha256 sha;
-        uint8_t digest[32], block[65536];
-        ssize_t got = 0;
-        int in = open(package, O_RDONLY);
-        pc5_sha256_init(&sha);
-        while (in >= 0 && (got = read(in, block, sizeof(block))) > 0) pc5_sha256_update(&sha, block, (size_t)got);
-        if (in >= 0) close(in);
-        pc5_sha256_final(&sha, digest);
-        for (int i = 0; i < 32; i++) snprintf(hex + 2 * i, 3, "%02x", digest[i]);
-        if (in < 0 || got < 0 || strcmp(hex, sha256)) {
-            snprintf(error, sizeof(error), "the package isn't Microsoft's (SHA-256 %s)", in < 0 || got < 0 ? "unread" : hex);
-            goto out;
-        }
-    }
+    if (sha256 && microsoft_package(package, sha256, error, sizeof(error))) goto out;
     /* A self-extracting program: its cabinet holds vcredist.msi and the cabinet beside it. */
     struct stat st;
     uint64_t cab_size = 0;
@@ -857,6 +871,230 @@ out:
     }
     snprintf(line, sizeof(line), "PC5 mfc80 installed (%.120s) assemblies=%d files=%d", report.product[0] ? report.product : "?",
              moved, report.files);
+    if (log) log(context, line);
+    (void)pc5_write_file(note, "installed\n", 10);
+    return 1;
+}
+
+/* ---- Microsoft's Visual C++ 2015-2022 MFC, for a program that needs it and doesn't carry it ---- */
+
+const char pc5_mfc140_url_x86[] =
+    "https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/"
+    "7B0117E6E20E9E349029C000A8A2715A52CF37C15B6BB697B2908E8BC7066CDF/VC_redist.x86.exe";
+const char pc5_mfc140_sha256_x86[] = "7b0117e6e20e9e349029c000a8a2715a52cf37c15b6bb697b2908e8bc7066cdf";
+const char pc5_mfc140_url_x64[] =
+    "https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/"
+    "9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9/VC_redist.x64.exe";
+const char pc5_mfc140_sha256_x64[] = "9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9";
+
+/* What came of it for a game: prefixes/<prefix>/pc5/mfc140.txt. */
+static int mfc140_note(const char *root, const char *prefix, char *out, size_t size)
+{
+    return pc5_format(out, size, "%s/prefixes/%s/pc5/mfc140.txt", root, prefix);
+}
+
+/* The Windows folder a program of bits loads its system DLLs from: syswow64 for 32-bit. */
+static const char *mfc140_system(int bits)
+{
+    return bits == 64 ? "system32" : "syswow64";
+}
+
+int pc5_mfc140_needed(const char *root, const char *prefix, const char *program)
+{
+    char dir[PC5_PATH], path[PC5_PATH], found[PC5_PATH];
+    Pc5PeInfo pe;
+    Pc5Buf note = { 0 };
+
+    if (!root || !prefix || !prefix[0] || !strcmp(prefix, "default") || !program || pc5_pe_read(program, &pe) || pe.dll ||
+        !(pe.imports & PC5_IMPORT_MFC140))
+        return 0;
+    /* One beside the program is the game's own. */
+    pc5_copy(dir, sizeof(dir), program);
+    char *slash = strrchr(dir, '/');
+    if (!slash) return 0;
+    *slash = 0;
+    if (!entry_any_case(dir, "mfc140u.dll", found, sizeof(found)) || !entry_any_case(dir, "mfc140.dll", found, sizeof(found)))
+        return 0;
+    /* In the game's Windows already: its own package installed it, or this did. */
+    if (!pc5_format(path, sizeof(path), "%s/prefixes/%s/drive_c/windows/%s", root, prefix, mfc140_system(pe.bits)) &&
+        !entry_any_case(path, "mfc140u.dll", found, sizeof(found)))
+        return 0;
+    /* Tried by this PC5 already and it failed: not every start again. */
+    int tried = 0;
+    if (!mfc140_note(root, prefix, path, sizeof(path)) && pc5_is_file(path) && !pc5_read_file(path, &note, 4096) &&
+        !pc5_buf_terminate(&note))
+        tried = !strncmp((char *)note.data, "failed\n", 7);
+    pc5_buf_free(&note);
+    return tried ? 0 : pe.bits == 64 ? 64 : 32;
+}
+
+/* The value of attribute name in one XML element (from its '<' to its '>'), into out: 0, or -1. */
+static int xml_attribute(const char *element, const char *end, const char *name, char *out, size_t size)
+{
+    size_t n = strlen(name);
+    for (const char *p = element + 1; p + n + 2 < end; p++) {
+        if (p[-1] != ' ' || strncmp(p, name, n) || p[n] != '=' || p[n + 1] != '"') continue;
+        const char *value = p + n + 2, *close = memchr(value, '"', (size_t)(end - value));
+        if (!close || (size_t)(close - value) >= size) return -1;
+        memcpy(out, value, (size_t)(close - value));
+        out[close - value] = 0;
+        return 0;
+    }
+    return -1;
+}
+
+/* The redistributable is a WiX Burn bundle: a program, then its cabinets, the first its own
+ * (0 is its manifest), the next the packages, each named by its SourcePath (a0, a1, ...).
+ * Each cabinet k is unpacked into temp/c<k>; then the files of the Additional Runtime package
+ * (packages\vcRuntimeAdditional_<arch>\: its MSI and cab1.cab, which holds MFC) are moved into
+ * add by their own names, as the manifest's Payload elements name them. How many, or -1. */
+static int mfc140_unpack(const char *package, const char *temp, const char *add, char *error, size_t size)
+{
+    char dir[PC5_PATH], manifest[PC5_PATH];
+    struct stat st;
+    uint64_t from = 0, cab_size = 0;
+    int64_t at;
+    int fd = open(package, O_RDONLY), cabinets = 0, moved = 0;
+    Pc5Buf text = { 0 };
+
+    if (fd < 0 || fstat(fd, &st)) {
+        if (fd >= 0) close(fd);
+        snprintf(error, size, "the package can't be read");
+        return -1;
+    }
+    while (cabinets < 4 && (at = embedded_cabinet_from(fd, (uint64_t)st.st_size, from, &cab_size)) >= 0) {
+        Dx9CabIn in = { fd, cab_size, (uint64_t)at };
+        Dx9CabOut cab_out = { dir, -1, "", "", 0 };
+        Pc5CabIn cab = { &in, in.size, dx9_cab_read };
+        Pc5CabOut cb = { &cab_out, mfc80_cab_begin, dx9_cab_write, dx9_cab_end };
+        if (pc5_format(dir, sizeof(dir), "%s/c%d", temp, cabinets) || pc5_mkdirs(dir) ||
+            pc5_cab_extract(&cab, &cb, error, size) < 0) {
+            if (cab_out.fd >= 0) close(cab_out.fd);
+            if (!error[0]) snprintf(error, size, "%.200s can't be made", dir);
+            close(fd);
+            return -1;
+        }
+        cabinets++;
+        from = (uint64_t)at + cab_size;
+    }
+    close(fd);
+    if (pc5_format(manifest, sizeof(manifest), "%s/c0/0", temp) || pc5_read_file(manifest, &text, 1u << 20) ||
+        pc5_buf_terminate(&text) || !strstr((char *)text.data, "<BurnManifest")) {
+        pc5_buf_free(&text);
+        snprintf(error, size, "the package isn't a Burn bundle (no manifest)");
+        return -1;
+    }
+    if (pc5_mkdirs(add)) {
+        pc5_buf_free(&text);
+        snprintf(error, size, "%.200s can't be made", add);
+        return -1;
+    }
+    for (const char *p = (char *)text.data; (p = strstr(p, "<Payload ")); p++) {
+        const char *end = strchr(p, '>');
+        char file[PC5_PATH], source[64], found[PC5_PATH], to[PC5_PATH];
+        if (!end) break;
+        if (xml_attribute(p, end, "FilePath", file, sizeof(file)) || xml_attribute(p, end, "SourcePath", source, sizeof(source)) ||
+            strncasecmp(file, "packages\\vcRuntimeAdditional_", 29) || strchr(source, '/') || strchr(source, '\\') ||
+            source[0] == '.')
+            continue;
+        const char *leaf = strrchr(file, '\\') + 1;
+        if (!leaf[0] || leaf[0] == '.' || strchr(leaf, '/')) continue;
+        /* its file is in one of the packages' cabinets (c1, ...) */
+        int got = -1;
+        for (int k = 1; got && k < cabinets; k++)
+            if (!pc5_format(dir, sizeof(dir), "%s/c%d", temp, k)) got = entry_any_case(dir, source, found, sizeof(found));
+        if (got || pc5_format(to, sizeof(to), "%s/%s", add, leaf) || rename(found, to)) continue;
+        moved++;
+    }
+    pc5_buf_free(&text);
+    if (!moved) snprintf(error, size, "the package has no Additional Runtime");
+    return moved ? moved : -1;
+}
+
+/* MFC's DLLs (mfc*.dll) the package put in its own Windows' system folders (stage) moved into the
+ * game's, where the game has none of that name. How many, or -1. */
+static int mfc140_move(const char *stage, const char *windows, char *error, size_t size)
+{
+    static const char *const systems[] = { "syswow64", "system32" };
+    int moved = 0;
+    for (size_t i = 0; i < sizeof(systems) / sizeof(systems[0]); i++) {
+        char from_dir[PC5_PATH], to_dir[PC5_PATH];
+        DIR *d;
+        struct dirent *e;
+        if (pc5_format(from_dir, sizeof(from_dir), "%s/drive_c/windows/%s", stage, systems[i]) || !(d = opendir(from_dir)))
+            continue;
+        if (pc5_format(to_dir, sizeof(to_dir), "%s/%s", windows, systems[i]) || pc5_mkdirs(to_dir)) {
+            closedir(d);
+            snprintf(error, size, "C:\\windows\\%s can't be made", systems[i]);
+            return -1;
+        }
+        while ((e = readdir(d))) {
+            char from[PC5_PATH], to[PC5_PATH], lower[PC5_NAME], found[PC5_PATH];
+            size_t n = strlen(e->d_name);
+            if (n >= sizeof(lower)) continue;
+            for (size_t c = 0; c <= n; c++) lower[c] = (char)tolower((unsigned char)e->d_name[c]);
+            if (strncmp(lower, "mfc", 3) || !pc5_ends_with_ci(lower, ".dll") || !entry_any_case(to_dir, lower, found, sizeof(found)) ||
+                pc5_format(from, sizeof(from), "%s/%s", from_dir, e->d_name) || pc5_format(to, sizeof(to), "%s/%s", to_dir, lower))
+                continue;
+            if (rename(from, to)) {
+                snprintf(error, size, "%s couldn't be moved: %s", lower, strerror(errno));
+                closedir(d);
+                return -1;
+            }
+            moved++;
+        }
+        closedir(d);
+    }
+    return moved;
+}
+
+int pc5_mfc140_install(const char *root, const char *prefix, const char *package, const char *sha256,
+                       void (*log)(void *context, const char *line), void *context)
+{
+    char note[PC5_PATH], temp[PC5_PATH], stage[PC5_PATH], add[PC5_PATH], msi[PC5_PATH] = "", windows[PC5_PATH];
+    char error[PC5_ERROR] = "", line[PC5_ERROR + 64];
+    Pc5MsiReport report;
+    int moved = -1;
+
+    memset(&report, 0, sizeof(report));
+    if (!root || !prefix || !prefix[0] || mfc140_note(root, prefix, note, sizeof(note)) ||
+        pc5_format(temp, sizeof(temp), "%s/prefixes/%s/pc5/mfc140-package", root, prefix) ||
+        pc5_format(stage, sizeof(stage), "%s/stage", temp) || pc5_format(add, sizeof(add), "%s/add", temp) ||
+        pc5_format(windows, sizeof(windows), "%s/prefixes/%s/drive_c/windows", root, prefix))
+        return -1;
+    remove_tree(temp, 0);
+    if (pc5_mkdirs(stage)) {
+        snprintf(error, sizeof(error), "%.200s can't be made", temp);
+        goto out;
+    }
+    /* Only the package Microsoft publishes, byte for byte. */
+    if (sha256 && microsoft_package(package, sha256, error, sizeof(error))) goto out;
+    if (mfc140_unpack(package, temp, add, error, sizeof(error)) < 0) goto out;
+    {
+        DIR *d = opendir(add);
+        struct dirent *e;
+        while (d && !msi[0] && (e = readdir(d)))
+            if (pc5_ends_with_ci(e->d_name, ".msi")) pc5_format(msi, sizeof(msi), "%s/%s", add, e->d_name);
+        if (d) closedir(d);
+    }
+    if (!msi[0]) {
+        snprintf(error, sizeof(error), "the package has no Additional Runtime MSI");
+        goto out;
+    }
+    /* Installed into a Windows of its own, then only MFC's DLLs moved into the game's. */
+    if (pc5_msi_install(msi, 0, stage, &report, error, sizeof(error))) goto out;
+    moved = mfc140_move(stage, windows, error, sizeof(error));
+    if (!moved) snprintf(error, sizeof(error), "the package had no MFC");
+
+out:
+    remove_tree(temp, 0);
+    if (moved <= 0) {
+        snprintf(line, sizeof(line), "PC5 problem mfc140: %s", error);
+        if (log) log(context, line);
+        (void)pc5_write_file(note, "failed\n", 7);
+        return -1;
+    }
+    snprintf(line, sizeof(line), "PC5 mfc140 installed (%.120s) dlls=%d", report.product[0] ? report.product : "?", moved);
     if (log) log(context, line);
     (void)pc5_write_file(note, "installed\n", 10);
     return 1;

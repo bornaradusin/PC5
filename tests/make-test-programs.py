@@ -4,7 +4,7 @@
 
     tests/make-test-programs.py OUT_DIR
 
-They import what real games import (d3d9, d3d11, d3d12, opengl32, mscoree for .NET, steam_api64, d3dx9_43, PhysXLoader, mfc80u), and one carries a
+They import what real games import (d3d9, d3d11, d3d12, opengl32, mscoree for .NET, steam_api64, d3dx9_43, PhysXLoader, mfc80u, mfc140u), and one carries a
 version resource and an icon, so PC5's PE reader is tested on real PE files.
 """
 import subprocess
@@ -27,6 +27,7 @@ PROGRAMS = {
     "d3dx.dll": ("i686-w64-mingw32-gcc", "d3dx", ["-ld3dx9_43"], True, False),
     "physx32.exe": ("i686-w64-mingw32-gcc", "physx", ["-L.", "-lPhysXLoader", "-ld3d9"], True, False),
     "mfc32.exe": ("i686-w64-mingw32-gcc", "mfc", ["-L.", "-lmfc80u"], True, False),
+    "mfc140_32.exe": ("i686-w64-mingw32-gcc", "mfc", ["-L.", "-lmfc140u"], True, False),
 }
 
 SOURCES = {
@@ -97,6 +98,9 @@ def main() -> int:
     # ... nor one for Visual C++ 2005's MFC (32-bit).
     (out / "mfc80u.def").write_text("LIBRARY MFC80U.DLL\nEXPORTS\nAfxWinMain@16\n")
     subprocess.run(["i686-w64-mingw32-dlltool", "-k", "-d", "mfc80u.def", "-l", "libmfc80u.a"], cwd=out, check=True)
+    # ... nor one for Visual C++ 2015-2022's MFC (32-bit), which ZULA's ZulaNotification.exe imports.
+    (out / "mfc140u.def").write_text("LIBRARY mfc140u.dll\nEXPORTS\nAfxWinMain@16\n")
+    subprocess.run(["i686-w64-mingw32-dlltool", "-k", "-d", "mfc140u.def", "-l", "libmfc140u.a"], cwd=out, check=True)
     for name, (cc, source, libs, gui, resources) in PROGRAMS.items():
         (out / f"{source}.c").write_text(SOURCES[source])
         args = [cc, "-O1", "-s", f"{source}.c", "-o", name]

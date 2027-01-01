@@ -213,6 +213,24 @@ int pc5_mfc80_needed(const char *root, const char *prefix, const char *program);
  * prefixes/<prefix>/pc5/mfc80.txt. 1 installed, -1 failed. */
 int pc5_mfc80_install(const char *root, const char *prefix, const char *package, const char *sha256,
                       void (*log)(void *context, const char *line), void *context);
+/* Microsoft's Visual C++ 2015-2022 MFC (mfc140.dll, mfc140u.dll, mfcm140*.dll and MFC's language
+ * DLLs), for a program that imports it and has none beside it or in the game's Windows (ZULA's
+ * ZulaNotification.exe, #1174). As for MFC 8.0, Microsoft's Visual C++ 2015-2022 redistributable
+ * of the program's bits is downloaded from Microsoft (pc5_mfc140_url_x86, _x64) once a console,
+ * and only that file is installed (pc5_mfc140_sha256_x86, _x64). */
+extern const char pc5_mfc140_url_x86[];
+extern const char pc5_mfc140_sha256_x86[];
+extern const char pc5_mfc140_url_x64[];
+extern const char pc5_mfc140_sha256_x64[];
+/* 32 or 64 (the program's bits, the package it needs) when program (a host path) needs it and
+ * this PC5 hasn't failed to install it for the game before; 0 otherwise. */
+int pc5_mfc140_needed(const char *root, const char *prefix, const char *program);
+/* The package at package (its SHA-256 sha256, lower-case hex; NULL: not checked), a WiX Burn
+ * bundle: its Additional Runtime MSI unpacked from it and installed into a Windows of its own,
+ * and the MFC DLLs it put in syswow64 (32-bit) or system32 (64-bit) moved into the game's; what
+ * happened to log, and to prefixes/<prefix>/pc5/mfc140.txt. 1 installed, -1 failed. */
+int pc5_mfc140_install(const char *root, const char *prefix, const char *package, const char *sha256,
+                       void (*log)(void *context, const char *line), void *context);
 /* Microsoft's XACT and XAudio2 DLLs from root/pc5/dx9, for a game whose sound needs them
  * rather than Wine's (by its program's name: Saints Row 2), copied into its prefix and
  * registered as native,builtin in its user.reg; any other game is left with Wine's. Returns

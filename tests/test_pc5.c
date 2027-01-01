@@ -11708,6 +11708,47 @@ static void test_msi(void)
               "Microsoft's own file, pinned");
     }
 
+    /* Microsoft's Visual C++ 2015-2022 MFC for a 32-bit program that imports mfc140u.dll and carries
+     * none (ZULA's ZulaNotification.exe, #1174): needed until it is installed from Microsoft's
+     * redistributable (a Burn bundle, the test's here); only the Additional Runtime's MFC DLLs go
+     * into the game's syswow64; never with an mfc140u.dll of the game's own beside it. */
+    {
+        char dir[PC5_PATH], program[PC5_PATH], note[PC5_PATH], package[PC5_PATH];
+        path(dir, sizeof(dir), "%s/prefixes/mfc140/drive_c/Games/ZULA/Game", game_root);
+        path(program, sizeof(program), "%s/ZulaNotification.exe", dir);
+        path(file, sizeof(file), "%s/mfc140_32.exe", programs);
+        copy_file(file, program);
+        CHECK(pc5_mfc140_needed(game_root, "mfc140", program) == 32, "a 32-bit program that imports mfc140u.dll: needed, x86");
+        path(file, sizeof(file), "%s/mfc32.exe", programs);
+        CHECK(pc5_mfc140_needed(game_root, "mfc140", file) == 0, "one that imports MFC 8.0: not");
+        path(file, sizeof(file), "%s/Mfc140u.dll", dir);
+        write_text(file, "MZ");
+        CHECK(pc5_mfc140_needed(game_root, "mfc140", program) == 0, "its own beside it, in any case: not");
+        unlink(file);
+        path(package, sizeof(package), "%s/mfc140/VC_redist.x86.exe", out);
+        CHECK(pc5_mfc140_install(game_root, "mfc140", package, "00", NULL, NULL) == -1, "a package that isn't the one pinned: not installed");
+        CHECK(pc5_mfc140_needed(game_root, "mfc140", program) == 0, "and not tried again by this PC5");
+        path(note, sizeof(note), "%s/prefixes/mfc140/pc5/mfc140.txt", game_root);
+        unlink(note);
+        CHECK(pc5_mfc140_install(game_root, "mfc140", package, NULL, NULL, NULL) == 1, "the package installed");
+        CHECK(file_holds_text(note, "installed\n"), "noted");
+        path(file, sizeof(file), "%s/prefixes/mfc140/drive_c/windows/syswow64/mfc140u.dll", game_root);
+        CHECK(file_is(file, "MZ mfc140u"), "mfc140u.dll in syswow64");
+        path(file, sizeof(file), "%s/prefixes/mfc140/drive_c/windows/syswow64/mfc140.dll", game_root);
+        CHECK(file_is(file, "MZ mfc140"), "and mfc140.dll");
+        path(file, sizeof(file), "%s/prefixes/mfc140/drive_c/windows/syswow64/mfc140enu.dll", game_root);
+        CHECK(file_is(file, "MZ mfc140enu"), "MFC's language DLLs by their long names");
+        path(file, sizeof(file), "%s/prefixes/mfc140/drive_c/windows/syswow64/vcruntime140.dll", game_root);
+        CHECK(!pc5_exists(file), "not the Minimum Runtime's: Wine's own stays");
+        path(file, sizeof(file), "%s/prefixes/mfc140/pc5/mfc140-package", game_root);
+        CHECK(!pc5_exists(file), "the package's files gone");
+        CHECK(pc5_mfc140_needed(game_root, "mfc140", program) == 0, "then not needed");
+        CHECK(strlen(pc5_mfc140_sha256_x86) == 64 && strlen(pc5_mfc140_sha256_x64) == 64 &&
+              !strncmp(pc5_mfc140_url_x86, "https://download.visualstudio.microsoft.com/", 44) &&
+              !strncmp(pc5_mfc140_url_x64, "https://download.visualstudio.microsoft.com/", 44),
+              "Microsoft's own files, pinned");
+    }
+
     /* PhysX's runtime copied into a game's Windows by hand (as from a PC): registered as its
      * setup program would, once; a prefix without it is left as it is. */
     path(file, sizeof(file), "%s/prefixes/physx-hand/drive_c/Program Files (x86)/NVIDIA Corporation/PhysX/Engine/v2.8.1/PhysXCore.dll",

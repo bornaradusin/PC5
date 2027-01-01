@@ -29,6 +29,9 @@ enum {
     PC5_IMPORT_PHYSX = 1u << 14,
     /* Microsoft's Visual C++ 2005 MFC (mfc80.dll, mfc80u.dll): pc5_mfc80_needed */
     PC5_IMPORT_MFC80 = 1u << 15,
+    /* Microsoft's Visual C++ 2015-2022 MFC (mfc140.dll, mfc140u.dll, mfcm140.dll, mfcm140u.dll):
+     * pc5_mfc140_needed */
+    PC5_IMPORT_MFC140 = 1u << 16,
     /* the libraries a program draws with */
     PC5_IMPORT_DRAWING = PC5_IMPORT_D3D8 | PC5_IMPORT_D3D9 | PC5_IMPORT_D3D10 | PC5_IMPORT_D3D11 | PC5_IMPORT_DXGI |
                          PC5_IMPORT_D3D12 | PC5_IMPORT_OPENGL | PC5_IMPORT_VULKAN | PC5_IMPORT_DDRAW,
