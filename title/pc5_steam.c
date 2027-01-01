@@ -358,7 +358,7 @@ static int write_settings(const char *dll, const char *valve, const char *game_d
  * ColdClientLoader's: its loader starts the game as a second program with its own Steam client,
  * which the console can't, so the game it leaves with Valve's library finds no Steam (Cooking
  * Simulator's "SteamAPI_Init failed"); PC5's emulator takes Valve's place as in any copy. */
-static int emulator_marker_in(const char *dir)
+static int emulator_marker_in(const char *dir, const char **which)
 {
     static const char *const markers[] = { "steam_emu.ini", "OnlineFix.ini", "OnlineFix64.dll", "OnlineFix.dll",
                                            "SmartSteamEmu.ini", "SmartSteamEmu", "steam_api64_o.dll",
@@ -368,16 +368,24 @@ static int emulator_marker_in(const char *dir)
      * The Beast's has SmartSteamEmu.ini beside it too): none of it runs on the console. */
     if (!pc5_join(path, sizeof(path), dir, "ColdClientLoader.ini") && pc5_exists(path)) return 0;
     for (size_t i = 0; i < sizeof(markers) / sizeof(markers[0]); i++)
-        if (!pc5_join(path, sizeof(path), dir, markers[i]) && pc5_exists(path)) return 1;
+        if (!pc5_join(path, sizeof(path), dir, markers[i]) && pc5_exists(path)) {
+            if (which) *which = markers[i];
+            return 1;
+        }
     return 0;
 }
 
 /* 1 when the game already has a Steam emulator or fix of its own: a Steam library that is
  * neither Valve's nor PC5's, or another emulator's files beside one. Then it is left as it is,
- * its settings and saves with it (Auto changes nothing for it). */
-static int own_emulator(const char *game_dir, char found[][PC5_PATH], int count)
+ * its settings and saves with it (Auto changes nothing for it). What showed it into why (size
+ * bytes), when why isn't NULL. */
+static int own_emulator(const char *game_dir, char found[][PC5_PATH], int count, char *why, size_t size)
 {
-    if (emulator_marker_in(game_dir)) return 1;
+    const char *marker = NULL;
+    if (emulator_marker_in(game_dir, &marker)) {
+        if (why) snprintf(why, size, "%s at the top of the game's folder", marker);
+        return 1;
+    }
     for (int i = 0; i < count; i++) {
         char dll[PC5_PATH], valve[PC5_PATH], dir[PC5_PATH];
         if (pc5_join(dll, sizeof(dll), game_dir, found[i]) || pc5_format(valve, sizeof(valve), "%s.pc5-valve", dll) ||
@@ -385,13 +393,29 @@ static int own_emulator(const char *game_dir, char found[][PC5_PATH], int count)
             continue;
         char added[PC5_PATH];
         if (pc5_format(added, sizeof(added), "%s.pc5-added", dll)) continue;
-        if (!pc5_pe_signed_by(dll, "Valve") && !pc5_is_file(valve) && !pc5_is_file(added)) return 1;
+        if (!pc5_pe_signed_by(dll, "Valve") && !pc5_is_file(valve) && !pc5_is_file(added)) {
+            if (why) snprintf(why, size, "%s isn't signed by Valve and isn't PC5's", found[i]);
+            return 1;
+        }
         pc5_copy(dir, sizeof(dir), dll);
         char *slash = strrchr(dir, '/');
         if (slash) *slash = 0;
-        if (emulator_marker_in(dir)) return 1;
+        if (emulator_marker_in(dir, &marker)) {
+            if (why) snprintf(why, size, "%s beside %s", marker, found[i]);
+            return 1;
+        }
     }
     return 0;
+}
+
+/* Why pc5_steam_prepare left the game's Steam library as it was, for pc5_steam_check
+ * (prefixes/<id>/pc5/steam-why.txt): written when it did, deleted when it didn't. */
+static void why_note(const char *root, const char *id, const char *why)
+{
+    char path[PC5_PATH];
+    if (pc5_format(path, sizeof(path), "%s/prefixes/%s/pc5/" PC5_STEAM_WHY_FILE, root, id)) return;
+    if (!why || !why[0]) unlink(path);
+    else (void)pc5_write_file(path, why, strlen(why));
 }
 
 /* 1 when the program imports Steam's library (not only delay-loads it). */
@@ -495,13 +519,14 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
     char replaced[PC5_PATH];
     int noted = !pc5_format(replaced, sizeof(replaced), "%s/prefixes/%s/pc5/steam-replaced", root, id) &&
                 pc5_is_file(replaced);
-    if (replace && !noted && replaced[0] && own_emulator(game_dir, found, count))
+    if (replace && !noted && replaced[0] && own_emulator(game_dir, found, count, NULL, 0))
         (void)pc5_write_file(replaced, "PC5's Steam emulator in place of the game's own\n", 48);
     /* Not "PC5's" (any more): the game's own stand-in back where it was, before anything else
      * looks at what the folder has. */
     if (!replace) {
         int back = put_other_back(game_dir, found, count, error, size);
         if (back < 0) {
+            why_note(root, id, error);
             pc5_free(found);
             return -1;
         }
@@ -515,6 +540,7 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
     if (on && program) {
         int added = add_missing(game_dir, program, app, error, size);
         if (added < 0) {
+            why_note(root, id, error);
             pc5_free(found);
             return -1;
         }
@@ -528,7 +554,10 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
     /* A game with an emulator of its own keeps it: PC5 puts none beside it (SuperLeiyan: Auto
      * gave such a game another user and other settings, and its saves were lost to it). Unless
      * its program has PC5's beside it (add_missing): another one elsewhere isn't what it loads. */
-    if (on && !replace && !added_beside(program) && own_emulator(game_dir, found, count)) {
+    char own[PC5_PATH + 64] = "", why[PC5_PATH + 160];
+    if (on && !replace && !added_beside(program) && own_emulator(game_dir, found, count, own, sizeof(own))) {
+        snprintf(why, sizeof(why), "the game has a Steam stand-in of its own, so PC5 left its Steam as it was (%s)", own);
+        why_note(root, id, why);
         /* Back from "PC5's": Valve's libraries it replaced beside the stand-in put back too, so
          * the folder is as the game had it. */
         for (int i = 0; (changed || noted) && i < count; i++) {
@@ -538,6 +567,7 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
                 continue;
             if (rename(valve, dll)) {
                 snprintf(error, size, "PC5 can't put Steam's %s back.", found[i]);
+                why_note(root, id, error);
                 pc5_free(found);
                 return -1;
             }
@@ -669,6 +699,7 @@ int pc5_steam_prepare(const char *root, const char *id, const char *game_dir, co
             status = -1;
         }
     }
+    why_note(root, id, status ? error : NULL);
     pc5_free(found);
     return status ? -1 : changed;
 }
@@ -761,6 +792,7 @@ int pc5_steam_check(const char *root, const char *id, const char *game_dir, cons
     failed |= pc5_buf_printf(out, "  Steam's DRM (SteamStub) in the program: %s\n", stub ? "yes, so PC5 didn't start it" : "no");
     if (!count) failed |= pc5_buf_puts(out, "  Steam's library (steam_api.dll, steam_api64.dll): none in the game's folder\n");
     char app_id[16] = "", app_id_from_where[PC5_PATH + 64] = "";
+    int why_shown = 0;
     for (int i = 0; i < count; i++) {
         char dll[PC5_PATH], valve[PC5_PATH], dir[PC5_PATH], file[PC5_PATH];
         if (pc5_join(dll, sizeof(dll), game_dir, found[i]) || pc5_format(valve, sizeof(valve), "%s.pc5-valve", dll)) continue;
@@ -778,6 +810,19 @@ int pc5_steam_check(const char *root, const char *id, const char *game_dir, cons
                             : added_here      ? "PC5's Steam emulator, put there: the game's copy had no Steam library"
                                               : "not Valve's and not PC5's: another Steam stand-in";
         failed |= pc5_buf_printf(out, "  %s: %s\n", found[i], whose);
+        /* Why, as pc5_steam_prepare noted it when the game started. */
+        if (on && !stub && signed_valve && !why_shown) {
+            char note[PC5_PATH];
+            Pc5Buf why = { 0 };
+            why_shown = 1;
+            if (!pc5_format(note, sizeof(note), "%s/prefixes/%s/pc5/" PC5_STEAM_WHY_FILE, root, id) && pc5_is_file(note) &&
+                !pc5_read_file(note, &why, 4096) && !pc5_buf_terminate(&why) && why.len)
+                failed |= pc5_buf_printf(out, "  Why the emulator isn't in its place: %s\n", (char *)why.data);
+            else
+                failed |= pc5_buf_puts(out, "  Why the emulator isn't in its place: PC5 noted no reason (it didn't try, or another "
+                                            "program changed the file after)\n");
+            pc5_buf_free(&why);
+        }
         /* The app ID as the emulator finds it: its steam_settings first, then beside it. */
         pc5_copy(dir, sizeof(dir), dll);
         char *slash = strrchr(dir, '/');

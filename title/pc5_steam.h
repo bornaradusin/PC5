@@ -42,6 +42,9 @@ int pc5_steam_check(const char *root, const char *id, const char *game_dir, cons
 int pc5_steam_check_keep(const char *root, const char *id, const char *game_dir, const char *program, int on, int stub,
                          char *summary, size_t size);
 #define PC5_STEAM_CHECK_FILE "steam-check.txt"
+/* Why pc5_steam_prepare left the game's Steam library as it was (the game's own stand-in, or what
+ * failed), in root/prefixes/<id>/pc5/: pc5_steam_check shows it beside a Valve library left in place. */
+#define PC5_STEAM_WHY_FILE "steam-why.txt"
 /* For the tests: the Steam interfaces named in a steam_api DLL's bytes, one a line, as
  * gbe_fork's generate_interfaces finds them. */
 int pc5_steam_interfaces(const uint8_t *data, size_t size, Pc5Buf *out);

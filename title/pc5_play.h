@@ -97,7 +97,10 @@ int pc5_play_public_log(const char *root, const char *text, size_t length, const
                         size_t keep, Pc5Buf *out);
 /* The first lines of text that say something went wrong (Wine's err: lines, exceptions, crashes; not
  * the ones every session has, nor the same message twice), at most PC5_FIRST_ERRORS of them, into out
- * (size bytes) between a line saying so and one starting the log's end: its length, 0 for none. */
+ * (size bytes) between a line saying so and one starting the log's end: its length, 0 for none. Some
+ * of them are kept for what comes late in a session: the last few first-chance access violations,
+ * "Internal Memory is running out", and the game's own crash reporter starting (crash_reporter.exe,
+ * UnityCrashHandler, CrashReportClient.exe) with the lines just before it. */
 size_t pc5_play_first_errors(const char *text, size_t length, char *out, size_t size);
 
 /* The report, as JSON, into out. log is the log's end already stripped (may be NULL). */

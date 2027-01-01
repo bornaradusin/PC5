@@ -12186,6 +12186,30 @@ static void test_steam(void)
     path(file, sizeof(file), "%s/nowhere", base);
     CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, file, 1, error, sizeof(error)) == -1 && error[0],
           "no emulator: %s", error);
+    /* Why Valve's library stayed, in a report (#1168): what failed, or the game's own stand-in
+     * (even one in a folder deeper than the report's look at the folder), and nothing once the
+     * emulator is in its place. */
+    {
+        char summary[PC5_ERROR * 4], check[PC5_PATH], marker[PC5_PATH];
+        path(check, sizeof(check), "%s/prefixes/steamgame/pc5/steam-check.txt", root_steam);
+        CHECK(!pc5_steam_check_keep(root_steam, "steamgame", game, program, 1, 0, summary, sizeof(summary)) &&
+                  file_holds_text(check, "  Binaries/Win64/steam_api64.dll: Valve's: the emulator isn't in its place") &&
+                  file_holds_text(check, "  Why the emulator isn't in its place: This PC5 has no Steam emulator (pc5/steam).\n"),
+              "what failed, said");
+        path(marker, sizeof(marker), "%s/Binaries/Win64/steam_emu.ini", game);
+        write_text(marker, "[Settings]\n");
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 1, error, sizeof(error)) == 0, "a stand-in: left as it is");
+        CHECK(!pc5_steam_check_keep(root_steam, "steamgame", game, program, 1, 0, summary, sizeof(summary)) &&
+                  file_holds_text(check, "  Why the emulator isn't in its place: the game has a Steam stand-in of its own, so PC5 "
+                                         "left its Steam as it was (steam_emu.ini beside Binaries/Win64/steam_api64.dll)\n"),
+              "the stand-in's file, said");
+        unlink(marker);
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 1, error, sizeof(error)) == 1, "without it: the emulator");
+        CHECK(!pc5_steam_check_keep(root_steam, "steamgame", game, program, 1, 0, summary, sizeof(summary)) &&
+                  !file_holds_text(check, "Why the emulator") && !pc5_exists(marker),
+              "in its place: no why");
+        CHECK(pc5_steam_prepare(root_steam, "steamgame", game, program, app, 0, error, sizeof(error)) == 1, "Off again");
+    }
     /* SteamStub: the wrapper's section. */
     CHECK(!pc5_steam_stub(program), "a program without SteamStub");
     path(from, sizeof(from), "%s/game64.exe", programs);
@@ -14655,6 +14679,34 @@ static void test_github_side(void)
         CHECK(strstr(first, "# PC5: the end of the log\n") && n == strlen(first), "the end marked");
         CHECK(!pc5_play_first_errors("REC seq=1 t=1 PW_WINE64 alive\n", 30, first, sizeof(first)) && !first[0], "none");
         CHECK(!pc5_play_first_errors(start, strlen(start), first, 20), "no room");
+    }
+    /* A crash mid-session (#1149): the console's memory running out, the last first-chance access
+     * violations (not every one), and the lines before the game's crash reporter started; early
+     * err: lines don't take all the room. */
+    {
+        Pc5Buf log = { 0 };
+        char first[PC5_FIRST_ERRORS_BYTES];
+        int seq = 1;
+        for (int i = 0; i < 40; i++)
+            pc5_buf_printf(&log, "REC seq=%d t=1.%d WINE 0024:err:module:early problem number %d\n", seq++, i, i);
+        for (int i = 0; i < 50; i++)
+            pc5_buf_printf(&log, "REC seq=%d t=2.%d WINE wine: first-chance access violation 1: write of %08x handled\n", seq++, i, i);
+        pc5_buf_printf(&log, "REC seq=%d t=3.0 WINE 00d0:fixme:vkd3d:stub just before\n", seq++);
+        pc5_buf_printf(&log, "REC seq=%d t=3.1 STDOUT [ScePthread/System] Internal Memory is running out.\n", seq++);
+        pc5_buf_printf(&log, "REC seq=%d t=3.2 WINE wine: first-chance access violation 2: read of 0 at game.dll+0x1b1d3e2\n", seq++);
+        pc5_buf_printf(&log, "REC seq=%d t=3.3 WINE 00d8:trace:process:CreateProcessInternalW app L\"crash_reporter.exe\" cmdline "
+                             "L\"crash_reporter.exe AAAA\"\n", seq++);
+        pc5_buf_printf(&log, "REC seq=%d t=4.0 PW_WINE64 alive\n", seq++);
+        size_t n = log.data ? pc5_play_first_errors((const char *)log.data, log.len, first, sizeof(first)) : 0;
+        CHECK(n && strstr(first, "early problem number 0\n") && !strstr(first, "early problem number 30\n"),
+              "early errors, not all of them");
+        CHECK(strstr(first, "Internal Memory is running out") && strstr(first, "game.dll+0x1b1d3e2"), "the memory and the last fault");
+        CHECK(!strstr(first, "write of 00000000 handled") && strstr(first, "write of 00000031 handled") &&
+              !strstr(first, "write of 0000002d handled"), "only the last few faults");
+        CHECK(strstr(first, "just before") && strstr(first, "crash_reporter.exe AAAA") &&
+              strstr(first, "just before") < strstr(first, "crash_reporter.exe AAAA"), "the crash reporter and the line before it");
+        CHECK(!strstr(first, "alive"), "no other line");
+        pc5_buf_free(&log);
     }
 
     /* scrub(): the Action's rules */

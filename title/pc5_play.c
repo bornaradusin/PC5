@@ -558,39 +558,115 @@ static int everyday_error(const char *line, size_t n)
     return 0;
 }
 
-/* A line that says something went wrong: Wine's err: lines, an exception, a fault or a crash. */
+/* A line that says something went wrong: Wine's err: lines, an exception, a fault or a crash,
+ * a first-chance access violation (Wine's "wine: first-chance access violation"), or the console
+ * running out of memory ("Internal Memory is running out"). */
 static int error_line(const char *line, size_t n)
 {
-    static const char *const words[] = { ":err:", "Unhandled", "exception", "crash", "exit code" };
+    static const char *const words[] = { ":err:", "Unhandled", "exception", "crash", "exit code", "first-chance access violation",
+                                         "Internal Memory is running out" };
     for (size_t i = 0; i < sizeof(words) / sizeof(words[0]); i++)
         if (pc5_memmem(line, n, words[i], strlen(words[i]))) return !everyday_error(line, n);
     return 0;
+}
+
+/* A first-chance access violation: a game that handles its own (Java, .NET, anti-cheat) has
+ * thousands, so only the last few go in (FIRST_FAULTS), the ones nearest a crash. */
+enum { FIRST_FAULTS = 5, CRASH_BEFORE = 6, CRASH_LINE_MAX = 400 };
+/* Of PC5_FIRST_ERRORS, the lines left for what comes late in a session and says it ended: those
+ * faults, the console's memory running out, the crash reporter and the lines before it (and a
+ * third of the room). */
+enum { FIRST_LATE = 12 };
+static int fault_line(const char *line, size_t n)
+{
+    static const char fault[] = "first-chance access violation";
+    return pc5_memmem(line, n, fault, sizeof(fault) - 1) != NULL;
+}
+
+/* A line saying the game started its own crash reporter (Wine's CreateProcess lines, or PC5's
+ * "... is a helper: not handed off"). */
+static int crash_reporter_line(const char *line, size_t n)
+{
+    static const char *const names[] = { "crash_reporter.exe", "UnityCrashHandler", "CrashReportClient.exe" };
+    if (!pc5_memmem(line, n, "CreateProcess", 13) && !pc5_memmem(line, n, "handed off", 10)) return 0;
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+        for (size_t k = strlen(names[i]), at = 0; at + k <= n; at++)
+            if (same_ci(line + at, names[i], k)) return 1;
+    return 0;
+}
+
+/* The message of a log line: after its "REC seq=... t=... " (the same message again differs
+ * only there). */
+static const char *line_body(const char *p, size_t n, size_t *body_n)
+{
+    const char *message = pc5_memmem(p, n, " t=", 3), *space = message ? memchr(message + 3, ' ', n - (size_t)(message + 3 - p)) : NULL;
+    const char *body = space ? space + 1 : p;
+    *body_n = n - (size_t)(body - p);
+    return body;
+}
+
+/* The line p (n bytes, at most max of it) put into out after used, when its message isn't there
+ * yet and there is room before the end's line (tail bytes): 1 when it was. */
+static int first_put(char *out, size_t size, size_t *used, size_t tail, const char *p, size_t n, size_t max)
+{
+    size_t body_n;
+    const char *body = line_body(p, n, &body_n);
+    if (n > max) n = max;
+    if (body_n > n - (size_t)(body - p)) body_n = n - (size_t)(body - p);
+    if (!body_n || pc5_memmem(out, *used, body, body_n) || *used + n + 1 + tail >= size) return 0;
+    memcpy(out + *used, p, n);
+    *used += n;
+    out[(*used)++] = '\n';
+    return 1;
 }
 
 size_t pc5_play_first_errors(const char *text, size_t length, char *out, size_t size)
 {
     static const char head[] = "# PC5: the first errors, from the part of the log that isn't below\n";
     static const char tail[] = "# PC5: the end of the log\n";
-    size_t used = 0, lines = 0;
+    const char *before[CRASH_BEFORE];   /* the lines just before this one, oldest first */
+    size_t before_n[CRASH_BEFORE], kept = 0, used = 0, lines = 0, ordinary = 0, faults = 0, fault = 0;
+    int crash_seen = 0;
     if (!size) return 0;
     out[0] = 0;
     if (sizeof(head) + sizeof(tail) > size) return 0;
     memcpy(out, head, sizeof(head) - 1);
     used = sizeof(head) - 1;
+    for (const char *p = text, *end = text + length; p < end;) {
+        const char *nl = memchr(p, '\n', (size_t)(end - p));
+        size_t n = nl ? (size_t)(nl - p) : (size_t)(end - p);
+        faults += fault_line(p, n) && error_line(p, n);
+        p += n + 1;
+    }
     for (const char *p = text, *end = text + length; p < end && lines < PC5_FIRST_ERRORS;) {
         const char *nl = memchr(p, '\n', (size_t)(end - p));
         size_t n = nl ? (size_t)(nl - p) : (size_t)(end - p);
-        /* The same message again (its REC seq= and time differ) is shown once. */
-        const char *message = pc5_memmem(p, n, " t=", 3), *space = message ? memchr(message + 3, ' ', n - (size_t)(message + 3 - p)) : NULL;
-        const char *body = space ? space + 1 : p;
-        size_t body_n = n - (size_t)(body - p);
-        if (error_line(p, n) && body_n && !pc5_memmem(out, used, body, body_n) &&
-            used + n + 1 + sizeof(tail) < size) {
-            memcpy(out + used, p, n);
-            used += n;
-            out[used++] = '\n';
-            lines++;
+        int late = fault_line(p, n) || pc5_memmem(p, n, "Internal Memory is running out", 30);
+        if (!crash_seen && crash_reporter_line(p, n)) {
+            /* The game's crash reporter: the lines before it say what it reports, then it. */
+            crash_seen = 1;
+            for (size_t i = 0; i < kept && lines < PC5_FIRST_ERRORS; i++)
+                if (!everyday_error(before[i], before_n[i]))
+                    lines += (size_t)first_put(out, size, &used, sizeof(tail), before[i], before_n[i], CRASH_LINE_MAX);
+            if (lines < PC5_FIRST_ERRORS) lines += (size_t)first_put(out, size, &used, sizeof(tail), p, n, CRASH_LINE_MAX);
+        } else if (error_line(p, n)) {
+            /* The same message again (its REC seq= and time differ) is shown once; of the faults,
+             * the last FIRST_FAULTS; room kept for what comes late (FIRST_LATE). */
+            if (!late && ordinary < PC5_FIRST_ERRORS - FIRST_LATE) {
+                size_t put = (size_t)first_put(out, size, &used, sizeof(tail) + size / 3, p, n, (size_t)-1);
+                lines += put;
+                ordinary += put;
+            } else if (late && (!fault_line(p, n) || fault++ + FIRST_FAULTS >= faults)) {
+                lines += (size_t)first_put(out, size, &used, sizeof(tail), p, n, (size_t)-1);
+            }
         }
+        if (kept == CRASH_BEFORE) {
+            memmove(before, before + 1, sizeof(before[0]) * (CRASH_BEFORE - 1));
+            memmove(before_n, before_n + 1, sizeof(before_n[0]) * (CRASH_BEFORE - 1));
+            kept--;
+        }
+        before[kept] = p;
+        before_n[kept++] = n;
         p += n + 1;
     }
     if (!lines) {
