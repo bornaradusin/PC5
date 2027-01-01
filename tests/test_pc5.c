@@ -6808,6 +6808,29 @@ static void test_dotnet(void)
         write_text(file, "");
         CHECK(pc5_prefix_web_settings(program) == 0 && file_is(file, ""), "not a web game: left alone");
 
+        /* Project Zomboid 42's launcher config (#1109): ZGC, which needs memory Wine here doesn't
+         * give, changed to G1, the config as shipped kept; once changed, left alone; another
+         * game's left alone. */
+        {
+            static const char shipped[] = "{\n\t\"vmArgs\": [\n\t\t\"-Xmx3072m\"\n\t],\n\t\"windows\": {\n\t\t\"vmArgs\": "
+                                          "[\n\t\t\t\"-XX:+UseZGC\"\n\t\t]\n\t}\n}\n";
+            static const char changed[] = "{\n\t\"vmArgs\": [\n\t\t\"-Xmx3072m\"\n\t],\n\t\"windows\": {\n\t\t\"vmArgs\": "
+                                          "[\n\t\t\t\"-XX:+UseG1GC\"\n\t\t]\n\t}\n}\n";
+            path(program, sizeof(program), "%s/prefixes/zomboid/drive_c/Games/ProjectZomboid/ProjectZomboid64.exe", root);
+            write_text(program, "MZ");
+            path(file, sizeof(file), "%s/prefixes/zomboid/drive_c/Games/ProjectZomboid/ProjectZomboid64.json", root);
+            write_text(file, shipped);
+            CHECK(pc5_prefix_java_options(program) == 1 && file_is(file, changed), "Project Zomboid's ZGC changed to G1");
+            path(file, sizeof(file), "%s/prefixes/zomboid/drive_c/Games/ProjectZomboid/ProjectZomboid64.json.pc5-original", root);
+            CHECK(file_is(file, shipped), "the config as shipped kept");
+            path(file, sizeof(file), "%s/prefixes/zomboid/drive_c/Games/ProjectZomboid/ProjectZomboid64.json", root);
+            CHECK(pc5_prefix_java_options(program) == 0 && file_is(file, changed), "then left alone");
+            path(program, sizeof(program), "%s/prefixes/zomboid/drive_c/Games/ProjectZomboid/Other.exe", root);
+            write_text(program, "MZ");
+            write_text(file, shipped);
+            CHECK(pc5_prefix_java_options(program) == 0 && file_is(file, shipped), "another program: left alone");
+        }
+
         /* A game's own settings, so it doesn't start its setup program (Brian Lara International
          * Cricket 2007's HardwareSetup.exe, #96): written once, and a player's own kept. */
         path(file, sizeof(file), "%s/prefixes/cricket/system.reg", root);

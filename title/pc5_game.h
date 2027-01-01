@@ -311,6 +311,12 @@ int pc5_prefix_installs(const char *root, const char *prefix, const char *progra
  * Unexpected end of JSON input" (#693). The number put back, 0 when none was broken, -1 on a
  * failure. */
 int pc5_prefix_web_settings(const char *program);
+/* A Java game's launcher config beside its program with options Java can't use on the console
+ * changed to ones it can: Project Zomboid 42's -XX:+UseZGC in ProjectZomboid64.json becomes
+ * -XX:+UseG1GC (#1109). The config as it was is kept beside it as <name>.pc5-original, each time
+ * it is changed (a game update brings the option back). The number changed, 0 when none needed
+ * it, -1 on a failure. */
+int pc5_prefix_java_options(const char *program);
 /* An Infinity Engine game (Baldur's Gate, Icewind Dale I and II, Planescape: Torment) finds its
  * data through the [Alias] section of its ini (baldur.ini, icewind.ini, icewind2.ini,
  * torment.ini): HD0:= the folder it was installed in, CD1:= to CD6:= where each disc's files are,

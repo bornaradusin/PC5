@@ -2454,6 +2454,57 @@ int pc5_prefix_web_settings(const char *program)
     return put;
 }
 
+/* ---- a Java game's options in its launcher's config ----------------------------------------- */
+
+/* Options a Java game's launcher passes to Java from the config beside it, and what PC5 passes in
+ * their place. */
+static const struct {
+    const char *program;   /* the game's program, any case */
+    const char *file;      /* its config, beside it */
+    const char *from, *to;
+} java_options[] = {
+    /* Project Zomboid 42 (#1109): -XX:+UseZGC reserves the Java heap with Windows' placeholder
+     * memory, which Wine on the console doesn't give ("Failed to reserve 3G address space for
+     * Java heap", "Failed to create Java VM"); G1 reserves it as plain memory. */
+    { "ProjectZomboid64.exe", "ProjectZomboid64.json", "-XX:+UseZGC", "-XX:+UseG1GC" },
+};
+
+int pc5_prefix_java_options(const char *program)
+{
+    char dir[PC5_PATH], file[PC5_PATH], kept[PC5_PATH];
+    const char *slash = program ? strrchr(program, '/') : NULL;
+    int changed = 0;
+
+    if (!slash || (size_t)(slash - program) >= sizeof(dir)) return 0;
+    memcpy(dir, program, (size_t)(slash - program));
+    dir[slash - program] = 0;
+    for (size_t i = 0; i < sizeof(java_options) / sizeof(java_options[0]); i++) {
+        Pc5Buf text = { 0 }, out = { 0 };
+        if (pc5_casecmp(slash + 1, java_options[i].program) || !find_any_case(dir, java_options[i].file, file, sizeof(file)) ||
+            pc5_read_file(file, &text, 1 << 20) || pc5_buf_terminate(&text) || !strstr((char *)text.data, java_options[i].from)) {
+            pc5_buf_free(&text);
+            continue;
+        }
+        /* Every one of them replaced, the config as it was kept beside it (<name>.pc5-original). */
+        const char *at = (const char *)text.data, *found;
+        size_t n = strlen(java_options[i].from);
+        int failed = 0;
+        while (!failed && (found = strstr(at, java_options[i].from))) {
+            failed = pc5_buf_put(&out, at, (size_t)(found - at)) || pc5_buf_puts(&out, java_options[i].to);
+            at = found + n;
+        }
+        if (!failed) failed = pc5_buf_puts(&out, at);
+        if (failed || pc5_format(kept, sizeof(kept), "%s.pc5-original", file) || pc5_write_file(kept, text.data, text.len) ||
+            pc5_write_file(file, out.data, out.len))
+            changed = -1;
+        else if (changed >= 0)
+            changed++;
+        pc5_buf_free(&text);
+        pc5_buf_free(&out);
+    }
+    return changed;
+}
+
 /* ---- an Infinity Engine game's [Alias] paths ------------------------------------------------ */
 
 /* A game played from a USB drive is at C:\Games\<folder> only through Wine's link table: no folder
@@ -2997,6 +3048,8 @@ void pc5_game_begin(Pc5GameSession *game, const Pc5GameOps *ops, const char *roo
             if (installs) say(game, "PC5 prefix installer keys %s", installs > 0 ? "added" : "failed");
             int settings = pc5_prefix_web_settings(started);
             if (settings) say(game, "PC5 web game settings cut short by an earlier start %s", settings > 0 ? "put back as shipped" : "couldn't be put back");
+            int java = pc5_prefix_java_options(started);
+            if (java) say(game, "PC5 Java options in the game's launcher config %s", java > 0 ? "changed to ones that work here (the original kept as .pc5-original)" : "couldn't be changed");
             Pc5Buf shown = { 0 };
             int aliases = pc5_prefix_infinity_aliases(root, prefix, started, &shown);
             if (aliases) say(game, "PC5 Infinity Engine [Alias] paths %s", aliases > 0 ? "put on the game's folder" : "failed");
