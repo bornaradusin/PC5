@@ -65,6 +65,9 @@ void pc5_web_host_init(void);   /* the same */
 #include <sys/time.h>
 #include <unistd.h>
 
+/* The test template's system.reg: Wine's header, then its name. */
+#define TEMPLATE_SYSTEM_REG "WINE REGISTRY Version 2\nsystem.reg"
+
 static int failures, checks;
 static const char *work, *fixtures, *programs, *covers;
 
@@ -1212,7 +1215,8 @@ static void make_template(void)
     pc5_buf_puts(&list, "drive_c/\ndrive_c/Games/\ndrive_c/users/prospero/Saved Games/\n");
     for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
         path(file, sizeof(file), "%s/%s", template_prefix, files[i]);
-        write_text(file, files[i]);
+        /* system.reg starts with Wine's header, as the real template's does (#1134). */
+        write_text(file, strcmp(files[i], "system.reg") ? files[i] : TEMPLATE_SYSTEM_REG);
         pc5_buf_printf(&list, "%s\n", files[i]);
     }
     path(file, sizeof(file), "%s.list", template_prefix);
@@ -2907,7 +2911,7 @@ static void reset_check(const char *game, ino_t program, const char *how)
         { "drive_c/Program Files (x86)/Old Studio/Old Game/game.exe", "a game a setup installed" },
         { "drive_c/Program Files (x86)/Common Files/wine.txt", "drive_c/Program Files (x86)/Common Files/wine.txt" },
         { "drive_c/windows/system32/kernel32.dll", "drive_c/windows/system32/kernel32.dll" },
-        { "system.reg", "system.reg" },
+        { "system.reg", TEMPLATE_SYSTEM_REG },
         { "user.reg", "user.reg" },
         { "userdef.reg", "userdef.reg" },
         { "pc5/reset-backup/system.reg", "the old registry" },
@@ -2992,7 +2996,7 @@ static void test_reset(void)
     CHECK(pc5_registry_damaged(root, id), "a system.reg of other bytes is damaged");
     CHECK(!pc5_registry_damaged(root, "default") && !pc5_registry_damaged(root, "no-such-game"),
           "the shared Windows and a game without a system.reg aren't");
-    write_text(file, "system.reg");
+    write_text(file, TEMPLATE_SYSTEM_REG);
 
     /* Stopped while its new Windows is made: deleted, the game as it was. */
     reset_fill(game);
@@ -9450,7 +9454,7 @@ static void test_screens(const char *fonts)
         until_screen(ui, "message", &canvas);
         CHECK(!strcmp(pc5_ui_screen(ui), "message"), "reset: %s", pc5_ui_screen(ui));
         save_shot(&canvas, "reset-done");
-        CHECK(file_is(save, "my save") && file_is(reg, "system.reg"), "its save kept, its registry the template's");
+        CHECK(file_is(save, "my save") && file_is(reg, TEMPLATE_SYSTEM_REG), "its save kept, its registry the template's");
         path(reg, sizeof(reg), "%s/prefixes/neondrift/pc5/reset-backup/system.reg", root);
         CHECK(file_is(reg, "the old registry"), "the old registry kept aside");
         press(ui, PC5_KEY_ACCEPT, &canvas);

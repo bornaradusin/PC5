@@ -405,7 +405,8 @@ if [[ -f $wine/dlls/winegstreamer/quartz_parser.c ]]; then
     done
     parser=$out/wine-mpeg1/dlls/winegstreamer/quartz_parser.c
     awk '/^static HRESULT mpeg_splitter_sink_query_accept/,/^}/' "$parser" > "$out/wine-mpeg1/mpeg1_accept.c"
-    awk '/^static BOOL mpeg_splitter_filter_init_gst/,/^}/' "$parser" | grep -q 'WG_MAJOR_TYPE_VIDEO)' ||
+    # Its video taken decoded: a comparison (patch 1126) or a case of its own (patch 1131).
+    awk '/^static BOOL mpeg_splitter_filter_init_gst/,/^}/' "$parser" | grep -Eq 'WG_MAJOR_TYPE_VIDEO(\)|:)' ||
         { echo "test_wine_mpeg1: a stream FFmpeg decodes still fails an MPEG-1 file (Wine patch 1126, #991)" >&2; exit 1; }
     cc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter -I"$out/wine-mpeg1" \
         tests/test_wine_mpeg1.c -o "$out/test_wine_mpeg1"
