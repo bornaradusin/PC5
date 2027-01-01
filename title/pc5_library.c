@@ -654,6 +654,9 @@ static const struct {
     { "Gears of War: E-Day", "GoWEDay-Steam.exe", NULL, "video_memory = 6gb\n", NULL },
     /* #131: its Direct3D 12 path doesn't start on the console; Direct3D 11 plays. */
     { "STRETCHER.MEN", "stretchermen.exe", NULL, "", "-dx11\n" },
+    /* #1084: it runs with Direct system calls on (kstuff-ng with SUD) and 6 processors; with a
+     * DualSense it sees only the keyboard, with the Xbox controller it plays. */
+    { "Forza Horizon 6", "forzahorizon6.exe", NULL, "mode = xinput\ndirect_system_calls = on\ncpu_cores = 6\n", NULL },
 };
 
 /* Whether dir has a file of that name, in any case. */

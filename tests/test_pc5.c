@@ -3395,6 +3395,9 @@ static void test_recipes(void)
         { "re3-plain", "Resident Evil 3 plain", "ResidentEvil3.exe", NULL, NULL, NULL, NULL },
         { "heroes-own", "Heroes own", "HEROES4.EXE", NULL, "graphics_api = wine_vulkan\n", "graphics_api = wine_vulkan\n",
           "Heroes of Might and Magic IV" },
+        /* #1084: the Xbox controller, Direct system calls and 6 processors; a player's own kept. */
+        { "fh6", "ForzaHorizon6", "ForzaHorizon6.exe", NULL, NULL, "mode = xinput\n", "Forza Horizon 6" },
+        { "fh6-own", "ForzaHorizon6 own", "forzahorizon6.exe", NULL, "mode = dualsense\n", "mode = dualsense\n", "Forza Horizon 6" },
     };
 
     path(base, sizeof(base), "%s/recipes", work);
@@ -3426,6 +3429,11 @@ static void test_recipes(void)
         path(file, sizeof(file), "%s/prefixes/%s/pc5/recipe.txt", base, games[g].id);
         CHECK(games[g].recipe ? file_holds_text(file, games[g].recipe) : !pc5_exists(file), "%s: recipe.txt", games[g].id);
     }
+    path(file, sizeof(file), "%s/prefixes/fh6/pc5/controls.txt", base);
+    CHECK(file_holds_text(file, "direct_system_calls = on\n") && file_holds_text(file, "cpu_cores = 6\n"),
+          "Forza Horizon 6: Direct system calls on and 6 processors too");
+    path(file, sizeof(file), "%s/prefixes/fh6-own/pc5/controls.txt", base);
+    CHECK(!file_holds_text(file, "direct_system_calls = on"), "Forza Horizon 6 with settings of its own: theirs only");
     CHECK(!pc5_recipe_name("Game.exe", NULL) && !pc5_recipe_name(NULL, NULL), "no recipe for another game");
     /* A recipe's launch options: launch.txt beside the program, unless the game has one. */
     {
