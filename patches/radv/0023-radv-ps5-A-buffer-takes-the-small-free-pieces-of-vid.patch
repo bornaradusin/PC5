@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 12:00:00 +0000
+Subject: [PATCH] radv/ps5: A buffer takes the small free pieces of video
+ memory when no 2 MiB one is left
+
+Shadows of Duat was refused an 8.4 MiB buffer with 643 MiB free, its
+largest free block 3 MiB (#1168): a buffer too large for one block of
+direct memory took blocks in whole 2 MiB units only, and no free 2 MiB
+one was left whole, so none was taken. When no whole unit is left, the
+rest of the buffer now takes 64 KiB pieces, the kernel's own alignment
+and the largest tile a texture has, each mapped where the last one ends;
+the buffer's start keeps its alignment. A buffer of less than 2 MiB the
+pool refused in one piece is taken the same way. A buffer one block
+holds is taken as before, and the log line of one taken in blocks says
+how many were small.
+---
+ src/amd/vulkan/winsys/ps5/radv_ps5_platform.c | 27 +++++++++++++++----
+ 1 file changed, 22 insertions(+), 5 deletions(-)
+
+diff --git a/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c b/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c
+index 83e1b7a..c4665f8 100644
+--- a/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c
++++ b/src/amd/vulkan/winsys/ps5/radv_ps5_platform.c
+@@ -359,17 +359,26 @@ radv_ps5_log_refusal(uint64_t bytes, uint32_t blocks)
+  * where the CPU's memory lies in thousands of pieces between them, and with
+  * at most 32 it was refused whenever the free blocks averaged less than a
+  * 32nd of it. Each mapping lands where it is asked or the buffer is given up,
+- * as in radv_ps5_memory_alloc. */
++ * as in radv_ps5_memory_alloc.
++ *
++ * When no block of whole units is left, the rest is taken in 64 KiB pieces
++ * (the kernel's direct memory alignment, and the largest tile a texture lays
++ * out): the free memory can lie in pieces of less than 2 MiB only (Shadows of
++ * Duat, #1168: 8.4 MiB refused, 643 MiB free, the largest block 3 MiB and no
++ * 2 MiB one whole). The buffer's start keeps its alignment; a block after it
++ * needs only its own. */
++#define RADV_PS5_SMALL_BYTES MAX2((uint64_t)PS5_KERNEL_DIRECT_ALIGNMENT, UINT64_C(0x10000))
+ static bool
+ radv_ps5_memory_alloc_blocks(uint64_t bytes, uint64_t alignment, struct radv_ps5_memory *out)
+ {
+-   const uint64_t unit = MAX2(alignment, RADV_PS5_LARGE_BYTES);
++   uint64_t unit = MAX2(alignment, RADV_PS5_LARGE_BYTES);
+    const int64_t pool = sceKernelGetDirectMemorySize();
+    struct radv_ps5_block *blocks = NULL;
+-   uint32_t count = 0, room = 0;
++   uint32_t count = 0, room = 0, small_blocks = 0;
+    uint64_t done = 0;
++   bool small = false;
+ 
+-   if (pool <= 0 || bytes <= unit)
++   if (pool <= 0 || bytes <= RADV_PS5_SMALL_BYTES)
+       return false;
+    const uint32_t granules = (uint32_t)DIV_ROUND_UP(bytes, RADV_PS5_LARGE_BYTES);
+    const uint32_t granule =
+@@ -392,8 +401,15 @@ radv_ps5_memory_alloc_blocks(uint64_t bytes, uint64_t alignment, struct radv_ps5
+          size = size / unit * unit;
+       while (size && sceKernelAllocateDirectMemory(0, pool, size, alignment, RADV_PS5_DIRECT_TYPE, &physical) != 0)
+          size = size == left && left < unit ? 0 : size / 2 / unit * unit;
++      if (!size && !small) {
++         /* No whole unit is free: the rest in small pieces. */
++         small = true;
++         unit = alignment = RADV_PS5_SMALL_BYTES;
++         continue;
++      }
+       if (!size)
+          break;
++      small_blocks += small;
+       if (count == room) {
+          const uint32_t more = room ? room * 2 : 64;
+          struct radv_ps5_block *const grown = realloc(blocks, more * sizeof(*blocks));
+@@ -431,7 +447,8 @@ radv_ps5_memory_alloc_blocks(uint64_t bytes, uint64_t alignment, struct radv_ps5
+       .blocks = blocks,
+       .block_count = count,
+    };
+-   fprintf(stderr, "radv/ps5: %" PRIu64 " bytes of device memory taken in %u blocks\n", bytes, (unsigned)count);
++   fprintf(stderr, "radv/ps5: %" PRIu64 " bytes of device memory taken in %u blocks (%u of them in 64 KiB pieces)\n",
++           bytes, (unsigned)count, (unsigned)small_blocks);
+    return true;
+ }
+ 
