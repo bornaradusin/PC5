@@ -1,0 +1,386 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 12:00:00 +0000
+Subject: [PATCH] PC5: a guitar on the special port plays even where the
+ console doesn't say what it is
+
+Stage Tour's guitar was never given to the game (#1002): every log, on
+every firmware, said info_rc=0x80020002 and parse=missing. The two
+libScePad calls that say what is on the special port and read an
+instrument's values were weak imports, which the console's loader
+leaves unset. They are now looked up in libScePad when the port is
+first opened (the kernel's module list, then scePadRead's module, then
+libScePad loaded by path), and the log says how they were found.
+
+Where the console still doesn't say what is connected there, it is
+taken for a guitar and read from its buttons, as the logs show the
+guitar sends them: cross, circle, triangle and square the green, red,
+yellow and blue frets, the D-pad the strum bar, Options start, and the
+frets as bits in its device data too (orange with them). Only the
+special port is read, where only an instrument opens, and one the
+console names as another class, a standard pad among them, is left
+alone. A host test covers both.
+---
+ Makefile                       |   3 +-
+ native/pw_instrument_ps5.c     | 119 +++++++++++++++++++++++++++++--
+ native/pw_instrument_ps5.h     |   5 +-
+ tests/test_pw_instrument_ps5.c | 123 +++++++++++++++++++++++++++++++++
+ 4 files changed, 241 insertions(+), 9 deletions(-)
+ create mode 100644 tests/test_pw_instrument_ps5.c
+
+diff --git a/Makefile b/Makefile
+index 2013927..ee95b6e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -120,6 +120,7 @@ $(eval $(call test_rule,test_pw_videoout_layout,tests/test_pw_videoout_layout.c,
+ $(eval $(call test_rule,test_pw_videoout_tile,tests/test_pw_videoout_tile.c src/pw_present.c,))
+ $(eval $(call test_rule,test_pw_pad_ps5,tests/test_pw_pad_ps5.c native/pw_pad_ps5.c src/pw_pad.c,-DPW_PAD_PS5_HOST_TEST))
+ $(eval $(call test_rule,test_pw_players_ps5,tests/test_pw_players_ps5.c native/pw_players_ps5.c native/pw_pad_ps5.c src/pw_pad.c,-DPW_PAD_PS5_HOST_TEST))
++$(eval $(call test_rule,test_pw_instrument_ps5,tests/test_pw_instrument_ps5.c native/pw_instrument_ps5.c,-Iwine/ps5 -DPW_INSTRUMENT_PS5_HOST_TEST))
+ $(eval $(call test_rule,test_pw_data_mount,tests/test_pw_data_mount.c native/pw_data_mount.c,-DPW_DATA_MOUNT_HOST_TEST))
+ $(eval $(call test_rule,test_pw_title_id,tests/test_pw_title_id.c,-D_DEFAULT_SOURCE))
+ PW_DATA_MOUNT_TEST_FLAGS := -DPW_DATA_MOUNT_HOST_TEST -DPW_DATA_MOUNT_PATH='"/tmp/pw_dm_data"' -DPW_DATA_MOUNT_WAIT_MS=200 -DPW_DATA_MOUNT_POLL_MS=50
+@@ -152,7 +153,7 @@ TESTS := test_pw_qpc_clock test_pw_key_shared test_pw_diagnostics test_pw_x86_ho
+ 	test_pw_guest_fp test_pw_vm test_pw_x86_block test_pw_x86_flat test_pw_x86_cache test_pw_x86_code_pages test_pw_wow_smc_pages test_pw_wow_thread_budget test_pw_wow_tsc_clock test_pw_wow_call_top \
+ 	test_pw_x86_engine test_pw_x86_chaining test_pw_x86_residency test_pw_x86_global_residency test_pw_x86_reencode test_pw_x86_smc test_pw_x86_fault_markers test_pw_x86_lazyflags \
+ 	test_pw_guest_call test_pw_x87 test_pw_x87_native test_pw_audio_ps5 test_pw_audio_mix test_pw_agc_submit_lifecycle \
+-	test_pw_videoout_layout test_pw_videoout_tile test_pw_pad_ps5 test_pw_players_ps5 test_pw_data_mount \
++	test_pw_videoout_layout test_pw_videoout_tile test_pw_pad_ps5 test_pw_players_ps5 test_pw_instrument_ps5 test_pw_data_mount \
+ 	test_pw_data_mount_native test_pw_lapy_elevation test_pw_title_id \
+ 	test_vk_present_interval test_vk_radv_profile
+ 
+diff --git a/native/pw_instrument_ps5.c b/native/pw_instrument_ps5.c
+index 8f077fe..a8cbe29 100644
+--- a/native/pw_instrument_ps5.c
++++ b/native/pw_instrument_ps5.c
+@@ -16,11 +16,93 @@ enum { RETRY_MS = 3000, LOG_MS = 100, LOG_TRIES = 3, LOG_READS = 2000 };
+ extern int scePadOpen(int32_t, int32_t, int32_t, const void *);
+ extern int scePadRead(int32_t, PwPadPs5Data *, int32_t);
+ extern int scePadClose(int32_t);
+-/* Weak: a toolchain whose libScePad doesn't name them still links, and they read as missing. */
+-extern int scePadGetControllerInformation(int32_t, PwInstrumentPs5Info *) __attribute__((weak));
+-extern int scePadDeviceClassParseData(int32_t, const PwPadPs5Data *, PwInstrumentPs5Data *) __attribute__((weak));
+ enum { MISSING = (int)0x80020002 };   /* this file's answer for a call the system doesn't have */
+ 
++typedef int (*InfoFn)(int32_t, PwInstrumentPs5Info *);
++typedef int (*ParseFn)(int32_t, const PwPadPs5Data *, PwInstrumentPs5Data *);
++static InfoFn info_fn;
++static ParseFn parse_fn;
++static int resolved;
++
++#ifdef PW_INSTRUMENT_PS5_HOST_TEST
++/* The test's: the two functions, or NULL, and how they were found. */
++const char *pw_instrument_ps5_test_resolve(void **info, void **parse);
++static const char *find_functions(void **info, void **parse) { return pw_instrument_ps5_test_resolve(info, parse); }
++#else
++/* The two were weak imports, and never bound on any firmware (every log: info_rc=0x80020002
++ * parse=missing, #1002): the console's loader leaves a weak import unset. They are looked up in
++ * libScePad at run time instead: in the modules the kernel lists, then in the module that holds
++ * scePadRead, then by loading libScePad, which gives the handle of the one already loaded. */
++int sceKernelGetModuleList(int32_t *handles, size_t count, size_t *actual);
++int sceKernelGetModuleInfoFromAddr(const void *address, int flags, void *info);
++int sceKernelDlsym(int32_t handle, const char *symbol, void **address);
++int32_t sceKernelLoadStartModule(const char *path, size_t argc, const void *argv, uint32_t flags,
++                                 const void *option, int *result);
++
++static int lookup(int32_t handle, void **info, void **parse)
++{
++    void *open = NULL;
++
++    if (handle < 0 || sceKernelDlsym(handle, "scePadOpen", &open) != 0 || !open) return 0;   /* not libScePad */
++    if (sceKernelDlsym(handle, "scePadGetControllerInformation", info) != 0) *info = NULL;
++    if (sceKernelDlsym(handle, "scePadDeviceClassParseData", parse) != 0) *parse = NULL;
++    return *info || *parse;
++}
++
++static const char *find_functions(void **info, void **parse)
++{
++    static char how[96];
++    int32_t handles[256];
++    size_t count = 0;
++    int list_rc, addr_rc, load;
++    /* SceKernelModuleInfoEx: its size first, the module's handle at 0x108 */
++    union { uint64_t size; uint8_t bytes[0x1a8]; } module;
++
++    list_rc = sceKernelGetModuleList(handles, sizeof(handles) / sizeof(handles[0]), &count);
++    if (list_rc == 0) {
++        if (count > sizeof(handles) / sizeof(handles[0])) count = sizeof(handles) / sizeof(handles[0]);
++        for (size_t i = 0; i < count; i++)
++            if (lookup(handles[i], info, parse)) {
++                snprintf(how, sizeof(how), "module list (handle %d of %zu)", (int)handles[i], count);
++                return how;
++            }
++    }
++    memset(&module, 0, sizeof(module));
++    module.size = sizeof(module);
++    addr_rc = sceKernelGetModuleInfoFromAddr((const void *)scePadRead, 1, &module);
++    if (addr_rc == 0) {
++        int32_t handle;
++        memcpy(&handle, module.bytes + 0x108, sizeof(handle));
++        if (lookup(handle, info, parse)) {
++            snprintf(how, sizeof(how), "scePadRead's module (handle %d)", (int)handle);
++            return how;
++        }
++    }
++    load = sceKernelLoadStartModule("/system/common/lib/libScePad.sprx", 0, NULL, 0, NULL, NULL);
++    if (lookup(load, info, parse)) {
++        snprintf(how, sizeof(how), "libScePad loaded (handle %d)", (int)load);
++        return how;
++    }
++    snprintf(how, sizeof(how), "not found (list rc=%#x count=%zu, address rc=%#x, load=%#x)",
++             (unsigned)list_rc, count, (unsigned)addr_rc, (unsigned)load);
++    return how;
++}
++#endif
++
++static void resolve(void)
++{
++    void *info = NULL, *parse = NULL;
++    const char *how;
++
++    if (resolved) return;
++    resolved = 1;
++    how = find_functions(&info, &parse);
++    info_fn = (InfoFn)info;
++    parse_fn = (ParseFn)parse;
++    pw_diagnostics_log("PW_WINE64 instrument functions info=%s parse=%s: %s", info_fn ? "yes" : "missing",
++                       parse_fn ? "yes" : "missing", how);
++}
++
+ /* XInput's buttons (XINPUT_GAMEPAD_*). */
+ enum {
+     X_UP = 0x0001, X_DOWN = 0x0002, X_LEFT_THUMB = 0x0040, X_RIGHT_THUMB = 0x0080,
+@@ -29,12 +111,12 @@ enum {
+ 
+ static int controller_information(int32_t handle, PwInstrumentPs5Info *info)
+ {
+-    return scePadGetControllerInformation ? scePadGetControllerInformation(handle, info) : MISSING;
++    return info_fn ? info_fn(handle, info) : MISSING;
+ }
+ 
+ static int parse_data(int32_t handle, const PwPadPs5Data *raw, PwInstrumentPs5Data *out)
+ {
+-    return scePadDeviceClassParseData ? scePadDeviceClassParseData(handle, raw, out) : MISSING;
++    return parse_fn ? parse_fn(handle, raw, out) : MISSING;
+ }
+ 
+ /* The DualSense's buttons as XInput's (pw_wine_display.c's table). A Rock Band 4 guitar sends its
+@@ -93,6 +175,7 @@ static void try_open(PwInstrumentPs5 *instrument, int32_t user_id, uint64_t now_
+ 
+     instrument->next_try_ms = now_ms + RETRY_MS;
+     instrument->tries++;
++    resolve();
+     int handle = scePadOpen(user_id, PW_INSTRUMENT_PS5_PORT_SPECIAL, 0, NULL);
+     if (handle < 0) {
+         if (instrument->tries <= LOG_TRIES)
+@@ -106,7 +189,7 @@ static void try_open(PwInstrumentPs5 *instrument, int32_t user_id, uint64_t now_
+                        "connection=%u count=%u parse=%s", (int)user_id, handle, (unsigned)info_rc, (int)info.device_class,
+                        info_rc == 0 ? class_name(info.device_class) : "not said", (int)info.connected,
+                        (unsigned)info.connection_type, (unsigned)info.connected_count,
+-                       scePadDeviceClassParseData ? "yes" : "missing");
++                       parse_fn ? "yes" : "missing");
+     instrument->handle = handle;
+     instrument->user_id = user_id;
+     instrument->device_class = info_rc == 0 ? info.device_class : -1;
+@@ -184,16 +267,31 @@ int pw_instrument_ps5_poll(PwInstrumentPs5 *instrument, int32_t user_id, uint64_
+             instrument->device_class = info.device_class;
+         }
+     }
++    /* Connected on the special port, where only an instrument opens, and the console didn't say
++     * what it is: taken for a guitar, read from its buttons (#1002: a Rock Band 4 guitar sends its
++     * frets as the face buttons, cross 0x4000 green, circle 0x2000 red, triangle 0x1000 yellow,
++     * square 0x8000 blue, its strum bar as the D-pad's up 0x10 and down 0x40, and Options 0x8;
++     * the frets as bits in its fourth byte of device data too). One the console says is another
++     * class, a standard pad among them, is never taken. */
++    if (instrument->device_class < 0 && !instrument->assumed_guitar) {
++        pw_diagnostics_log("PW_WINE64 instrument class not said: taken for a guitar, read from its buttons");
++        instrument->assumed_guitar = 1;
++    } else if (instrument->device_class >= 0 && instrument->assumed_guitar) {
++        instrument->assumed_guitar = 0;
++    }
+     instrument->reads++;
+     instrument->buttons = raw.buttons;
++    instrument->raw_frets = raw.device_unique_data_length >= 4 ? (uint8_t)(raw.device_unique_data[3] & 0x1f) : 0;
+     memset(&instrument->data, 0, sizeof(instrument->data));
+     instrument->parse_rc = parse_data(instrument->handle, &raw, &instrument->data);
+     log_values(instrument, &raw, now_ms);
++    if (instrument->assumed_guitar) return 1;
+     return is_instrument(instrument->device_class) && instrument->parse_rc == 0 && instrument->data.data_valid;
+ }
+ 
+ uint32_t pw_instrument_ps5_kind(const PwInstrumentPs5 *instrument)
+ {
++    if (instrument->connected && instrument->assumed_guitar) return PW_INSTRUMENT_XINPUT_GUITAR;
+     if (!instrument->connected || instrument->parse_rc != 0 || !instrument->data.data_valid) return 0;
+     if (instrument->device_class == PW_INSTRUMENT_PS5_CLASS_GUITAR) return PW_INSTRUMENT_XINPUT_GUITAR;
+     if (instrument->device_class == PW_INSTRUMENT_PS5_CLASS_DRUM) return PW_INSTRUMENT_XINPUT_DRUM_KIT;
+@@ -248,7 +346,13 @@ void pw_instrument_ps5_xinput(const PwInstrumentPs5 *instrument, PwWinePad *pad)
+     }
+     for (size_t i = 0; i < sizeof(buttons) / sizeof(buttons[0]); i++)
+         if (instrument->buttons & buttons[i].ps) pad->buttons |= buttons[i].xinput;
+-    if (kind == PW_INSTRUMENT_XINPUT_GUITAR) guitar(&instrument->data, pad);
++    if (instrument->assumed_guitar) {
++        /* the buttons' frets and the device data's (orange too), the axes at rest */
++        PwInstrumentPs5Data d;
++        memset(&d, 0, sizeof(d));
++        d.values.guitar.fret = instrument->raw_frets;
++        guitar(&d, pad);
++    } else if (kind == PW_INSTRUMENT_XINPUT_GUITAR) guitar(&instrument->data, pad);
+     else drums(&instrument->data, pad);
+ }
+ 
+@@ -258,4 +362,5 @@ void pw_instrument_ps5_close(PwInstrumentPs5 *instrument)
+     instrument->handle = -1;
+     instrument->connected = 0;
+     instrument->device_class = -1;
++    instrument->assumed_guitar = 0;
+ }
+diff --git a/native/pw_instrument_ps5.h b/native/pw_instrument_ps5.h
+index 27cd6b9..1d0520c 100644
+--- a/native/pw_instrument_ps5.h
++++ b/native/pw_instrument_ps5.h
+@@ -77,11 +77,14 @@ typedef struct PwInstrumentPs5 {
+     uint32_t logged_buttons;
+     uint8_t logged_extension[16];
+     uint32_t reads;
++    int assumed_guitar;             /* connected with no class said: read as a guitar from its buttons */
++    uint8_t raw_frets;              /* then the frets in its device data, a bit each, green first */
+ } PwInstrumentPs5;
+ 
+ void pw_instrument_ps5_init(PwInstrumentPs5 *instrument);
+ /* Once a tick: opens the special port for user (again every few seconds while nothing answers
+- * there) and reads it. 1 when a guitar or drum kit is connected and read. */
++ * there) and reads it. 1 when a guitar or drum kit is connected and read, or something connected
++ * there whose class the console didn't say, which is read as a guitar. */
+ int pw_instrument_ps5_poll(PwInstrumentPs5 *instrument, int32_t user_id, uint64_t now_ms);
+ /* XInput's SubType for what is connected: PW_INSTRUMENT_XINPUT_GUITAR or _DRUM_KIT, 0 for none. */
+ uint32_t pw_instrument_ps5_kind(const PwInstrumentPs5 *instrument);
+diff --git a/tests/test_pw_instrument_ps5.c b/tests/test_pw_instrument_ps5.c
+new file mode 100644
+index 0000000..1f9d914
+--- /dev/null
++++ b/tests/test_pw_instrument_ps5.c
+@@ -0,0 +1,123 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/* The instrument on the special port (#1002): a guitar the console names, and one it doesn't. */
++#include "../native/pw_instrument_ps5.h"
++#include <assert.h>
++#include <stdarg.h>
++#include <stdio.h>
++#include <string.h>
++
++enum { MISSING = (int)0x80020002, HANDLE = 5 };
++static int info_class = -1;   /* -1: the console says nothing (MISSING) */
++static PwPadPs5Data next;
++static int opens, closes;
++
++void pw_diagnostics_log(const char *format, ...)
++{
++    va_list args;
++    va_start(args, format);
++    vprintf(format, args);
++    va_end(args);
++    putchar('\n');
++}
++int scePadOpen(int32_t user, int32_t port, int32_t index, const void *param)
++{
++    assert(user == 42 && port == PW_INSTRUMENT_PS5_PORT_SPECIAL && !index && !param);
++    opens++;
++    return HANDLE;
++}
++int scePadRead(int32_t handle, PwPadPs5Data *data, int32_t count)
++{
++    assert(handle == HANDLE && count == 1);
++    *data = next;
++    return 1;
++}
++int scePadClose(int32_t handle) { assert(handle == HANDLE); closes++; return 0; }
++static int info(int32_t handle, PwInstrumentPs5Info *out)
++{
++    assert(handle == HANDLE);
++    if (info_class < 0) return MISSING;
++    memset(out, 0, sizeof(*out));
++    out->connected = 1;
++    out->device_class = info_class;
++    return 0;
++}
++static int parse(int32_t handle, const PwPadPs5Data *raw, PwInstrumentPs5Data *out)
++{
++    assert(handle == HANDLE);
++    if (info_class != PW_INSTRUMENT_PS5_CLASS_GUITAR) return MISSING;
++    out->device_class = info_class;
++    out->data_valid = 1;
++    out->values.guitar.fret = raw->device_unique_data[3] & 0x1f;
++    out->values.guitar.whammy_bar = 255;
++    return 0;
++}
++static int resolves;
++const char *pw_instrument_ps5_test_resolve(void **i, void **p)
++{
++    resolves++;
++    *i = (void *)info;
++    *p = (void *)parse;
++    return "the test's";
++}
++
++static void read_as(uint32_t buttons, uint8_t frets)
++{
++    memset(&next, 0, sizeof(next));
++    next.connected = 1;
++    next.buttons = buttons;
++    next.left_stick.x = next.left_stick.y = next.right_stick.x = next.right_stick.y = 128;
++    next.device_unique_data_length = 12;
++    next.device_unique_data[2] = 0xff;
++    next.device_unique_data[3] = frets;
++}
++
++int main(void)
++{
++    PwInstrumentPs5 instrument;
++    PwWinePad pad;
++
++    /* No class said, as on every firmware so far: a guitar from its buttons. Cross (green) with
++     * orange in the device data, strum down, Options. */
++    pw_instrument_ps5_init(&instrument);
++    read_as(0x4000 | 0x40 | 0x8, 0x01 | 0x10);
++    assert(pw_instrument_ps5_poll(&instrument, 42, 1000) == 1);
++    assert(resolves == 1 && opens == 1 && instrument.assumed_guitar);
++    assert(pw_instrument_ps5_kind(&instrument) == PW_INSTRUMENT_XINPUT_GUITAR);
++    memset(&pad, 0, sizeof(pad));
++    pw_instrument_ps5_xinput(&instrument, &pad);
++    assert(pad.connected && pad.buttons == (0x1000 | 0x0100 | 0x0002 | 0x0010));   /* A, LB, down, start */
++    assert(pad.thumb_rx == -32768 && !pad.right_trigger);
++    /* each face button its fret: circle red (B), triangle yellow (Y), square blue (X) */
++    read_as(0x2000 | 0x1000 | 0x8000, 0x02 | 0x04 | 0x08);
++    assert(pw_instrument_ps5_poll(&instrument, 42, 1100) == 1);
++    memset(&pad, 0, sizeof(pad));
++    pw_instrument_ps5_xinput(&instrument, &pad);
++    assert(pad.buttons == (0x2000 | 0x8000 | 0x4000));
++    /* gone: nothing */
++    next.connected = 0;
++    assert(pw_instrument_ps5_poll(&instrument, 42, 1200) == 0 && !pw_instrument_ps5_kind(&instrument));
++    pw_instrument_ps5_close(&instrument);
++    assert(closes == 1 && !instrument.assumed_guitar);
++
++    /* A standard pad the console names on that port is not a guitar. */
++    info_class = 0;
++    pw_instrument_ps5_init(&instrument);
++    read_as(0x4000, 0);
++    assert(pw_instrument_ps5_poll(&instrument, 42, 5000) == 0);
++    assert(!instrument.assumed_guitar && !pw_instrument_ps5_kind(&instrument));
++    pw_instrument_ps5_close(&instrument);
++
++    /* A guitar the console names: read through the console's parse, as before. */
++    info_class = PW_INSTRUMENT_PS5_CLASS_GUITAR;
++    pw_instrument_ps5_init(&instrument);
++    read_as(0, 0x04);
++    assert(pw_instrument_ps5_poll(&instrument, 42, 9000) == 1 && !instrument.assumed_guitar);
++    assert(pw_instrument_ps5_kind(&instrument) == PW_INSTRUMENT_XINPUT_GUITAR);
++    memset(&pad, 0, sizeof(pad));
++    pw_instrument_ps5_xinput(&instrument, &pad);
++    assert(pad.buttons == 0x8000 && pad.thumb_rx == 32767);
++    pw_instrument_ps5_close(&instrument);
++    assert(resolves == 1);   /* looked up once */
++    puts("test_pw_instrument_ps5: ok");
++    return 0;
++}
