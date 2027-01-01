@@ -1,0 +1,252 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 12:00:00 +0000
+Subject: [PATCH] PC5: a game's spatial sound objects say whether they play and
+ take their end (Wine patch 1130)
+
+Attack on Titan 3 asked each of its spatial sound objects whether it was
+still active, and told them where their sound ended, in every sound
+pass, and both calls were stubs: about 9,900 log lines a second, and
+the game never learnt an object had ended (#887). Both now work as on
+Windows, and the stubs left print their line once.
+---
+ ...udio-object-active-and-end-of-stream.patch | 230 ++++++++++++++++++
+ 1 file changed, 230 insertions(+)
+ create mode 100644 wine/patches/1130-mmdevapi-ps5-spatial-audio-object-active-and-end-of-stream.patch
+
+diff --git a/wine/patches/1130-mmdevapi-ps5-spatial-audio-object-active-and-end-of-stream.patch b/wine/patches/1130-mmdevapi-ps5-spatial-audio-object-active-and-end-of-stream.patch
+new file mode 100644
+index 0000000..83ba459
+--- /dev/null
++++ b/wine/patches/1130-mmdevapi-ps5-spatial-audio-object-active-and-end-of-stream.patch
+@@ -0,0 +1,230 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 25 Nov 2026 12:00:00 +0000
++Subject: [PATCH] mmdevapi: PS5: a spatial audio object says whether it is
++ active and takes its end of stream.
++
++ISpatialAudioObject's IsActive and SetEndOfStream were FIXMEs that
++returned E_NOTIMPL. Attack on Titan 3 (#887) called both
++for every object in every audio pass, about 9,900 log lines a second.
++IsActive now says TRUE until SetEndOfStream is called. SetEndOfStream,
++in an update pass, plays that pass's first frames and silence after
++them; the object then takes no more data (GetBuffer and a second
++SetEndOfStream give SPTLAUDCLNT_E_RESOURCES_INVALIDATED), isn't mixed,
++and a new object of its type can be activated. The stubs left
++(positions, volume, dynamic objects, services) print their FIXME once.
++---
++ dlls/mmdevapi/spatialaudio.c | 101 ++++++++++++++++++++++++++++++-----
++ 1 file changed, 87 insertions(+), 14 deletions(-)
++
++diff --git a/dlls/mmdevapi/spatialaudio.c b/dlls/mmdevapi/spatialaudio.c
++index 864b331..35e0625 100644
++--- a/dlls/mmdevapi/spatialaudio.c
+++++ b/dlls/mmdevapi/spatialaudio.c
++@@ -93,6 +93,11 @@ struct SpatialAudioObjectImpl {
++ 
++     float *buf;
++ 
+++    /* PS5: cleared by SetEndOfStream; eos_frames is what the pass that ended it still
+++     * plays (~0 once that pass is mixed). */
+++    BOOL active;
+++    UINT32 eos_frames;
+++
++     struct list entry;
++ };
++ 
++@@ -209,6 +214,12 @@ static HRESULT WINAPI SAO_GetBuffer(ISpatialAudioObject *iface,
++         return SPTLAUDCLNT_E_OUT_OF_ORDER;
++     }
++ 
+++    /* PS5: an object whose stream has ended takes no more data. */
+++    if(!This->active){
+++        LeaveCriticalSection(&This->sa_stream->lock);
+++        return SPTLAUDCLNT_E_RESOURCES_INVALIDATED;
+++    }
+++
++     *buffer = (BYTE *)This->buf;
++     *bytes = This->sa_stream->update_frames *
++         This->sa_stream->sa_client->object_fmtex.Format.nBlockAlign;
++@@ -218,18 +229,55 @@ static HRESULT WINAPI SAO_GetBuffer(ISpatialAudioObject *iface,
++     return S_OK;
++ }
++ 
+++/* PS5: the last block of the object's data is the one of this pass, of which the first
+++ * frames are played; the object is inactive from then on (Attack on Titan 2 and 3 called
+++ * this and IsActive thousands of times a second, each a FIXME in the log, #887). */
++ static HRESULT WINAPI SAO_SetEndOfStream(ISpatialAudioObject *iface, UINT32 frames)
++ {
++     SpatialAudioObjectImpl *This = impl_from_ISpatialAudioObject(iface);
++-    FIXME("(%p)->(%u)\n", This, frames);
++-    return E_NOTIMPL;
+++    SpatialAudioStreamImpl *stream = This->sa_stream;
+++    UINT32 block_align = stream->sa_client->object_fmtex.Format.nBlockAlign;
+++
+++    TRACE("(%p)->(%u)\n", This, frames);
+++
+++    EnterCriticalSection(&stream->lock);
+++
+++    if(stream->update_frames == ~0){
+++        LeaveCriticalSection(&stream->lock);
+++        return SPTLAUDCLNT_E_OUT_OF_ORDER;
+++    }
+++
+++    if(!This->active){
+++        LeaveCriticalSection(&stream->lock);
+++        return SPTLAUDCLNT_E_RESOURCES_INVALIDATED;
+++    }
+++
+++    if(frames > stream->update_frames)
+++        frames = stream->update_frames;
+++    /* What comes after the last frame is silence. */
+++    memset((BYTE *)This->buf + frames * block_align, 0, (stream->update_frames - frames) * block_align);
+++    This->eos_frames = frames;
+++    This->active = FALSE;
+++
+++    LeaveCriticalSection(&stream->lock);
+++
+++    return S_OK;
++ }
++ 
++ static HRESULT WINAPI SAO_IsActive(ISpatialAudioObject *iface, BOOL *active)
++ {
++     SpatialAudioObjectImpl *This = impl_from_ISpatialAudioObject(iface);
++-    FIXME("(%p)->(%p)\n", This, active);
++-    return E_NOTIMPL;
+++
+++    TRACE("(%p)->(%p)\n", This, active);
+++
+++    if(!active)
+++        return E_POINTER;
+++
+++    EnterCriticalSection(&This->sa_stream->lock);
+++    *active = This->active;
+++    LeaveCriticalSection(&This->sa_stream->lock);
+++
+++    return S_OK;
++ }
++ 
++ static HRESULT WINAPI SAO_GetAudioObjectType(ISpatialAudioObject *iface,
++@@ -248,14 +296,18 @@ static HRESULT WINAPI SAO_SetPosition(ISpatialAudioObject *iface, float x,
++         float y, float z)
++ {
++     SpatialAudioObjectImpl *This = impl_from_ISpatialAudioObject(iface);
++-    FIXME("(%p)->(%f, %f, %f)\n", This, x, y, z);
+++    static LONG once;
+++    if(!InterlockedExchange(&once, 1))
+++        FIXME("(%p)->(%f, %f, %f)\n", This, x, y, z);
++     return E_NOTIMPL;
++ }
++ 
++ static HRESULT WINAPI SAO_SetVolume(ISpatialAudioObject *iface, float vol)
++ {
++     SpatialAudioObjectImpl *This = impl_from_ISpatialAudioObject(iface);
++-    FIXME("(%p)->(%f)\n", This, vol);
+++    static LONG once;
+++    if(!InterlockedExchange(&once, 1))
+++        FIXME("(%p)->(%f)\n", This, vol);
++     return E_NOTIMPL;
++ }
++ 
++@@ -330,7 +382,9 @@ static HRESULT WINAPI SAORS_GetAvailableDynamicObjectCount(
++         ISpatialAudioObjectRenderStream *iface, UINT32 *count)
++ {
++     SpatialAudioStreamImpl *This = impl_from_ISpatialAudioObjectRenderStream(iface);
++-    FIXME("(%p)->(%p)\n", This, count);
+++    static LONG once;
+++    if(!InterlockedExchange(&once, 1))
+++        FIXME("(%p)->(%p)\n", This, count);
++ 
++     *count = 0;
++     return S_OK;
++@@ -340,7 +394,9 @@ static HRESULT WINAPI SAORS_GetService(ISpatialAudioObjectRenderStream *iface,
++         REFIID riid, void **service)
++ {
++     SpatialAudioStreamImpl *This = impl_from_ISpatialAudioObjectRenderStream(iface);
++-    FIXME("(%p)->(%s, %p)\n", This, debugstr_guid(riid), service);
+++    static LONG once;
+++    if(!InterlockedExchange(&once, 1))
+++        FIXME("(%p)->(%s, %p)\n", This, debugstr_guid(riid), service);
++     return E_NOTIMPL;
++ }
++ 
++@@ -467,6 +523,10 @@ static HRESULT WINAPI SAORS_EndUpdatingAudioObjects(ISpatialAudioObjectRenderStr
++ 
++     if(This->update_frames > 0){
++         LIST_FOR_EACH_ENTRY(object, &This->objects, SpatialAudioObjectImpl, entry){
+++            /* PS5: an ended object is mixed in the pass that ended it, not after. */
+++            if(!object->active && object->eos_frames == ~0)
+++                continue;
+++            object->eos_frames = ~0;
++             if(object->type != AudioObjectType_Dynamic)
++                 mix_static_object(This, object);
++             else
++@@ -500,7 +560,8 @@ static HRESULT WINAPI SAORS_ActivateSpatialAudioObject(ISpatialAudioObjectRender
++         return SPTLAUDCLNT_E_STATIC_OBJECT_NOT_AVAILABLE;
++ 
++     LIST_FOR_EACH_ENTRY(obj, &This->objects, SpatialAudioObjectImpl, entry){
++-        if(obj->static_idx == AudioObjectType_to_index(type))
+++        /* PS5: one whose stream has ended is active no more. */
+++        if(obj->active && obj->static_idx == AudioObjectType_to_index(type))
++             return SPTLAUDCLNT_E_OBJECT_ALREADY_ACTIVE;
++     }
++ 
++@@ -508,8 +569,12 @@ static HRESULT WINAPI SAORS_ActivateSpatialAudioObject(ISpatialAudioObjectRender
++     obj->ISpatialAudioObject_iface.lpVtbl = &ISpatialAudioObject_vtbl;
++     obj->ref = 1;
++     obj->type = type;
+++    obj->active = TRUE;
+++    obj->eos_frames = ~0;
++     if(type == AudioObjectType_None){
++-        FIXME("AudioObjectType_None not implemented yet!\n");
+++        static LONG once;
+++        if(!InterlockedExchange(&once, 1))
+++            FIXME("AudioObjectType_None not implemented yet!\n");
++         obj->static_idx = ~0;
++     }else{
++         obj->static_idx = AudioObjectType_to_index(type);
++@@ -592,7 +657,9 @@ static HRESULT WINAPI SAC_GetStaticObjectPosition(ISpatialAudioClient *iface,
++         AudioObjectType type, float *x, float *y, float *z)
++ {
++     SpatialAudioImpl *This = impl_from_ISpatialAudioClient(iface);
++-    FIXME("(%p)->(0x%x, %p, %p, %p)\n", This, type, x, y, z);
+++    static LONG once;
+++    if(!InterlockedExchange(&once, 1))
+++        FIXME("(%p)->(0x%x, %p, %p, %p)\n", This, type, x, y, z);
++     return E_NOTIMPL;
++ }
++ 
++@@ -600,7 +667,9 @@ static HRESULT WINAPI SAC_GetNativeStaticObjectTypeMask(ISpatialAudioClient *ifa
++         AudioObjectType *mask)
++ {
++     SpatialAudioImpl *This = impl_from_ISpatialAudioClient(iface);
++-    FIXME("(%p)->(%p)\n", This, mask);
+++    static LONG once;
+++    if(!InterlockedExchange(&once, 1))
+++        FIXME("(%p)->(%p)\n", This, mask);
++     return E_NOTIMPL;
++ }
++ 
++@@ -608,7 +677,9 @@ static HRESULT WINAPI SAC_GetMaxDynamicObjectCount(ISpatialAudioClient *iface,
++         UINT32 *value)
++ {
++     SpatialAudioImpl *This = impl_from_ISpatialAudioClient(iface);
++-    FIXME("(%p)->(%p)\n", This, value);
+++    static LONG once;
+++    if(!InterlockedExchange(&once, 1))
+++        FIXME("(%p)->(%p)\n", This, value);
++ 
++     *value = 0;
++ 
++@@ -666,7 +737,9 @@ static HRESULT WINAPI SAC_IsSpatialAudioStreamAvailable(ISpatialAudioClient *ifa
++         REFIID stream_uuid, const PROPVARIANT *info)
++ {
++     SpatialAudioImpl *This = impl_from_ISpatialAudioClient(iface);
++-    FIXME("(%p)->(%s, %p)\n", This, debugstr_guid(stream_uuid), info);
+++    static LONG once;
+++    if(!InterlockedExchange(&once, 1))
+++        FIXME("(%p)->(%s, %p)\n", This, debugstr_guid(stream_uuid), info);
++     return E_NOTIMPL;
++ }
++ 
