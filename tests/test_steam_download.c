@@ -194,6 +194,77 @@ static void make_manifest(int n, int build, uint32_t depot, uint64_t gid)
     pc5_buf_free(&all);
 }
 
+static char said_last[1024];   /* the log's last line (fake_log) */
+
+/* A manifest of one file (name, size) with chunks { offset, original } (original 0: a chunk of no
+ * bytes), written to path as a server gives it. */
+static void odd_manifest(const char *path, uint32_t depot, uint64_t gid, const char *name, uint64_t size,
+                         const uint64_t (*parts)[2], int count)
+{
+    Pc5Buf map = { 0 }, payload = { 0 }, meta = { 0 }, all = { 0 };
+    pb_bytes(&map, 1, name, strlen(name));
+    pb_varint(&map, 2, size);
+    for (int k = 0; k < count; k++) {
+        Pc5Buf one = { 0 };
+        uint8_t sha[20];
+        memset(sha, (int)(0x40 + parts[k][0] / 500), sizeof(sha));   /* one id for each offset */
+        pb_bytes(&one, 1, sha, 20);
+        pb_fixed32(&one, 2, 0);
+        pb_varint(&one, 3, parts[k][0]);
+        pb_varint(&one, 4, parts[k][1]);
+        pb_varint(&one, 5, parts[k][1] ? parts[k][1] / 2 + 1 : 0);
+        pb_bytes(&map, 6, one.data, one.len);
+        pc5_buf_free(&one);
+    }
+    pb_bytes(&payload, 1, map.data, map.len);
+    pb_varint(&meta, 1, depot);
+    pb_varint(&meta, 2, gid);
+    section(&all, 0x71F617D0u, &payload);
+    section(&all, 0x1F4812BEu, &meta);
+    uint8_t end[4];
+    put32(end, 0x32C415ABu);
+    pc5_buf_put(&all, end, 4);
+    uint8_t *zip = calloc(1, all.len + 256);
+    steam_write_whole(path, zip, zip_one(all.data, (uint32_t)all.len, zip));
+    free(zip);
+    pc5_buf_free(&map);
+    pc5_buf_free(&payload);
+    pc5_buf_free(&meta);
+    pc5_buf_free(&all);
+}
+
+/* Manifests as Steam has them (#1133): a file's chunks in any order, a part no chunk covers (zeros),
+ * a chunk of no bytes and one listed twice taken; a chunk past the file's end refused, the log
+ * saying which file and which check. */
+static void odd_manifests(const char *work)
+{
+    static const uint64_t gap[][2] = { { 2000, 1000 }, { 0, 1000 } }, empty[][2] = { { 0, 0 }, { 0, 1500 } },
+                          over[][2] = { { 0, 1000 }, { 1000, 1000 } }, twice[][2] = { { 1000, 500 }, { 0, 1000 }, { 0, 1000 } };
+    static const uint8_t key[32] = { 0 };
+    char path[PC5_PATH];
+    SteamManifest m;
+    pc5_format(path, sizeof(path), "%s/odd-manifest.zip", work);
+    memset(&m, 0, sizeof(m));
+    odd_manifest(path, 77, 7001, "data/gap.bin", 3000, gap, 2);
+    CHECK(!steam_manifest_load(&m, path, 77, 7001, key) && m.file_count == 1 && m.files[0].chunks == 2 &&
+              m.chunks[m.files[0].first_chunk].offset == 0,
+          "chunks in any order with a part between them: taken, in order: %s", said_last);
+    odd_manifest(path, 77, 7002, "data/empty-chunk.bin", 1500, empty, 2);
+    CHECK(!steam_manifest_load(&m, path, 77, 7002, key) && m.file_count == 2 && m.files[1].chunks == 1,
+          "a chunk of no bytes: left out: %s", said_last);
+    odd_manifest(path, 77, 7004, "data/twice.bin", 1500, twice, 3);
+    CHECK(!steam_manifest_load(&m, path, 77, 7004, key) && m.file_count == 3 && m.files[2].chunks == 2 &&
+              m.chunk_count == m.files[2].first_chunk + 2,
+          "the same chunk listed twice: fetched once: %s", said_last);
+    said_last[0] = 0;
+    odd_manifest(path, 77, 7003, "data/over.bin", 1500, over, 2);
+    CHECK(steam_manifest_load(&m, path, 77, 7003, key) && m.file_count == 3 &&
+              strstr(said_last, "file list: file 0 (data/over.bin): a chunk at 1000, 1000 bytes, ends past its 1500 bytes"),
+          "a chunk past the file's end: refused, said: %s", said_last);
+    steam_manifest_free(&m);
+    unlink(path);
+}
+
 /* ---- the content servers ------------------------------------------------------------------------ */
 
 static pthread_mutex_t serve_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -211,6 +282,7 @@ static int said_fetched;
 static void fake_log(const char *line)
 {
     if (!strncmp(line, "PC5 Steam fetched ", 18)) said_fetched++;
+    snprintf(said_last, sizeof(said_last), "%s", line);
 }
 
 static void served_reset(void)
@@ -939,6 +1011,7 @@ int main(int argc, char **argv)
     }
     whole_jobs(work);
     library();
+    odd_manifests(work);
     free(plan);
     for (int i = 0; i < chunk_count; i++) free(bodies[i]);
     for (int i = 0; i < 4; i++) pc5_buf_free(&manifests[i].zip);

@@ -7,6 +7,8 @@
  * depot_manifest, depot_chunk; https://github.com/leolobato/playden-ps5, GPL 3.0 or later, Copyright
  * Playden contributors), written again in C for PC5. */
 #include "pc5_steam_base.h"
+#include <stdarg.h>
+#include <stdio.h>
 #include <strings.h>
 #include <time.h>
 
@@ -339,16 +341,38 @@ static int by_offset(const void *a, const void *b)
     return x->offset < y->offset ? -1 : x->offset > y->offset;
 }
 
-/* The payload's mappings into m: 0, or -1. */
+/* read_payload's refusal: which check, and the file (its place in the list, and its name when
+ * there is one) into why. -1. */
+static int payload_refused(char *why, size_t size, uint32_t index, const char *name, const char *fmt, ...)
+{
+    char what[192], shown[201];
+    size_t n = 0;
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(what, sizeof(what), fmt, ap);
+    va_end(ap);
+    /* the name as it is, but for bytes that aren't text */
+    for (; name && name[n] && n + 1 < sizeof(shown); n++)
+        shown[n] = (unsigned char)name[n] < 0x20 || name[n] == 0x7f ? '?' : name[n];
+    shown[n] = 0;
+    if (n) snprintf(why, size, "file %u (%s): %s", (unsigned)index, shown, what);
+    else snprintf(why, size, "file %u: %s", (unsigned)index, what);
+    return -1;
+}
+
+/* The payload's mappings into m: 0, or -1 with which check refused it in why (size bytes). As
+ * Steam's manifests (SteamKit's ContentManifestPayload) have them: a file's chunks each written
+ * at its offset into the file made at its size, so a part no chunk covers stays zeros (a file of
+ * zeros has none), and chunks may come in any order. */
 static int read_payload(SteamManifest *m, const uint8_t *data, size_t size, uint32_t depot, int encrypted,
-                        const uint8_t key[32])
+                        const uint8_t key[32], char *why, size_t why_size)
 {
     PbReader r;
     PbField f;
-    uint32_t first_file = m->file_count;
+    uint32_t index = 0;
     pb_reader(&r, data, size);
     int got;
-    while ((got = pb_next(&r, &f)) > 0) {
+    for (; (got = pb_next(&r, &f)) > 0; index += f.field == 1 && f.wire == 2) {
         if (f.field != 1 || f.wire != 2) continue;
         PbReader map;
         PbField g;
@@ -357,10 +381,10 @@ static int read_payload(SteamManifest *m, const uint8_t *data, size_t size, uint
         uint64_t file_size = 0;
         uint32_t flags = 0;
         uint8_t sha[20] = { 0 };
-        int link = 0;
+        int link = 0, inner;
         uint32_t chunk_first = m->chunk_count, chunk_count = 0;
         pb_reader(&map, f.data, f.size);
-        while (pb_next(&map, &g) > 0) {
+        while ((inner = pb_next(&map, &g)) > 0) {
             if (g.field == 1 && g.wire == 2) { name = g.data; name_size = g.size; }
             else if (g.field == 2 && g.wire == 0) file_size = g.value;
             else if (g.field == 3 && g.wire == 0) flags = (uint32_t)g.value;
@@ -370,7 +394,7 @@ static int read_payload(SteamManifest *m, const uint8_t *data, size_t size, uint
                 PbReader c;
                 PbField h;
                 int k = add_chunk(m);
-                if (k < 0) return -1;
+                if (k < 0) return payload_refused(why, why_size, index, NULL, "out of memory for its chunks");
                 SteamChunk *ch = &m->chunks[k];
                 int have_sha = 0;
                 pb_reader(&c, g.data, g.size);
@@ -381,36 +405,55 @@ static int read_payload(SteamManifest *m, const uint8_t *data, size_t size, uint
                     else if (h.field == 4 && h.wire == 0) ch->original = (uint32_t)h.value;
                     else if (h.field == 5 && h.wire == 0) ch->compressed = (uint32_t)h.value;
                 }
-                if (!have_sha || !ch->original || !ch->compressed || ch->original > (64u << 20)) return -1;
+                /* A chunk of no bytes has nothing to write: left out. */
+                if (!ch->original) {
+                    m->chunk_count--;
+                    continue;
+                }
+                if (!have_sha) return payload_refused(why, why_size, index, NULL, "chunk %u has no 20-byte id", (unsigned)chunk_count);
+                if (!ch->compressed)
+                    return payload_refused(why, why_size, index, NULL, "chunk %u has %u bytes but none to fetch",
+                                           (unsigned)chunk_count, (unsigned)ch->original);
+                if (ch->original > (64u << 20))
+                    return payload_refused(why, why_size, index, NULL, "chunk %u has %u bytes, more than 64 MB",
+                                           (unsigned)chunk_count, (unsigned)ch->original);
                 chunk_count++;
             }
         }
+        if (inner < 0) return payload_refused(why, why_size, index, NULL, "its entry is cut short");
         if (!name || link) {
             m->chunk_count = chunk_first;   /* links aren't made */
             continue;
         }
-        char raw[2048], path[2048];
+        char raw[2048 + 1], path[2048];
         size_t raw_size = name_size;
         if (encrypted) {
             uint8_t cipher[2048], plain[2048];
             long n = steam_unbase64((const char *)name, name_size, cipher, sizeof(cipher));
-            if (n <= 0) return -1;
+            if (n <= 0)
+                return payload_refused(why, why_size, index, NULL, "its encrypted name (%zu bytes) isn't base64 of at most %zu bytes",
+                                       name_size, sizeof(cipher));
             long p = pc5_steam_symmetric_decrypt(key, cipher, (size_t)n, plain);
-            if (p < 0) return -1;
+            if (p < 0) return payload_refused(why, why_size, index, NULL, "its name doesn't decrypt with the depot's key (%ld bytes)", n);
             while (p && !plain[p - 1]) p--;
             memcpy(raw, plain, (size_t)p);
             raw_size = (size_t)p;
         } else {
-            if (name_size >= sizeof(raw)) return -1;
+            if (name_size >= sizeof(path))
+                return payload_refused(why, why_size, index, NULL, "its name has %zu bytes, more than %zu", name_size, sizeof(path) - 1);
             memcpy(raw, name, name_size);
         }
-        if (clean_path(raw, raw_size, path, sizeof(path))) return -1;
+        raw[raw_size] = 0;
+        if (clean_path(raw, raw_size, path, sizeof(path)))
+            return payload_refused(why, why_size, index, raw, "its name isn't a plain relative path (\"..\", a control character or "
+                                                              "':' in it, or too long)");
         if (!path[0]) {
             m->chunk_count = chunk_first;
             continue;   /* the root folder */
         }
         int i = add_file(m);
-        if (i < 0 || !(m->files[i].path = pc5_alloc(strlen(path) + 1))) return -1;
+        if (i < 0 || !(m->files[i].path = pc5_alloc(strlen(path) + 1)))
+            return payload_refused(why, why_size, index, path, "out of memory for the list");
         SteamFile *file = &m->files[i];
         strcpy(file->path, path);
         file->size = file_size;
@@ -420,29 +463,40 @@ static int read_payload(SteamManifest *m, const uint8_t *data, size_t size, uint
         file->first_chunk = chunk_first;
         file->chunks = chunk_count;
         if (file->directory) continue;
-        /* the chunks tile the file exactly */
+        /* Each chunk inside the file: written at its offset, one past its end would make the file
+         * longer than Steam says. The same chunk listed twice at one offset is fetched once. */
         qsort(m->chunks + chunk_first, chunk_count, sizeof(SteamChunk), by_offset);
-        uint64_t at = 0;
+        uint32_t kept = 0;
         for (uint32_t k = 0; k < chunk_count; k++) {
-            if (m->chunks[chunk_first + k].offset != at) return -1;
-            at += m->chunks[chunk_first + k].original;
+            const SteamChunk *ch = &m->chunks[chunk_first + k], *last = kept ? &m->chunks[chunk_first + kept - 1] : NULL;
+            if (last && last->offset == ch->offset && !memcmp(last->sha, ch->sha, 20)) continue;
+            if (kept != k) m->chunks[chunk_first + kept] = *ch;
+            kept++;
         }
-        if (at != file_size) return -1;
+        m->chunk_count = chunk_first + kept;
+        file->chunks = chunk_count = kept;
+        for (uint32_t k = 0; k < chunk_count; k++) {
+            const SteamChunk *ch = &m->chunks[chunk_first + k];
+            if (ch->offset > file_size || ch->original > file_size - ch->offset)
+                return payload_refused(why, why_size, index, path, "a chunk at %llu, %u bytes, ends past its %llu bytes",
+                                       (unsigned long long)ch->offset, (unsigned)ch->original, (unsigned long long)file_size);
+        }
     }
-    (void)first_file;
-    return got < 0 ? -1 : 0;
+    if (got < 0) return payload_refused(why, why_size, index, NULL, "the list is cut short there");
+    return 0;
 }
 
 /* A manifest as a server gives it (a zip) into m, its names decrypted with key: 0, or -1 when it
- * isn't depot's manifest gid, whole; *why then says which check refused it (for the log). */
+ * isn't depot's manifest gid, whole; why (size bytes) then says which check refused it (for the
+ * log). */
 static int manifest_read(SteamManifest *m, const uint8_t *zip, size_t zip_size, uint32_t depot, uint64_t gid,
-                         const uint8_t key[32], const char **why)
+                         const uint8_t key[32], char *why, size_t why_size)
 {
     Pc5Buf plain = { 0 };
     int result = -1;
-    *why = "unzip";
+    snprintf(why, why_size, "%s", "unzip");
     if (steam_unzip_first(zip, zip_size, 128u << 20, &plain)) goto out;
-    *why = "sections";
+    snprintf(why, why_size, "%s", "sections");
     /* the sections: payload, metadata, signature (not checked), the end */
     const uint8_t *p = plain.data, *end = plain.data + plain.len, *payload = NULL, *meta = NULL;
     size_t payload_size = 0, meta_size = 0;
@@ -461,7 +515,7 @@ static int manifest_read(SteamManifest *m, const uint8_t *zip, size_t zip_size, 
         p += n;
     }
     if (!ok || !payload || !meta) goto out;
-    *why = "not this depot's";
+    snprintf(why, why_size, "%s", "not this depot's");
     PbReader r;
     PbField f;
     uint32_t meta_depot = 0;
@@ -474,16 +528,17 @@ static int manifest_read(SteamManifest *m, const uint8_t *zip, size_t zip_size, 
         else if (f.field == 4 && f.wire == 0) encrypted = f.value != 0;
     }
     if (meta_depot != depot || meta_gid != gid) goto out;
-    *why = "file list";
     uint32_t files_before = m->file_count, chunks_before = m->chunk_count;
-    if (read_payload(m, payload, payload_size, depot, encrypted, key)) {
+    char list_why[384] = "";
+    if (read_payload(m, payload, payload_size, depot, encrypted, key, list_why, sizeof(list_why))) {
+        snprintf(why, why_size, "file list: %s", list_why);
         for (uint32_t i = files_before; i < m->file_count; i++) pc5_free(m->files[i].path);
         m->file_count = files_before;
         m->chunk_count = chunks_before;
         goto out;
     }
     result = 0;
-    *why = "";
+    why[0] = 0;
 out:
     pc5_buf_free(&plain);
     return result;
@@ -492,8 +547,10 @@ out:
 int steam_manifest_load(SteamManifest *m, const char *path, uint32_t depot, uint64_t gid, const uint8_t key[32])
 {
     Pc5Buf zip = { 0 };
-    const char *why;
-    int result = pc5_read_file(path, &zip, 64u << 20) ? -1 : manifest_read(m, zip.data, zip.len, depot, gid, key, &why);
+    char why[512] = "";
+    int read = pc5_read_file(path, &zip, 64u << 20), result = read ? -1 : manifest_read(m, zip.data, zip.len, depot, gid, key, why, sizeof(why));
+    /* A kept list refused is fetched again: why, for the log. */
+    if (!read && result) steam_say("PC5 Steam file list kept for depot %u refused: %s", depot, why);
     pc5_buf_free(&zip);
     return result;
 }
@@ -518,8 +575,8 @@ int steam_manifest_add(SteamManifest *m, const SteamServer *servers, int server_
                           zip.len + (1u << 20) > (64u << 20) ? " (over 64 MB)" : "");
             continue;
         }
-        const char *why;
-        if (manifest_read(m, zip.data, zip.len, depot, gid, key, &why)) {
+        char why[512];
+        if (manifest_read(m, zip.data, zip.len, depot, gid, key, why, sizeof(why))) {
             steam_say("PC5 Steam file list for depot %u from %s refused: %s, %zu bytes", depot,
                       servers[attempt % server_count].host, why, zip.len);
             continue;
