@@ -887,3 +887,14 @@ controller's speaker.
 |---|----|--------|------------|
 | 568 | Open PC5, wait for the first kernel messages, then pull the power cord; start the console and open the session's `.kernel.log` over FTP | the messages from just before the cut are in it | the last `[Sce…]` lines before the cut |
 | 569 | Steam: download X-Plane 12 (2014780), or any game whose file list fails | the message names the depot; the log says why each try was refused | `PC5 Steam file list for depot … not fetched from …: status=…` or `… refused: …` |
+| 570 | Connect the Stage Tour guitar, open a game that takes a guitar | frets, strum and buttons work | `instrument` lines with the guitar's buttons |
+| 571 | Over FTP, cut a game's `prefixes/<id>/system.reg` to a few bytes, then play the game | it starts, after a new Windows is made | `PC5 registry damaged id=…`, `PC5 reset id=… done at play` |
+| 572 | Play ZULA (Steam) | MFC 2015-2022 is downloaded once, the game starts, not ZulaNotification.exe | `PC5 mfc140 installed (…) dlls=…` |
+| 573 | Play Project Zomboid 42 | it gets past Java's start | `-XX:+UseG1GC` in the game's json, no `Failed to reserve` |
+| 574 | Play King of Fighters XIII to its first video | the video plays or is skipped, no crash | `quartz` lines naming each stream |
+| 575 | Install Forza Horizon 6, open its menu | Xbox controller, Direct system calls on, CPU cores 6 | `pc5/recipe.txt` in its prefix says Forza Horizon 6 |
+| 576 | Play eFootball a few times | it starts each time; at most two restarts by itself | `image range was taken ... starts again` when it happens |
+| 577 | Play a game that runs short of video memory (Shadows of Duat) | it keeps going | `radv/ps5` line counting small pieces |
+| 578 | Play Attack on Titan 3 through a stage change | the log isn't filled with `SAO_` lines | at most one spatial audio note of each kind |
+| 579 | Steam: download X-Plane 12 | it downloads, or the log names the file and check | `refused: file list: file N (...)` when refused |
+| 580 | Report a game that crashed mid-game from PC5 | the report's first errors have the access violation | `first-chance access violation` in the report |
