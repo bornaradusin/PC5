@@ -1,0 +1,91 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 12:00:00 +0000
+Subject: [PATCH] PC5: a game's memory view refused at the address it asked for
+ is in the log (Wine patch 1134)
+
+NFS Carbon Recompiled (ReXGlue) stopped with "Unable to find a
+continuous block in the 64bit address space" right after its first
+1 GiB view at 0x8000000000, and nothing in the log said which view was
+refused or why (#1079). Such a refusal is now a line with the view's
+size, offset, status and what was in the way. Patch 1129's view was
+checked: it takes its own range only.
+---
+ ...ps5-log-a-refused-view-at-an-address.patch | 68 +++++++++++++++++++
+ 1 file changed, 68 insertions(+)
+ create mode 100644 wine/patches/1134-ntdll-ps5-log-a-refused-view-at-an-address.patch
+
+diff --git a/wine/patches/1134-ntdll-ps5-log-a-refused-view-at-an-address.patch b/wine/patches/1134-ntdll-ps5-log-a-refused-view-at-an-address.patch
+new file mode 100644
+index 0000000..fcd1a93
+--- /dev/null
++++ b/wine/patches/1134-ntdll-ps5-log-a-refused-view-at-an-address.patch
+@@ -0,0 +1,68 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 25 Nov 2026 12:00:00 +0000
++Subject: [PATCH] ntdll: PS5: a view of a section refused at the address asked
++ for says so in the log.
++
++NFS Carbon Recompiled (ReXGlue, #1079) maps its guest memory as views of
++one large shared section, side by side at addresses of its own, and
++tries the next place when one of them is refused. Its first 1 GiB view
++at 0x8000000000 was mapped (Wine patch 1129), and then ReXGlue said only
++"Unable to find a continuous block in the 64bit address space": the
++view refused after it left nothing in the log. Patch 1129's view takes
++its own range only, no more. A view asked for at an address and refused
++is now a line in the log with its size, its offset in the section, the
++status and the view of Wine's already there, if one is; the first 32.
++---
++ dlls/ntdll/unix/virtual.c | 24 ++++++++++++++++++++++++
++ 1 file changed, 24 insertions(+)
++
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++index a4e0230..be4ebd8 100644
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -5148,6 +5148,27 @@ done:
++ }
++ 
++ 
+++#if defined(__PROSPERO__) || defined(PS5_FILE_VIEWS_HOST)
+++/* A view of a section asked for at an address and refused, for the log: a program that maps
+++ * views side by side at addresses of its own (ReXGlue's guest memory, #1079: "Unable to find a
+++ * continuous block" after its first 1 GiB view at 0x8000000000) then says only that it failed.
+++ * With the view of Wine's already there, if one is. The first 32. */
+++static void ps5_view_refused( void *base, size_t size, ULONGLONG offset, unsigned int status, const char *what,
+++                              struct file_view *other )
+++{
+++    static unsigned int refused;
+++
+++    if (refused++ >= 32) return;
+++    if (other)
+++        fprintf( stderr, "wine-ps5: a view of %#zx bytes of a %s (offset %#llx) at %p refused, status %#x: "
+++                 "%p-%p is a view already (protection %#x)\n", size, what, (unsigned long long)offset, base,
+++                 status, other->base, (char *)other->base + other->size, other->protect );
+++    else
+++        fprintf( stderr, "wine-ps5: a view of %#zx bytes of a %s (offset %#llx) at %p refused, status %#x\n",
+++                 size, what, (unsigned long long)offset, base, status );
+++}
+++#endif
+++
++ /***********************************************************************
++  *             virtual_map_section
++  *
++@@ -5254,6 +5275,7 @@ static unsigned int virtual_map_section( HANDLE handle, PVOID *addr_ptr, ULONG_P
++     copy = file_copy_prepare( handle, unix_handle, vprot, sec_flags, size, offset.QuadPart, alloc_type );
++     if (!copy && (res = shared_prepare( unix_handle, offset.QuadPart, size, &shared )))
++     {
+++        if (base) ps5_view_refused( base, size, offset.QuadPart, res, "large shared section, refused by its table of chunks", NULL );
++         if (needs_close) server_put_unix_fd( unix_handle );
++         return res;
++     }
++@@ -5274,6 +5296,8 @@ static unsigned int virtual_map_section( HANDLE handle, PVOID *addr_ptr, ULONG_P
++                         limit_low, limit_high, 0 );
++     if (res)
++     {
+++        if (base) ps5_view_refused( base, size, offset.QuadPart, res, shared ? "large shared section" : "section",
+++                                    find_view_range( base, size ));
++         if (copy)
++         {
++             free( copy->path );
