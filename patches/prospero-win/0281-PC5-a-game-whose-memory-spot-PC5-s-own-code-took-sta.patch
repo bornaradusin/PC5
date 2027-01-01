@@ -1,0 +1,183 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bornaradusin <bornaradusin@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 12:00:00 +0000
+Subject: [PATCH] PC5: a game whose memory spot PC5's own code took starts
+ again by itself (Wine patch 1133)
+
+eFootball's program must sit at 0x140000000, 380 MB of it, and the
+console puts PC5's own code at a new place from 0x100000000 up at each
+start: when it landed there, the game failed with "failed to create
+main module ... c0000018" and PC5 went back to its screens (#1138). Wine
+now tells PC5 when a program ended that way, and PC5 starts the game
+again by itself, where its code lands elsewhere: at most twice in a
+row, and the log says so each time. After that it goes back to PC5's
+screens as before.
+---
+ native/wine64_main.c                          | 49 +++++++++++
+ ...d-when-its-code-held-the-image-range.patch | 83 +++++++++++++++++++
+ 2 files changed, 132 insertions(+)
+ create mode 100644 wine/patches/1133-ntdll-ps5-title-told-when-its-code-held-the-image-range.patch
+
+diff --git a/native/wine64_main.c b/native/wine64_main.c
+index 82ca6a3..530e539 100644
+--- a/native/wine64_main.c
++++ b/native/wine64_main.c
+@@ -1023,6 +1023,49 @@ static void close_title_to_home(const char *reason)
+     for (;;) usleep(1000000);   /* exit() would be taken for a crash: the player closes it */
+ }
+ 
++/* The game's own image range held by the title's code. The console loads the title's eboot
++ * (linked at 0x100000000, its code 5.3 MiB) at a place it chooses anew each start, from
++ * 0x100000000 up: eFootball's image (0x140000000, 380 MiB, no relocations) was refused when the
++ * eboot's code lay in it, "failed to create main module ... c0000018" (#1138). Wine writes
++ * image_taken when the game ended that way (PW_IMAGE_TAKEN); the game is then started again
++ * by itself, where the eboot lands elsewhere, at most IMAGE_RETRIES times in a row
++ * (image_retries counts them, and goes when a start gets past it). */
++enum { IMAGE_RETRIES = 2 };
++static char image_taken_path[PW_WINE_LIBRARY_PATH + PW_APP_ID_CAPACITY + 24];
++static char image_retries_path[PW_WINE_LIBRARY_PATH + PW_APP_ID_CAPACITY + 24];
++
++static void image_taken_restart(void)
++{
++    unsigned retries = 0;
++    FILE *file;
++    int taken;
++
++    if (!image_taken_path[0] || launch.mode != PW_WINE_LAUNCH_GAME || !launch.app) return;
++    taken = access(image_taken_path, F_OK) == 0;
++    unlink(image_taken_path);
++    if (!taken) {
++        unlink(image_retries_path);
++        return;
++    }
++    if ((file = fopen(image_retries_path, "r"))) {
++        if (fscanf(file, "%u", &retries) != 1) retries = 0;
++        fclose(file);
++    }
++    if (retries >= IMAGE_RETRIES) {
++        PS5LOG_LOG("PW_WINE64 the game's image range was taken by the title's code again after %u restarts: "
++                   "back to the launcher", retries);
++        unlink(image_retries_path);
++        return;
++    }
++    if ((file = fopen(image_retries_path, "w"))) {
++        fprintf(file, "%u\n", retries + 1);
++        fclose(file);
++    }
++    PS5LOG_LOG("PW_WINE64 the game's image range was taken by the title's code: the game starts again "
++               "(restart %u of %u)", retries + 1, (unsigned)IMAGE_RETRIES);
++    restart_title_exit(launch.app, launch.cycle + 1u, "image-range-taken", launch.exit_after);
++}
++
+ /* Wine ends the process with exit() when its last program ends: go back to
+  * the launcher, or, for a game a home screen tile started, to the home
+  * screen (close_title_to_home: the console ends the process). */
+@@ -1060,6 +1103,7 @@ static void on_exit_report(void)
+         }
+     }
+ #endif
++    image_taken_restart();   /* returns only when the game isn't started again */
+     if (launch.mode == PW_WINE_LAUNCH_GAME && launch.exit_after) close_title_to_home("tile-exit");
+     restart_title(NULL, launch.cycle + 1u, "wine-exit");
+     pw_diagnostics_close("wine64-exit");
+@@ -2237,6 +2281,11 @@ int main(int argc, char **argv)
+                    game_input.mode == PW_GAME_INPUT_XINPUT ? "xinput" : game_input.mode == PW_GAME_INPUT_DUALSENSE ? "dualsense" :
+                    game_input.mode == PW_GAME_INPUT_XINPUT_DUALSENSE ? "xinput_dualsense" : "keyboard", (int)game_input.mouse,
+                    effective_dll_overrides[0] ? effective_dll_overrides : "-");
++        /* Where Wine says the game's image range was taken by the title's code (#1138). */
++        snprintf(image_taken_path, sizeof(image_taken_path), "%s/.pw-image-taken", prefix);
++        snprintf(image_retries_path, sizeof(image_retries_path), "%s/.pw-image-retries", prefix);
++        unlink(image_taken_path);
++        setenv("PW_IMAGE_TAKEN", image_taken_path, 1);
+         /* What Wine gives the game as NumberOfProcessors. */
+         PS5LOG_LOG("PW_WINE64 cpus online=%ld", sysconf(_SC_NPROCESSORS_ONLN));
+         {
+diff --git a/wine/patches/1133-ntdll-ps5-title-told-when-its-code-held-the-image-range.patch b/wine/patches/1133-ntdll-ps5-title-told-when-its-code-held-the-image-range.patch
+new file mode 100644
+index 0000000..053ec16
+--- /dev/null
++++ b/wine/patches/1133-ntdll-ps5-title-told-when-its-code-held-the-image-range.patch
+@@ -0,0 +1,83 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: prospero-win <prospero-win@invalid>
++Date: Wed, 25 Nov 2026 12:00:00 +0000
++Subject: [PATCH] ntdll: PS5: the title is told when its own code held the
++ range the program's image must have.
++
++The console loads the title's eboot, linked at 0x100000000, at a place
++it chooses anew at each start, from 0x100000000 up, and its code is
++named "executable" in the console's map. eFootball's image must be at
++0x140000000 (380 MB, no relocations), and it was refused when the
++eboot's code lay there: "reservation refused for 140000000-157b8c000:
++1563a8000-156900000 is "executable"", then "failed to create main
++module ... c0000018" (#1138). When the program ends with
++STATUS_CONFLICTING_ADDRESSES after such a refusal, ntdll now says so
++and creates the file PW_IMAGE_TAKEN names, for the title to start the
++game again, where its code lands elsewhere.
++---
++ dlls/ntdll/unix/process.c | 16 ++++++++++++++++
++ dlls/ntdll/unix/virtual.c |  7 +++++++
++ 2 files changed, 23 insertions(+)
++
++diff --git a/dlls/ntdll/unix/process.c b/dlls/ntdll/unix/process.c
++index 297cf99..06624ae 100644
++--- a/dlls/ntdll/unix/process.c
+++++ b/dlls/ntdll/unix/process.c
++@@ -1208,6 +1208,10 @@ done:
++ }
++ 
++ 
+++#ifdef __PROSPERO__
+++extern BOOL ps5_title_code_refused;  /* virtual.c */
+++#endif
+++
++ /******************************************************************************
++  *              NtTerminateProcess  (NTDLL.@)
++  */
++@@ -1233,6 +1237,18 @@ NTSTATUS WINAPI NtTerminateProcess( HANDLE handle, LONG exit_code )
++      * (0xc0000005 and the like) is a crash even when no exception was reported. */
++     if (handle == GetCurrentProcess())
++         fprintf( stderr, "wine-ps5: process exit code=0x%08x\n", (unsigned int)exit_code );
+++    /* The program couldn't map its image where it must be (no relocations), and what held that
+++     * range was the title's own code, which the console places anew at each start: the title
+++     * starts the game again (PW_IMAGE_TAKEN, a file it reads once Wine has ended; #1138). */
+++    if (handle == GetCurrentProcess() && exit_code == STATUS_CONFLICTING_ADDRESSES && ps5_title_code_refused)
+++    {
+++        const char *taken = getenv( "PW_IMAGE_TAKEN" );
+++        int fd;
+++
+++        fprintf( stderr, "wine-ps5: the program's image range was held by the title's own code\n" );
+++        if (taken && *taken && (fd = open( taken, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644 )) != -1)
+++            close( fd );
+++    }
++ #endif
++ 
++     SERVER_START_REQ( terminate_process )
++diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
++index 2d0127f..a4e0230 100644
++--- a/dlls/ntdll/unix/virtual.c
+++++ b/dlls/ntdll/unix/virtual.c
++@@ -892,6 +892,10 @@ static char *ps5_high_top = (char *)PS5_HIGH_BASE;
++  * console's own mappings hold or refuse each one, while Wine's first allocations sat at
++  * 0x1000000000 itself. */
++ static char *ps5_anywhere_base = (char *)PS5_HIGH_BASE;
+++/* A range was refused because the title's own code held it (the console names the eboot's
+++ * code "executable"): process.c tells the title when the program then ends as it can't map
+++ * its image (PW_IMAGE_TAKEN, #1138). */
+++BOOL ps5_title_code_refused = FALSE;
++ #endif
++ 
++ static void *anon_mmap_tryfixed( void *start, size_t size, int prot, int flags )
++@@ -931,9 +935,12 @@ static void *anon_mmap_tryfixed( void *start, size_t size, int prot, int flags )
++             ERR( "reservation refused for %p-%p, which no mapping holds (query %d)\n",
++                  start, (char *)start + size, query );
++         else
+++        {
++             ERR( "reservation refused for %p-%p: %p-%p is \"%.31s\", protection %#x, flags %#x\n",
++                  start, (char *)start + size, info.start, info.end, info.name,
++                  info.protection, info.flags );
+++            if (!strncmp( info.name, "executable", sizeof(info.name) )) ps5_title_code_refused = TRUE;
+++        }
++         errno = EEXIST;
++         return MAP_FAILED;
++     }
